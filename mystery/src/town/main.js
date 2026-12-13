@@ -95,6 +95,14 @@ function full(){
 function focus(){
   view.focus(life.hero)
 }
+function toggleDisplay(){
+  view.fillWindow=!view.fillWindow
+  view.layout()
+  const button=$('display')
+  button.title=view.fillWindow?'恢复原版尺寸':'铺满窗口'
+  button.setAttribute('aria-label',button.title)
+  button.innerHTML=icon(view.fillWindow?'contract':'expand')
+}
 function zoom(n,at){
   if(ui.anchor)ui.close()
   if(!at&&!view.level&&n>0){view.zoom(n);view.follow=true}
@@ -188,6 +196,7 @@ function play(g){
 const ui=new TownUI(life,{go,travel,full,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
 const acts={
+  display:toggleDisplay,
   outside:exitRoom,park:()=>go(parkGate),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus:()=>view.follow?full():focus(),

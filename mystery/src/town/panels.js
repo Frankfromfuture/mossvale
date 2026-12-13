@@ -194,11 +194,11 @@ export class Panels{
     this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。缩放后，门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
       head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
-      head('怎么操作')+para('拖动画面，滚轮或双指缩放。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看全景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
+      head('怎么操作')+para('拖动画面，滚轮或双指缩放。点下方的四角图标，可在原版尺寸和铺满窗口之间切换。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看全景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.20.2　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.20.3　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
   }
   games(){

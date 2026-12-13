@@ -62,22 +62,35 @@ export class View{
     this.closeup=0
     this.wind=new GardenWind()
     this.ambient=new Ambient()
+    this.fillWindow=false
     this.reset()
     this.pal=new Map()
     this.layout()
   }
   layout(){
-    const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
+    const stage=canvas.parentElement
+    const {width:w,height:h}=stage.getBoundingClientRect()
     if(!w||!h)return
-    // Keep each sample close to 3 CSS pixels, snapped to whole device pixels.
-    // Round the grid outwards and clip at most one cell, never stretch it.
+    stage.classList.toggle('fill-window',this.fillWindow)
     const dpr=window.devicePixelRatio||1
     const pitch=Math.max(1,Math.round(3*dpr)),scale=pitch/dpr
-    const changed=E.resizeFrame(Math.ceil(w/scale),Math.ceil(h/scale))
+    const changed=this.fillWindow
+      ?E.resizeFrame(Math.ceil(w/scale),Math.ceil(h/scale))
+      :E.resizeFrame(360,280)
     if(changed||!this.air){
       this.air=new Weather()
       this.tag=new Uint16Array(W*H)
     }
+    this.invalidate()
+    if(!this.fillWindow){
+      // The upstream fit function reserves 40px before rounding to device pixels.
+      canvas.style.removeProperty('left')
+      canvas.style.removeProperty('top')
+      E.fit()
+      this.mapFit=this.roomFit=this.playFit=1
+      return
+    }
+    // The optional full-window grid can crop a partial cell at the edges.
     canvas.style.width=W*scale+'px'
     canvas.style.height=H*scale+'px'
     canvas.style.left=Math.round((w*dpr-W*pitch)/2)/dpr+'px'
@@ -86,7 +99,6 @@ export class View{
     this.mapFit=Math.min(2.1,width/348,usable/188)
     this.roomFit=Math.min(1,width/270,usable/161)
     this.playFit=Math.min(1,width/348,usable/218)
-    this.invalidate()
   }
   invalidate(){this.cache=''}
   reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
