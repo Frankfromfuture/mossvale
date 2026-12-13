@@ -1,6 +1,6 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun and an object index, so even a dormer or a tree can be picked accurately.
-import {hash,clamp,random,noise,street,edge,bank,garden,plaza} from './world.js'
+import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
@@ -25,8 +25,18 @@ export class Art{
     const d=(u-this.ox)/X,s=(v-this.oy+z*Z)/Y
     return {x:(s+d)*.5,y:(s-d)*.5}
   }
+  // The layer immediately behind each facade is kept at the same projection.
+  // Removing a roof reveals the actual street behind it, including other houses.
+  keepStreet(){
+    const n=this.z.length
+    this.behind={z:new Float32Array(n),color:new Uint32Array(n),tag:new Uint16Array(n),mat:new Uint8Array(n)}
+  }
   put(i,z,c,fx=this.fx){
     if(z<this.z[i]-.0008)return
+    if(this.behind&&this.tag[i]!==this.id){
+      const a=this.behind
+      a.z[i]=this.z[i];a.color[i]=this.color[i];a.tag[i]=this.tag[i];a.mat[i]=this.mat[i]
+    }
     this.z[i]=z;this.color[i]=c;this.tag[i]=this.id;this.mat[i]=fx
   }
   // Interpolate height in both projections. Along either viewing ray the
@@ -113,11 +123,26 @@ export class Art{
       let last=-1,drop=0
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
-        if(Math.abs(x)>49||Math.abs(y)>46)continue
+        if(Math.abs(x)>49||y< -46||y>56)continue
         const i=v*w+u,margin=edge(x,y),river=bank(x,y)
         let c=0
         const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
         if(margin>(speck-.5)*.95&&river>0){
+          if(y>29&&ocean(x,y)){
+            const depth=y-shore(x)
+            const c=depth<1?0x79d8c3:depth<2.1?0x36c1bc:depth<4.5?0x1babb5:depth<7.3?0x1487a1:0x216e8c
+            this.put(i,-.06,tint(c,.91+n*.17+(speck-.5)*.048),4)
+            last=v;drop=3
+            continue
+          }
+          if(sand(x,y)){
+            const tide=shore(x)-y
+            const sun=n>.6?0xf5ddab:n>.31?0xf0d298:0xeac686
+            const base=tide<.38?0xb1926d:tide<1.57?0xd5b17c:tide<2.2?0xe6c38a:sun
+            this.put(i,0,tint(base,.96+speck*.094-(speck<.02?.13:0)),5)
+            last=v;drop=5
+            continue
+          }
           const lane=street(x,y),sq=plaza(x,y)
           if(sq||lane<(speck-.6)*.28||river<.34){
             const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
@@ -146,8 +171,8 @@ export class Art{
         if(b<.02&&edge(wx,wy)>(speck-.52)*.8&&this.z[i]<-1.15){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
           c=b>-.32?0x94d5bc:b>-.89?0x48b4a8:b>-1.6?0x219998:0x177e86
-          if(r>.72)c=mix(c,0xb7ebe1,.43)
-          this.put(i,-1.15,tint(c,.8+r*.38),1)
+          if(r>.79)c=mix(c,0xb7ebe1,.23)
+          this.put(i,-1.15,tint(c,.87+r*.26),1)
 
         }
       }
@@ -168,6 +193,10 @@ export class Art{
       c=tint(c,1+(hash(u,v)-.5)*.106-ao)
       if(shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1))
       color[i]=c
+      if(this.behind&&this.behind.color[i]){
+        const b=this.behind
+        b.color[i]=tint(b.color[i],.91+(hash(u,v)-.5)*.09)
+      }
     }
     this.bounds={x0,y0,x1,y1}
     this.shadow=null

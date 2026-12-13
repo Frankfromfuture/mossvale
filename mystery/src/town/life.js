@@ -1,11 +1,13 @@
-import {byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
-export const weather=['晴天','多云','阵雨','落雪']
+import {rooms,roomAt,byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+export const weather=['晴天','多云','阵雨','落雪','雷雨','海雾']
+export const raining=sky=>sky===2||sky===4
+export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 export const items={
  apple:['苹果',3,'苹果树、果园接苹果'],wheat:['小麦',3,'菜圃、三桥杂货店'],flour:['面粉',5,'风车磨坊'],bread:['面包',7,'麦穗面包房'],
  tea:['咖啡',5,'桥头咖啡馆'],flower:['鲜花',4,'河岸花丛、铃兰花铺'],herb:['薄荷',4,'薄荷丛、白桦诊所'],honey:['蜂蜜',5,'蜂蜜小院'],
  fish:['河鱼',7,'河湾垂钓、河鲜摊'],soup:['鱼汤',11,'鲈鱼食堂'],wood:['木料',4,'木料堆、榉木工坊'],paper:['明信片',3,'青鸟邮局'],
- book:['故事书',4,'旧河图书馆'],seed:['麦种',1,'果蔬摊、三桥杂货店'],water:['清水',1,'石井、手压水泵'],shell:['贝壳',5,'河道划艇、小舟船坞'],
+ book:['故事书',4,'旧河图书馆'],seed:['麦种',1,'果蔬摊、三桥杂货店'],water:['清水',1,'石井、手压水泵'],shell:['贝壳',5,'椰湾潮间带、河道划艇、小舟船坞'],
  star:['星图',6,'北山天文台'],jam:['苹果酱',9,'河畔小屋'],teaLeaf:['薄荷茶',7,'白桦诊所'],toy:['木船',10,'榉木工坊']
 }
 export const title=k=>items[k]?.[0]||k
@@ -53,14 +55,14 @@ export function walk(a,amount){
   }
 }
 export const jobsDone=s=>Object.values(s.favours).filter(n=>n===2).length
-export const climate=(s,min=s.minutes)=>s.mode>=0?s.mode:[1,0,0,1,2,0,1,0,0,1,3,1][Math.floor(min/180)%12]
+export const climate=(s,min=s.minutes)=>s.mode>=0?s.mode:[1,5,0,1,2,0,1,0,0,1,3,1,0,1,4,2][Math.floor(min/180)%16]
 export const day=s=>Math.floor(s.minutes/1440)+1
 export function plan(s,p){
-  const h=mod(s.minutes-p.i%6*6,1440)/60,storm=climate(s)>1
+  const h=mod(s.minutes-p.i%6*6,1440)/60,storm=shelter(climate(s))
   if(h<5.7||h>=21.4)return ['home','回家休息',byId[p.home]]
   if(s.festival&&h>=18&&!storm)return ['fair','参加灯会',objects[0]]
   if(h<7)return ['early','吃早饭',byId[p.i%2?'bread':'cafe']]
-  if(storm)return ['rain','进屋避'+(climate(s)===2?'雨':'雪'),h>17?byId[p.visit]:byId[p.work]]
+  if(storm)return ['rain','进屋避'+(raining(climate(s))?'雨':'雪'),h>17?byId[p.visit]:byId[p.work]]
   if((p.i>=20&&h>=8&&h<11.5)||h>=15.4&&h<17&&p.i%3===0){
     const game=fields[(day(s)+p.i+Math.floor(h/2))%fields.length]
     return ['play','去'+game.name,game]
@@ -75,14 +77,17 @@ export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
     this.r=random(309+day(s))
-    this.hero={...closest(s.hero),...blank(),color:0xed4c29,i:25}
+    const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
+    const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):s.hero
+    this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
+    this.locate()
     this.people=residents.map(p=>{
       const target=plan(s,p)[2].door||plan(s,p)[2]
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1}),...blank(),wait:0,social:0,inside:false}
     })
     this.routeNPCs(true)
-    for(const p of this.people)if(p.phase==='home'){Object.assign(p,closest(p.goal.door));p.path=[];p.inside=true;p.walking=false}
+    for(const p of this.people)if(p.phase==='home'){Object.assign(p,closest(p.destination));p.path=[];p.inside=true;p.walking=false}
   }
   record(msg){
     const s=this.s
@@ -117,16 +122,16 @@ export class Life {
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
       for(let t=Math.floor(old/180)*180;t<=s.minutes;t+=180){
-        if(climate(s,Math.max(old,t))===2){crop.watered=Math.max(old,t);break}
+        if(raining(climate(s,Math.max(old,t)))){crop.watered=Math.max(old,t);break}
       }
     }
     if(n>=30)this.routeNPCs(true)
   }
   routeNPCs(reset=false){
     for(const p of this.people){
-      if(this.target===p||this.speaker===p||this.guest===p)continue
+      if(this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
-        if(this.s.minutes<this.inviteUntil&&climate(this.s)<2)continue
+        if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue
         this.invite=null;p.phase=null
       }
       const [phase,task,goal]=plan(this.s,p)
@@ -137,32 +142,48 @@ export class Life {
   }
   go(p,dest){
     const to=dest.door||dest
-    const shelter=p.phase==='rain'||p.phase==='home'
-    const angle=this.r()*Math.PI*2,r=shelter?.23:.52+this.r()*1.12
-    p.to=dest;p.inside=false;p.wait=0;p.indoorUntil=0
-    pathTo(p,{x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)})
+    const enter=dest.type==='house'&&(p.phase==='rain'||p.phase==='home'||p.phase==='work'&&p.i<20&&p.i!==7)
+    const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
+    p.to=dest;p.wait=0;p.indoorUntil=0
+    if(enter){
+      const slots=rooms[dest.i].seats
+      const used=new Set(this.people.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
+      p.destination=slots.find(v=>!used.has(v))||slots[p.i%slots.length]
+    }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
+    p.inside=false;pathTo(p,p.destination)
   }
   visit(dest){
     this.target=dest
-    if(dest.type==='person'&&!dest.inside&&dist(this.hero,dest)<1.55){this.hero.path=[]}
-    else if(dest.type==='person'&&!dest.inside&&dist(this.hero,dest)>1.7){
+    let goal=dest
+    if(dest.type==='house')goal=rooms[dest.i].entry
+    if(dest.type==='person'){
       const d=dist(this.hero,dest)
-      pathTo(this.hero,{x:dest.x+(this.hero.x-dest.x)/d,y:dest.y+(this.hero.y-dest.y)/d})
-    }else this.repath()
+      const indoor=roomAt(dest)
+      if(indoor&&roomAt(this.hero)!==indoor)goal={x:dest.x,y:dest.y+.79}
+      if(roomAt(this.hero)===indoor){
+        if(d<1.55){this.hero.path=[];return}
+        if(d>1.7)goal={x:dest.x+(this.hero.x-dest.x)/d,y:dest.y+(this.hero.y-dest.y)/d}
+      }
+    }
+    pathTo(this.hero,goal)
+    if(dest.type==='person'&&roomAt(this.hero.path.at(-1)||this.hero)!==roomAt(dest))pathTo(this.hero,dest)
   }
-  repath(){
-    const t=this.target
-    pathTo(this.hero,t.type==='person'&&t.inside?t.to:t)
+  locate(){
+    const {hero,s}=this
+    this.room=roomAt(hero)
+    s.hero={x:hero.x,y:hero.y}
+    if(this.room)s.interior={id:this.room.house.id,...this.room.local(hero)}
+    else if(s.interior)delete s.interior
   }
   manual(dx,dy,dt){
-    const p=this.hero,k=dt*6.6/Math.max(.01,Math.hypot(dx,dy))
+    const speed=this.room?3.15:6.6,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
     this.target=null;p.path=[]
     const steps=Math.ceil(dt*25)||1
     for(let j=0;j<steps;j++){
       if(canWalk(p.x+dx*k/steps,p.y))p.x+=dx*k/steps
       if(canWalk(p.x,p.y+dy*k/steps))p.y+=dy*k/steps
     }
-    p.step+=dt*6.6;p.yaw=Math.atan2(dy,dx);p.walking=true
+    p.step+=dt*speed;p.yaw=Math.atan2(dy,dx);p.walking=true
   }
   stepTown(dt){
     const s=this.s,sim=dt*s.speed
@@ -170,7 +191,7 @@ export class Life {
       this.time(sim*1.6)
       this.routeNPCs()
       for(const p of this.people){
-        if(this.target===p||this.speaker===p||this.guest===p){p.walking=false;continue}
+        if(this.target===p||this.speaker===p){p.walking=false;continue}
         if(p.inside){
           p.walking=false
           if(!p.indoorUntil||p.indoorUntil>s.minutes)continue
@@ -205,12 +226,12 @@ export class Life {
   update(dt,dx=0,dy=0){
     this.stepTown(dt)
     if(dx||dy)this.manual(dx,dy,dt)
-    else walk(this.hero,dt*7.6)
-    this.s.hero={x:this.hero.x,y:this.hero.y}
+    else walk(this.hero,dt*(this.room?3.95:7.6))
+    this.locate()
     if(this.target&&!this.hero.path.length){
       const dest=this.target;this.target=null
       this.hero.walking=false
-      const b=dest.type==='person'&&dest.inside?dest.to:dest
+      const b=dest.type==='house'?rooms[dest.i].entry:dest
       if(dist(this.hero,closest(b.door||b))>(dest.type==='person'?2.25:.95))return {type:'blocked'}
       if(dest.type==='person')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)
       return dest

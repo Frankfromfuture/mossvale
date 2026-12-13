@@ -115,7 +115,14 @@ function lighthouse(A,b){
 export function house(A,b){
   A.id=1+b.i
   const {x,y,w,d,h,id,wall,roof:c}=b,f=y+d/2,l=x-w/2,r=x+w/2
-  if(id==='beacon'){lighthouse(A,b);A.id=0;return}
+  if(id==='beacon'){
+    lighthouse(A,b)
+    A.box(x,y,0,w,d,2.39,wall);A.box(x,y,2.39,w+.26,d+.26,.19,c)
+    for(const k of [-1,1])frame(A,x+k*w*.29,f,.7,.81,1.1,green,false,false)
+    A.box(x,f+.08,0,1.38,.26,2.14,c);A.box(x+.39,f+.25,1,.11,.12,.12,brass)
+    A.box(x,f+.36,0,1.82,.66,.15,stone)
+    A.id=0;return
+  }
   const shutter=A.pick([green,green,0x426375,0x41565a,0x834836,0x336b69])
   const shop=({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[id]
   A.box(x,y,0,w,d,h,wall)
@@ -131,7 +138,7 @@ export function house(A,b){
     A.box(r,y+k*(d/2-.09),0,.17,.19,h,exposed?timber:0xe5d2af)
   }
   const floors=Math.max(1,Math.round(h/2.7)),n=w>=6.1?4:3
-  const doorX=x+(shop?-w*.29:0),doorColor=id==='post'?0xab3224:shutter
+  const doorX=x,doorColor=id==='post'?0xab3224:shutter
   A.box(doorX,f,.1,1.36,.21,2.2,deep);A.box(doorX,f+.11,.15,1.03,.1,2,doorColor)
   for(let j=-1;j<2;j++) A.box(doorX+j*.29,f+.18,1.33,.23,.07,.61,glass)
   A.box(doorX+.32,f+.22,.99,.12,.11,.12,brass)
@@ -141,7 +148,7 @@ export function house(A,b){
     const z=h/floors*j
     if(j)A.box(x,y,z-.06,w+.15,d+.15,.16,exposed?timber:tint(wall,.82))
     if(!j){
-      if(shop)frame(A,x+.76,f,.88,w*.42,1.14,shutter,false,false)
+      if(shop)for(const k of [-1,1])frame(A,x+k*w*.29,f,.88,w*.272,1.14,shutter,false,false)
       else for(const k of [-1,1])frame(A,x+k*w*.31,f,.87,.8,1.17,shutter,false,w>5.2)
     }else for(let i=0;i<n;i++){
       const px=l+w/n*(i+.5)

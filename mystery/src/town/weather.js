@@ -1,0 +1,172 @@
+import {W,H,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
+import {clamp,mod,hash,noise,shore,stream} from './world.js'
+import {raining} from './life.js'
+
+const size=W*H,white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
+const mist=rgb(221,234,228),cloud=rgb(42,53,88),gold=rgb(255,213,132)
+const tau=Math.PI*2
+export function gust(t,sky){
+  if(STILL)return 0
+  const swell=.72+.21*Math.sin(t*1.42)+.15*Math.sin(.73*t+.9)
+  return [1,1.4,1.9,1.31,2.75,.65][sky]*swell
+}
+function paint(i,c,f){
+  const a=pix[i],k=1-f
+  pix[i]=rgb((a&255)*k+(c&255)*f,(a>>8&255)*k+(c>>8&255)*f,(a>>16&255)*k+(c>>16&255)*f)
+}
+export class Weather{
+  constructor(){
+    this.inside=new Uint8Array(size)
+    this.cells=new Uint32Array(size)
+    this.x=new Float32Array(size)
+    this.band=new Float32Array(size)
+    this.grain=new Float32Array(size)
+    this.type=new Uint8Array(size)
+    this.reset()
+  }
+  reset(){
+    this.count=0
+    this.inside.fill(0)
+  }
+  // Store only pixels where the actual visible surface is wet. Bridge decks,
+  // boats, quays, room floors and the edge of the map stay out of the current.
+  surface(i,x,y,mat){
+    let d
+    if(mat===1)d=y-stream(x)
+    else if(mat===4||mat===5){
+      d=y-shore(x)
+      if(d< -1.94||x< -6)return
+    }else{
+      if(noise(x*1.57,y*2.43)<.76)return
+      mat=7;d=y
+    }
+    const n=this.count++
+    this.cells[n]=i;this.x[n]=x;this.band[n]=d;this.type[n]=mat
+    this.grain[n]=hash(x*9,y*13)
+  }
+  flow(t,sky,night){
+    const wind=gust(t,sky),chop=sky===4?1.25:sky===2?.99:.6
+    const shine=(1-night*.68)*(raining(sky)?.77:1)
+    const ripple=night>.5?gold:white
+    for(let j=0;j<this.count;j++){
+      const i=this.cells[j],x=this.x[j],d=this.band[j],grain=this.grain[j]
+      const m=this.type[j]
+      if(m===7){
+        // Little pools catch the light between paving stones.
+        const glint=Math.cos(x*2.5+d*12+t*4.8)
+        paint(i,glint>.9?white:blue,glint>.9?.41+.09*grain:.18)
+      }else if(m===1){
+        // Move downstream in river coordinates, following every bend.
+        const cross=d*9+.71*Math.sin(x*1.4-t*1.7)
+        const crest=Math.cos(cross)+.66*Math.sin(x*3.16-3.7*t+Math.floor(d*3)*5.7)+.28*grain
+        if(crest>1.53)paint(i,ripple,shine*(crest>1.72?.74:.41))
+        else if(crest< -1.08)paint(i,cloud,.24)
+        const eddy=Math.sin(d*17-x*4+t*5.5)
+        if(Math.abs(d)>3.47&&eddy>.55)paint(i,foam,.46*shine)
+        const trail=mod(x-t*1.9+Math.floor(d*2.7)*15.3,8.6)
+        if(trail<.83&&mod(d*2.7+.14*Math.sin(x*3-t*4),1)<.24)paint(i,white,shine*(.79-trail*.72))
+      }else{
+        // Each band runs up onto the sand, foams and thins as it drains back.
+        const phase=t*1.71+x*.29+.53*Math.cos(x*1.26+t*.52)
+        const line=-.56+(.47+chop*.29)*Math.cos(phase)+.13*Math.sin(x*3.7+t*.8)
+        const z=d-line
+        if(z<-.22){
+          if(z> -1.01)paint(i,rgb(106,135,133),.24)
+          continue
+        }
+        const lace=.12+grain*.24+.13*Math.sin(4*x+t)
+        if(z<lace){
+          if(z> -grain*.22)paint(i,white,(.72+.27*grain)*shine)
+        }else if(z<1.29){
+          paint(i,foam,(.72-.41*z)*shine)
+          if(z<.86&&grain>.66+.19*Math.sin(x*4+t*4))paint(i,white,shine*.69)
+        }else{
+          const breaker=mod(d+1.06*t+.31*Math.sin(x*1.27+t)+.38*Math.sin(x*.67+t*.83),3.58)
+          const shimmer=Math.sin(x*2.81+d*7.3+t*1.61)+.55*Math.cos(x*3.7+10.5*d+t*2.21)
+          if(breaker<.11+chop*.089&&grain>.31)paint(i,foam,(.46+.31*grain)*shine)
+          else if(shimmer>1.41-.12*wind&&grain>.34)paint(i,ripple,.78*shine)
+          else if(shimmer< -1.03)paint(i,cloud,.13)
+        }
+      }
+    }
+  }
+  sky(view,t,sky,night){
+    const breeze=gust(t,sky)
+    const draw=(x,y,color,alpha)=>{
+      if(x<0||y<0||x>=W||y>=H)return
+      const i=(x|0)+(y|0)*W
+      if(!this.inside[i]&&zb[i]>-1e8)paint(i,color,alpha)
+    }
+    if(sky===1||sky===4||sky===5){
+      // Soft banks move over the landscape on a coarse world-aligned grid.
+      const fog=sky===5,light=sky===4&&!STILL?Math.max(0,1-mod(t+6,10.75)*2.3)*.35:0
+      const dx=(view.cx-view.cy)*.074+t*(fog?.17:.28)
+      const dy=(view.cx+view.cy)*.062
+      const k=1/view.scale
+      for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=4){
+        const l=noise((x-180)*k*.011+dx,(y-140)*k*(fog?.052:.026)+dy)
+        const f=clamp((l-.24)*.98,0,1)
+        for(let v=y;v<Math.min(H,y+3);v++)for(let u=x;u<x+4;u++){
+          const i=u+v*W
+          if(zb[i]<-1e8||this.inside[i])continue
+          const a=Math.floor(6*f+bayerAt(u,v))/6
+          if(light)paint(i,white,light)
+          else if(a>0)paint(i,fog?mist:cloud,a*(fog?.52:sky===4?.36:.25)*(1-night*.43))
+        }
+      }
+    }
+    if(raining(sky)||sky===3){
+      const snow=sky===3,storm=sky===4
+      const amount=snow?345:storm?730:440
+      for(let j=0;j<amount;j++){
+        const h=hash(j,19),cycle=t*(snow?.078+h*.046:.36+.19*h)+hash(j,9)
+        const f=mod(cycle,1),u=hash(j,cycle|0)
+        const x=Math.floor(mod(u*W-(snow?11*Math.sin(t*1.23+j):0)-f*(storm?104:59),W))
+        const y=Math.floor(f*H)
+        if(snow){
+          draw(x,y,white,.74+h*.26)
+          if(h>.83)draw(x+1,y,white,.82)
+        }else{
+          const len=(storm?4:2)+h*3
+          const slope=.17+breeze*.14
+          for(let n=0;n<len;n++)draw(x-Math.round(n*slope),y+n,blue,.19+.44*n/len)
+          if(j%5===0){
+            const v=mod(t*2.8+j*.043,1)
+            const a=hash(j+3,Math.floor(t*2.8+j*.043))
+            const b=hash(j+1,Math.floor(t*2.8+j*.043))
+            const px=Math.floor(a*W),py=Math.floor(b*H)
+            const r=1+Math.floor(v*3)
+            if(!view.tag[px+py*W]){
+              for(const m of [-1,1]){
+                draw(px+m*r,py,white,.78*(1-v))
+                draw(px,py+m,blue,.47*(1-v))
+              }
+            }
+          }
+        }
+      }
+    }
+    // Drops from the fountain follow short arcs into the lower basin.
+    const q=view.project(0,-1,1.5)
+    if(q.sx>-52&&q.sx<W+52&&q.sy>-52&&q.sy<H+52){
+      for(let j=0;j<16;j++){
+        const a=j*tau/8,u=mod(t*1.34+j*.357,1),r=.82+.37*u
+        const p=view.project(Math.sin(a)*r,Math.cos(a)*r-1,1.93+.43*u-1.74*u*u)
+        if(view.tag[(p.sx|0)+(p.sy|0)*W]===101)draw(p.sx,p.sy,white,.93)
+      }
+    }
+    if(view.cy>21&&sky!==4){
+      // Three gulls banking over the cove.
+      for(let j=0;j<3;j++){
+        const u=mod(t*.89+2.73*j,23),h=Math.sin(.72*t+j)
+        const p=view.project(u+1,46+1.4*h,2.95+h*.73)
+        const wing=Math.round(Math.sin(t*5+j))
+        for(const m of [-1,1]){
+          draw(p.sx+m,p.sy,white,.97)
+          draw(p.sx+m*2,p.sy+wing,white,.97)
+        }
+        draw(p.sx,p.sy+1,cloud,.87)
+      }
+    }
+  }
+}

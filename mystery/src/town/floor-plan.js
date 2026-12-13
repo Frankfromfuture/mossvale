@@ -1,0 +1,48 @@
+const details={
+  home:['小灶','窗边的床','收好的果子就放在床脚的篮子里。'],
+  mill:['石磨','麦袋','两种麦粒分格收好，靠窗的格子留给今年的新麦。'],
+  school:['讲台','课桌','一张纸条从课本里掉下来，上面写着“放学去后街”。'],
+  inn:['登记台','客床','楼梯拐角挂着一串木夹子，一路向上就是晒台。'],
+  stars:['星图桌','望远镜','镜筒对着北方，镜头边沿刻着北斗七星。'],
+  wood:['木工台','料架','细木条刚好够做两根船桨。'],
+  bread:['面包柜','砖炉','炉门微微开着，炉膛里还有几点红光。'],
+  hall:['办事台','老钟','铜钟每天敲六次。听见第六次，就该去河边看灯了。'],
+  post:['寄信处','分信格','最上边一格单独写着“北山”。'],
+  clinic:['药柜','诊床','枕边摆着一杯温水，水面漂着一片薄荷叶。'],
+  bee:['蜜罐架','蜂箱','蜂王藏在第二层，靠近点能听见翅膀声。'],
+  flower:['花台','插花架','刚剪的枝条斜插在浅口罐里，水还是凉的。'],
+  cafe:['吧台','窗边座','杯垫上画着小桥，落款是七月。'],
+  books:['借书台','书架','书脊的蓝色圆点代表本镇作者。'],
+  shop:['柜台','货架','一小格空了，标签上写着“南岸捡来的贝壳”。'],
+  station:['售票处','候车椅','最早的一班车正好能赶上北山的日出。'],
+  beacon:['灯室','透镜','镜片把窗外的河面切成一小格一小格的蓝。'],
+  fish:['点菜台','汤锅','锅边搭着一柄木勺，勺柄给磨得发亮。'],
+  bath:['浴池','衣柜','每个格子里都有一双干净的木屐。'],
+  boat:['修船台','船架','上面架着一条还没刷桐油的木船。']
+}
+const stopSlots=[[0,-2.65],[3,2.25],[-2.8,1.6],[-2.6,-3],[3,-2.6],[2,3.6],[-2,3.6],[3.68,-.25]]
+export function floorPlan(b){
+  const [label,side,story]=details[b.id]
+  const bath=b.id==='bath'
+  const fixtures=[
+    {name:label,x:0,y:-.5,z:1.49,w:4.72,d:bath?3.65:1.64,door:{x:0,y:bath?2.21:1.12}},
+    {name:side,x:-5.07,y:.05,z:1.54,w:2.21,d:4.45,door:{x:-3.25,y:.16}},
+    {name:b.id==='inn'?'上屋顶':'窗边札记',x:5.18,y:.24,z:1.44,w:1.95,d:3.44,door:{x:3.52,y:.55}},
+    {name:'出门',x:0,y:5.07,z:.16,w:2.57,d:.63,door:{x:0,y:4.75}}
+  ].map((o,i)=>({...o,i,id:'r'+i,type:'furniture'}))
+  const blocks=[...fixtures.slice(0,3),{x:0,y:-4.72,w:13,d:1.22},{x:4.93,y:3.84,w:1,d:1}]
+  // One world-space floor for collision, furniture, residents and the cutaway.
+  const scale=b.scale
+  const world=({x,y})=>({x:b.x+x*scale,y:b.y+y*scale})
+  const local=({x,y})=>({x:(x-b.x)/scale,y:(y-b.y)/scale})
+  const entry=world({x:0,y:3.4})
+  const seats=stopSlots.map(([x,y])=>world({x,y}))
+  function passable(x,y){
+    const u=(x-b.x)/scale,v=(y-b.y)/scale
+    if(v>4.76)return Math.abs(u)<1.29
+    if(Math.abs(u)>6.14||v< -4.08)return false
+    return !blocks.some(a=>Math.abs(u-a.x)<a.w*.5+.32&&Math.abs(v-a.y)<a.d*.5+.32)
+  }
+  const props=fixtures.map(o=>({...o,...world(o),z:o.z*scale,w:o.w*scale,d:o.d*scale,door:o.i===3?b.door:world(o.door),house:b}))
+  return {house:b,fixtures:props,story,passable,entry,world,local,seats}
+}

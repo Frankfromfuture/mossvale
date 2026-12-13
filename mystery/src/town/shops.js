@@ -62,7 +62,7 @@ export class TownUI extends Panels{
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])
-    if(id==='inn'&&spot.i===2){this.app.go(game);return}
+    if(id==='inn'&&spot.i===2){this.challenge(game);return}
     this.at(spot,()=>{
       const side=spot.i===1
       const act=side?this.btn('去'+room.fixtures[0].name,()=>this.app.go(room.fixtures[0]),'strong')+
@@ -85,6 +85,18 @@ export class TownUI extends Panels{
         a+=this.once(o.id,label,()=>{life.add(key,n);return '收下'+title(key)+' × '+n+'。'})
       }
       switch(o.kind){
+        case 'shells':
+          harvest('shell','拾贝壳',2)
+          description='潮水退去，碎珊瑚旁边露出两枚白贝壳。'
+          a+=this.go(byId.boat,'去船坞');break
+        case 'castle':
+          description='有人留下半桶湿沙，城堡还缺一个塔尖。'
+          a+=this.once(o.id,'堆一座塔楼',()=>{life.time(12);life.add('shell');return '你在塔尖插了小旗，还从沙里翻出一枚贝壳。'})
+          break
+        case 'parasol':
+          description='遮阳伞下有两把空椅子，正好能看清海上的浮标。'
+          a+=this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')})+this.go(games[5],'去打沙滩板球')
+          break
         case 'apple':harvest('apple','摘苹果',2);nearGame('orchard');break
         case 'rack':harvest('wood','拾边角料',2);break
         case 'wild':harvest('flower','采花');break

@@ -1,11 +1,10 @@
-import {Interior,icon} from './room.js'
+import {icon} from './room.js'
 import {Overhead} from './overhead.js'
-import {FieldRound,atField} from './field-play.js'
 import {canvas} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View,layout,canvasXY} from './view.js'
-import {Life,day,clock,weather,climate} from './life.js'
-import {dist,mod,places,games,closest,houses} from './world.js'
+import {Life,day,clock,weather,climate,raining} from './life.js'
+import {dist,mod,places,games,closest,objects,seaside} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -39,13 +38,44 @@ function beep(hz,duration=.095){
   g.gain.exponentialRampToValueAtTime(.0001,at+duration)
   o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+duration+.01)
 }
+// Short filtered noise envelopes for breakers, rain and distant thunder.
+// Each envelope ends by itself when the page pauses or a game takes focus.
+let bed,nextSound=0,lastThunder=-1
+function ambience(sky){
+  if(!audio||!s.sound||!s.speed||document.hidden||audio.state!=='running')return
+  const t=audio.currentTime
+  if(t<nextSound)return
+  nextSound=t+.38
+  const wet=raining(sky),waves=life.hero.y>31&&life.hero.x>0
+  if(!wet&&!waves)return
+  if(!bed){
+    bed=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
+    const signal=bed.getChannelData(0)
+    for(let j=0;j<signal.length;j++)signal[j]=Math.random()*2-1
+  }
+  const wash=(hz,peak,span)=>{
+    const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),volume=audio.createGain()
+    source.buffer=bed;filter.frequency.value=hz;filter.Q.value=.44
+    volume.gain.setValueAtTime(.00001,t)
+    volume.gain.linearRampToValueAtTime(peak,t+span*.27)
+    volume.gain.linearRampToValueAtTime(.00001,t+span)
+    source.connect(filter);filter.connect(volume);volume.connect(audio.destination)
+    source.start(t,Math.random()*(2.9-span),span)
+  }
+  const outside=room ? .24 : 1
+  if(wet)wash(sky===4?3400:2600,(sky===4?.033:.021)*outside,.85)
+  if(waves)wash(762,.035+.029*Math.sin(elapsed*1.71),1.15)
+  const thunder=Math.floor((elapsed+5.1)/10.75)
+  if(sky===4&&thunder>lastThunder&&mod(elapsed+5.1,10.75)<.61)wash(131,.19*outside,2.42)
+  lastThunder=thunder
+}
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
   const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
-  const sign=sky===0&&night?'moon':['sun','cloud','rain','snow'][sky]
-  $('sky').innerHTML=icon(sign,sky===0?(night?'#627390':'#e7a437'):['','#929d9c','#547e9b','#759bb4'][sky])+
+  const sign=sky===0&&night?'moon':['sun','cloud','rain','snow','storm','mist'][sky]
+  $('sky').innerHTML=icon(sign,sky===0?(night?'#627390':'#e7a437'):['','#929d9c','#547e9b','#759bb4','#52638c','#799492'][sky])+
     '<span><strong>'+clock(s.minutes)+'</strong><small>第 '+day(s)+' 天 · '+weather[sky]+'</small></span>'
   $('pace').textContent=s.speed===0?'Ⅱ':s.speed+'×'
   $('wallet').textContent=Number(s.wallet)
@@ -59,103 +89,65 @@ function release(){
   canvas.style.cursor='grab';toast('')
 }
 function resized(){
-  layout(!mini&&!room&&view?.level===0)
+  layout(!mini&&view?.level===0)
   view?.invalidate()
 }
 function full(){
-  if(room)exitRoom()
   if(ui.anchor)ui.close()
   view.reset();resized()
 }
 function focus(){
-  if(room){view.enter(room);return}
   view.focus(life.hero);resized()
 }
 function zoom(n,at){
   if(ui.anchor)ui.close()
-  if(!room&&!at&&!view.level&&n>0){view.zoom(n);view.follow=true}
+  if(!at&&!view.level&&n>0){view.zoom(n);view.follow=true}
   else view.zoom(n,at)
   resized()
 }
-function enter(b,restored=null){
-  release();heads.clear()
-  life.hero.walking=false;life.hero.path=[];life.target=null
-  Object.assign(life.hero,closest(b.door))
-  s.hero={x:life.hero.x,y:life.hero.y}
-  room=new Interior(life,b,restored)
-  view.enter(room)
-  $('indoors').hidden=false;$('address').textContent=b.name
-  $('tip').textContent='点地板走动 · 点击家具使用'
-  resized();save()
+function address(){
+  if(room===life.room)return
+  room=life.room
+  $('indoors').hidden=!room
+  $('address').textContent=room?.house.name||''
+  $('tip').textContent=room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
+  save()
 }
 function exitRoom(){
-  if(!room)return
-  if(ui.anchor||ui.open)ui.close()
-  heads.clear();release()
-  Object.assign(life.hero,closest(room.house.door),{path:[],walking:false,yaw:1.5})
-  life.guest=null;room=null;delete s.interior
-  s.hero={x:life.hero.x,y:life.hero.y}
-  $('indoors').hidden=true;$('tip').textContent='点屋顶进门 · 点气泡聊天'
-  view.outside(life.hero);resized();save()
+  if(room)go(room.house.door)
 }
 function go(b){
   if(ui.open||ui.anchor)ui.close()
-  if(room){
-    if(b.type==='house'&&b.id===room.house.id){view.enter(room);return}
-    if(!b.type||b.type==='furniture'||room.people.some(q=>q.id===b.id)){
-      if(b.type)view.enter(room)
-      room.visit(b);return
-    }
-    exitRoom()
-  }
   if(b.type&&!view.level)focus()
-  else if(b.type)view.follow=true
+  if(b.type)view.follow=true
   life.visit(b)
   if(b.type&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
 }
 function travel(b){
-  if(room)exitRoom()
   const p=closest(b.door||b)
-  Object.assign(life.hero,p,{path:[],walking:false});life.target=null;s.hero=p
+  Object.assign(life.hero,p,{path:[],walking:false});life.target=null
+  life.locate();address()
   ui.close();focus();toast('到达'+b.name)
-}
-function field(g,note=''){
-  view.field(g)
-  atField(ui,g,startRound,()=>{ui.close();focus()},note)
-}
-function startRound(g){
-  ui.close();release();heads.clear()
-  view.court=new FieldRound(g,beep);view.field(g)
-  $('round').hidden=false;$('eventName').textContent=g.name+' · '+view.court.name
-  document.querySelectorAll('.town').forEach(el=>el.hidden=true)
-  resized()
-}
-function stopRound(completed=false){
-  const round=view.court
-  if(!round)return
-  view.court=null
-  $('round').hidden=true;release()
-  document.querySelectorAll('.town').forEach(el=>el.hidden=false)
-  if(completed){field(round.g,round.settle(life));save();refresh()}
-  else focus()
 }
 function arrive(o){
   toast('')
   switch(o.type){
     case 'person':
-      if(o.inside&&o.to?.type==='house'){
-        enter(o.to);room.visit(o);return
-      }
       if(!room){
         view.level=Math.max(view.level,3);view.follow=false
         view.cx=o.x-4;view.cy=o.y-4
       }
       ui.talk(o);break
-    case 'house':enter(o);break
-    case 'furniture':ui.furniture(room,o);break
-    case 'object':ui.object(o);break
-    case 'game':if(o.official)field(o);else ui.challenge(o);break
+    case 'house':save();break
+    case 'furniture':if(o.i!==3&&room)ui.furniture(room,o);break
+    case 'object':
+      if(o.kind==='beach'){
+        view.beach()
+        toast('椰湾沙滩 · 点小旗打球，沿潮线捡贝壳')
+      }else ui.object(o)
+      break
+    case 'game':ui.challenge(o);break
     case 'blocked':toast('前面走不通，换条路试试。');break
   }
   if(o.type)beep(698)
@@ -182,7 +174,7 @@ function play(g){
 const ui=new TownUI(life,{go,travel,full,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
 const acts={
-  outside:exitRoom,stopRound:()=>stopRound(),
+  outside:exitRoom,beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus:()=>view.follow?full():focus(),
   plus:()=>zoom(1),minus:()=>zoom(-1),exit:leaveGame,again:()=>{if(mini)play(mini.game)},
@@ -215,19 +207,12 @@ window.addEventListener('keydown',e=>{
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
   if(!e.repeat)unlock()
-  if(view.court){
-    if(c==='Escape')stopRound()
-    else if(!e.repeat&&(c==='Space'||/^Digit[1-5]$/.test(c))){
-      e.preventDefault();view.court.down(view,null,c==='Space'?null:Number(c.slice(-1))-1)
-    }
-    return
-  }
   if(c==='Escape'&&ui.anchor){ui.close();return}
-  if(c==='Escape'&&room){exitRoom();return}
+  if(c==='Escape'&&room&&!mini){exitRoom();return}
   if([...left,...right,...up,...down].includes(c)){
     if(ui.anchor)ui.close()
     e.preventDefault();keys.add(c)
-    if(!mini&&!e.repeat&&!room){if(!view.level)focus();view.follow=true}
+    if(!mini&&!e.repeat){if(!view.level)focus();view.follow=true}
     return
   }
   if(e.repeat)return
@@ -242,19 +227,19 @@ window.addEventListener('keydown',e=>{
   if(c==='Digit0')full()
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
-    const entries=room?room.targets:[...life.people.filter(p=>!p.inside),...places,...games.slice(0,8)]
-    const score=a=>dist(a.door||a,(room||life).hero)
+    const entries=room?[...room.fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...places,...games.slice(0,8)]
+    const score=a=>dist(a.door||a,life.hero)
     const a=entries.sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')
   }
 })
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Space')view?.court?.up()})
+window.addEventListener('keyup',e=>{keys.delete(e.code)})
 window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden)save()})
 window.addEventListener('pointerdown',unlock,{passive:true})
 canvas.addEventListener('wheel',e=>{
-  if(!view||mini||ui.open||view.court)return
+  if(!view||mini||ui.open)return
   e.preventDefault()
   if(e.timeStamp-(canvas.lastWheel??-1000)<135)return
   canvas.lastWheel=e.timeStamp
@@ -266,7 +251,6 @@ canvas.addEventListener('pointerdown',e=>{
   if(!view||ui.open||e.button!==0)return
   if(ui.anchor)ui.close()
   canvas.setPointerCapture(e.pointerId)
-  if(view.court){view.court.down(view,canvasXY(e));return}
   const x=e.clientX,y=e.clientY
   pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:false})
   if(mini){mini.press(canvasXY(e).sx);return}
@@ -274,12 +258,12 @@ canvas.addEventListener('pointerdown',e=>{
   if(pointers.size===2){spread=pinch();for(const p of pointers.values())p.moved=true}
 })
 canvas.addEventListener('pointermove',e=>{
-  if(!view||ui.open||view.court)return
+  if(!view||ui.open)return
   const p=pointers.get(e.pointerId),pos=canvasXY(e)
   if(mini){if(p||e.pointerType==='mouse')mini.direct(pos.sx);return}
   if(!p){
     if(e.pointerType!=='mouse')return
-    const hit=view.hit(room||life,pos)
+    const hit=view.hit(life,pos)
     canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
     const t=$('hover')
     t.hidden=!hit?.type
@@ -303,15 +287,14 @@ canvas.addEventListener('pointermove',e=>{
     view.pan(dx/scale,dy/scale);canvas.style.cursor='grabbing'
   }
 })
-canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(view?.court)view.court.hold=null})
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId)})
 canvas.addEventListener('pointerup',e=>{
-  if(view?.court){view.court.up();return}
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
   if(!p||mini||ui.open)return
   canvas.style.cursor='grab'
   if(!p.moved){
-    const hit=view.hit(room||life,canvasXY(e),e.pointerType!=='mouse')
+    const hit=view.hit(life,canvasXY(e),e.pointerType!=='mouse')
     if(hit){beep(465,.05);go(hit)}
   }
 })
@@ -319,35 +302,28 @@ canvas.addEventListener('pointerleave',()=>$('hover').hidden=true)
 function animate(now){
   requestAnimationFrame(animate)
   if(document.hidden||ui.open){heads.clear();lastFrame=0;return}
-  if(now-lastFrame<1000/(mini||view.court||(room||life).hero.walking||keys.size?55:30))return
+  if(now-lastFrame<1000/(mini||life.hero.walking||keys.size?55:30))return
   const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):.016
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)
   if(mini){mini.frame(dt,dx);return}
   if(s.speed)elapsed+=dt
-  const round=view.court
-  if(round){
-    round.advance(dt)
-    if(!round.active){stopRound(true);return}
-    $('roundScore').textContent=round.score+' 分 · '+(round.turn+1)+' / '+round.total
-    if($('instructions').textContent!==round.message)$('instructions').textContent=round.message
-    view.draw(life,elapsed);return
-  }
-  const o=(room||life).update(dt,dx+dy,dy-dx)
+  const o=life.update(dt,dx+dy,dy-dx)
+  address()
   if(o)arrive(o)
   if(mini||ui.open){heads.clear();return}
+  ambience(climate(s))
   view.hideMarker=!!ui.anchor
-  view.draw(room||life,elapsed);heads.update(view,room||life);refresh()
+  view.draw(life,elapsed,dt);heads.update(view,life);refresh()
   if(now-lastSave>6000){lastSave=now;save()}
 }
 window.addEventListener('resize',resized)
 refresh()
 requestAnimationFrame(()=>{
   view=new View()
-  const restored=houses.find(b=>b.id===s.interior?.id)
-  if(restored&&Number.isFinite(s.interior.x)&&Number.isFinite(s.interior.y))enter(restored,s.interior)
-  else if(innerWidth<=600)view.focus(life.hero)
+  address()
+  if(room||innerWidth<=600)view.focus(life.hero)
   resized();$('loading').hidden=true
-  view.draw(room||life,0)
+  view.draw(life,0)
   requestAnimationFrame(animate)
 })

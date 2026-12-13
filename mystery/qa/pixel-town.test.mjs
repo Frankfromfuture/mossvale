@@ -1,7 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {houses,objects,places,games,closest,dist,route,canWalk} from '../src/town/world.js'
-import {Interior} from '../src/town/room.js'
+import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt} from '../src/town/world.js'
+import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -11,7 +11,7 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
   assert.equal(blob,'0d485d59d6dfc5b49ca264b6a52b50c35992b124')
   const town=new Life(),{s,hero,people}=town
-  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.official).length,games.length],[20,61,24,8,12])
+  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.official).length,games.length],[20,65,24,8,12])
   for(const o of [...places,...games]){
     const path=route(hero,o),end=closest(o.door||o)
     assert.ok(path.length||dist(hero,end)<.1,o.name)
@@ -34,22 +34,43 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   assert.ok(people.every(p=>p.phase!=='rain'&&(!p.inside||p.phase==='work')))
 })
 
-test('All doors lead to a walkable interior with reachable furnishings and an exit',()=>{
-  const town=new Life()
-  town.s.speed=0
-  for(const b of houses){
-    const room=new Interior(town,b)
-    const outdoors={...town.s.hero}
-    assert.equal(room.s.interior.id,b.id)
-    for(const o of room.fixtures){
-      room.visit(o)
-      let hit
-      for(let j=0;j<150&&!hit;j++)hit=room.update(.08,0,0)
-      assert.equal(hit?.id,o.id,b.name+' · '+o.name)
-      assert.ok(dist(room.hero,o.door)<.4,b.name)
-      if(o.i!==3)assert.equal(room.grid.canWalk(o.x,o.y),false,b.name+' · solid furniture')
-      assert.ok(room.art.tag.includes(301+o.i),o.name+' · visible')
+test('Every building shares its threshold, walking grid and camera coordinates with the street',()=>{
+  const town=new Life({speed:0})
+  function approach(o){
+    town.visit(o)
+    const path=town.hero.path
+    let last={...town.hero}
+    for(const p of path){
+      const from=roomAt(last),into=roomAt(p)
+      if(into!==from){
+        const b=(into||from).house
+        assert.ok(Math.abs(p.x-b.x)<1.3&&p.y>b.y+b.d/2-.65,b.name+' · doorway')
+      }
+      last=p
     }
-    assert.deepEqual(town.s.hero,outdoors)
+    let hit
+    for(let j=0;j<480&&!hit;j++){
+      const before={...town.hero}
+      hit=town.update(.06)
+      assert.ok(dist(before,town.hero)<.46,'continuous travel')
+    }
+    assert.equal(hit?.id,o.id,o.name)
   }
+  for(const r of rooms){
+    const b=r.house
+    approach(b)
+    assert.equal(town.room?.house,b,b.name)
+    const art=makeRoom(b)
+    for(const o of r.fixtures){
+      approach(o)
+      assert.ok(dist(town.hero,o.door)<.73,b.name+' · '+o.name)
+      if(o.i!==3)assert.equal(canWalk(o.x,o.y),false,b.name+' · solid furniture')
+      assert.ok(art.tag.includes(301+o.i),o.name+' · visible')
+    }
+    assert.ok(!town.s.interior&&!town.room,b.name+' · left by the door')
+  }
+  const resumed=new Life({interior:{id:'bread',x:0,y:4.25},wallet:47})
+  assert.equal(resumed.room?.house.id,'bread')
+  assert.equal(resumed.s.wallet,47)
+  assert.ok(dist(resumed.hero,resumed.room.entry)<.6)
 })

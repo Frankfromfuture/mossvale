@@ -1,3 +1,4 @@
+import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -34,11 +35,23 @@ export const houses=[
  ['books','旧河图书馆',11,0,6.2,5,6.2,0xdfad83,0x476474,'借书卡的背面有人画了一只戴帽子的猫。'],
  ['shop','三桥杂货店',21,0,5.6,4.5,4,0xedd58b,0x9e4029,'玻璃糖罐一字排开。店里也收河鱼和新鲜果子。'],
  ['station','东门车站',30,-2,5.2,5,4.8,0xffebc0,0x4a736b,'黄铜铃响两声，小巴就要开了。'],
- ['beacon','白石灯塔',-22,22,3.5,3.5,7.8,0xf5e6cb,0xb2382a,'一行小字刻在旋梯上。“河里起雾，就替我点灯。”'],
+ ['beacon','白石灯塔',-24,22,3.5,3.5,7.8,0xf5e6cb,0xb2382a,'一行小字刻在旋梯上。“河里起雾，就替我点灯。”'],
  ['fish','鲈鱼食堂',-11,23,6,4.4,4.5,0xabc4c2,0x8d4532,'灶上炖着鱼汤，墙上记着本月钓到的最大一条鱼。'],
  ['bath','暖泉浴场',15,23,6.5,4.6,3.8,0xf1cea5,0x3f6069,'换衣篮里叠着晒得蓬松的白毛巾。'],
- ['boat','小舟船坞',25,21,5.5,4.6,3.4,0xb58154,0x69584a,'木料上画着弧线，正好够做一条小船。']
-].map(([id,name,x,y,w,d,h,wall,roof,desc],i)=>({id,name,x,y,w,d,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}))
+ ['boat','小舟船坞',25,22,5.5,4.6,3.4,0xb58154,0x69584a,'木料上画着弧线，正好够做一条小船。']
+].map(([id,name,x,y,w,d,h,wall,roof,desc],i)=>{
+  const scale=(id==='beacon'?7:Math.min(9,Math.max(7.5,Math.round((w+1.95)*2)*.5)))/13.5
+  w=13.5*scale;d=10.84*scale
+  return {id,name,x,y,w,d,scale,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}
+})
+export const rooms=houses.map(floorPlan)
+export function roomAt(p){
+  return rooms.find(({house:b})=>inside(b,p.x,p.y))
+}
+export function entrance(p){
+  // Uncover the room just before the player steps over the sill.
+  return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
+}
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
 export const bridges=[-23,-1,20]
 export function stream(x){
@@ -46,8 +59,13 @@ export function stream(x){
   return 13+sway*(Math.sin(x*.39)*1.25+Math.sin(x*.23)*.65)
 }
 export function bank(x,y){return Math.abs(y-stream(x))-4}
+// The south jetty opens onto a crescent of sand and a shallow bay.
+export const shore=x=>41.8+.118*(x-11)+.88*Math.sin(x*.32)+.45*Math.sin(x*.74)
+export const sand=(x,y)=>y>29.7&&((x-13)/16.2)**2+((y-39.5)/10.5)**2<1+.054*Math.sin(y*1.4+x*.86)
+export const coast=(x,y)=>19-Math.hypot((x-12)*.94,(y-37)*1.12)
+export const ocean=(x,y)=>y>shore(x)&&coast(x,y)>-1.2&&x>=-6
 export function edge(x,y){
-  return 44-Math.sqrt(x*x*.89+y*y*1.04)+3*(noise(x*.135+16,y*.135+23)-.46)+1.4*(noise(x*.47,y*.47)-.52)
+  return Math.max(44-Math.sqrt(x*x*.89+y*y*1.04),y>26?coast(x,y):-100)+3*(noise(x*.135+16,y*.135+23)-.46)+1.4*(noise(x*.47,y*.47)-.52)
 }
 export function rampHeight(x,y){
   const d=Math.abs(x+6)
@@ -57,6 +75,7 @@ export function rampHeight(x,y){
 }
 export function ground(x,y){
   if(edge(x,y)<0)return -8
+  if(ocean(x,y))return -.13
   if(bank(x,y)>=0)return rampHeight(x,y)
   const i=bridges.findIndex(v=>Math.abs(v-x)<1.95)
   if(i<0)return -1.15
@@ -70,13 +89,13 @@ export const roads=[
  [-37,5,-30,5,1.15],[-36,-1,-36,5,1.05],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
  [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],
  [-26,-29,21,-29,1.18],[-15,-29,-15,-17,1],[-6,-30,-6,-28,.96],[10,-31,10,-28,1],[21,-29,21,-17,1],
- [-20,31,23,31,1.12],[-19,27,-19,31,.92],[-6,31,-6,33,.9],[13,30,13,33,1],[20,27,20,31,.97],
+ [-20,30,23,30,1.12],[-19,27,-19,30,.92],[-6,30,-6,33,.9],[13,30,13,33,1],[20,27,20,31,.97],
  [32,5,38,5,1],[38,-12,38,6,1],[-35,19,-22,19,.9],[24,19,33,19,.95],
  [-31,5,31,5,1.6],[-30,-5,31,-5,1.3],[-22,-17,21,-17,1.25],
  [-25,27,23,27,1.3],[-24,19,26,19,1],
  [-23,-14,-23,8,1],[-6,-18,-6,5,1.05],[4.5,-23,4.5,4,1.15],
- [16,-21,16,5,1.06],[26,-10,26,7,.9],[-1,18,-1,30,1.25],[20,17,20,27,1.35],
- [-23,17,-23,27,1],[-23,5,-23,9,1.25],[-1,4,-1,9,1.5],[20,4,20,9,1.35]
+ [16,-21,16,5,1.06],[26,-10,26,7,.9],[-1,18,-1,30,1.25],[20,17,20,27,1.15],
+ [-20,17,-20,27,1],[-23,5,-23,9,1.25],[-1,4,-1,9,1.5],[20,4,20,9,1.35]
 ]
 for(const b of houses){
   const {x,y}=b.door
@@ -94,21 +113,23 @@ export function street(x,y) {
 }
 const fixtures=[
  ['spring','许愿喷泉',0,-1,1.77],['board','广场告示栏',-4,-3,.7],['box','蓝色邮筒',7,-7,.43],
- ['bench','河畔长椅',-6,7,.65],['bench','杉树长椅',13,-19,.65],['bench','南岸长椅',8,19.9,.65],
- ['well','石井',-13,-14, .85],['hydrant','消防栓',18,3,.35],['bin','回收箱',25,2,.4],
- ['apple','苹果树',-26,3,.8],['apple','苹果树',-17,21,.8],['apple','苹果树',-11,-20,.8],
+ ['bench','河畔长椅',-6,7,.65],['bench','杉树长椅',12,-18.6,.65],['bench','南岸长椅',8.8,18.7,.65],
+ ['well','石井',-13,-14.7, .85],['hydrant','消防栓',18,3.92,.35],['bin','回收箱',25.5,3.7,.4],
+ ['apple','苹果树',-26,4.1,.8],['apple','苹果树',-17,21,.8],['apple','苹果树',-12.8,-19.6,.8],
  ['pier','西岸钓台',-17,7.8,.46],['pier','柳荫钓台',13,7.9,.44],
- ['plot','河畔菜圃',9,23,.92],['plot','风车菜圃',-24,-17,.9],['plot','学校菜圃',-1,-23,.9],
+ ['plot','河畔菜圃',9.5,23,.92],['plot','风车菜圃',-24,-17,.9],['plot','学校菜圃',-1,-23,.9],
  ['stall','果蔬摊',-4.7,1.6,.85],['stall','河鲜摊',5.2,1.1,.84],
  ['stop','北山站牌',1,-19,.4],['stop','南岸站牌',-4,26,.42],['stop','广场站牌',2.8,3,.4],
- ['bell','码头铜钟',24,7,.53],['cat','橘猫阿团',-6.8,2,.37],
- ['rack','木料堆',-30,-5.9,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
- ['bench','灯塔长椅',-18,24,.61],['pump','手压水泵',11,25,.41],
- ['bin','回收箱',-12,3,.4],['box','河畔邮筒',.8,26,.43],
- ['herb','薄荷丛',-22,-13,.58],['herb','薄荷丛',28,-10,.58],
- ['board','河岸告示栏',17,19.7,.69],['ferry','南岸渡口',-7,17.7,.49],['ferry','北岸渡口',7,8.1,.49]
+ ['bell','码头铜钟',24,7,.53],['cat','橘猫阿团',-5.64,2.51,.37],
+ ['rack','木料堆',-30,-5.5,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
+ ['bench','灯塔长椅',-17.45,24,.61],['pump','手压水泵',9.8,25.5,.41],
+ ['bin','回收箱',-12,3.95,.4],['box','河畔邮筒',.8,26.95,.43],
+ ['herb','薄荷丛',-21.5,-12.6,.58],['herb','薄荷丛',28,-10,.58],
+ ['board','河岸告示栏',17,18.6,.69],['ferry','南岸渡口',-7,17.7,.49],['ferry','北岸渡口',7,8.1,.49]
 ]
-for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[22,18],[-5.4,-4],[5,-3],[-15,6.9],[10,6.9],[-22,-6.6],[14,-7],[27,-4],[-10,25.4],[13,28.4],[-2,-18.5],[-27,6],[27,6.9],[-14,-15],[24,-15],[7,-16],[22,26],[-8,18]])fixtures.push(['lamp','铸铁路灯',x,y,.22])
+for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[20.99,18.4],[-5.4,-4],[5,-3],[-15,6.9],[10,6.9],[-22,-6.6],[14,-7],[25.55,-4],[-10,26.8],[13,28.4],[-2,-18.5],[-27,6],[27,6.9],[-14,-15],[25,-17.4],[7,-16],[22,26],[-8,18]])fixtures.push(['lamp','铸铁路灯',x,y,.22])
+fixtures.push(['beach','椰湾沙滩',18.8,35.7,.54],['shells','潮间带',15.8,40.2,.29],['castle','沙堡',6.2,39.2,.71],['parasol','条纹遮阳伞',21.2,39.2,.75])
+export const seaside=fixtures.findIndex(a=>a[0]==='beach')
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>({kind,name,x,y,r,id:'o'+i,i,type:'object'}))
 // The games occupy the park, rooftops and waterfront, not a separate menu map.
 export const games=[
@@ -116,12 +137,12 @@ export const games=[
  ['stari-most','老桥跳水',-1,13,'按住下蹲，松开起跳。空中再按住翻身，松开伸直，五跳比总分。'],
  ['laundry','屋顶收衣',5,-25,'赶在阵雨前，把晾晒的衣服拖进篮子。','inn'],
  ['tie-break','红土网球',11,-34,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
- ['mini-ramp','半管滑板',-6,35,'下坡时按住加速，上坡时松开，腾空后按住抓板。'],
- ['frescobol','河滩板球',13,35,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
- ['cricket','街巷板球',-29,-21,'用方向键瞄准空隙，按空格挥棒。在五轮内追上对手。'],
- ['snowball-fight','雪地双打',-7,-35,'方向键或 WASD 移动，按住空格蓄力，松开投出雪球。'],
+ ['mini-ramp','半管滑板',-6,35,'限时 60 秒。下坡时按住加速，上坡时松开，腾空后按住抓板。'],
+ ['frescobol','沙滩板球',12,36,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
+ ['cricket','街巷板球',-29,-21,'用方向键瞄准空隙，按空格挥棒。五轮内追上对手，留意三次出局的限制。'],
+ ['snowball-fight','雪地双打',-7,-35,'一局 60 秒，两人一队。用 WASD 移动，鼠标或空格蓄力投球。二号玩家用方向键和回车键。'],
  ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
- ['orchard','果园接苹果',-26,3,'左右移动篮子，接住红苹果，避开青果。'],
+ ['orchard','果园接苹果',-26,4.1,'左右移动篮子，接住红苹果，避开青果。'],
  ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的浮标。连续过门能多得分。'],
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>({id,name,x,y,help,roof,i,type:'game',r:0,official:i<8,door:roof?byId[roof].door:null}))
@@ -129,7 +150,7 @@ export const games=[
 const courts=[
  [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],
  [3.25,2.95,0,0,'山雀旅店露台'],[7.5,4.5,-5,0,'北山俱乐部'],
- [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'南岸沙滩'],
+ [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
 export const fields=games.slice(0,8)
@@ -153,7 +174,7 @@ const rng=random(807)
 for(let i=0;i<3850;i++){
   const x=rng()*94-47,y=rng()*88-44
   const e=edge(x,y),a=bank(x,y)
-  if(onField(x,y,1.1)||Math.abs(x-34.35)<1.45&&Math.abs(y)<12)continue
+  if((y>29.4&&x>=-1.2&&coast(x,y)>0)||onField(x,y,1.1)||Math.abs(x-34.35)<1.45&&Math.abs(y)<12)continue
   if(e<.38||a<.56||plaza(x,y)||street(x,y)<.75||garden(x,y))continue
   if(e>5.5&&a>2.2&&y>-28&&rng()<(Math.abs(x)>29||y>28?.61:.9))continue
   if(places.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
@@ -213,9 +234,15 @@ export function walkingGrid(limit,resolution,weight){
   }
   return {canWalk,closest,route}
 }
-export const {canWalk,closest,route}=walkingGrid(49,2,(x,y)=>{
+const beachObstacles=[
+  [6.55,32.61,.28],[17.45,32.61,.28],[12.6,32.67,.23],[22.5,34.2,.28],[2.4,36.6,.28],
+  [4.3,34.2,1.04],[18.65,39.5,.52],[23.6,39,.61],[8.1,40,.61]
+].map(([x,y,r])=>({x,y,r}))
+export const {canWalk,closest,route}=walkingGrid(57,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
-  if(places.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))return 0
+  for(const room of rooms)if(inside(room.house,x,y,.2))return room.passable(x,y)?1:0
+  if(objects.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))return 0
+  if(y>30&&beachObstacles.some(b=>inside(b,x,y,.23)))return 0
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
 })

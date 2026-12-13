@@ -1,5 +1,5 @@
 import {canvas,W,H} from './vendor/engine.js'
-import {dist,clamp,fields} from './world.js'
+import {dist,clamp,fields,objects,seaside} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
 // triangle moves independently if the balloon hits a screen edge.
@@ -27,7 +27,7 @@ export class Overhead{
   anchor(scene){
     const {ui,box}=this
     const a=ui.anchor
-    const subject=a.type==='person'?scene.people.find(q=>q.id===a.id&&!q.inside):a
+    const subject=a.type==='person'?scene.people.find(q=>q.id===a.id&&this.view.visible(q)):a
     if(!subject){ui.close();return}
     const {x,y}=this.point(subject)
     const w=box.offsetWidth,h=box.offsetHeight
@@ -66,19 +66,23 @@ export class Overhead{
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
       const p=this.point(b),half=kind==='prop'?40:17
+      if(p.x<this.rect.left||p.x>this.rect.right||p.y<this.rect.top||p.y>this.rect.bottom)return
       if(p.x<half||p.x>innerWidth-half||p.y<85||p.y>innerHeight-(innerWidth<681?132:54))return
       if(occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35))return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
     }
-    if(view.room)for(const o of scene.fixtures)add(o,'prop',o.name)
-    const nearby=scene.people.filter(p=>!p.inside&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
+    if(view.room&&view.level)for(const o of view.room.fixtures)add(o,'prop',o.name)
+    const nearby=scene.people.filter(p=>view.visible(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
       .sort((a,b)=>dist(a,scene.hero)-dist(b,scene.hero))
     const count=view.room?5:view.level?5:2
     for(const p of nearby.slice(0,count)){
       const favour=scene.s.favours[p.id]
       add(p,favour===1&&scene.s.bag[p.want]?'wish':'talk','和'+p.name+'聊天')
     }
-    if(!view.room&&view.level)for(const g of fields)add(g,'game','去'+g.name)
+    if(!view.room&&view.level){
+      for(const g of fields)add(g,'game','去'+g.name)
+      if(view.cy>25)for(const o of objects.slice(seaside+1))add(o,'prop',o.name)
+    }
     for(const [id,el] of this.active)if(!visible.has(id)){el.remove();this.active.delete(id)}
   }
 }

@@ -80,7 +80,6 @@ small,.meta,.muted{color:var(--light);font-size:12px}
 .visit section{position:relative;z-index:1;background:white;padding:6px 18px;display:flex;gap:15px;align-items:center;border-bottom:1px solid var(--line)}
 .visit section b{flex:1}
 .visit section a{font-size:13px}
-.visit .resize{display:none}
 .visit iframe{grid-row:3;display:block;box-sizing:border-box;width:100vw;height:100%;min-width:0;min-height:0;border:0;background:white}
 #mini header>button,#mini footer>button{justify-self:end}
 #mini footer{display:flex;justify-content:space-between;gap:14px}
@@ -126,8 +125,6 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
  .grid .row em{display:none}
  .grid small{font-size:11px}
  .visit section{padding:4px 7px;gap:5px;font-size:12px}
- .visit:not(.native) iframe{width:calc(100vw * var(--guest,1));height:calc(100% * var(--guest,1))}
- .visit .resize{display:inline-flex;padding-inline:4px}
  .visit section a{font-size:11px}
  .visit section button{font-size:12px;white-space:nowrap}
  #mini footer{bottom:24px}
@@ -174,22 +171,35 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
 .words h3{margin:6px 0 3px}
 #indoors{position:fixed;display:flex;gap:15px;align-items:center;left:50%;top:76px;transform:translateX(-50%);white-space:nowrap;z-index:2;background:#fffe;padding:2px 7px}
 #indoors small{margin-left:8px}
-#indoors button,#round button{color:var(--green);font-size:13px}
-#round header,#round footer{z-index:3;pointer-events:none}
-#round header button{justify-self:end;pointer-events:auto}
-#round footer{display:flex;justify-content:center}
-#roundScore,#instructions,#eventName{background:white;padding:4px 9px;font-size:13px}
-#instructions{text-align:center}
+#indoors button{color:var(--green);font-size:13px}
 @media(max-width:680px){
  #indoors{top:86px}
  #speech{max-width:min(294px,calc(100vw - 18px))}
  #speech .words button{min-height:38px}
  .overhead[data-kind=prop]{font-size:11px;padding:3px 6px;height:31px;min-height:31px}
- #round header{padding-inline:5px}
- #round footer{bottom:10dvh}
 }
 @media(max-height:570px){
  #indoors{top:46px}
  #speech .words{max-height:40dvh}
- #round footer{bottom:5px}
+}
+
+.visit iframe{outline:none}
+.visit section#rules{color:#475a53;font-size:13px}
+#rules button{white-space:nowrap;color:var(--green)}
+@media(max-width:460px){
+  nav button{padding:4px;gap:4px}
+  nav button .px{width:16px;height:16px}
+}
+
+@media(min-width:681px) and (min-height:571px){
+  #stage{inset-block:clamp(42px,7vh,68px)}
+}
+.visit .resize{display:none}
+@media(max-width:680px) and (min-resolution:1.25dppx){
+  .visit section .resize{display:inline-flex;padding-inline:4px}
+  .visit:not(.native) iframe{width:calc(100vw * var(--ratio));height:calc(100% * var(--ratio))}
+}
+@supports(-webkit-touch-callout:none){
+  .visit:not(.native) iframe{width:100vw;height:100%}
+  .visit.native iframe{width:calc(100vw * var(--ratio));height:calc(100% * var(--ratio))}
 }

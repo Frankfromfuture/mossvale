@@ -1,7 +1,7 @@
-import {grounds} from './grounds.js'
+import {grounds,terrace,shoreObject} from './grounds.js'
 import {Art,tint,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
-import {onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {coast,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -98,6 +98,7 @@ function fixture(A,o){
   const {x,y,kind,i}=o
   A.id=101+i
   switch(kind){
+    case 'beach':case 'shells':case 'parasol':case 'castle':shoreObject(A,o);break
     case 'lamp':
       A.round(x,y,0,.23,.37,iron,6,.15)
       A.box(x,y,.34,.092,.092,2.1,iron)
@@ -179,12 +180,12 @@ function fixture(A,o){
 const greenSlate=0x385e58
 function details(A){
   for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,x,y,n,side)
-  for(const [x,y] of [[-25,-8],[-24.6,-8],[-25,-7.32],[-14,-6.7],[24,2.3],[23.65,2.9],[-14.7,22],[21.8,22.2],[22.8,22],[22.2,23],[27,2.6]])crate(A,x,y,0,.8)
+  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,x,y,0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
   }
-  for(let i=0;i<9;i++)pot(A,-22+i*.71,3.03,0,A.pick([0xe7525a,0xffca42,cream]))
+  for(let i=0;i<4;i++)pot(A,-22.38+i*.64,3.48,0,A.pick([0xe7525a,0xffca42,cream]))
   for(let i=0;i<3;i++){
     const x=-32.4,y=2-i*1.42
     for(let k=0;k<4;k++)A.box(x,y,k*.29,.77,.76,.27,k===3?iron:brass)
@@ -235,7 +236,7 @@ export function townArt(){
   A.terrain()
   for(let i=0;i<14200;i++){
     const x=A.r()*94-47,y=A.r()*88-44,e=edge(x,y),r=bank(x,y)
-    if(onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
+    if(y>29.4&&x>=-1.2&&coast(x,y)>0||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
       const c=A.pick([0xd4a840,0xf6c558,0xb08537])
       for(let j=0;j<5;j++){const u=x+A.r()*.26;A.line([u,y,0],[u+.09,y,.23+A.r()*.51],c,2)}
@@ -252,17 +253,27 @@ export function townArt(){
     }
   }
   bridges.forEach((x,i)=>bridge(A,x,i))
-  for(const b of houses)house(A,b)
-  details(A);grounds(A);sails(A)
+  details(A);grounds(A)
   for(const t of trees)tree(A,t)
   pennants(A,-6,3,1,3)
   pennants(A,6,-4.4,14,-4.4)
   for(const o of objects)fixture(A,o)
+  A.keepStreet()
+  for(const b of houses){
+    house(A,b)
+    if(b.id==='mill')sails(A,b)
+    if(b.id==='inn'){
+      A.id=1+b.i
+      terrace(A,b.x,b.y)
+      A.id=0
+    }
+  }
   return A.finish()
 }
 
-function sails(A){
-  const p=(a,r,s)=>[-19+Math.cos(a)*r-Math.sin(a)*s,-15.42,5.15+Math.sin(a)*r+Math.cos(a)*s]
+function sails(A,b){
+  const cy=b.y+b.d/2+1
+  const p=(a,r,s)=>[-19+Math.cos(a)*r-Math.sin(a)*s,cy,5.15+Math.sin(a)*r+Math.cos(a)*s]
   A.id=2
   for(let j=0;j<4;j++){
     const a=.63+Math.PI*.5*j
@@ -270,6 +281,6 @@ function sails(A){
     for(let k=0;k<8;k++)A.line(p(a,1+k*.5,0),p(a,1+k*.5,.52+k*.035),0xb6945d)
     A.line(p(a,0,0),p(a,4.8,0),deep,3)
   }
-  A.tuft(-19,-15.36,5.15,.36,timber,.02)
+  A.tuft(-19,cy+.06,5.15,.36,timber,.02)
   A.id=0
 }

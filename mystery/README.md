@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.17.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.18.0** · [完整版本记录](../CHANGELOG.md)
 
-[像素小镇](http://127.0.0.1:4331/town.html) 沿河扩建了新街道。20 栋建筑都能进屋走动，点柜台或家具就能使用。点村民头顶的气泡聊天、送礼或交心愿物品。北山网球场、旅店晒台等 8 处场地都能就地练习，场边保留 Pixel Plays 官网原版入口。运行 `npm run build` 后，直接打开 `output/Mossvale-Town.html` 也能离线逛镇。
+[像素小镇](http://127.0.0.1:4331/town.html) 的 20 栋房子都沿街开门。点屋顶，角色走进屋，屋顶随脚步隐去。点外面的街道就能走出来。去南岸的椰湾沙滩拾贝壳、堆沙堡，看浪花推上岸。点小旗，走到场地后直接联网游玩 Pixel Plays 的 8 款原作。运行 `npm run build` 后，打开 `output/Mossvale-Town.html` 也能离线逛镇，玩垂钓等 4 款本地游戏。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -20,9 +20,9 @@
 
 ## English
 
-Current version **0.17.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.18.0** · [Full changelog](../CHANGELOG.md)
 
-[Mossvale Town](http://127.0.0.1:4331/town.html) now has a larger riverside map. Walk inside all 20 buildings, use the furniture and tap a speech bubble to chat, give gifts or deliver items. Eight venues host new practice rounds in the town itself. Each also links to the original Pixel Plays game. After `npm run build`, open `output/Mossvale-Town.html` to explore offline.
+[Mossvale Town](http://127.0.0.1:4331/town.html) keeps all 20 interiors on the street map. Roofs fade as you walk through the doors. Follow the current downstream or head south to collect shells and build a sandcastle on the new beach. Flags launch the eight original games online from Pixel Plays. After `npm run build`, open `output/Mossvale-Town.html` to explore and play four local games offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

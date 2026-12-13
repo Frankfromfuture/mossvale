@@ -1,4 +1,4 @@
-import {fields,rampHeight} from './world.js'
+import {fields,rampHeight,shore} from './world.js'
 import {brass,iron,cream,deep,stone,timber,tint} from './raster.js'
 
 const red=0xc3462e,teal=0x367c78,snow=0xeaf7fb
@@ -14,6 +14,7 @@ function palm(A,x,y,h){
     const k=i/19
     A.round(x-.3*k,y,k*h,.24-k*.13,h/19+.05,i%3?0x9f7140:timber,7)
   }
+  A.fx=3
   for(let i=0;i<11;i++){
     const a=i*.571,d=2.34+A.r()*.87,mid=dot(tip[0],y,h+.29,d*.52,a)
     const end=dot(tip[0],y,h-1.26*A.r(),d,a)
@@ -23,6 +24,7 @@ function palm(A,x,y,h){
       A.tri(tip,mid,side,c);A.tri(mid,end,side,c)
     }
   }
+  A.fx=0
 }
 function bench(A,x,y){
   for(let j=0;j<3;j++)A.box(x,y-j*.5,0,3.5,.52,.46+j*.36,tint(0x956238,1+j*.12))
@@ -65,7 +67,7 @@ function oldBridge(A,x,y){
     A.tuft(x-5+Math.cos(a)*1.24,y+Math.sin(a)*1.24,-1.02,.12,j%2?cream:red,.1)
   }
 }
-function terrace(A,x,y){
+export function terrace(A,x,y){
   A.box(x,y,9.17,6.32,5.73,.58,0xdac2a8)
   for(let i=-5;i<=5;i++)A.box(x+i*.54,y,9.753,.52,5.21,.03,i%2?0xb99674:0xd0a77d)
   for(const s of [-1,1]){
@@ -116,18 +118,85 @@ function ramp(A,x,y){
   for(let j=-1;j<=1;j++)A.box(x+j*.4,y,.21,.31,5.6,.019,j===0?cream:teal)
 }
 function beach(A,x,y){
-  for(let j=0;j<44;j++){
-    const h=j*.18-3.89
-    A.box(x,y+h,0,12.9-h*h*.16+A.r()*.47,.183,.12,tint(0xe1c488,.93+.09*A.r()))
-  }
+  // White cord, two paddles and striped towels. Keep the sand and footprints visible.
   for(const i of [-1,1]){
     palm(A,x+i*5.45,y-3.39,i<0?5.64:4.69)
-    A.box(x+4.09*i,y,.13,.087,5.68,.031,cream)
-    A.box(x,y+2.83*i,.13,8.29,.08,.031,cream)
-    A.box(x+2.7*i,y-3.29,.15,2,.79,.037,i===1?red:teal)
+    A.box(x+4.09*i,y,.015,.087,5.68,.02,cream)
+    A.box(x,y+2.83*i,.015,8.29,.08,.02,cream)
+    A.box(x+2.7*i,y-3.29,.035,2,.79,.035,i===1?red:teal)
+    for(let j=-2;j<=2;j++)A.box(x+2.7*i+j*.38,y-3.29,.07,.135,.79,.01,cream)
+    A.round(x+2.7*i,y-3.22,.09,.21,.06,timber,8)
+    A.box(x+2.41*i,y-3.22,.09,.29,.09,.05,timber)
   }
   parasol(A,x+.6,y-3.33,red)
-  for(let i=0;i<7;i++)A.box(x-1.44+i*.46,y+3.51,.11,.39,.48,.1,0xb48653)
+  A.id=0
+  palm(A,22.5,34.2,5.34);palm(A,2.4,36.6,5.9)
+  for(let j=0;j<18;j++){
+    const u=17.8+Math.sin(j*.35)*.33,v=30.22+j*.29
+    A.box(u,v,0,1.63,.255,.055,j%3?0xc08d54:0xd8aa71)
+  }
+  for(let j=0;j<100;j++){
+    const u=3+A.r()*19,v=shore(u)-.9-A.r()*2.48
+    A.tuft(u,v,.034,.028+A.r()*.048,A.pick([0xb88956,cream,0xcb9058]),.05,.64)
+  }
+  for(let j=0;j<24;j++){
+    const u=8.8+j*.44,v=shore(u)-1.8+Math.sin(u)*.36
+    A.box(u,v+.109*(j%2),.006,.17,.093,.007,0xb49166)
+  }
+  // Rescue lookout and the sign on the far side of the court.
+  const u=4.3,v=34.2
+  for(const i of [-1,1])for(const j of [-1,1])A.box(u+i*.86,v+j*.83,0,.18,.19,2.4,timber)
+  A.box(u,v,1.94,2.39,2.04,.25,cream)
+  A.box(u,v,2.18,2.11,1.96,1.14,0x64aab2)
+  for(const i of [-1,1])for(const j of [-1,1])A.box(u+i*.99,v+j*.84,3.3,.105,.105,.84,cream)
+  A.box(u,v,4.08,2.79,2.41,.19,red)
+  A.box(u,v+1,2.33,.98,.081,.8,cream)
+  A.box(u,v+1.1,2.66,.62,.05,.16,red);A.box(u,v+1.1,2.42,.16,.05,.64,red)
+  for(let i=0;i<7;i++)A.box(u+1.26,v+.36+i*.25,i*.28,.85,.29,.15,timber)
+  for(const [u,v,c] of [[18.65,39.5,red],[8.1,40,0xe8ab2c],[23.6,39,0x4a95a4]]){
+    for(let j=-7;j<=7;j++){
+      A.box(u,v+j*.22,.045,.79-.57*(j/7)**2,.24,.11,j===4||j===5?cream:c)
+      A.box(u,v+j*.22,.16,.071,.24,.025,cream)
+    }
+  }
+  for(let j=0;j<15;j++){
+    const u=2+j*1.4,v=shore(u)+3.38
+    A.round(u,v,-.08,.19,.26,j%3===0?red:cream,8,.14)
+  }
+}
+export function shoreObject(A,{kind,x,y}){
+  if(kind==='beach'){
+    A.round(x,y,0,.099,2.86,timber)
+    for(let i=0;i<3;i++){
+      A.box(x,y,1.22+i*.49,1.91,.19,.42,[teal,red,0xd99c3e][i])
+      A.box(x,y+.11,1.39+i*.49,1.22,.065,.073,cream)
+    }
+  }else if(kind==='shells'){
+    for(let i=-2;i<=2;i++){
+      A.tuft(x+i*.3,y+(i%2)*.24,.115,.19,i%2?0xf09b74:cream,.06,.68)
+      A.line([x+i*.3,y+(i%2)*.24,.27],[x+i*.3+.13,y+(i%2)*.24,.1],0xc46e53)
+    }
+  }else if(kind==='parasol'){
+    parasol(A,x,y,0x2e9094)
+    for(const i of [-1,1]){
+      const u=x+i*.93
+      A.box(u,y+.12,.17,.83,1.87,.17,timber)
+      for(let j=-2;j<=2;j++){
+        const c=j%2?cream:0x339ba8
+        A.box(u+j*.161,y+.46,.35,.16,1.18,.05,c)
+        A.box(u+j*.161,y-.19,.35,.16,.19,.78,c)
+      }
+    }
+  }else{
+    A.round(x,y,0,.79,.38,0xd19b58)
+    for(let j=0;j<4;j++){
+      const u=x+.52*Math.cos(j*1.57),v=y+.52*Math.sin(j*1.57)
+      A.round(u,v,.21,.29,.63,0xeabc76,8,.22)
+      for(let k=0;k<4;k++)A.box(u+.155*Math.cos(k*1.57),v+.155*Math.sin(k*1.57),.83,.119,.12,.16,0xeabc76)
+    }
+    A.round(x-.92,y,.02,.29,.46,red,8,.35)
+    A.round(x-.92,y,.49,.31,.04,0x813636,8)
+  }
 }
 function wicket(A,x,y){
   A.box(x,y,0,12.82,5.51,.075,0xb99767)
@@ -166,6 +235,7 @@ function snowPark(A,x,y){
 export function grounds(A){
   const draw=[lawn,oldBridge,terrace,clay,ramp,beach,wicket,snowPark]
   for(const field of fields){
+    if(field.roof)continue
     A.id=201+field.i
     draw[field.i](A,field.x,field.y)
   }

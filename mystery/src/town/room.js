@@ -1,9 +1,10 @@
-import {walkingGrid,dist} from './world.js'
-import {walk} from './life.js'
 import {Art,brass,cream,deep,timber,iron,stone,tint,mix} from './raster.js'
 import {pot,crate,seat} from './scenery.js'
 
 const icons={
+ storm:'M0 6H2V4H5V2H10V3H12V5H14V6H16V9H10L12 6H8L5 11H8L6 16L13 10H9L10 9H0Z',
+ mist:'M1 3H10V5H1ZM4 6H16V8H4ZM0 9H12V11H0ZM5 12H15V14H5Z',
+ beach:'M2 7V5H3V4H5V3H8V1H9V3H12V4H14V5H15V7H9V13H13V14H15V15H1V14H3V13H7V7ZM6 6H10V5H9V4H7V5H6Z',
  bag:'M5 3V1H11V3H9V2H7V3M3 3H13V5H14V14H12V15H4V14H2V5H3ZM5 5V6H11V5ZM5 8V13H11V8ZM6 9H10V12H6Z',
  help:'M4 1H12V2H14V4H15V12H14V14H12V15H4V14H2V12H1V4H2V2H4ZM4 3V4H3V12H4V13H12V12H13V4H12V3ZM6 4H10V5H11V8H9V10H7V8H9V6H7V7H5V5H6ZM7 11H9V12H7Z',
  map:'M1 3H3V2H5V1H6V2H8V3H11V2H13V1H15V13H13V14H11V15H9V14H7V13H5V14H3V15H1ZM3 5V12H5V4H4V5ZM7 4V11H8V12H9V5H8V4ZM11 5V13H12V12H13V4H12V5Z',
@@ -44,46 +45,7 @@ function shelves(a,x,y,z,goods){
 }
 
 // Room coordinates are local. Low walls on the two open sides leave the entrance visible.
-const details={
-  home:['小灶','窗边的床','收好的果子就放在床脚的篮子里。'],
-  mill:['石磨','麦袋','两种麦粒分格收好，靠窗的格子留给今年的新麦。'],
-  school:['讲台','课桌','一张纸条从课本里掉下来，上面写着“放学去后街”。'],
-  inn:['登记台','客床','楼梯拐角挂着一串木夹子，一路向上就是晒台。'],
-  stars:['星图桌','望远镜','镜筒对着北方，镜头边沿刻着北斗七星。'],
-  wood:['木工台','料架','细木条刚好够做两根船桨。'],
-  bread:['面包柜','砖炉','炉门微微开着，炉膛里还有几点红光。'],
-  hall:['办事台','老钟','铜钟每天敲六次。听见第六次，就该去河边看灯了。'],
-  post:['寄信处','分信格','最上边一格单独写着“北山”。'],
-  clinic:['药柜','诊床','枕边摆着一杯温水，水面漂着一片薄荷叶。'],
-  bee:['蜜罐架','蜂箱','蜂王藏在第二层，靠近点能听见翅膀声。'],
-  flower:['花台','插花架','刚剪的枝条斜插在浅口罐里，水还是凉的。'],
-  cafe:['吧台','窗边座','杯垫上画着小桥，落款是七月。'],
-  books:['借书台','书架','书脊的蓝色圆点代表本镇作者。'],
-  shop:['柜台','货架','一小格空了，标签上写着“南岸捡来的贝壳”。'],
-  station:['售票处','候车椅','最早的一班车正好能赶上北山的日出。'],
-  beacon:['灯室','透镜','镜片把窗外的河面切成一小格一小格的蓝。'],
-  fish:['点菜台','汤锅','锅边搭着一柄木勺，勺柄给磨得发亮。'],
-  bath:['浴池','衣柜','每个格子里都有一双干净的木屐。'],
-  boat:['修船台','船架','上面架着一条还没刷桐油的木船。']
-}
 const bedIds=['home','inn','clinic']
-const stopSlots=[[0,-2.65],[3,2.25],[-2.8,1.6],[-2.6,-3],[3,-2.6],[2,3.6],[-2,3.6],[3.68,-.25]]
-export function floorPlan(b){
-  const [label,side,story]=details[b.id]
-  const bath=b.id==='bath'
-  const fixtures=[
-    {name:label,x:0,y:-.5,z:1.49,w:4.72,d:bath?3.65:1.64,door:{x:0,y:bath?2.21:1.12}},
-    {name:side,x:-5.07,y:.05,z:1.54,w:2.21,d:4.45,door:{x:-3.25,y:.16}},
-    {name:b.id==='inn'?'上屋顶':'窗边札记',x:5.18,y:.24,z:1.44,w:1.95,d:3.44,door:{x:3.52,y:.55}},
-    {name:'出门',x:0,y:5.07,z:.16,w:2.57,d:.63,door:{x:0,y:4.75}}
-  ].map((o,i)=>({...o,i,id:'r'+i,type:'furniture'}))
-  const blocks=[...fixtures.slice(0,3),{x:0,y:-4.72,w:13,d:1.22},{x:4.93,y:3.84,w:1,d:1}]
-  const grid=walkingGrid(8,4,(x,y)=>{
-    if(Math.abs(x)>6.1||y< -4.08||y>4.82)return 0
-    return !blocks.some(a=>Math.abs(x-a.x)<a.w*.5+.31&&Math.abs(y-a.y)<a.d*.5+.31)?1:0
-  })
-  return {grid,fixtures,story}
-}
 function bed(a,x,y,c){
   a.box(x,y,.12,2.12,4.25,.49,timber)
   a.box(x,y,.63,2.12,4.21,.28,cream)
@@ -129,7 +91,7 @@ function detailsAtLeft(a,b){
     else for(let k=0;k<5;k++)a.box(x,j*1.44-.51+.25*k,1.18,.87,.21,.51+a.r()*.43,a.pick([c,0x456264,brass,cream]))
   }
 }
-function makeRoom(b,fixtures){
+export function makeRoom(b){
   const a=new Art(380,248,147,b.i+1041),{id,roof:c}=b
   const stocks=[c,b.wall,0x56806b,0xb05839,0xe1a249,cream]
   a.box(0,0,-.45,13.5,10.84,.45,timber)
@@ -189,57 +151,4 @@ function makeRoom(b,fixtures){
   a.id=304;a.box(0,5.05,.02,2.77,1.05,.11,0xd4bd8e)
   a.box(0,5.72,-.32,2.98,.47,.27,stone)
   return a.finish()
-}
-
-export class Interior{
-  constructor(life,b,restored){
-    this.life=life;this.s=life.s;this.house=b
-    Object.assign(this,floorPlan(b))
-    this.art=makeRoom(b,this.fixtures)
-    this.hero={...life.hero,...this.grid.closest(restored||{x:0,y:4.26}),path:[],walking:false,yaw:-1.6}
-    this.people=[]
-    this.sync()
-    this.persist()
-  }
-  persist(){this.s.interior={id:this.house.id,x:this.hero.x,y:this.hero.y}}
-  sync(){
-    const present=this.life.people.filter(p=>p.to===this.house&&(p.inside||p===this.life.guest||p===this.life.speaker))
-    const slots=new Set()
-    this.people=present.map((p,i)=>{
-      const old=this.people.find(q=>q.person===p)
-      let n=old?.slot??(i%stopSlots.length)
-      for(let j=0;j<stopSlots.length&&slots.has(n);j++)n=(n+1)%stopSlots.length
-      slots.add(n)
-      const [x,y]=stopSlots[n]
-      return {...p,...this.grid.closest({x,y}),slot:n,inside:false,person:p,yaw:1.06,walking:false,step:0}
-    })
-  }
-  get targets(){return [...this.fixtures,...this.people]}
-  visit(t){
-    const actor=t.type==='person'?this.people.find(p=>p.id===t.id):null
-    this.target=actor||t
-    this.life.guest=actor?.person
-    const goal=actor?{x:actor.x,y:actor.y+.96}:t
-    this.hero.path=this.grid.route(this.hero,goal)
-  }
-  update(dt,dx,dy){
-    this.life.stepTown(dt);this.sync()
-    const h=this.hero
-    if(dx||dy){
-      const k=dt*4.15/Math.max(1,Math.hypot(dx,dy)),n=Math.ceil(dt*32)||1
-      this.target=null;h.path=[];h.walking=true;h.yaw=Math.atan2(dy,dx);h.step+=4.15*dt
-      for(let i=0;i<n;i++){
-        if(this.grid.canWalk(h.x+dx*k/n,h.y))h.x+=dx*k/n
-        if(this.grid.canWalk(h.x,h.y+dy*k/n))h.y+=dy*k/n
-      }
-      if(h.y>4.61&&Math.abs(h.x)<1.35&&dy>0)return this.fixtures[3]
-    }else walk(h,dt*4.65)
-    this.persist()
-    if(this.target&&!h.path.length){
-      const t=this.target;this.target=null;h.walking=false
-      if(t.type&&dist(h,t.door||t)>1.7)return {type:'blocked'}
-      h.yaw=Math.atan2(t.y-h.y,t.x-h.x)
-      return t
-    }
-  }
 }

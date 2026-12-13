@@ -1,5 +1,5 @@
 import {byId,objects,houses,dist,games,mod} from './world.js'
-import {title,items,clock,weather,climate,day,jobsDone} from './life.js'
+import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './room.js'
 
 export const $=id=>document.getElementById(id)
@@ -39,7 +39,7 @@ export class Panels{
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
     this.speech.hidden=true;this.speech.replaceChildren()
-    this.anchor=null;this.life.speaker=null;this.life.guest=null
+    this.anchor=null;this.life.speaker=null
     this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
     this.app.save();this.app.refresh();$('c').focus({preventScroll:true})
   }
@@ -96,7 +96,7 @@ export class Panels{
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
       const district=o=>o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
-      return {title:'青苔镇地图',big:true,html:meta('选个去处，沿路走到门前。')+actions(buttons+this.btn('看全景',()=>{this.close();this.app.full()}))+grid(list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero)).map(o=>this.row(o.name,tab===0?district(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o))).join(''))}
+      return {title:'青苔镇地图',big:true,html:meta('选一栋房子，沿路走进门。')+actions(buttons+this.btn('看全景',()=>{this.close();this.app.full()}))+grid(list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero)).map(o=>this.row(o.name,tab===0?district(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o))).join(''))}
     })
   }
   people(){
@@ -147,7 +147,7 @@ export class Panels{
         },'strong')
       }
       return this.btn('约去广场',()=>{
-        if(climate(s)>1){say('咱们等天晴了再去吧。');return}
+        if(shelter(climate(s))){say('咱们等天晴了再去吧。');return}
         life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
         this.app.go(objects[0])
       })
@@ -167,7 +167,7 @@ export class Panels{
         const first=life.once('chat'+p.id)
         if(first)life.bond(p,1)
         const visits=byId[p.visit].name
-        const news=climate(s)>1?'等'+(climate(s)===2?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
+        const news=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
         say(page==='news'?p.line:news,page==='news'?'hello':'news',first?'好感 +1':'')
       })
       let options=''
@@ -183,7 +183,7 @@ export class Panels{
     this.push(()=>{
       const t=s.minutes,h=Math.floor(t/180)*180+180
       return {title:'第 '+day(s)+' 天 · '+clock(t)+'　'+weather[climate(s)],html:
-        para('雨会浇透菜圃。下雨或下雪时，街坊会到屋檐下避一避。')+
+        para('雨会浇透菜圃，街坊会进屋避雨。想看潮水和风浪，去南边的椰湾沙滩。')+
         meta(s.mode<0?'下一段预报　'+clock(h)+' '+weather[climate(s,h)]+'　'+clock(h+180)+' '+weather[climate(s,h+180)]:'天气已固定，选“自然变化”恢复预报。')+
         actions(['自然变化',...weather].map((n,i)=>this.btn(n,()=>{s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'')).join(''))+
         head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(n+' '+clock(h*60),()=>{life.time(mod(h*60-t,1440)||1440);this.close()})).join(''))+
@@ -191,17 +191,19 @@ export class Panels{
     })
   }
   help(){
-    this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进屋，点人头顶的气泡聊天。缩放后，门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+    this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。缩放后，门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
       head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面，滚轮或双指缩放。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看全景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
+      head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗，走到场地后就能玩 Pixel Plays 官网原作。')+
       head('时间与存档')+para('点左上角调整时间和天气。翻菜单或去游乐场时，小镇会等你。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.17.0　原作与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.18.0　原作与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
   }
   games(){
-    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点一个场地走过去，到了就能玩。场边也有 Pixel Plays 原版入口。')+head('青苔镇')+grid(games.slice(8).map(g=>this.row(g.name,['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],'最佳 '+(this.s.records[g.id]||0),()=>this.app.go(g))).join(''))+
-      head('镇上场地 · Pixel Plays')+grid(games.slice(0,8).map(g=>this.row(g.name,g.district,'出发',()=>this.app.go(g))).join(''))}))
+    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点场地出发。走到小旗旁，就会联网载入作者的游戏。')+
+      head('Pixel Plays · 作者原版')+grid(games.slice(0,8).map(g=>this.row(g.name,g.district,'出发',()=>this.app.go(g))).join(''))+
+      head('青苔镇 · 本地游戏')+grid(games.slice(8).map(g=>this.row(g.name,['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],'最佳 '+(this.s.records[g.id]||0),()=>this.app.go(g))).join(''))}))
   }
   challenge(g){
     if(g.official){
@@ -209,8 +211,16 @@ export class Panels{
       this.app.save();this.app.release()
       const url='https://pixelplays.games/'+g.id+'/'
       this.handlers.clear();this.stack=[]
-      this.layer.innerHTML='<div class="visit" style="--guest:' + Math.min(3,window.devicePixelRatio||1) + '"><section>'+this.btn('‹ 回小镇',()=>this.close())+'<b>'+g.name+'</b>'+this.btn('玩法',()=>{const el=$('rules');el.hidden=!el.hidden})+this.btn('缩放',()=>this.layer.querySelector('.visit').classList.toggle('native'),'resize')+'<a href="'+url+'" target="_blank" rel="noopener noreferrer">官网打开 ↗</a></section><section hidden id="rules">'+g.help+'</section><iframe title="'+g.name+'" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin" src="'+url+'"></iframe></div>'
+      const again=()=>{const f=this.layer.querySelector('iframe');f.src=url}
+      this.layer.innerHTML='<div class="visit" style="--ratio:'+Math.min(3,devicePixelRatio||1)+'"><section>'+this.btn('‹ 回小镇',()=>this.close())+'<b>'+g.name+'</b>'+
+        this.btn('玩法',()=>{const el=$('rules');el.hidden=!el.hidden})+
+        this.btn('缩放',()=>this.layer.querySelector('.visit').classList.toggle('native'),'resize')+
+        '<a href="'+url+'" target="_blank" rel="noopener noreferrer">官网打开 ↗</a></section>'+
+        '<section hidden id="rules">'+g.help+this.btn('重新载入',again)+'</section>'+
+        '<iframe title="'+g.name+'" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" allow="fullscreen" src="'+url+'"></iframe></div>'
       this.layer.hidden=false
+      const frame=this.layer.querySelector('iframe')
+      frame.addEventListener('load',()=>frame.focus({preventScroll:true}))
       return
     }
     this.app.play(g)
