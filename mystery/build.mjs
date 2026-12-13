@@ -1,3 +1,4 @@
+import {buildTown} from './src/town/build.mjs';
 import {build} from 'esbuild';
 import {mkdir,cp} from 'node:fs/promises';
 const root=import.meta.dirname;
@@ -15,4 +16,5 @@ await cp(root+'/src/reading.css',root+'/dist/reading.css');
 await cp(root+'/src/investigation.css',root+'/dist/investigation.css');
 await cp(root+'/src/start-menu.css',root+'/dist/start-menu.css');
 await cp(root+'/src/music.css',root+'/dist/music.css');
-console.log('Mystery Web built.');
+await buildTown(root+'/dist');
+console.log('Mystery & Town Web built.');

@@ -1,6 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.15.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.16.0** · [完整版本记录](../CHANGELOG.md)
+
+本地新增 [青苔镇像素小镇](http://127.0.0.1:4331/town.html)。沿河散步，逛 20 栋建筑，和 24 位街坊打交道。游乐场里有 8 款 Pixel Plays 官网游戏，还有垂钓、接苹果、划艇和听音四款本地游戏。运行 `npm run build` 后，也可以直接打开仓库根目录下的 `output/Mossvale-Town.html`。小镇进度保存在浏览器里。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -8,7 +10,7 @@
 
 第一部《雾灯未眠》包含六位可扮演的主角、场景搜证、AI 对话、语音和分角色存档；新增五场可跳过、重看的手绘幕间，按已知进度提供操作入口。50个搜证点各配手绘实物图标，用于线索详情、物件介绍和出示菜单。
 
-本地新增《第7号嫌疑人》，提供六章调查、六条双视角路线、十一位人物和独立剧本存档。首次结案开放全部路线，剧情推进由证据节点控制。详情见 [接入说明](docs/suspect7/README.md)。两部现共用全部界面与场景操作，第二部补齐人物、物件手绘图及可朗读的章节漫画。六位主角各有八页第一人称前情与经历连环画，依次讲述身份、旧事和赴宴缘由；章节过渡与换角也以完整叙事承接，选角只显示初始人物姓名。线上已同步本版。
+本地新增《第7号嫌疑人》，提供六章调查、六条双视角路线、十一位人物和独立剧本存档。首次结案开放全部路线，剧情推进由证据节点控制。详情见 [接入说明](docs/suspect7/README.md)。两部现共用全部界面与场景操作，第二部补齐人物、物件手绘图及可朗读的章节漫画。六位主角各有八页第一人称前情与经历连环画，依次讲述身份、旧事和赴宴缘由；章节过渡与换角也以完整叙事承接，选角只显示初始人物姓名。线上剧本杀版本为 0.15.0。
 
 [在线测试](https://www.iambrizo.com/mossvale/) · [项目介绍与启动方式](../README.md)
 
@@ -18,7 +20,9 @@
 
 ## English
 
-Current version **0.15.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.16.0** · [Full changelog](../CHANGELOG.md)
+
+The local build adds [Mossvale Town](http://127.0.0.1:4331/town.html), a riverside neighborhood with 20 buildings and 24 residents. Visit eight games hosted by Pixel Plays or play four original games offline. Fishing, apple catching, rowing and bell sequences earn supplies for the town. After `npm run build`, open `output/Mossvale-Town.html` at the repository root for the single-file edition. Town progress stays in the browser.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

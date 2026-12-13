@@ -1,0 +1,195 @@
+import {tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
+import {hash} from './world.js'
+
+const glass=0x364952,red=0xbf4e32,green=0x376454
+export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
+  if(turned)[d,w]=[w,d]
+  const pos=(u,v,h)=>turned?[x+v,y+u,z+h]:[x+u,y+v,z+h]
+  const W=w/2,D=d/2
+  A.box(x,y,z-.16,turned?d:w,turned?w:d,.16,deep)
+  for(const s of [-1,1]){
+    const rows=Math.ceil(D/.3)
+    for(let j=0;j<rows;j++){
+      const a=j/rows,b=(j+1)/rows
+      const p=(u,f)=>pos(u*(W-hip*(1-f)),D*s*f,rise*(1-f))
+      const cols=Math.ceil(w/.28)
+      const col=tint(c,(turned?.91:1.14)*(.93+A.r()*.13))
+      for(let i=0;i<cols;i++){
+        const u=2*i/cols-1,v=u+2/cols
+        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.86+hash(i,j)*.24))
+      }
+      A.line(p(-1,b),p(1,b),tint(col,.79))
+    }
+    if(hip){
+      A.tri(pos(W*s,-D,0),pos(W*s,D,0),pos((W-hip)*s,0,rise),tint(c,turned?1.16:.72))
+      for(const i of [-1,1])A.line(pos(W*s,D*i,0),pos((W-hip)*s,0,rise),tint(c,1.32),2)
+    }else{
+      const u=W*s
+      A.tri(pos(u,-D,0),pos(u,D,0),pos(u,0,rise),turned?0xe2c49c:0xbaa283)
+      for(const s2 of [-1,1])A.line(pos(u,D*s2,0),pos(u,0,rise),tint(timber,.86),3,true)
+      A.line(pos(u,0,0),pos(u,0,rise),timber,2)
+      A.line(pos(u,-D,0),pos(u,D,0),timber,2)
+      if(rise>1.25){
+        const p=pos(u+s*.025,0,rise*.36)
+        A.box(...p,turned?.58:.1,turned?.1:.58,.49,deep)
+        A.line(pos(u,-.35,rise*.36+.58),pos(u,.35,rise*.36+.58),timber,2)
+      }
+    }
+  }
+  A.box(x,y,z+rise-.04,turned?.24:w-hip*2,turned?d-hip*2:.24,.15,tint(c,1.18))
+}
+function frame(A,x,y,z,w,h,c,side=false,shutter=true){
+  const panel=(u,s,b,width,d,h,t)=>side?A.box(x+s,y+u,z+b,d,width,h,t):A.box(x+u,y+s,z+b,width,d,h,t)
+  panel(0,.035,0,w+.22,.1,h+.18,timber)
+  A.fx=2;panel(0,.09,.09,w,.04,h,glass);A.fx=0
+  panel(0,.137,.09,.055,.07,h,cream)
+  panel(0,.15,h*.65,w,.06,.065,cream)
+  panel(0,.08,-.09,w+.37,.39,.13,0xdabe9d)
+  panel(0,.08,h+.13,w+.29,.22,.1,0xdabe9d)
+  if(shutter)for(const k of [-1,1]){
+    panel((w/2+.23)*k,.086,.03,.31,.115,h+.07,c)
+    for(let j=0;j<3;j++)panel((w/2+.23)*k,.151,.2+j*.38,.29,.03,.055,tint(c,.62))
+  }
+  if(!side&&A.r()<.4){
+    panel(0,.21,-.12,w+.12,.29,.3,0xaa5b3b)
+    for(let i=0;i<7;i++)A.tuft(x+w*(i/6-.5),y+.28,z+.24+A.r()*.12,.125,A.pick([green,green,red,0xe75665,cream]),.48)
+  }
+}
+export function awning(A,x,y,z,w,c,d=1.1){
+  for(let i=0,n=Math.ceil(w/.38);i<n;i++){
+    const l=x-w/2+i*w/n,r=l+w/n,col=i%2?0xffedc6:c
+    A.quad([l,y,z],[r,y,z],[r,y+d,z-.49],[l,y+d,z-.49],tint(col,1.08))
+    A.box((l+r)*.5,y+d,z-.76,w/n,.07,.28,tint(col,.93))
+  }
+  for(const k of [-1,1])A.line([x+w*.49*k,y,z-1],[x+w*.49*k,y+d,z-.54],iron,2)
+}
+export function chimney(A,x,y,z,c=0xa5614a){
+  A.box(x,y,z,.68,.62,2.2,c)
+  for(let i=0;i<6;i++)A.box(x,y,z+i*.34,.69,.63,.048,tint(c,.79))
+  A.box(x,y,z+2.17,.84,.81,.22,stone);A.box(x,y,z+2.4,.48,.46,.01,deep)
+
+}
+function cross(A,x,y,z,size,c){
+  A.box(x,y,z,size,.11,size*.3,c);A.box(x,y,z-size*.34,size*.31,.12,size,c)
+}
+function dial(A,x,y,z){
+  for(let i=0;i<44;i++){
+    const a=i*.1428
+    A.line([x,y,z],[x+.76*Math.cos(a),y,z+.79*Math.sin(a)],cream,2)
+    A.line([x+.72*Math.cos(a),y+.03,z+.75*Math.sin(a)],[x+.78*Math.cos(a),y+.03,z+.8*Math.sin(a)],iron,2)
+  }
+  A.line([x,y+.075,z],[x-.35,y+.075,z+.3],deep,2);A.line([x,y+.075,z],[x+.21,y+.075,z+.52],deep,2)
+}
+function clocktower(A,x,y,z){
+  A.box(x,y,z,2.65,2.65,5,0xf5e5c6)
+  for(const h of [.35,2.22,4.65])A.box(x,y,z+h,2.95,2.95,.2,timber)
+  dial(A,x,y+1.4,z+3.46)
+  for(const k of [-1,1]){
+    frame(A,x+k*.54,y+1.34,z+.72,.55,1.02,green,false,false)
+    frame(A,x+1.34,y+k*.54,z+2.8,.51,1.21,green,true,false)
+  }
+  A.round(x,y,z+5,2.57,2.7,0x47716e,4,.52)
+  A.round(x,y,z+7.7,.59,.53,0x383e3b,8)
+  A.round(x,y,z+8.23,.85,1.5,0x4b787a,8,.02)
+  A.box(x,y,z+9.7,.11,.11,1.22,iron);A.tuft(x,y,z+10.89,.14,brass,0)
+  A.quad([x,y,z+10.88],[x-1.63,y,z+10.71],[x-1.36,y,z+10.08],[x,y,z+10.18],red)
+}
+function lighthouse(A,b){
+  const {x,y}=b
+  let r=2
+  for(let j=0;j<5;j++){
+    A.round(x,y,j*1.65,r,1.65,j===1||j===3?0xc45038:0xf6e6c8,12,r-.155)
+    A.box(x,y+r-.05,j*1.65+.49,.46,.1,.72,iron);r-=.155
+  }
+  A.round(x,y,8.25,1.7,.35,deep)
+  A.fx=2;A.round(x,y,8.6,1.05,1.85,0xf8c96b,10);A.fx=0
+  for(let j=0;j<12;j++){
+    const a=j*Math.PI/6
+    A.box(x+Math.cos(a)*1.48,y+Math.sin(a)*1.48,8.6,.08,.08,.8,iron)
+    A.box(x+Math.cos(a)*1.05,y+Math.sin(a)*1.05,8.6,.095,.095,1.85,iron)
+  }
+  A.round(x,y,9.32,1.55,.08,iron,12,1.55,false)
+  A.round(x,y,10.45,1.42,1.34,red,12,.14);A.round(x,y,11.76,.1,.75,brass,6)
+  A.lights.push(A.at(x,y,9.61))
+}
+export function house(A,b){
+  A.id=1+b.i
+  const {x,y,w,d,h,id,wall,roof:c}=b,f=y+d/2,l=x-w/2,r=x+w/2
+  if(id==='beacon'){lighthouse(A,b);A.id=0;return}
+  const shutter=A.pick([green,green,0x426375,0x41565a,0x834836,0x336b69])
+  const shop=({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[id]
+  A.box(x,y,0,w,d,h,wall)
+  A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
+  for(let j=0;j<24;j++){
+    const u=l+.2+A.r()*(w-.4),v=.65+A.r()*(h-.82)
+    A.box(u,f,v,.12+A.r()*.22,.016,.09,tint(wall,A.r()*.24+.75))
+    A.box(r,y+A.r()*(d-.5)-d/2+.25,v,.016,.3,.086,tint(wall,A.r()*.26+.73))
+  }
+  const exposed=['wood','school','inn','boat','home','cafe'].includes(id)
+  for(const k of [-1,1]){
+    A.box(x+k*(w/2-.07),f,0,.18,.18,h,exposed?timber:0xe5d2af)
+    A.box(r,y+k*(d/2-.09),0,.17,.19,h,exposed?timber:0xe5d2af)
+  }
+  const floors=Math.max(1,Math.round(h/2.7)),n=w>=6.1?4:3
+  const doorX=x+(shop?-w*.29:0),doorColor=id==='post'?0xab3224:shutter
+  A.box(doorX,f,.1,1.36,.21,2.2,deep);A.box(doorX,f+.11,.15,1.03,.1,2,doorColor)
+  for(let j=-1;j<2;j++) A.box(doorX+j*.29,f+.18,1.33,.23,.07,.61,glass)
+  A.box(doorX+.32,f+.22,.99,.12,.11,.12,brass)
+  for(let k=0;k<2;k++)A.box(doorX,f+.34-k*.15,k*.14,1.62-k*.1,.8-k*.26,.14,stone)
+  A.lights.push(A.at(doorX,f+.5,2.12))
+  for(let j=0;j<floors;j++){
+    const z=h/floors*j
+    if(j)A.box(x,y,z-.06,w+.15,d+.15,.16,exposed?timber:tint(wall,.82))
+    if(!j){
+      if(shop)frame(A,x+.76,f,.88,w*.42,1.14,shutter,false,false)
+      else for(const k of [-1,1])frame(A,x+k*w*.31,f,.87,.8,1.17,shutter,false,w>5.2)
+    }else for(let i=0;i<n;i++){
+      const px=l+w/n*(i+.5)
+      frame(A,px,f,z+.65,.71,1.11,shutter,false,w/n>1.54)
+      if(exposed&&i)A.box(l+w*i/n,f,z,.14,.11,h/floors,timber)
+    }
+    for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)
+  }
+  const rise=w>6?2.28:1.81
+  const hip=['hall','clinic','post','station','school','bath'].includes(id)
+  const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(id)
+  roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
+  if(!['mill','stars','hall','station'].includes(id))chimney(A,x-w*.23,y-.65,h+.85)
+  if(shop)awning(A,x,f+.05,2.98,w-.2,shop)
+  if(id==='hall'){
+    clocktower(A,x+.12,y+.19,h-.22)
+    for(let k of [-1,1]){
+      A.round(x+k*1.18,f+.62,0,.15,2.62,cream)
+      A.round(x+k*1.18,f+.62,0,.22,.33,stone)
+    }
+    roof(A,x,f+.63,2.72,3.13,1.55,.84,c,true)
+  }
+  if(id==='mill'){
+    A.box(x,f+.47,h-.62,.41,1.1,.45,deep)
+    A.mill=A.at(x,f+.99,h-.39)
+  }
+  if(id==='stars'){
+    A.round(x,y,h,2.87,1.93,stone,18)
+    for(let i=0;i<8;i++)A.round(x,y,h+1.93+i*.34,2.86*Math.cos(i*.19),.35,tint(0x477572,1+i*.045),20,2.86*Math.cos((i+1)*.19))
+    A.line([x,y,h+4.2],[x+2.8,y+.32,h+6.25],iron,8)
+    A.line([x+2.56,y+.29,h+6.07],[x+2.87,y+.34,h+6.31],brass,10)
+  }
+  if(id==='clinic'){A.box(x,f+.2,h-.83,1.55,.18,1.52,cream);cross(A,x,f+.34,h-.29,1.15,0xc54337)}
+  if(id==='station'){
+    dial(A,x,f+.2,3.49)
+    awning(A,x,f,2.82,w+.63,0x367168,1.75)
+    for(const i of [-1,1])A.box(x+i*w/2,f+1.68,0,.14,.15,2.23,iron)
+  }
+  if(id==='inn'||id==='home'){
+    const z=id==='home'?2.12:3.04
+    A.box(x+.26,f+.36,z,3.77,.79,.16,timber)
+    for(let j=-5;j<=5;j++)A.box(x+.26+j*.34,f+.7,z,.075,.075,.81,timber)
+    A.box(x+.26,f+.7,z+.8,3.77,.12,.092,timber)
+  }
+  if(id==='post'){
+    A.box(x+.2,f+.1,3.09,1.32,.1,.75,cream)
+    for(let k of [-1,1])A.line([x+.2+k*.66,f+.2,3.81],[x+.2,f+.2,3.33],red,2)
+  }
+  if(id==='bath')chimney(A,x+1.96,y,h+1.75)
+  A.id=0
+}

@@ -1,0 +1,176 @@
+// Orthographic software rasteriser. Static faces write a second depth map from
+// the sun and an object index, so even a dormer or a tree can be picked accurately.
+import {hash,clamp,random,noise,street,edge,bank,garden,plaza} from './world.js'
+export const X=12,Y=6,Z=6*Math.sqrt(6)
+export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
+export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
+export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
+export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
+const shadowSize=1100,L=11,LX=1.3,LY=-.12
+const dot=(x,y)=>((x*L+550)|0)+shadowSize*((y*L+550)|0)
+export class Art{
+  constructor(w=1440,h=840,oy=468,seed=94) {
+    this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
+    const n=w*h
+    this.z=new Float32Array(n).fill(-99)
+    this.shadow=new Float32Array(shadowSize*shadowSize).fill(-99)
+    this.color=new Uint32Array(n)
+    this.tag=new Uint16Array(n)
+    this.mat=new Uint8Array(n)
+    this.id=0;this.fx=0;this.lights=[]
+  }
+  pick(a){return a[Math.floor(this.r()*a.length)]}
+  at(x,y,z=0){return [this.ox+(x-y)*X,this.oy+(x+y)*Y-z*Z]}
+  world(u,v,z=0){
+    const d=(u-this.ox)/X,s=(v-this.oy+z*Z)/Y
+    return {x:(s+d)*.5,y:(s-d)*.5}
+  }
+  put(i,z,c,fx=this.fx){
+    if(z<this.z[i]-.0008)return
+    this.z[i]=z;this.color[i]=c;this.tag[i]=this.id;this.mat[i]=fx
+  }
+  // Interpolate height in both projections. Along either viewing ray the
+  // highest surface wins. The tiny tolerance lets us paint a flush decal.
+  tri(a,b,c,col,cast=true){
+    for(let pass=0;pass<=(cast?1:0);pass++){
+      const u=p=>pass?(p[0]+p[2]*LX)*L+550:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*LY)*L+550:this.oy+(p[0]+p[1])*Y-p[2]*Z
+      const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
+      const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
+      if(Math.abs(area)<.0001)continue
+      const w=pass?shadowSize:this.w,h=pass?shadowSize:this.h
+      const l=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5)),r=Math.min(w-1,Math.floor(Math.max(x0,x1,x2)-.5))
+      const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2)-.5)),bt=Math.min(h-1,Math.floor(Math.max(y0,y1,y2)-.5))
+      const da=ey/area,db=-dy/area
+      for(let y=top;y<=bt;y++){
+        let f=(l+.5-x0)*da-(y+.5-y0)*ex/area,g=(l+.5-x0)*db+(y+.5-y0)*dx/area
+        for(let x=l,i=y*w+l;x<=r;x++,i++,f+=da,g+=db){
+          if(f<-.00001||g<-.00001||f+g>1.00001)continue
+          const z=a[2]+(b[2]-a[2])*f+(c[2]-a[2])*g
+          if(!pass)this.put(i,z,col)
+          else if(z>this.shadow[i])this.shadow[i]=z
+        }
+      }
+    }
+  }
+  quad(a,b,c,d,col,cast=true){
+    this.tri(a,b,c,col,cast);this.tri(c,d,a,col,cast)
+  }
+  box(x,y,z,w,d,h,c){
+    const l=x-w/2,r=x+w/2,f=y+d/2,b=y-d/2,t=z+h
+    if(h>0){
+      this.quad([r,b,z],[r,f,z],[r,f,t],[r,b,t],tint(c,.73))
+      this.quad([l,f,z],[r,f,z],[r,f,t],[l,f,t],tint(c,.98))
+    }
+    this.quad([l,b,t],[r,b,t],[r,f,t],[l,f,t],tint(c,1.14))
+  }
+  line(a,b,c,width=1,cast=false) {
+    const [x,y]=this.at(...a),[u,v]=this.at(...b),steps=Math.ceil(Math.hypot(u-x,v-y))||1
+    for(let k=0;k<=steps;k++){
+      const t=k/steps,z=a[2]+(b[2]-a[2])*t,px=Math.round(x+(u-x)*t),py=Math.round(y+(v-y)*t)
+      const i=px+this.w*py
+      if(px<0||py<0||px>=this.w||py>=this.h)continue
+      for(let j=0;j<width;j++)this.put(i+j*this.w,z+.018+j/Z,c)
+      if(cast){
+        const p=dot(a[0]+(b[0]-a[0])*t+z*LX,a[1]+(b[1]-a[1])*t+z*LY)
+        this.shadow[p]=Math.max(z,this.shadow[p])
+      }
+    }
+  }
+  round(x,y,z,r,h,c,n=12,top=r,cap=true){
+    for(let j=0;j<n;j++){
+      const a=2*Math.PI*j/n,b=2*Math.PI*(j+1)/n
+      const p=(t,s,v)=>[x+Math.cos(t)*s,y+Math.sin(t)*s,v]
+      const m=p(a,r,z),q=p(b,r,z),u=p(a,top,z+h),v=p(b,top,z+h)
+      const f=.85-.16*Math.cos((a+b)*.5)+.13*Math.sin((a+b)*.5)
+      if(h)this.quad(m,q,v,u,tint(c,f))
+      if(cap)this.tri(u,v,[x,y,z+h],tint(c,1.12))
+    }
+  }
+  // Broken edges and small clusters give foliage a hand-placed pixel texture.
+  tuft(x,y,z,r,c,rough=1,aspect=1){
+    const [u,v]=this.at(x,y,z),a=r*17,b=a*aspect
+    const sx=x+z*LX,sy=y+z*LY
+    for(let j=-Math.ceil(r*L*1.25);j<=r*L*1.25;j++)for(let k=-Math.ceil(r*L*1.3);k<=r*L*1.3;k++){
+      const i=dot(sx+k/L,sy+j/L)
+      if(k*k+j*j<(r*L)**2*(1.05+this.r()*.34))this.shadow[i]=Math.max(z,this.shadow[i])
+    }
+    for(let j=Math.floor(-b-rough*2);j<=b+rough*2;j++)for(let k=Math.floor(-a-rough*2);k<=a+rough*2;k++){
+      const p=k/a,q=j/b,d=p*p+q*q
+      const lo=Math.floor(u+k),hi=Math.floor(v+j)
+      if(lo<0||lo>=this.w||hi<0||hi>=this.h)continue
+      const fleck=hash(lo>>1,hi>>1)-.5
+      if(d>1+rough*(fleck*.52+(this.r()-.52)*.57))continue
+      const l=-.48*p-.56*q+fleck*rough*.58+(this.r()-.5)*rough*.53
+      const f=l<-.42?.62:l<-.06?.78:l<.33?.95:l<.71?1.11:1.28
+      const col=l>.65?mix(tint(c,f),0xffef8b,.27):tint(c,f)
+      this.put(hi*this.w+lo,z-j/19+Math.sqrt(Math.max(0,1-d))*.55*r,col,rough>.3?3:this.fx)
+    }
+  }
+  terrain(){
+    const {w,h,ox,oy}=this
+    for(let u=0;u<w;u++){
+      let last=-1,drop=0
+      for(let v=0;v<h;v++){
+        const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
+        if(Math.abs(x)>42||Math.abs(y)>40)continue
+        const i=v*w+u,margin=edge(x,y),river=bank(x,y)
+        let c=0
+        const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
+        if(margin>(speck-.5)*.95&&river>0){
+          const lane=street(x,y),sq=plaza(x,y)
+          if(sq||lane<(speck-.6)*.28||river<.34){
+            const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
+            const m=hash(f,Math.floor(a))
+            c=sq?0xe0cdb1:river<.34||lane>-.16?0xb7ab8f:0xe3cba3
+            c=tint(c,.89+m*.18+(speck-.5)*.052-(a-Math.floor(a)<.065||y/k*1.8-f<.12?.095:0))
+            if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
+          }else if(garden(x,y)){
+            c=tint(0xc59a52,.96+speck*.27-.35*(Math.sin(x*9)>.55))
+          }else{
+            const f=n+(speck-.5)*.22
+            c=f<.24?0x668445:f<.36?0x829b4a:f<.47?0x95ac52:f<.57?0x9eb557:f<.7?0xb3c461:0xc1cc71
+            if(speck<.065)c=tint(c,.82)
+            if(margin<.76)c=tint(c,.82)
+          }
+          this.put(i,0,c);last=v;drop=5+Math.floor(9*noise(u*.1,2))+Math.floor(3*speck)
+          if(river<.25)this.shadow[dot(x,y)]=0
+        }else if(last>0&&(v-last<drop||river<0&&v-last<Z*1.15)){
+          const l=v-last
+          c=l<3?0x687535:l<5?0x624d35:l>13?0x495960:0x937658
+          if(river<0)c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
+          this.put(i,-l/Z,tint(c,.79+.24*hash((u/5|0)+(l>>2),l>>2)))
+        }
+        const wx=x-1.15*Z/(2*Y),wy=y-1.15*Z/(2*Y)
+        const b=bank(wx,wy)
+        if(b<.02&&edge(wx,wy)>(speck-.52)*.8&&this.z[i]<-1.15){
+          const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
+          c=b>-.32?0x94d5bc:b>-.89?0x48b4a8:b>-1.6?0x219998:0x177e86
+          if(r>.72)c=mix(c,0xb7ebe1,.43)
+          this.put(i,-1.15,tint(c,.8+r*.38),1)
+
+        }
+      }
+    }
+  }
+  finish(){
+    // Bake cool cast shadows, short-range contact shade and material grain.
+    const {z,w,color,shadow,mat}=this
+    let x0=w,x1=0,y0=this.h,y1=0
+    for(let i=0;i<z.length;i++)if(z[i]>-90){
+      const u=i%w,v=i/w|0,h=z[i],{x,y}=this.world(u+.5,v+.5,h)
+      x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
+      const p=dot(x+h*LX,y+h*LY),cut=h+(mat[i]===3?.36:.14)
+      const shade=((shadow[p]>cut)*2+(shadow[p+1]>cut)+(shadow[p+shadowSize]>cut))/4
+      let c=color[i]
+      let ao=0
+      for(const k of [1,-1,w,-w,3,-3,3*w,-3*w]){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
+      c=tint(c,1+(hash(u,v)-.5)*.106-ao)
+      if(shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1))
+      color[i]=c
+    }
+    this.bounds={x0,y0,x1,y1}
+    this.shadow=null
+    return this
+  }
+}

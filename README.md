@@ -9,7 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.15.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.16.0** · [完整更新记录](CHANGELOG.md)
+
+本地新增 [青苔镇像素小镇](http://127.0.0.1:4331/town.html)。沿河散步，逛 20 栋建筑，和 24 位街坊打交道。游乐场里有 8 款 Pixel Plays 官网游戏，还有垂钓、接苹果、划艇和听音四款本地游戏。运行 `npm run build` 后，也可以直接打开仓库根目录下的 `output/Mossvale-Town.html`。小镇进度保存在浏览器里。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -111,7 +113,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.15.0** · [Full changelog](CHANGELOG.md)
+Current version **0.16.0** · [Full changelog](CHANGELOG.md)
+
+The local build adds [Mossvale Town](http://127.0.0.1:4331/town.html), a riverside neighborhood with 20 buildings and 24 residents. Visit eight games hosted by Pixel Plays or play four original games offline. Fishing, apple catching, rowing and bell sequences earn supplies for the town. After `npm run build`, open `output/Mossvale-Town.html` at the repository root for the single-file edition. Town progress stays in the browser.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

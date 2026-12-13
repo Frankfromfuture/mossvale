@@ -1,0 +1,192 @@
+// In metres. Positive X goes down-right, positive Y down-left.
+export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
+export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+export const mod=(x,n)=>((x%n)+n)%n
+export function random(seed){
+  return ()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+}
+export function hash(x,y){
+  let n=Math.imul(x|0,1597334677)^Math.imul(y|0,3812015801)
+  n=Math.imul(n^(n>>>16),2246822507)
+  return ((n^(n>>>13))>>>0)/4294967296
+}
+export function noise(x,y) {
+  const i=Math.floor(x),j=Math.floor(y)
+  let u=x-i,v=y-j
+  u*=u*(3-2*u);v*=v*(3-2*v)
+  return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v
+}
+// Public entrances always face the quay (+Y). The id also binds interior, services and jobs.
+export const houses=[
+ ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
+ ['mill','风车磨坊',-19,-19,5,5,5.5,0xede1c6,0x863e28,'风轮带动石磨，面粉从楼板的缝里簌簌往下落。'],
+ ['school','杉树小学',-7,-24,7,4.6,5.6,0xf2cf8e,0x87513b,'后排的黑板上画着一条大鱼，鱼肚子里写满了算式。'],
+ ['inn','山雀旅店',5,-25,6,5.5,7.7,0xfdf1cf,0x9b4635,'阁楼能望见整条河。楼梯第三阶总吱呀响。'],
+ ['stars','北山天文台',17,-23,6,5.4,4.5,0xe6ddc4,0x468481,'圆顶旁贴着昨晚画的星图。'],
+ ['wood','榉木工坊',-27,-10,6.4,5,3.6,0xc6996b,0x43575e,'窗边挂着一排大小不同的刨子。'],
+ ['bread','麦穗面包房',-15,-10,5.4,5,5.5,0xf3c59a,0xb54e2e,'刚出炉的面包还在噼啪作响。'],
+ ['hall','钟楼市政厅',-3,-12,8.5,5.6,6.4,0xf6dea1,0xa54631,'墙上那张老照片里，河上还只有一座木桥。'],
+ ['post','青鸟邮局',10,-12,5.4,4.6,4,0xe39b79,0x465564,'分信架上有一格写着“等人来认领”。'],
+ ['clinic','白桦诊所',22,-13,6.8,5,5.8,0xf1e6d3,0x397574,'门口的药草正在晾干，薄荷味飘到了街对面。'],
+ ['bee','蜂蜜小院',-29,0,4.5,4,3.3,0xe4ac57,0x94412d,'一排蜂箱朝着日出，屋里散着椴花蜜的甜味。'],
+ ['flower','铃兰花铺',-19,0,5.5,4,3.5,0xf3d1c4,0x506e65,'花瓶底下压着一封没署名的信。'],
+ ['cafe','桥头咖啡馆',-10,0,5.6,4.4,5.3,0xf6dcae,0xac4529,'吧台的收音机里放着老唱片。'],
+ ['books','旧河图书馆',11,0,6.2,5,6.2,0xdfad83,0x476474,'借书卡的背面有人画了一只戴帽子的猫。'],
+ ['shop','三桥杂货店',21,0,5.6,4.5,4,0xedd58b,0x9e4029,'玻璃糖罐一字排开。店里也收河鱼和新鲜果子。'],
+ ['station','东门车站',30,-2,5.2,5,4.8,0xffebc0,0x4a736b,'黄铜铃响两声，小巴就要开了。'],
+ ['beacon','白石灯塔',-22,22,3.5,3.5,7.8,0xf5e6cb,0xb2382a,'一行小字刻在旋梯上。“河里起雾，就替我点灯。”'],
+ ['fish','鲈鱼食堂',-11,23,6,4.4,4.5,0xabc4c2,0x8d4532,'灶上炖着鱼汤，墙上记着本月钓到的最大一条鱼。'],
+ ['bath','暖泉浴场',15,23,6.5,4.6,3.8,0xf1cea5,0x3f6069,'换衣篮里叠着晒得蓬松的白毛巾。'],
+ ['boat','小舟船坞',25,21,5.5,4.6,3.4,0xb58154,0x69584a,'木料上画着弧线，正好够做一条小船。']
+].map(([id,name,x,y,w,d,h,wall,roof,desc],i)=>({id,name,x,y,w,d,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}))
+export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
+export const bridges=[-23,-1,20]
+export function stream(x){
+  const sway=clamp((Math.min(...bridges.map(b=>Math.abs(x-b)))-2.3)*.32,0,1)
+  return 13+sway*(Math.sin(x*.39)*1.25+Math.sin(x*.23)*.65)
+}
+export function bank(x,y){return Math.abs(y-stream(x))-4}
+export function edge(x,y){
+  return 36-Math.sqrt(x*x*.89+y*y*1.04)+3*(noise(x*.135+16,y*.135+23)-.46)+1.4*(noise(x*.47,y*.47)-.52)
+}
+export function ground(x,y){
+  if(edge(x,y)<0)return -8
+  if(bank(x,y)>=0)return 0
+  const i=bridges.findIndex(v=>Math.abs(v-x)<1.95)
+  if(i<0)return -1.15
+  return bridgeHeight(y,i)
+}
+export function bridgeHeight(y,i){
+  return Math.max(0,1-((y-13)/5)**2)*(i===1?1:.42)
+}
+export const plaza=(x,y)=> Math.hypot(x*.9,y+.5)<7
+export const roads=[
+ [-31,5,31,5,1.6],[-30,-5,31,-5,1.3],[-22,-17,21,-17,1.25],
+ [-25,27,23,27,1.3],[-24,19,26,19,1],
+ [-23,-14,-23,8,1],[-6,-18,-6,5,1.05],[4.5,-23,4.5,4,1.15],
+ [16,-21,16,5,1.06],[26,-10,26,7,.9],[-1,18,-1,30,1.25],[20,17,20,27,1.35],
+ [-23,17,-23,27,1],[-23,5,-23,9,1.25],[-1,4,-1,9,1.5],[20,4,20,9,1.35]
+]
+for(const b of houses){
+  const {x,y}=b.door
+  const lane=y<-17?-17:y<0?-5:y<10?5:27
+  roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.03])
+}
+export function street(x,y) {
+  let m=5
+  for(let i=0;i<roads.length;i++){
+    const [x1,y1,x2,y2,r]=roads[i]
+    if(x<x1-2||x>x2+2||y<y1-2||y>y2+2)continue
+    m=Math.min(m,Math.max(x1-x,x-x2,y1-y,y-y2)-r)
+  }
+  return m
+}
+const fixtures=[
+ ['spring','许愿喷泉',0,-1,1.77],['board','广场告示栏',-4,-3,.7],['box','蓝色邮筒',7,-7,.43],
+ ['bench','河畔长椅',-6,7,.65],['bench','杉树长椅',13,-19,.65],['bench','南岸长椅',8,19.9,.65],
+ ['well','石井',-13,-14, .85],['hydrant','消防栓',18,3,.35],['bin','回收箱',25,2,.4],
+ ['apple','苹果树',-26,3,.8],['apple','苹果树',-17,21,.8],['apple','苹果树',-11,-20,.8],
+ ['pier','西岸钓台',-17,7.8,.46],['pier','柳荫钓台',13,7.9,.44],
+ ['plot','河畔菜圃',9,23,.92],['plot','风车菜圃',-24,-17,.9],['plot','学校菜圃',-1,-23,.9],
+ ['stall','果蔬摊',-4.7,1.6,.85],['stall','河鲜摊',5.2,1.1,.84],
+ ['stop','北山站牌',1,-19,.4],['stop','南岸站牌',-4,26,.42],['stop','广场站牌',2.8,3,.4],
+ ['bell','码头铜钟',24,7,.53],['cat','橘猫阿团',-6.8,2,.37],
+ ['rack','木料堆',-30,-5.9,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
+ ['bench','灯塔长椅',-18,24,.61],['pump','手压水泵',11,25,.41],
+ ['bin','回收箱',-12,3,.4],['box','河畔邮筒',.8,26,.43],
+ ['herb','薄荷丛',-22,-13,.58],['herb','薄荷丛',28,-10,.58],
+ ['board','河岸告示栏',17,19.7,.69],['ferry','南岸渡口',-7,17.7,.49],['ferry','北岸渡口',7,8.1,.49]
+]
+for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[22,18],[-5.4,-4],[5,-3],[-15,6.9],[10,6.9],[-22,-6.6],[14,-7],[27,-4],[-10,25.4],[13,28.4],[-2,-18.5],[-27,6],[27,6.9],[-14,-15],[24,-15],[7,-16],[22,26],[-8,18]])fixtures.push(['lamp','铸铁路灯',x,y,.22])
+export const objects=fixtures.map(([kind,name,x,y,r],i)=>({kind,name,x,y,r,id:'o'+i,i,type:'object'}))
+// The games occupy the park, rooftops and waterfront, not a separate menu map.
+export const games=[
+ ['balote','林荫地掷球',-26, -2, '向后拖动蓄力，松开滚球。让球停在小目标球旁，先拿 5 分。'],
+ ['stari-most','老桥跳水',-1,13,'按住下蹲，松开起跳。空中再按住翻身，松开伸直，五跳比总分。'],
+ ['laundry','屋顶收衣',4.6,-25,'赶在阵雨前，把晾晒的衣服拖进篮子。','inn'],
+ ['tie-break','红土网球',9,-30,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
+ ['mini-ramp','半管滑板',-5,31,'下坡时按住加速，上坡时松开，腾空后按住抓板。'],
+ ['frescobol','河滩板球',14,30,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
+ ['cricket','街巷板球',-12.1,-17.5,'用方向键瞄准空隙，按空格挥棒。在五轮内追上对手。'],
+ ['snowball-fight','雪地双打',-4,-30,'方向键或 WASD 移动，按住空格蓄力，松开投出雪球。'],
+ ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
+ ['orchard','果园接苹果',-26,3,'左右移动篮子，接住红苹果，避开青果。'],
+ ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的浮标。连续过门能多得分。'],
+ ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
+].map(([id,name,x,y,help,roof],i)=>({id,name,x,y,help,roof,i,type:'game',r:0,official:i<8,door:roof?byId[roof].door:null}))
+export const places=[...houses,...objects]
+export const place=id=>byId[id]||objects.find(a=>a.id===id)
+export function inside(a,x,y,pad=0){
+  return a.type==='house'? Math.abs(a.x-x)<a.w/2+pad&&Math.abs(a.y-y)<a.d/2+pad
+    :(x-a.x)**2+(y-a.y)**2<(a.r+pad)**2
+}
+export function garden(x,y){
+  return (x+16)**2/38+(y+24)**2/10<1 || (x-27)**2/30+(y+16)**2/13<1
+}
+export const trees=[]
+const rng=random(807)
+for(let i=0;i<2550;i++){
+  const x=rng()*76-38,y=rng()*72-36
+  const e=edge(x,y),a=bank(x,y)
+  if(games.slice(0,8).some(g=>Math.abs(g.x-x)<4.6&&Math.abs(g.y-y)<3.1))continue
+  if(e<.38||a<.56||plaza(x,y)||street(x,y)<.75||garden(x,y))continue
+  if(e>5.5&&a>2.2&&y>-25&&rng()<.88)continue
+  if(places.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
+  const k=rng(),h=(e<6?3.5:2.6)+rng()*2.9
+  trees.push({x,y,r:.38,h,kind:y<-24||k<.2?'fir':k<.38?'cypress':k<.45?'amber':'oak'})
+}
+
+// A half-metre grid shared by pathfinding, manual walking and resident schedules.
+const W=161, count=W*W, cost=new Float32Array(count),dir=[1,-1,W,-W,W+1,W-1,1-W,-W-1]
+const nx=i=>(i%W-80)/2, ny=i=>((i/W|0)-80)/2
+const index=(x,y)=>(Math.round(y*2)+80)*W+Math.round(x*2)+80
+const point=i=>({x:nx(i),y:ny(i)})
+for(let i=0;i<count;i++){
+  const x=nx(i),y=ny(i)
+  if(edge(x,y)<1.25||ground(x,y)<0)continue
+  if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))continue
+  if(places.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))continue
+  cost[i]=street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
+}
+export function canWalk(x,y){return Math.abs(x)<39&&Math.abs(y)<39&&!!cost[index(x,y)]}
+export function closest({x,y}){
+  const i=index(clamp(x,-39,39),clamp(y,-39,39))
+  if(cost[i])return point(i)
+  let nearest=-1,best=Infinity
+  for(let j=0;j<count;j++)if(cost[j]){
+    const d=(nx(j)-x)**2+(ny(j)-y)**2
+    if(d<best){nearest=j;best=d}
+  }
+  return point(nearest)
+}
+const prev=new Int32Array(count),price=new Float32Array(count),visited=new Uint8Array(count)
+export function route(a,b) {
+  const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
+  if(!cost[start]||start===end)return []
+  const open=[start]
+  price.fill(Infinity);visited.fill(0);price[start]=0
+  const score=i=>price[i]+Math.hypot(nx(i)-to.x,ny(i)-to.y)*2
+  while(open.length){
+    let n=0,low=score(open[0])
+    for(let k=1;k<open.length;k++){
+      const val=score(open[k]);if(val<low){low=val;n=k}
+    }
+    const here=open[n];open[n]=open.at(-1);open.pop()
+    if(here===end){
+      const path=[]
+      for(let j=end;j!==start;j=prev[j])path.push(point(j))
+      return path.reverse()
+    }
+    visited[here]=1
+    for(const offset of dir){
+      const j=here+offset,diag=Math.abs(offset)>W/2&&offset%W!==0
+      if(visited[j]||!cost[j])continue
+      if(diag&&(!cost[here+(offset<0?-W:W)]||!cost[j-(offset<0?-W:W)]))continue
+      const v=price[here]+(diag?1.41421356:1)*cost[j]
+      if(v>=price[j])continue
+      if(price[j]===Infinity)open.push(j)
+      price[j]=v;prev[j]=here
+    }
+  }
+  return []
+}
