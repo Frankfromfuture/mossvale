@@ -130,21 +130,21 @@ function beach(A,x,y){
   }
   parasol(A,x+.6,y-3.33,red)
   A.id=0
-  palm(A,22.5,34.2,5.34);palm(A,2.4,36.6,5.9)
+  palm(A,24.5,39.2,5.34);palm(A,4.4,41.6,5.9)
   for(let j=0;j<18;j++){
-    const u=17.8+Math.sin(j*.35)*.33,v=30.22+j*.29
+    const u=19.8+Math.sin(j*.35)*.33,v=35.22+j*.29
     A.box(u,v,0,1.63,.255,.055,j%3?0xc08d54:0xd8aa71)
   }
   for(let j=0;j<100;j++){
-    const u=3+A.r()*19,v=shore(u)-.9-A.r()*2.48
+    const u=5+A.r()*19,v=shore(u)-.9-A.r()*2.48
     A.tuft(u,v,.034,.028+A.r()*.048,A.pick([0xb88956,cream,0xcb9058]),.05,.64)
   }
   for(let j=0;j<24;j++){
-    const u=8.8+j*.44,v=shore(u)-1.8+Math.sin(u)*.36
+    const u=10.8+j*.44,v=shore(u)-1.8+Math.sin(u)*.36
     A.box(u,v+.109*(j%2),.006,.17,.093,.007,0xb49166)
   }
   // Rescue lookout and the sign on the far side of the court.
-  const u=4.3,v=34.2
+  const u=6.3,v=39.2
   for(const i of [-1,1])for(const j of [-1,1])A.box(u+i*.86,v+j*.83,0,.18,.19,2.4,timber)
   A.box(u,v,1.94,2.39,2.04,.25,cream)
   A.box(u,v,2.18,2.11,1.96,1.14,0x64aab2)
@@ -153,14 +153,14 @@ function beach(A,x,y){
   A.box(u,v+1,2.33,.98,.081,.8,cream)
   A.box(u,v+1.1,2.66,.62,.05,.16,red);A.box(u,v+1.1,2.42,.16,.05,.64,red)
   for(let i=0;i<7;i++)A.box(u+1.26,v+.36+i*.25,i*.28,.85,.29,.15,timber)
-  for(const [u,v,c] of [[18.65,39.5,red],[8.1,40,0xe8ab2c],[23.6,39,0x4a95a4]]){
+  for(const [u,v,c] of [[20.65,44.5,red],[10.1,45,0xe8ab2c],[25.6,44,0x4a95a4]]){
     for(let j=-7;j<=7;j++){
       A.box(u,v+j*.22,.045,.79-.57*(j/7)**2,.24,.11,j===4||j===5?cream:c)
       A.box(u,v+j*.22,.16,.071,.24,.025,cream)
     }
   }
   for(let j=0;j<15;j++){
-    const u=2+j*1.4,v=shore(u)+3.38
+    const u=4+j*1.4,v=shore(u)+3.38
     A.round(u,v,-.08,.19,.26,j%3===0?red:cream,8,.14)
   }
 }

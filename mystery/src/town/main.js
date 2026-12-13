@@ -4,7 +4,7 @@ import {canvas} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View,layout,canvasXY} from './view.js'
 import {Life,day,clock,weather,climate,raining} from './life.js'
-import {dist,mod,places,games,closest,objects,seaside} from './world.js'
+import {dist,mod,places,games,closest,objects,seaside,parkGate} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -46,7 +46,7 @@ function ambience(sky){
   const t=audio.currentTime
   if(t<nextSound)return
   nextSound=t+.38
-  const wet=raining(sky),waves=life.hero.y>31&&life.hero.x>0
+  const wet=raining(sky),waves=life.hero.y>36&&life.hero.x>0
   if(!wet&&!waves)return
   if(!bed){
     bed=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
@@ -151,7 +151,11 @@ function arrive(o){
       if(o.kind==='beach'){
         view.beach()
         toast('椰湾沙滩 · 点小旗打球，沿潮线捡贝壳')
-      }else ui.object(o)
+      }else if(o.kind==='park'){
+        view.park()
+        toast('榉树公园 · 过桥赏花，池边喂鸭，草坪上放风筝')
+      }else if(['duck','picnic','kite'].includes(o.kind))ui.garden(o)
+      else ui.object(o)
       break
     case 'game':ui.challenge(o);break
     case 'blocked':toast('前面走不通，换条路试试。');break
@@ -189,7 +193,7 @@ function play(g){
 const ui=new TownUI(life,{go,travel,full,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
 const acts={
-  outside:exitRoom,beach:()=>go(objects[seaside]),
+  outside:exitRoom,park:()=>go(parkGate),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus:()=>view.follow?full():focus(),
   plus:()=>zoom(1),minus:()=>zoom(-1),exit:leaveGame,again:()=>{if(mini)play(mini.game)},

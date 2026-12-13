@@ -2,13 +2,14 @@ import * as E from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
+import {GardenWind,Ambient,lampPool} from './ambient.js'
 import {townArt} from './scenery.js'
 import {X,mix,tint} from './raster.js'
-import {clamp,mod,houses,objects,ground,games,hash,bank,entrance,roomAt} from './world.js'
+import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 const {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground:floor,bakedPix,bakedZ,image,ctx,canvas}=E
-const factor=X*Math.SQRT2/S,levels=[.337,.62,1,1.39,1.83,2.28,2.84,3.4],white=E.rgb(255,255,255)
+const factor=X*Math.SQRT2/S,levels=[.296,.62,1,1.39,1.83,2.28,2.84,3.4],white=E.rgb(255,255,255)
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
 export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
@@ -23,7 +24,13 @@ export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
 export function startFrame(){
   pix.set(bakedPix);zb.set(bakedZ);E.pendingShadows.length=0
 }
-export function edges(){
+export function edges(sun=1){
+  // The shared engine takes caster heights in world units. Scale only the
+  // queued shadow endpoints, keeping the actors' geometry unchanged.
+  if(sun!==1)for(let j=0;j<E.pendingShadows.length;j+=2){
+    const [x,y,z]=E.pendingShadows[j]
+    E.pendingShadows[j]=[x,y,z*sun]
+  }
   E.flushShadows();E.pendingShadows.length=0
   E.applyShadows(bakedZ);E.shadeEdges()
 }
@@ -61,7 +68,8 @@ export class View{
     this.cut=0
     this.closeup=0
     this.tag=new Uint16Array(W*H)
-    this.wind=[]
+    this.wind=new GardenWind()
+    this.ambient=new Ambient()
     this.reset()
     this.follow=false
     this.invalidate()
@@ -75,7 +83,10 @@ export class View{
     return this.follow?k+this.closeup*Math.max(0,2.65-k):k
   }
   beach(){
-    this.level=2;this.cx=12.1;this.cy=36.7;this.follow=false
+    this.level=2;this.cx=14.1;this.cy=41.7;this.follow=false
+  }
+  park(){
+    this.level=3;this.cx=-45.25;this.cy=-4.95;this.follow=false
   }
   height(p){return Math.max(0,ground(p.x,p.y))}
   visible(p){
@@ -143,8 +154,8 @@ export class View{
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
-    this.cx=clamp(this.cx-p.x/this.scale,-46,46)
-    this.cy=clamp(this.cy-p.y/this.scale,-44,54)
+    this.cx=clamp(this.cx-p.x/this.scale,-53,53)
+    this.cy=clamp(this.cy-p.y/this.scale,-51,62)
     if(this.closeup>.5)this.level=6
     this.follow=false
   }
@@ -164,22 +175,27 @@ export class View{
     const room=this.openRoom,deck=room?.art,b=room?.house
     const opacity=Math.round(this.cut*8)/8
     const step=factor/k,offx=Math.round(a.ox+(this.cx-this.cy)*X-OX*step),offy=Math.round(a.oy+(this.cx+this.cy)*X*.5-OY*step)
-    const key=[offx,offy,k,night,sky,b?.i,opacity,this.game?.id].join('/')
+    const hour=mod(s.minutes,1440)/60
+    const noon=Math.round(clamp(1-Math.abs(hour-12.6)/5.8,0,1)*16)/16
+    this.shadowScale=1-.59*noon
+    const key=[offx,offy,k,night,noon,sky,b?.i,opacity,this.game?.id].join('/')
     if(this.cache===key)return
-    this.cache=key;this.wind.length=0;this.air.reset()
+    this.cache=key;this.wind.reset();this.air.reset()
     floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);bakedPix.fill(white);this.tag.fill(0)
     const fog=[0,.14,.28,.23,.41,.29][sky], dusk=1-Math.abs(night-.47)*2
-    const shade=(col,mat,u,v)=>{
+    const sunlight=(1-night*.71)*(1-fog*1.67)
+    const shade=(col,mat,u,v,occlusion)=>{
       let c=col
       if(mat===6)c=night>.4?mix(c,0xf2ad56,.15):c
       else if(night>.4&&mat===2)c=0xffcf79
       else{
+        if(occlusion)c=mix(c,mix(tint(c,.61),0x394364,.26),occlusion*sunlight*(mat===3?.57:1))
         if(fog)c=mix(c,0x657994,fog)
-        if(sky===3&&(mat===3||mat===0&&((c>>8&255)>(c>>16))||mat===5))c=mix(c,0xecf7fb,.56)
+        if(sky===3&&(mat===3||mat===8||mat===0&&((c>>8&255)>(c>>16))||mat===5))c=mix(c,0xecf7fb,.56)
         if(raining(sky)&&mat===0)c=tint(c,.88)
         if(sky===4)c=tint(c,.82)
         if(sky===5)c=mix(c,0xd4e7e0,.21)
-        if(dusk>0)c=mix(c,0xef7642,dusk*.21)
+        if(dusk>0)c=mix(c,0xff8940,dusk*(.29-.21*occlusion))
         if(night)c=mix(tint(c,1-.55*night),0x212750,.37*night)
       }
       // Four close tones per local material. Broad light differences belong
@@ -224,13 +240,15 @@ export class View{
       this.tag[i]=surface.tag[idx]
       if(g){floor[i]=1;groundZ[i]=depth}
       bakedZ[i]=depth
-      bakedPix[i]=shade(surface.color[idx],mat,u,v)
+      const stamp=surface===a?a.sun[idx]:0
+      const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
+      bakedPix[i]=shade(surface.color[idx],mat,u,v,occlusion)
       if(interior)this.air.inside[i]=1
-      else if(mat===1||mat===4||mat===5||raining(sky)&&g){
+      else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
         const world=a.world(u+.5,v+.5,z)
         this.air.surface(i,world.x,world.y,mat)
       }
-      if(mat===3&&!E.STILL&&hash(u,v)<.14)this.wind.push(i)
+      if(mat===3||mat===8)this.wind.seed(i,x,y,u,v,z,k,mat,occlusion,night,sky)
     }
   }
   streetPlay(life,tick){
@@ -250,8 +268,9 @@ export class View{
         }
       }
     }
-    if(life.today(objects.find(o=>o.kind==='castle').id)){
-      const x=(6.2-this.cx)*k,y=(39.2-this.cy)*k
+    const castle=objects.find(o=>o.kind==='castle')
+    if(life.today(castle.id)){
+      const x=(castle.x-this.cx)*k,y=(castle.y-this.cy)*k
       E.box(x-.22*k,y-.22*k,.37*k,x+.22*k,y+.22*k,1.34*k,color(0xe0b16f))
       E.box(x-.042*k,y-.042*k,1.34*k,x+.042*k,y+.042*k,2.48*k,color(0x624938))
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
@@ -318,12 +337,9 @@ export class View{
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
     this.sample(s);startFrame()
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
-    const breeze=gust(tick,sky)
     this.air.flow(tick,sky,night)
-    if(!E.STILL)for(const i of this.wind){
-      const j=i+Math.round(breeze*Math.sin(tick*1.7+(i%W)*.06+Math.floor(i/W)*.04))
-      if(zb[j]>-1e8&&Math.abs(zb[j]-zb[i])<1.5)pix[j]=bakedPix[i]
-    }
+    const beat=this.wind.draw(tick,sky)
+    this.ambient.draw(this,life,tick,beat,sky,night)
     const to=life.target
     if(to){
       for(let j=0;j<p.path.length;j+=3){
@@ -340,6 +356,7 @@ export class View{
         }
       }
       if(o.kind==='lamp'&&(s.lamps[o.id]??night>.29)){
+        if(night)lampPool(this,o,night,raining(sky))
         const q=this.project(o.x,o.y,2.8)
         E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k,[255,223,112],'gloss')
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*7))
@@ -347,7 +364,7 @@ export class View{
     }
     if(s.festival&&night>.08){
       for(let j=-14;j<14;j++){
-        const x=j*2,y=7.88,q=this.project(x,y,1.32)
+        const x=j*2,y=9,q=this.project(x,y,1.32)
         E.sphere((x-this.cx)*k,(y-this.cy)*k,1.32*k,.35*k,color(0xff8940),'gloss')
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
       }
@@ -355,13 +372,14 @@ export class View{
     this.streetPlay(life,tick);this.people(life)
     const court=session&&new Court(this,session.game,E)
     if(court)session.draw(court)
-    edges()
+    edges(this.shadowScale)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
       const y=OY+(v-this.art.oy-(this.cx+this.cy)*X*.5)*k/factor
       glow(Math.round(x),Math.round(y),Math.ceil(k*10),night*.68)
     }
+    this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
     if(court)court.overlay(session.age);else this.marker(p)
     present()

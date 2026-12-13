@@ -1,0 +1,233 @@
+import * as E from './vendor/engine.js'
+import {byId,trees,objects,clamp,hash,mod,pond,sand,shore} from './world.js'
+import {color} from './court.js'
+import {raining,shelter} from './life.js'
+import {gust} from './weather.js'
+
+const blossom=trees.filter(t=>t.kind==='blossom')
+const kiteRack=objects.find(o=>o.kind==='kite')
+const chimneyIds=new Set(['home','fish','bread','cafe','bath','wood','clinic'].map(id=>byId[id]?.i+1))
+const white=E.rgb(255,248,210),rose=E.rgb(255,179,164),citron=E.rgb(242,255,140)
+const {sin,cos,PI}=Math
+
+// Prepare world-anchored clusters for Pixel Plays' own 8 fps leaf + grass
+// passes. Sampling in atlas coordinates keeps the patterns fixed as we pan.
+export class GardenWind{
+  constructor(){
+    this.patches=new Map()
+    this.time=0
+    this.last=0
+  }
+  reset(){
+    this.patches.clear()
+    E.kinds.fill(1)
+    E.tufts.length=E.leaves.length=0
+  }
+  seed(i,x,y,u,v,z,k,mat,shadow,night,sky){
+    if(mat===8&&k>=.6){
+      E.kinds[i]=E.KIND_GRASS
+      if(y<3||sky===3||hash(u,v)>=.075)return
+      const shade=shadow>.44||night>.33
+      E.staticShadow[i]=+shade
+      E.tufts.push({ix:x,iy:y,i,height:1+(hash(v,u)*Math.min(3,1.7*k)|0),
+        base:hash(u>>4,v>>3)*2.7|0,phase:u*.07+v*.14,
+        bloom:!shade&&hash(u*7,v)<.046?(v%2?white:rose):0})
+    }else if(mat===3&&k>.49&&!E.STILL&&z>.9){
+      const a=u>>2,b=v>>2,key=b*1024+a
+      if(hash(a,b)>.25)return
+      let leaf=this.patches.get(key)
+      if(!leaf){
+        leaf={x:a*.48,y:b*.51,z,k:1+2*(key%61),pixels:[]}
+        this.patches.set(key,leaf);E.leaves.push(leaf)
+      }
+      leaf.pixels.push(x,y,E.bakedZ[i]+.001,E.bakedPix[i])
+    }
+  }
+  draw(t,sky){
+    if(!E.STILL){
+      this.time+=Math.max(0,t-this.last)*(.57+.57*gust(t,sky))
+      this.last=t
+    }
+    const beat=Math.floor(this.time*E.WIND_FPS)/E.WIND_FPS
+    E.drawTufts(beat);E.drawLeaves(beat)
+    return beat
+  }
+}
+
+// Warm lamplight follows the ground plane. Mask by visible ground/depth so it
+// cannot colour a roof, the other side of a bridge or a cutaway room.
+export function lampPool(view,o,night,wet){
+  const {sx,sy}=view.project(o.x,o.y),r=view.scale*(wet?25:21)
+  for(let y=Math.max(0,Math.floor(sy-r/2));y<=Math.min(E.H-1,sy+r/2);y++){
+    for(let x=Math.max(0,Math.floor(sx-r));x<=Math.min(E.W-1,sx+r);x++){
+      const i=x+y*E.W
+      if(!E.ground[i]||view.air.inside[i]||E.zb[i]!==E.bakedZ[i])continue
+      const d=((x-sx)**2+4*(y-sy)**2)/(r*r)
+      if(d>=1)continue
+      const v=night*Math.floor(6*(1-d)**2+E.bayerAt(x,y))/6,c=E.pix[i]
+      E.pix[i]=E.rgb((c&255)+120*v,(c>>8&255)+77*v,(c>>16&255)+22*v)
+    }
+  }
+}
+
+export class Ambient{
+  constructor(){
+    this.tracks=[]
+    this.feed=0
+    this.last=0
+  }
+  near(x,y,z=0,r=6){
+    const p=this.view.project(x,y,z),m=r*this.k*E.S
+    return p.sx>=-m&&p.sx<E.W+m&&p.sy>=-m&&p.sy<E.H+m
+  }
+  dot(x,y,z,c){
+    const {cx,cy}=this.view,k=this.k
+    E.plot((x-cx)*k,(y-cy)*k,z*k,c)
+  }
+  ball(x,y,z,r,c){
+    const {cx,cy}=this.view,k=this.k
+    E.sphere((x-cx)*k,(y-cy)*k,z*k,k*r,color(c),'solid')
+  }
+  // Canvas sails, ribs and leading edges all turn around the facade pivot.
+  mill(t,night){
+    const {x,y,z}=this.view.art.mill
+    if(this.view.openRoom?.house.id==='mill'||!this.near(x,y,z))return
+    const step=.084/this.k
+    const cloth=night>.48?E.rgb(156,150,151):white,tie=night>.48?E.rgb(91,77,87):E.rgb(188,147,99)
+    for(let j=0;j<4;j++){
+      const a=.63+j*PI/2-t*.48,dx=cos(a),dz=sin(a)
+      for(let d=0;d<4.8;d+=step){
+        const u=x+d*dx,h=z+d*dz
+        if(d>1&&d<4.6)for(let v=0;v<.42+d*.08;v+=step)
+          this.dot(u-v*dz,y,h+v*dx,d%.48<step?tie:cloth)
+        this.ball(u,y+.05,h,.104,0x57372c)
+        if(d>1&&d%.5<step)E.castShadow((u-this.view.cx)*this.k,(y-this.view.cy)*this.k,h*this.k*this.view.shadowScale,.28*this.k)
+      }
+    }
+    this.ball(x,y+.19,z,.38,0x84472e)
+    this.ball(x,y+.52,z,.17,0xf2ae50)
+  }
+  ducks(t,s){
+    if(!this.near(-46,-5,0,5))return
+    const f=this.feed
+    for(let i=0;i<3;i++){
+      const a=t*.48-i*.53,r=i?.69:1
+      const x=E.lerp(-46.84+1.49*cos(a),-45.26-i*.52+.12*sin(a*2),f)
+      const y=E.lerp(-3.35+.71*sin(a),-3.66+i*.25+.12*cos(a),f)
+      const h=.13+.025*sin(4*a),u=E.lerp(-sin(a),.9,f),v=E.lerp(cos(a),.26,f)
+      const bob=f>.5?Math.max(0,cos(t*4+i))*.28:0
+      for(let j=0;j<16;j++){
+        const b=j*PI/8,d=r*(.46+mod(t*.45+i*.21,.49))
+        const px=x+d*cos(b),py=y+d*sin(b)
+        if(pond(px,py)<-.07&&cos(b)*u+sin(b)*v<.4)this.dot(px,py,.013,E.rgb(168,231,211))
+      }
+      this.ball(x,y,h,.33*r,i?0xfacc52:0xefe7ce)
+      this.ball(x-.24*u*r,y-.24*v*r,h+.05,.21*r,i?0xe8a344:0x985232)
+      this.ball(x+.27*u*r,y+.27*v*r,h+(.3-bob)*r,.23*r,i?0xffdd66:0x28604c)
+      this.ball(x+.47*u*r,y+.47*v*r,h+(.26-bob)*r,.123*r,0xff8d32)
+      this.ball(x+.34*u*r+.068,y+.34*v*r+.085,h+(.36-bob)*r,.051*r,0x302724)
+    }
+    if(s.ducksUntil>s.minutes)for(let j=0;j<13;j++)
+      this.dot(-45.25-hash(31,j)*.89,-3.81+hash(j,8)*.77,.04+.05*sin(j+t*4),white)
+  }
+  kite(t,wind){
+    const {x,y}=kiteRack
+    if(!this.near(x,y,4,13))return
+    const dx=2.72+sin(.81*t)*.89+wind,dy=-4.3+sin(1.41*t)*.45
+    const z=7.97+sin(1.7*t)*.53
+    for(let f=0;f<1;f+=.007/this.k)this.dot(x+dx*f,y+dy*f,1.4+(z-1.4)*f-3.4*f*(1-f),white)
+    for(let i=-15;i<=15;i++)for(let j=0;j<=(15-Math.abs(i))*.71;j++){
+      const u=j*.052
+      this.dot(x+dx+u,y+dy-u,z+i*.078,i<0?white:E.rgb(242,75,39))
+      this.dot(x+dx-u,y+dy+u,z+i*.078,i<0?E.rgb(236,66,32):E.rgb(255,201,63))
+    }
+    for(let i=0;i<53;i++){
+      const f=i*.019
+      this.dot(x+dx+sin(7*f-3*t)*.56*f,y+dy+.25*f,z-1.1-2.53*f,i%15<4?white:E.rgb(234,75,43))
+    }
+  }
+  footprints(t,life,sky){
+    const p=life.hero,wet=raining(sky),snow=sky===3
+    const beach=p.y>34&&sand(p.x,p.y)&&p.y<shore(p.x)
+    if(!E.STILL&&!life.room&&!this.view.game&&p.walking&&this.k>.58&&(wet||snow||beach)&&this.view.height(p)<.05){
+      const prev=this.tracks.at(-1)
+      if(!prev||Math.hypot(prev.x-p.x,prev.y-p.y)>.63){
+        const sign=prev?-prev.sign:1
+        this.tracks.push({x:p.x-.14*sign*sin(p.yaw),y:p.y+.14*sign*cos(p.yaw),t,sign,wet,snow})
+      }
+    }
+    this.tracks=this.tracks.filter(a=>t-a.t<(a.wet?.38:4.7))
+    for(const a of this.tracks){
+      const age=t-a.t
+      if(a.wet){
+        for(let j=0;j<6;j++)this.dot(a.x+cos(j)*age,a.y+sin(j)*age,.04+age*(1.44-3.8*age),E.rgb(177,216,232))
+      }else if(age<4.45&&a.y<shore(a.x)-.42*sin(t*1.71+a.x*.29)){
+        this.dot(a.x,a.y,.055,a.snow?E.rgb(139,161,183):E.rgb(177,126,82))
+        if(age<2.5)this.dot(a.x+.078,a.y,.053,a.snow?E.rgb(143,164,177):E.rgb(164,119,73))
+      }
+    }
+  }
+  draw(view,life,t,beat,sky,night){
+    this.view=view;this.k=view.scale
+    const dt=Math.max(0,t-this.last),s=life.s
+    this.last=t
+    this.feed=E.lerp(this.feed,s.ducksUntil>s.minutes?1:0,E.STILL?1:Math.min(1,dt*.87))
+    this.mill(beat,night)
+    this.ducks(t,s)
+    if(this.k<.44)return
+    const wind=gust(t,sky)
+    if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)
+    this.footprints(t,life,sky)
+  }
+  // Translucent particles are composited after edge shading. All positions are
+  // world coordinates and use the same depth test as geometry.
+  particles(t,beat,sky,night){
+    if(this.k<.45||E.STILL)return
+    const view=this.view,wind=gust(t,sky)
+    const fleck=(x,y,z,c,a,r=0)=>{
+      const p=view.project(x,y,z)
+      const u=Math.floor(p.sx),v=Math.floor(p.sy)
+      if(u<r||u>=E.W-r||v<r||v>=E.H-r)return
+      for(let j=-r;j<=r;j++)for(let l=-r;l<=r;l++){
+        const i=u+l+(v+j)*E.W
+        if(E.zb[i]>p.d||view.air.inside[i])continue
+        const b=E.pix[i],f=a/(1+l*l+j*j)
+        E.pix[i]=E.rgb(E.lerp(b&255,c&255,f),E.lerp(b>>8&255,c>>8&255,f),E.lerp(b>>16&255,c>>16&255,f))
+      }
+    }
+    for(const p of view.art.chimneys){
+      if(!chimneyIds.has(p.id)||p.id===view.openRoom?.house.i+1||!this.near(p.x,p.y,p.z))continue
+      for(let j=0;j<9;j++){
+        const f=mod(t*.29+j*.111+p.id*.18,1)
+        const x=p.x+f*f*(1.9+wind)+.18*sin(11*f+t),y=p.y+.21*sin(f*9-t)
+        fleck(x,y,p.z+f*3.81,night>.5?E.rgb(167,171,193):white,.65*(1-f),Math.ceil((.53+f*1.68)*this.k))
+      }
+    }
+    if(shelter(sky))return
+    for(const tree of blossom){
+      if(!this.near(tree.x,tree.y,2.1))continue
+      for(let j=0;j<12;j++){
+        const f=mod(beat*.19+hash(j,tree.x),1),a=tree.y+j*2.36
+        const x=tree.x+cos(a)*1.7+f*(.94+wind)+.53*sin(beat*2+a)
+        const y=tree.y+sin(a)*1.66+.57*cos(beat+a)
+        fleck(x,y,(1-f)*tree.h+.07,j%3?rose:white,.91*(1-night*.55),this.k>=1.35&&j%2?1:0)
+      }
+    }
+    for(const [x,y,n] of [[-46,-5,24],[-42,4,13],[-45,-13,14],[-8.9,-4,6],[8.7,4,6],[-16,8,5],[-2,23,7]]){
+      if(!this.near(x,y,1,8))continue
+      for(let j=0;j<n;j++){
+        const a=j*2.4+x,d=1.22+hash(j,y)*3.31
+        const u=x+cos(a)*d+sin(t*.87+a),v=y+sin(a)*d+cos(1.08*t+j)
+        const h=.92+.49*sin(t*1.44+a)+.21*cos(t*2.8+j)
+        if(night>.18){
+          const glow=.57+.43*sin(t*2.9+j*3.7)
+          fleck(u,v,h,citron,glow*night,glow>.6?2:1)
+        }else if(j%5===0){
+          const wing=.12+.09*sin(t*9+j)
+          for(const m of [-1,1])fleck(u+m*wing,v,h+.09,j%2?white:E.rgb(255,178,31),.95)
+          fleck(u,v,h,E.INK,.9)
+        }
+      }
+    }
+  }
+}

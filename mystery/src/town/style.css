@@ -84,9 +84,13 @@ button:hover:not(:disabled){color:var(--green);text-decoration:underline;text-un
 button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration:none}
 .row:hover:not(:disabled){text-decoration:none;color:#215347;background:#f6f8f4}
 }
-@media(max-width:930px){
+@media(max-width:1000px){
  #tip{display:none}
  footer.town{display:flex;justify-content:space-between}
+}
+@media(min-width:681px) and (max-width:1000px){
+ nav{gap:5px}
+ nav button{padding-inline:4px}
 }
 @media(max-width:680px){
  :root{font-size:14px}
@@ -105,7 +109,7 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
  .controls{width:100%;justify-content:center;gap:9px}
  #tip{display:block;position:fixed;bottom:calc(max(16px,env(safe-area-inset-bottom)) + 124px);left:50%;transform:translateX(-50%);font-size:11px}
  nav{width:100%;justify-content:space-around;gap:0}
- nav button{flex-direction:column;min-height:58px;font-size:12px;gap:4px;min-width:60px}
+ nav button{flex-direction:column;min-height:58px;font-size:12px;gap:4px;min-width:0;padding-inline:2px;flex:1}
  .px{width:20px;height:20px}
  #stage{bottom:60px}
  #toast{bottom:177px}

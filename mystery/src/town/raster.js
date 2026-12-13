@@ -1,19 +1,29 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
-// the sun and an object index, so even a dormer or a tree can be picked accurately.
-import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean} from './world.js'
+// the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
+import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
 export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
-const shadowSize=1254,L=11,LX=1.3,LY=-.12
-const dot=(x,y)=>((x*L+627)|0)+shadowSize*((y*L+627)|0)
+const shadowSize=1474,L=11,LX=1.3,LY=-.12
+const dot=(x,y)=>((x*L+737)|0)+shadowSize*((y*L+737)|0)
+const noon=.41
+function shadowAmount(map,p,cut){
+  return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
+}
 export class Art{
   constructor(w=1440,h=840,oy=468,seed=94) {
     this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
     const n=w*h
     this.z=new Float32Array(n).fill(-99)
     this.shadow=new Float32Array(shadowSize*shadowSize).fill(-99)
+    // Rooms have their own diffuse lighting. Only the landscape needs solar passes.
+    if(w>1000){
+      this.high=new Float32Array(this.shadow.length).fill(-99)
+      this.sun=new Uint8Array(n)
+    }
+    this.chimneys=[]
     this.color=new Uint32Array(n)
     this.tag=new Uint16Array(n)
     this.mat=new Uint8Array(n)
@@ -42,9 +52,10 @@ export class Art{
   // Interpolate height in both projections. Along either viewing ray the
   // highest surface wins. The tiny tolerance lets us paint a flush decal.
   tri(a,b,c,col,cast=true){
-    for(let pass=0;pass<=(cast?1:0);pass++){
-      const u=p=>pass?(p[0]+p[2]*LX)*L+627:this.ox+(p[0]-p[1])*X
-      const v=p=>pass?(p[1]+p[2]*LY)*L+627:this.oy+(p[0]+p[1])*Y-p[2]*Z
+    for(let pass=0;pass<=(cast?(this.high?2:1):0);pass++){
+      const map=pass===2?this.high:this.shadow,k=pass===2?noon:1
+      const u=p=>pass?(p[0]+p[2]*LX*k)*L+737:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*LY*k)*L+737:this.oy+(p[0]+p[1])*Y-p[2]*Z
       const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
       const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
       if(Math.abs(area)<.0001)continue
@@ -58,7 +69,7 @@ export class Art{
           if(f<-.00001||g<-.00001||f+g>1.00001)continue
           const z=a[2]+(b[2]-a[2])*f+(c[2]-a[2])*g
           if(!pass)this.put(i,z,col)
-          else if(z>this.shadow[i])this.shadow[i]=z
+          else if(z>map[i])map[i]=z
         }
       }
     }
@@ -82,7 +93,12 @@ export class Art{
       if(px<0||py<0||px>=this.w||py>=this.h)continue
       for(let j=0;j<width;j++)this.put(i+j*this.w,z+.018+j/Z,c)
       if(cast){
-        const p=dot(a[0]+(b[0]-a[0])*t+z*LX,a[1]+(b[1]-a[1])*t+z*LY)
+        const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t
+        const p=dot(x+z*LX,y+z*LY)
+        if(this.high){
+          const q=dot(x+z*LX*noon,y+z*LY*noon)
+          this.high[q]=Math.max(z,this.high[q])
+        }
         this.shadow[p]=Math.max(z,this.shadow[p])
       }
     }
@@ -103,7 +119,13 @@ export class Art{
     const sx=x+z*LX,sy=y+z*LY
     for(let j=-Math.ceil(r*L*1.25);j<=r*L*1.25;j++)for(let k=-Math.ceil(r*L*1.3);k<=r*L*1.3;k++){
       const i=dot(sx+k/L,sy+j/L)
-      if(k*k+j*j<(r*L)**2*(1.05+this.r()*.34))this.shadow[i]=Math.max(z,this.shadow[i])
+      if(k*k+j*j<(r*L)**2*(1.05+this.r()*.34)){
+        this.shadow[i]=Math.max(z,this.shadow[i])
+        if(this.high){
+          const q=dot(x+z*LX*noon+k/L,y+z*LY*noon+j/L)
+          this.high[q]=Math.max(z,this.high[q])
+        }
+      }
     }
     for(let j=Math.floor(-b-rough*2);j<=b+rough*2;j++)for(let k=Math.floor(-a-rough*2);k<=a+rough*2;k++){
       const p=k/a,q=j/b,d=p*p+q*q
@@ -123,7 +145,7 @@ export class Art{
       let last=-1,drop=0
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
-        if(Math.abs(x)>49||y< -46||y>56)continue
+        if(Math.abs(x)>56||y< -53||y>64)continue
         const i=v*w+u,margin=edge(x,y),river=bank(x,y)
         let c=0
         const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
@@ -143,22 +165,38 @@ export class Art{
             last=v;drop=5
             continue
           }
+          const park=x< -34&&inPark(x,y)
+          if(park){
+            const rim=pond(x,y)+(speck-.5)*.052
+            if(rim<.065){
+              const base=rim>-.01?0x9aa679:rim>-.115?0x86c7a1:rim>-.33?0x4bb5a1:rim>-.61?0x318984:0x246f79
+              this.put(i,rim<-.01?-.08:.022,tint(base,.84+n*.25+speck*.09),rim<-.01?9:0)
+              last=v;drop=4
+              continue
+            }
+          }
+          let mat=0
           const lane=street(x,y),sq=plaza(x,y)
           if(sq||lane<(speck-.6)*.28||river<.34){
             const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
             const m=hash(f,Math.floor(a))
             c=sq?0xe0cdb1:river<.34||lane>-.16?0xb7ab8f:0xe3cba3
             c=tint(c,.89+m*.18+(speck-.5)*.052-(a-Math.floor(a)<.065||y/k*1.8-f<.12?.095:0))
+            // A two-course kerb runs along the broad streets. Warm gravel replaces
+            // cut stone on the garden loop.
+            if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.88+.2*m)
+            if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.92+speck*.13-(speck<.057?.15:0))
             if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
           }else if(garden(x,y)){
             c=tint(0xc59a52,.96+speck*.27-.35*(Math.sin(x*9)>.55))
           }else{
+            mat=8
             const f=n+(speck-.5)*.22
             c=f<.24?0x668445:f<.36?0x829b4a:f<.47?0x95ac52:f<.57?0x9eb557:f<.7?0xb3c461:0xc1cc71
             if(speck<.065)c=tint(c,.82)
             if(margin<.76)c=tint(c,.82)
           }
-          this.put(i,0,c);last=v;drop=5+Math.floor(9*noise(u*.1,2))+Math.floor(3*speck)
+          this.put(i,0,c,mat);last=v;drop=5+Math.floor(9*noise(u*.1,2))+Math.floor(3*speck)
           if(river<.25)this.shadow[dot(x,y)]=0
         }else if(last>0&&(v-last<drop||river<0&&v-last<Z*1.15)){
           const l=v-last
@@ -179,19 +217,24 @@ export class Art{
     }
   }
   finish(){
-    // Bake cool cast shadows, short-range contact shade and material grain.
+    // Pack the low and high sun visibility separately. The clock interpolates
+    // those samples, while contact shade and mineral grain stay in the albedo.
     const {z,w,color,shadow,mat}=this
     let x0=w,x1=0,y0=this.h,y1=0
     for(let i=0;i<z.length;i++)if(z[i]>-90){
       const u=i%w,v=i/w|0,h=z[i],{x,y}=this.world(u+.5,v+.5,h)
       x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
       const p=dot(x+h*LX,y+h*LY),cut=h+(mat[i]===3?.36:.14)
-      const shade=((shadow[p]>cut)*2+(shadow[p+1]>cut)+(shadow[p+shadowSize]>cut))/4
+      const shade=shadowAmount(shadow,p,cut)
+      if(this.sun){
+        const q=dot(x+h*LX*noon,y+h*LY*noon)
+        this.sun[i]=shade+8*shadowAmount(this.high,q,cut)
+      }
       let c=color[i]
       let ao=0
       for(const k of [1,-1,w,-w,3,-3,3*w,-3*w]){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
       c=tint(c,1+(hash(u,v)-.5)*.106-ao)
-      if(shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1))
+      if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
       if(this.behind&&this.behind.color[i]){
         const b=this.behind
@@ -199,7 +242,7 @@ export class Art{
       }
     }
     this.bounds={x0,y0,x1,y1}
-    this.shadow=null
+    this.shadow=this.high=null
     return this
   }
 }

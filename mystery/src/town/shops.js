@@ -1,5 +1,5 @@
 import {byId,objects,games,mod} from './world.js'
-import {title,items,climate,clock} from './life.js'
+import {title,items,climate,clock,shelter} from './life.js'
 import {face} from './room.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
 
@@ -69,6 +69,33 @@ export class TownUI extends Panels{
           this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))}):
         (game?this.go(game,'去'+game.name):this.btn('看看街坊的心愿',()=>this.jobs()))
       return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act)}
+    })
+  }
+  garden(o){
+    const {life,s}=this
+    const finish=msg=>{life.record(msg);this.close();this.app.toast(msg)}
+    this.at(o,()=>{
+      let description,choice
+      if(o.kind==='duck'){
+        description='木盒里有一小勺燕麦。水草动了，瞧见那只绿脑袋了吗？'
+        choice=this.btn(life.today(o.id)?'今天喂过啦':'撒一勺燕麦',()=>{
+          if(!life.once(o.id))return
+          s.ducksUntil=s.minutes+55
+          finish('绿头鸭带着两只小鸭游过来了。')
+        },'strong',life.today(o.id))
+      }else if(o.kind==='kite'){
+        const storm=shelter(climate(s)),flying=s.kiteUntil>s.minutes&&!storm
+        description=storm?'风筝收在架子里，等天放晴再来吧。':'风筝线系在木架上。放出去，红尾巴能飘过树梢。'
+        choice=this.btn(flying?'收线':'放风筝',()=>{
+          s.kiteUntil=flying?0:s.minutes+120
+          finish(flying?'风筝收好了。':'风筝升起来了，往树梢上看！')
+        },'strong',storm)
+      }else{
+        description='格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。'
+        choice=this.btn('野餐半小时',()=>{life.time(30);finish('喝完一杯茶，半小时就过去了。')},'strong')+
+          this.go(games[0],'去掷球')
+      }
+      return {title:o.name,html:para(description)+actions(choice)}
     })
   }
   object(o){

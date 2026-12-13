@@ -1,4 +1,4 @@
-import {rooms,roomAt,byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {landScale,districtPoint,rooms,roomAt,byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 export const weather=['晴天','多云','阵雨','落雪','雷雨','海雾']
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
@@ -39,7 +39,7 @@ export const residents=[
 ].map(([name,job,work,visit,want,line,request,color],i)=>({i,name,job,work,visit,want,line,request,color,type:'person',id:'p'+i,
   home:['inn','home','bath','bee','inn','home','books','station','clinic','bee','flower','cafe','books','shop','station','beacon','fish','bath','boat','home','inn','home','inn','shop'][i]}))
 const workLines=['筛麦子','备课','换床单','擦镜片','修椅子','揉面','校钟','分信','整理药柜','照看蜂箱','剪花枝','煮咖啡','给书贴签','理货','查时刻表','擦灯罩','洗菜','叠毛巾','补船缝','挑果子','练滑板','画速写','排练','捡球']
-const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat'].includes(o.kind))
+const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
 export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:0,y:2},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0})
 export const pathTo=(a,b)=>{a.path=route(a,b);a.walking=!!a.path.length}
@@ -78,7 +78,9 @@ export class Life {
     this.s={...fresh(),...data};const s=this.s
     this.r=random(309+day(s))
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
-    const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):s.hero
+    const outside=data?.hero&&!data.mapScale?districtPoint(s.hero.x,s.hero.y):s.hero
+    s.mapScale=landScale
+    const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
     this.locate()
     this.people=residents.map(p=>{

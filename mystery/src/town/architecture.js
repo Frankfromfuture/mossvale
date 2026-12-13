@@ -64,6 +64,7 @@ export function awning(A,x,y,z,w,c,d=1.1){
   for(const k of [-1,1])A.line([x+w*.49*k,y,z-1],[x+w*.49*k,y+d,z-.54],iron,2)
 }
 export function chimney(A,x,y,z,c=0xa5614a){
+  A.chimneys.push({x,y,z:z+2.46,id:A.id})
   A.box(x,y,z,.68,.62,2.2,c)
   for(let i=0;i<6;i++)A.box(x,y,z+i*.34,.69,.63,.048,tint(c,.79))
   A.box(x,y,z+2.17,.84,.81,.22,stone);A.box(x,y,z+2.4,.48,.46,.01,deep)
@@ -173,7 +174,7 @@ export function house(A,b){
   }
   if(id==='mill'){
     A.box(x,f+.47,h-.62,.41,1.1,.45,deep)
-    A.mill=A.at(x,f+.99,h-.39)
+    A.mill={x,y:f+.99,z:h-.39}
   }
   if(id==='stars'){
     A.round(x,y,h,2.87,1.93,stone,18)

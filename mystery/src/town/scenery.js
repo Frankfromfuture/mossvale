@@ -1,7 +1,8 @@
 import {grounds,terrace,shoreObject} from './grounds.js'
 import {Art,tint,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
-import {coast,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {parkArt,parkObject} from './park.js'
+import {inPark,landScale,riverY,railX,coast,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -26,10 +27,10 @@ export function seat(A,x,y,z=0){
   }
 }
 function tree(A,{x,y,h=3.9,kind}){
-  if(y>38&&x> -11&&x<1)h=Math.min(h,1.56)
+  if(y>43&&x> -13&&x<1)h=Math.min(h,1.56)
   const slim=kind==='cypress', fir=kind==='fir',s=h/4
   A.round(x,y,0,.19*s,h*.68,0x62442c,6,.07)
-  const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])
+  const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='blossom'?0xe98981:kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])
   if(fir||slim){
     for(let j=0;j<9;j++){
       const t=j/8,r=s*(slim?(.47-.22*t):1.17-t*.94)
@@ -45,6 +46,7 @@ function tree(A,{x,y,h=3.9,kind}){
       const u=x+Math.sin(a)*r,v=y+Math.cos(a)*r
       if(j<6)A.line([x,y,h*.24],[u,v,z],timber,3)
       A.tuft(u,v,z,s*(.41+A.r()*.41),tint(c,.87+.26*t+A.r()*.19),1.15)
+      if(kind==='blossom')A.tuft(u-.21,v+.26,z+.36,.21,A.pick([cream,0xffcec4,0xffb8a3]),.78,.68)
       if(kind==='apple')A.tuft(u+.37,v+.38,z+.24,.136,red,.25)
     }
   }
@@ -53,14 +55,14 @@ function bridge(A,x,i){
   const central=i===1
   if(central)A.id=202
   const height=y=>bridgeHeight(y,i)
-  for(let j=0;j<40;j++){
-    const a=j*.25+8,b=a+.25,z=height(a),v=height(b)
+  for(let j=0;j<44;j++){
+    const a=j*.25+riverY-5.5,b=a+.25,z=height(a),v=height(b)
     const c=central?0xd3bfa2:0xb58053
     A.quad([x-1.93,a,z],[x+1.93,a,z],[x+1.93,b,v],[x-1.93,b,v],tint(c,.99+A.r()*.105))
     if(!central||j%2===0)A.line([x-1.93,a,z],[x+1.93,a,z],tint(c,.72))
     for(const k of [-1,1]){
       const u=x+1.86*k
-      const lower=y=>central?Math.max(-1.24,1.55-(y-13)**2*.216):height(y)-.29
+      const lower=y=>central?Math.max(-1.24,1.55-(y-riverY)**2*.18):height(y)-.29
       A.quad([u,a,z],[u,b,v],[u,b,lower(b)],[u,a,lower(a)],tint(c,.61+A.r()*.13))
       if(central){
         A.box(u,a,z-.04,.29,.27,.56,tint(c,.8+A.r()*.18))
@@ -99,6 +101,7 @@ function fixture(A,o){
   const {x,y,kind,i}=o
   A.id=101+i
   switch(kind){
+    case 'park':case 'duck':case 'picnic':case 'kite':parkObject(A,o);break
     case 'beach':case 'shells':case 'parasol':case 'castle':shoreObject(A,o);break
     case 'lamp':
       A.round(x,y,0,.23,.37,iron,6,.15)
@@ -132,8 +135,8 @@ function fixture(A,o){
       break
     case 'apple':tree(A,o);break
     case 'pier': case 'ferry':
-      dock(A,x,y,y>13?-1:1);A.id=101+i
-      if(kind==='ferry')skiff(A,x,y+(y>13?-3.5:3.5),blue)
+      dock(A,x,y,y>riverY?-1:1);A.id=101+i
+      if(kind==='ferry')skiff(A,x,y+(y>riverY?-3.5:3.5),blue)
       else {A.box(x+.64,y,.02,.42,.4,.36,blue);A.line([x+.64,y,.3],[x+1.2,y+1.1,1.51],timber,2)}
       break
     case 'plot':
@@ -180,18 +183,18 @@ function fixture(A,o){
 }
 const greenSlate=0x385e58
 function details(A){
-  for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,x,y,n,side)
-  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,x,y,0,.79)
+  for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,x*landScale,y*landScale,n,side)
+  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,x*landScale,y*landScale,0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
   }
-  for(let i=0;i<4;i++)pot(A,-22.38+i*.64,3.48,0,A.pick([0xe7525a,0xffca42,cream]))
+  for(let i=0;i<4;i++)pot(A,-22.38*landScale+i*.64,3.48*landScale,0,A.pick([0xe7525a,0xffca42,cream]))
   for(let i=0;i<3;i++){
-    const x=-32.4,y=2-i*1.42
+    const x=-32.4*landScale,y=2-i*1.42
     for(let k=0;k<4;k++)A.box(x,y,k*.29,.77,.76,.27,k===3?iron:brass)
   }
-  for(const [x,y] of [[-7,-1],[-7,-3],[-13.78,1.56]]){
+  for(const [x,y] of [[-7,-1],[-7,-3],[-13.78,1.56]].map(pair=>pair.map(n=>n*landScale))){
     A.round(x,y,0,.11,1.18,timber)
     A.round(x,y,.82,.6,.096,0xc79858)
     A.round(x,y,1,.047,1.45,deep)
@@ -202,9 +205,9 @@ function details(A){
     for(const i of [-1,1])A.box(x+.91*i,y,.11,.44,.46,.45,0x9d522c)
   }
   // Railway verge at the east stop, with a two-tone electric railcar.
-  for(let j=0;j<21;j++)A.box(34.35,j-11,0,2.19,.28,.15,timber)
-  for(const i of [-1,1])A.box(34.35+i*.7,-1,.14,.12,20,.12,iron)
-  const x=34.35,y=-3.75
+  for(let j=0;j<21;j++)A.box(railX,j-11,0,2.19,.28,.15,timber)
+  for(const i of [-1,1])A.box(railX+i*.7,-1,.14,.12,20,.12,iron)
+  const x=railX,y=-3.75
   A.box(x,y,.28,2.24,6.63,.55,deep)
   A.box(x,y,.72,2.31,6.6,1.26,red)
   A.box(x,y,1.84,2.29,6.59,1.27,cream)
@@ -214,11 +217,11 @@ function details(A){
     A.box(x+j,y+3.32,2,.85,.05,.86,iron)
     A.box(x+j,y+3.32,1.26,.29,.09,.29,cream)
   }
-  skiff(A,-28,stream(-28),red);skiff(A,26,stream(26),0x386957)
-  for(const [x,y] of [[-31,5],[-20,5],[5.2,-16],[16,-16],[26,-5],[29,4.7]]){
+  skiff(A,-32,stream(-32),red);skiff(A,31,stream(31),0x386957)
+  for(const [x,y] of [[-31,5],[-20,5],[5.2,-16],[16,-16],[26,-5],[29,4.7]].map(pair=>pair.map(n=>n*landScale))){
     A.box(x,y,0,.136,.136,4.53,timber);A.box(x,y,4.12,.21,1.6,.129,deep)
   }
-  for(const [x,y,u,v] of [[-31,5,-20,5],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,4.7]]){
+  for(const [x,y,u,v] of [[-31,5,-20,5],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,4.7]].map(pair=>pair.map(n=>n*landScale))){
     const p=t=>[x+(u-x)*t,y+(v-y)*t,4.34-Math.sin(t*Math.PI)*.72]
     for(let j=0;j<15;j++)A.line(p(j/15),p((j+1)/15),iron)
   }
@@ -233,11 +236,11 @@ export function pennants(A,x,y,u,v){
   }
 }
 export function townArt(){
-  const A=new Art(1744,1000,552)
+  const A=new Art(2024,1168,608)
   A.terrain()
-  for(let i=0;i<14200;i++){
-    const x=A.r()*94-47,y=A.r()*88-44,e=edge(x,y),r=bank(x,y)
-    if(y>29.4&&x>=-1.2&&coast(x,y)>0||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
+  for(let i=0;i<18460;i++){
+    const x=A.r()*108-54,y=A.r()*102-51,e=edge(x,y),r=bank(x,y)
+    if(inPark(x,y)||y>34&&x>=-2&&coast(x,y)>0||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
       const c=A.pick([0xd4a840,0xf6c558,0xb08537])
       for(let j=0;j<5;j++){const u=x+A.r()*.26;A.line([u,y,0],[u+.09,y,.23+A.r()*.51],c,2)}
@@ -254,15 +257,14 @@ export function townArt(){
     }
   }
   bridges.forEach((x,i)=>bridge(A,x,i))
-  details(A);grounds(A)
+  details(A);grounds(A);parkArt(A)
   for(const t of trees)tree(A,t)
-  pennants(A,-6,3,1,3)
-  pennants(A,6,-4.4,14,-4.4)
+  pennants(A,-7,3.4,1.15,3.4)
+  pennants(A,7,-5,16,-5)
   for(const o of objects)fixture(A,o)
   A.keepStreet()
   for(const b of houses){
     house(A,b)
-    if(b.id==='mill')sails(A,b)
     if(b.id==='inn'){
       A.id=1+b.i
       terrace(A,b.x,b.y)
@@ -270,18 +272,4 @@ export function townArt(){
     }
   }
   return A.finish()
-}
-
-function sails(A,b){
-  const cy=b.y+b.d/2+1
-  const p=(a,r,s)=>[-19+Math.cos(a)*r-Math.sin(a)*s,cy,5.15+Math.sin(a)*r+Math.cos(a)*s]
-  A.id=2
-  for(let j=0;j<4;j++){
-    const a=.63+Math.PI*.5*j
-    A.quad(p(a,.95,0),p(a,4.61,0),p(a,4.61,.77),p(a,.95,.48),0xffefce)
-    for(let k=0;k<8;k++)A.line(p(a,1+k*.5,0),p(a,1+k*.5,.52+k*.035),0xb6945d)
-    A.line(p(a,0,0),p(a,4.8,0),deep,3)
-  }
-  A.tuft(-19,cy+.06,5.15,.36,timber,.02)
-  A.id=0
 }

@@ -32,7 +32,8 @@ export class Weather{
   // boats, quays, room floors and the edge of the map stay out of the current.
   surface(i,x,y,mat){
     let d
-    if(mat===1)d=y-stream(x)
+    if(mat===9)d=y
+    else if(mat===1)d=y-stream(x)
     else if(mat===4||mat===5){
       d=y-shore(x)
       if(d< -1.94||x< -6)return
@@ -55,6 +56,12 @@ export class Weather{
         // Little pools catch the light between paving stones.
         const glint=Math.cos(x*2.5+d*12+t*4.8)
         paint(i,glint>.9?white:blue,glint>.9?.41+.09*grain:.18)
+      }else if(m===9){
+        const w=Math.sin((x+d)*14+t*2.2)+.62*Math.sin((x-d)*3.7-t*1.8)+grain*.42
+        if(w>1.6)paint(i,ripple,.58*shine)
+        else if(w< -1.09)paint(i,cloud,.25)
+        // Broken reflection of the lantern just above the west bank.
+        if(night>.25&&Math.abs(x-d+45.61+.2*w)<.34&&w>.08)paint(i,gold,night*(.33+.4*grain))
       }else if(m===1){
         // Move downstream in river coordinates, following every bend.
         const cross=d*9+.71*Math.sin(x*1.4-t*1.7)
@@ -62,7 +69,7 @@ export class Weather{
         if(crest>1.53)paint(i,ripple,shine*(crest>1.72?.74:.41))
         else if(crest< -1.08)paint(i,cloud,.24)
         const eddy=Math.sin(d*17-x*4+t*5.5)
-        if(Math.abs(d)>3.47&&eddy>.55)paint(i,foam,.46*shine)
+        if(Math.abs(d)>3.95&&eddy>.55)paint(i,foam,.46*shine)
         const trail=mod(x-t*1.9+Math.floor(d*2.7)*15.3,8.6)
         if(trail<.83&&mod(d*2.7+.14*Math.sin(x*3-t*4),1)<.24)paint(i,white,shine*(.79-trail*.72))
       }else{
@@ -155,11 +162,11 @@ export class Weather{
         if(view.tag[(p.sx|0)+(p.sy|0)*W]===101)draw(p.sx,p.sy,white,.93)
       }
     }
-    if(view.cy>21&&sky!==4){
+    if(view.cy>26&&sky!==4){
       // Three gulls banking over the cove.
       for(let j=0;j<3;j++){
         const u=mod(t*.89+2.73*j,23),h=Math.sin(.72*t+j)
-        const p=view.project(u+1,46+1.4*h,2.95+h*.73)
+        const p=view.project(u+3,51+1.4*h,2.95+h*.73)
         const wing=Math.round(Math.sin(t*5+j))
         for(const m of [-1,1]){
           draw(p.sx+m,p.sy,white,.97)

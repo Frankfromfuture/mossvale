@@ -1,5 +1,5 @@
 import {canvas,W,H} from './vendor/engine.js'
-import {dist,clamp,games,objects,seaside} from './world.js'
+import {dist,clamp,games,objects,seaside,parkIndex} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
 // triangle moves independently if the balloon hits a screen edge.
@@ -81,7 +81,8 @@ export class Overhead{
     }
     if(!view.room){
       for(const g of games)if(view.level||g.i<8)add(g,'game','去'+g.name)
-      if(view.cy>25)for(const o of objects.slice(seaside+1))add(o,'prop',o.name)
+      if(view.cx< -32&&view.level)for(const o of objects.slice(parkIndex+1,parkIndex+4))add(o,'prop',o.name)
+      if(view.cy>25)for(const o of objects.slice(seaside+1,parkIndex))add(o,'prop',o.name)
     }
     for(const [id,el] of this.active)if(!visible.has(id)){el.remove();this.active.delete(id)}
   }
