@@ -50,7 +50,7 @@ export class TownUI extends Panels{
         case 'bath':a+=this.once('bath','泡一会儿温泉',()=>{life.time(60);life.add('teaLeaf');return '泡完温泉，温棠递来一杯薄荷茶。'});break
         case 'cafe':a+=this.once('cafe','在吧台帮工',()=>{s.wallet+=6;life.time(45);return '洗好一摞咖啡杯，挣了 6 枚铜币。'});break
         case 'beacon':
-          a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.full();this.app.toast('两岸的路灯都亮了。')})
+          a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')})
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')});break
       }
       html+=meta('随身铜币 '+s.wallet)+actions(a)

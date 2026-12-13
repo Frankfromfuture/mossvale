@@ -23,7 +23,7 @@
    <button id="sky" data-act="weather" aria-label="天气与时间"></button>
    <button data-act="speed" id="pace" title="切换时间速度"></button>
  </div>
- <button id="brand" data-act="map"><b>青苔镇</b><span class="vee">▾</span><small>MOSSVALE</small></button>
+ <button id="brand" data-act="map"><b>青苔镇</b><span class="vee">▾</span></button>
  <div class="group right">
    <button class="stack" data-act="bag" aria-label="背包"><span data-icon="bag"></span><span id="wallet"></span></button>
    <button data-act="help" title="玩法与操作" aria-label="玩法"><span data-icon="help"></span><span class="wide">玩法</span></button>
@@ -40,10 +40,11 @@
   <button data-act="games" aria-label="游乐场"><span data-icon="games"></span>游乐场</button>
  </nav>
  <div class="group controls">
-  <button data-act="minus" aria-label="缩小" title="缩小"><span data-icon="minus"></span></button>
-  <button data-act="plus" aria-label="放大" title="放大"><span data-icon="plus"></span></button>
-  <button data-act="focus" aria-label="回到身边" title="跟随我 / 全景"><span data-icon="focus"></span></button>
-  <button id="display" data-act="display" aria-label="铺满窗口" title="铺满窗口"><span data-icon="expand"></span></button>
+  <div role="group" aria-label="画面大小" class="scales" id="scales">
+   <button id="normal" data-act="normal" aria-pressed="true" title="原尺寸 (+)">原尺寸</button>
+   <button id="thumbnail" data-act="thumbnail" aria-pressed="false" title="Pixel Plays 首页尺寸 (−)">缩略图</button>
+  </div>
+  <button data-act="focus" aria-label="回到身边" title="回到身边（空格）"><span data-icon="focus"></span></button>
   <button id="sound" data-act="sound" aria-label="声音"></button>
  </div>
 </footer>

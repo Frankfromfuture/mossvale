@@ -1,4 +1,5 @@
-import {canvas,W,H} from './vendor/engine.js'
+import {W,H} from './vendor/engine.js'
+import {frameRect} from './frame.js'
 import {dist,clamp,games,objects,seaside,parkIndex} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
@@ -60,28 +61,30 @@ export class Overhead{
     button.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)'
   }
   update(view,scene){
-    this.view=view;this.rect=canvas.getBoundingClientRect()
+    this.view=view;this.rect=frameRect()
     if(this.ui.open){this.clear();return}
     if(this.ui.anchor){this.clear();this.anchor(scene);return}
+    if(view.thumbnail){this.clear();return}
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
       const p=this.point(b),half=kind==='prop'?40:17
-      if(p.x<this.rect.left||p.x>this.rect.right||p.y<this.rect.top||p.y>this.rect.bottom)return
+      const foot=view.project(b.x,b.y,b.roof?11:view.height(b))
+      if(!view.edge.contains(foot.sx,foot.sy))return
       if(p.x<half||p.x>innerWidth-half||p.y<85||p.y>innerHeight-(innerWidth<681?132:54))return
       if(occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35))return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
     }
-    if(view.room&&view.level)for(const o of view.room.fixtures)add(o,'prop',o.name)
+    if(view.room)for(const o of view.room.fixtures)add(o,'prop',o.name)
     const nearby=scene.people.filter(p=>view.visible(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
       .sort((a,b)=>dist(a,scene.hero)-dist(b,scene.hero))
-    const count=view.room?5:view.level?5:2
+    const count=view.room?3:2
     for(const p of nearby.slice(0,count)){
       const favour=scene.s.favours[p.id]
       add(p,favour===1&&scene.s.bag[p.want]?'wish':'talk','和'+p.name+'聊天')
     }
     if(!view.room){
-      for(const g of games)if(view.level||g.i<8)add(g,'game','去'+g.name)
-      if(view.cx< -32&&view.level)for(const o of objects.slice(parkIndex+1,parkIndex+4))add(o,'prop',o.name)
+      for(const g of games)if(dist(g,scene.hero)<14)add(g,'game','去'+g.name)
+      if(view.cx< -32)for(const o of objects.slice(parkIndex+1,parkIndex+4))add(o,'prop',o.name)
       if(view.cy>25)for(const o of objects.slice(seaside+1,parkIndex))add(o,'prop',o.name)
     }
     for(const [id,el] of this.active)if(!visible.has(id)){el.remove();this.active.delete(id)}

@@ -1,16 +1,16 @@
 import * as E from './vendor/engine.js'
-// Named imports stay live when the engine replaces its pixel buffers.
-import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ,image,ctx,canvas} from './vendor/engine.js'
+import {layout,present,Shoreline} from './frame.js'
+import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X,grain,mix,tint} from './raster.js'
+import {X,mix,tint} from './raster.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
-const factor=X*Math.SQRT2/S,levels=[.296,.74,1,1.39,1.83,2.28,2.84,3.4]
+const factor=X*Math.SQRT2/S
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
 export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
@@ -35,11 +35,6 @@ export function edges(sun=1){
   E.flushShadows();E.pendingShadows.length=0
   E.applyShadows(bakedZ);E.shadeEdges()
 }
-export function present(){ctx.putImageData(image,0,0)}
-export function canvasXY(ev){
-  const r=canvas.getBoundingClientRect()
-  return {sx:(ev.clientX-r.left)*W/r.width,sy:(ev.clientY-r.top)*H/r.height}
-}
 function evening(s){
   const h=mod(s.minutes,1440)/60
   return Math.round(clamp(Math.max((7.1-h)/2,(h-17.25)/2.6),0,1)*16)/16
@@ -62,58 +57,23 @@ export class View{
     this.closeup=0
     this.wind=new GardenWind()
     this.ambient=new Ambient()
-    this.fillWindow=false
-    this.reset()
+    this.thumbnail=false
+    this.air=new Weather()
+    this.tag=new Uint16Array(W*H)
+    this.edge=new Shoreline()
     this.pal=new Map()
     this.layout()
   }
-  layout(){
-    const stage=canvas.parentElement
-    const {width:w,height:h}=stage.getBoundingClientRect()
-    if(!w||!h)return
-    stage.classList.toggle('fill-window',this.fillWindow)
-    const dpr=window.devicePixelRatio||1
-    const pitch=Math.max(1,Math.round(3*dpr)),scale=pitch/dpr
-    const changed=this.fillWindow
-      ?E.resizeFrame(Math.ceil(w/scale),Math.ceil(h/scale))
-      :E.resizeFrame(360,280)
-    if(changed||!this.air){
-      this.air=new Weather()
-      this.tag=new Uint16Array(W*H)
-    }
-    this.invalidate()
-    if(!this.fillWindow){
-      // The upstream fit function reserves 40px before rounding to device pixels.
-      canvas.style.removeProperty('left')
-      canvas.style.removeProperty('top')
-      E.fit()
-      this.mapFit=this.roomFit=this.playFit=1
-      return
-    }
-    // The optional full-window grid can crop a partial cell at the edges.
-    canvas.style.width=W*scale+'px'
-    canvas.style.height=H*scale+'px'
-    canvas.style.left=Math.round((w*dpr-W*pitch)/2)/dpr+'px'
-    canvas.style.top=Math.round((h*dpr-H*pitch)/2)/dpr+'px'
-    const width=w/scale,usable=(h-Math.min(h*.32,144))/scale
-    this.mapFit=Math.min(2.1,width/348,usable/188)
-    this.roomFit=Math.min(1,width/270,usable/161)
-    this.playFit=Math.min(1,width/348,usable/218)
+  layout(){layout(this.thumbnail)}
+  display(thumbnail){
+    if(this.thumbnail===thumbnail)return
+    this.thumbnail=thumbnail
+    this.layout()
+    present()
   }
-  invalidate(){this.cache=''}
-  reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
-  get scale(){
-    if(this.gameZoom!=null)return this.gameZoom
-    if(!this.level)return levels[0]*this.mapFit
-    const k=levels[this.level]
-    return this.follow?E.lerp(k,Math.max(k,2.65*this.roomFit),this.closeup):k
-  }
-  beach(){
-    this.level=this.mapFit<.65?1:2;this.cx=14.1;this.cy=41.7;this.follow=false
-  }
-  park(){
-    this.level=this.mapFit<.65?1:3;this.cx=-45.25;this.cy=-4.95;this.follow=false
-  }
+  get scale(){return this.gameZoom??1}
+  beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
+  park(){this.cx=-45.25;this.cy=-4.95;this.follow=false}
   height(p){return Math.max(0,ground(p.x,p.y))}
   visible(p){
     const r=roomAt(p)
@@ -163,7 +123,7 @@ export class View{
     const t=this.blend*this.blend*(3-2*this.blend)
     const goal=session?.camera??{cx:this.cx,cy:this.cy,scale:this.scale}
     this.cx=E.lerp(this.origin.cx,goal.cx,t);this.cy=E.lerp(this.origin.cy,goal.cy,t)
-    this.gameZoom=E.lerp(this.origin.k,session?goal.scale*this.playFit:goal.scale,t)
+    this.gameZoom=E.lerp(this.origin.k,goal.scale,t)
     if(session){
       session.blend=t
       session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
@@ -182,18 +142,10 @@ export class View{
     const p=E.unproject(OX+dx,OY+dy)
     this.cx=clamp(this.cx-p.x/this.scale,-53,53)
     this.cy=clamp(this.cy-p.y/this.scale,-51,62)
-    if(this.closeup>.5)this.level=6
     this.follow=false
   }
-  zoom(n,at){
-    if(this.closeup>.5){this.level=6;this.closeup=0;this.follow=false}
-    const p=at?this.unproject(at.sx,at.sy):null
-    this.level=clamp(this.level+n,0,levels.length-1)
-    if(!this.level)this.reset()
-    else if(p){const a=this.unproject(at.sx,at.sy);this.cx+=p.x-a.x;this.cy+=p.y-a.y}
-  }
   focus(p){
-    this.level=Math.max(2,this.level);this.follow=true
+    this.follow=true
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
   sample(s){
@@ -207,15 +159,19 @@ export class View{
     const key=[offx,offy,k,night,noon,sky,b?.i,opacity,this.game?.id].join('/')
     if(this.cache===key)return
     this.cache=key;this.wind.reset();this.air.reset()
+    this.edge.prepare(this)
+    bakedPix.fill(E.PAPER)
     floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);this.tag.fill(0)
     const fog=[0,.14,.28,.23,.41,.29][sky], dusk=1-Math.abs(night-.47)*2
     const sunlight=(1-night*.71)*(1-fog*1.67)
-    const shade=(col,mat,u,v,occlusion)=>{
+    // Dither on the one-pixel screen grid, with phase locked to the town.
+    const phaseX=Math.round(offx/step),phaseY=Math.round(offy/step)
+    const shade=(col,mat,dither,occlusion)=>{
       let c=col
       if(mat===6)c=night>.4?mix(c,0xf2ad56,.15):c
       else if(night>.4&&mat===2)c=0xffcf79
       else{
-        if(occlusion)c=mix(c,mix(tint(c,.61),0x394364,.26),occlusion*sunlight*(mat===3?.57:1))
+        if(occlusion)c=mix(c,mix(tint(c,.62),0x2e2654,.18),occlusion*sunlight*(mat===3?.57:1))
         if(fog)c=mix(c,0x657994,fog)
         if(sky===3&&(mat===3||mat===8||mat===0&&((c>>8&255)>(c>>16))||mat===5))c=mix(c,0xecf7fb,.56)
         if(raining(sky)&&mat===0)c=tint(c,.88)
@@ -232,24 +188,26 @@ export class View{
         const r=base>>16,g=base>>8&255,b=base&255
         const ramp=E.rampOf([r+4,g+4,b+4])
         lut=[0,1,2,3].map(t=>{
-          const m=ramp[t<2?2:4],q=grain(t===0||t===3?.19:.055)
+          const m=ramp[t<2?2:4],q=t===0||t===3?.16:.05
           return E.rgb(E.lerp(r+4,m&255,q),E.lerp(g+4,m>>8&255,q),E.lerp(b+4,m>>16&255,q))
         })
         this.pal.set(base,lut)
       }
-      return lut[clamp(Math.floor(((c&7)+(c>>8&7)+(c>>16&7))/7+E.bayerAt(u,v)),0,3)]
+      return lut[clamp(Math.floor(((c&7)+(c>>8&7)+(c>>16&7))/7+dither),0,3)]
     }
     for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
       const u=Math.floor(x*step+offx),v=Math.floor(y*step+offy)
       const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
+      const dither=E.bayerAt(x+phaseX,y+phaseY),id=a.tag[j]
       let surface=a,idx=j
+      if(!this.game&&id>0&&id<=houses.length&&dither>this.edge.roofs[id])surface=a.behind
       // On a crowded block the neighboring roof can be taller than the court.
       // Reveal the same underlying pixels used for walk-in houses.
       if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
         const g=this.game.game,h=houses[a.tag[j]-1]
-        if(h.x+h.y>g.x+g.y&&this.blend>E.bayerAt(u,v))surface=a.behind
+        if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
       }
-      if(room&&opacity>0&&opacity>E.bayerAt(u,v)){
+      if(room&&opacity>0&&opacity>dither){
         if(a.tag[j]===1+b.i)surface=a.behind
         const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
         const rv=Math.floor(deck.oy+(v+.5-room.center[1])/b.scale)
@@ -261,11 +219,13 @@ export class View{
       if(j===-1||surface.z[idx]<-90){
         // Keep the depth sentinel. Open water beyond the shore is scenery,
         // never a path target or a place for a character to cast a shadow.
+        if(!this.edge.keep(i,y,-1.15,0))continue
         const at=a.world(u+.5,v+.5,-1.15)
-        bakedPix[i]=shade(this.air.offshore(i,at.x,at.y),4,u,v,0)
+        bakedPix[i]=shade(this.air.offshore(i,at.x,at.y),4,dither,0)
         continue
       }
       const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
+      if(!this.edge.keep(i,y,z,surface.tag[idx]))continue
       const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
       const depth=(y+.5-OY)*E.GRADIENT_Y+z*k/SIN
       this.tag[i]=surface.tag[idx]
@@ -273,7 +233,7 @@ export class View{
       bakedZ[i]=depth
       const stamp=surface===a?a.sun[idx]:0
       const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
-      bakedPix[i]=shade(surface.color[idx],mat,u,v,occlusion)
+      bakedPix[i]=shade(surface.color[idx],mat,dither,occlusion)
       if(interior)this.air.inside[i]=1
       else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
         const world=a.world(u+.5,v+.5,z)
@@ -281,6 +241,10 @@ export class View{
       }
       if(mat===3||mat===8)this.wind.seed(i,x,y,u,v,z,k,mat,occlusion,night,sky)
     }
+    // Bake contact shade only when the camera, light or exposed room changes.
+    pix.set(bakedPix);zb.set(bakedZ)
+    E.bakeOcclusion()
+    bakedPix.set(pix)
   }
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
@@ -323,7 +287,7 @@ export class View{
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
       const q=E.project(x,y,z)
-      if(q.sx<-10||q.sx>W+10||q.sy<-6||q.sy>H+55)continue
+      if(!this.edge.contains(q.sx,q.sy))continue
       const hero=p===life.hero,sz=this.size(p,hero)
       const arm=p.phase==='play'&&p.to===p.goal&&!p.walking?.68+.6*Math.cos(life.s.minutes*3):p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
       figure(p.i,p.color,x,y,z,p.yaw,sz,p.walking?Math.sin(p.step*4.5):0,arm)
@@ -334,7 +298,7 @@ export class View{
     }
   }
   hit(life,{sx,sy},touch=false){
-    if(sx<0||sy<0||sx>=W||sy>=H)return null
+    if(!this.edge.contains(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
     let best=touch?8:5,near=null
     for(const p of life.people){
@@ -412,12 +376,13 @@ export class View{
     }
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
+    this.edge.finish()
     if(court)court.overlay(session.age);else this.marker(p)
     present()
   }
   marker(p){
     if(this.hideMarker)return
     const q=this.project(p.x,p.y,this.height(p))
-    E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2,0)
+    if(this.edge.contains(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2,0)
   }
 }

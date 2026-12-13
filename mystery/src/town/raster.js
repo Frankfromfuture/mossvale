@@ -2,9 +2,8 @@
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
 import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
-// Attenuate small brightness variations, leaving directional light, contact
-// shadows and the geometry of the painted details at their original strength.
-export const grain=delta=>.5*delta
+// Local material variation only. Keep broad planes quiet between seams.
+export const grain=delta=>.38*delta
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
@@ -183,9 +182,9 @@ export class Art{
           if(sq||lane<(speck-.6)*.28||river<.34){
             const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
             const m=hash(f,Math.floor(a))
-            c=sq?0xe0cdb1:river<.34||lane>-.16?0xb7ab8f:0xe3cba3
+            c=sq?0xe2d8c4:river<.34||lane>-.16?0xb7ae9c:0xe1d4b8
             const seam=a-Math.floor(a)<.065||y/k*1.8-f<.12
-            c=tint(c,.98+grain((m-.5)*.18+(speck-.5)*.052-(seam?.095:0)))
+            c=tint(c,.99+grain((m-.5)*.14-(seam?.12:0)))
             // A two-course kerb runs along the broad streets. Warm gravel replaces
             // cut stone on the garden loop.
             if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
@@ -212,7 +211,7 @@ export class Art{
         const b=bank(wx,wy)
         if(b<.02&&edge(wx,wy)>(speck-.52)*.8&&this.z[i]<-1.15){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
-          c=b>-.32?0x94d5bc:b>-.89?0x48b4a8:b>-1.6?0x219998:0x177e86
+          c=b>-.32?0x92cfb9:b>-.89?0x4caaa0:b>-1.6?0x268d8b:0x1d757b
           if(r>.79)c=mix(c,0xb7ebe1,.23)
           this.put(i,-1.15,tint(c,.87+r*.26),1)
 
@@ -237,12 +236,12 @@ export class Art{
       let c=color[i]
       let ao=0
       for(const k of [1,-1,w,-w,3,-3,3*w,-3*w]){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
-      c=tint(c,1+grain((hash(u,v)-.5)*.106)-ao)
+      c=tint(c,1-ao*(h>.12?1:.35))
       if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
       if(this.behind&&this.behind.color[i]){
         const b=this.behind
-        b.color[i]=tint(b.color[i],.91+grain((hash(u,v)-.5)*.09))
+        b.color[i]=tint(b.color[i],.94)
       }
     }
     this.bounds={x0,y0,x1,y1}

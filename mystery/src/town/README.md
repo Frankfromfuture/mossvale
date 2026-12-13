@@ -6,9 +6,16 @@
 
 ## 画面
 
-[engine.js](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/engine.js) 与 [MIT 许可](vendor/LICENSE) 来自 Amir Mushich 的 Pixel Plays。上游 Git blob 为 `0d485d59d6dfc5b49ca264b6a52b50c35992b124`。构建时在内存中把固定宽高改成参数并导出模块，保留上游原文件。窗口尺寸变化时，颜色、深度、阴影和点击区域一起调整。许可随脚本和单文件版分发。
+[engine.js](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/engine.js) 与 [MIT 许可](vendor/LICENSE) 来自 Amir Mushich 的 Pixel Plays。上游 Git blob 为 `0d485d59d6dfc5b49ca264b6a52b50c35992b124`。构建时只在内存中追加模块导出，保留上游原文件和固定画布。许可随脚本和单文件版分发。
 
-[十条视觉规则](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/README.md#visual-rules) 用在小镇及十二项活动中。相机保持 30° 正交视角，默认以 1 倍镜头漫游。小镇和十二项活动默认沿用 [Stari Most](https://pixelplays.games/stari-most/) 的 360 × 280 画布，调用原版 `fit()` 按设备像素整数倍缩放，居中显示。1440 × 900 窗口、设备像素比为 1 时，画面为 1080 × 840。点下方四角图标可以铺满窗口，再点一次回到原版尺寸。屋瓦、墙面、铺路石和树冠的随机明暗起伏减半，保留日影和轮廓。按 0 查看全岛，按空格回到身边。屋内和球场按屏幕可见范围取景。海面延伸到视口边缘，工具栏浮在地图上。街区静态几何通过 `raster.js` 生成带深度、材质和拾取编号的底图。`view.js` 按镜头取样，使用引擎的投影、深度、色阶、Bayer 抖动、人物、投影阴影与描边。草木以每秒 8 帧的整像素步长摆动，系统选择减少动态效果后静止。
+[十条视觉规则](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/README.md#visual-rules) 用在小镇及十二项活动中。画面只有两档，切换时人物、街区和比赛进度都留在原处。
+
+- **原尺寸**沿用 [Stari Most](https://pixelplays.games/stari-most/) 的 360 × 280 画布。引擎的 `fit()` 按设备像素整数倍放大，居中显示。1440 × 900 窗口、设备像素比为 1 时，画面为 1080 × 840。
+- **缩略图**按 [Pixel Plays 首页](https://pixelplays.games/) 的 4∶3 封面排版。实时画面上下各裁 5 行白边，按最近邻采样到 1000 × 750。1440 像素宽的窗口里每格宽 334 像素，390 像素宽的手机上每格宽 173 像素。两档的鼠标和触摸操作都换算到同一张游戏网格上。
+
+点下方「原尺寸」或「缩略图」，也可以用加减键、滚轮和双指切换。按 0 查看缩略图，空格让镜头跟随人物。进屋和交谈时只移动镜头。小游戏保留各自的场地取景。
+
+街区保持 30° 正交视角。`raster.js` 生成带深度、材质和拾取编号的底图，`view.js` 使用引擎的投影、深度、色阶、Bayer 抖动、人物、接触阴影与描边。屋瓦和路面按块着色。地面边缘逐渐散入白底，屋顶和墙体按同一栋房子的位置取舍。草木每秒摆动 8 帧，系统选择减少动态效果后静止。
 
 地形面积按外边界计算，新版横纵坐标各扩大到原来的 √1.3 倍。主街宽 4.4 米，房屋、人物和球场保留原有尺寸。旧进度首次打开时会换算室外坐标，室内继续按房间和门洞定位。
 
