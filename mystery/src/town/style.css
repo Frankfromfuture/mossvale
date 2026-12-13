@@ -1,6 +1,6 @@
 :root{--ink:#1c1b19;--light:#766f67;--muted:#8b877f;--green:#285747;--line:#e7e4de;color:var(--ink);background:#fff;font:13px/1.45 ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;width:100%;height:100dvh;background:#fff;overflow:hidden;overscroll-behavior:none;user-select:none}
+body{margin:0;width:100%;height:100dvh;background:#247783;overflow:hidden;overscroll-behavior:none;user-select:none}
 button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button{border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:6px 9px;min-height:40px;line-height:1.5}
 button:focus-visible,a:focus-visible{outline:2px solid #287562;outline-offset:2px}
@@ -9,19 +9,28 @@ button:active{transform:translateY(1px)}
 a{color:var(--green);text-underline-offset:4px}
 [hidden]{display:none!important}
 #stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
-#c{display:block;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
-#stage.thumbnail{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
-#stage.thumbnail #c{image-rendering:auto}
-#loading{position:absolute;color:var(--ink);font-size:13px;letter-spacing:.12em}
+#c{position:absolute;display:block;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
+#loading{position:absolute;color:#fff;font-size:13px;letter-spacing:.12em}
 #hover,#toast{position:fixed;pointer-events:none;background:var(--ink);color:white;padding:5px 11px;font-size:12px;line-height:1.65;letter-spacing:.02em;z-index:3}
 #hover{transform:translate(-50%,-100%);white-space:nowrap}
 #hover:after{content:"";position:absolute;left:calc(50% - 4px);top:100%;border:4px solid transparent;border-top-color:var(--ink)}
 #toast{left:50%;bottom:95px;max-width:90%;width:max-content;text-align:center;transform:translateX(-50%);z-index:8}
 #toast:empty{display:none}
 header,footer{position:fixed;z-index:2;left:0;right:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));pointer-events:none;color:var(--light)}
-header{top:max(4px,env(safe-area-inset-top))}
-footer{bottom:max(4px,env(safe-area-inset-bottom))}
+header{top:max(12px,env(safe-area-inset-top))}
+footer{bottom:max(12px,env(safe-area-inset-bottom))}
 header button,footer button{pointer-events:auto;padding-inline:5px}
+/* Keep the controls legible over moving water and detailed streets.
+   Only the controls get a backing, so the map reaches all four edges. */
+.town .group,.town nav,#tip,#brand,#indoors,#mini header>*,#mini footer>*,#mini>.scales{
+ --muted:#666055;color:var(--ink);background:#fffdf3f5;
+ box-shadow:0 0 0 1px #352f2799,0 3px #27211947
+}
+.town .group,.town nav{padding-inline:10px}
+#mini header>*,#mini footer>*,#mini>.scales{padding-inline:10px}
+#mini header>div,#mini footer>div{padding-block:6px}
+#mini #gameName{padding-block:9px}
+#tip{padding:9px 11px}
 #mini header>*,#mini footer>*{max-width:100%}
 #mini header>div{justify-self:start;color:var(--ink)}
 .group,nav,.scales{display:flex;align-items:center;gap:8px}
@@ -37,14 +46,14 @@ header button,footer button{pointer-events:auto;padding-inline:5px}
 #brand b{letter-spacing:.09em;font-weight:500;color:var(--ink)}
 #brand .vee{font-size:12px;color:var(--muted)}
 #tip{justify-self:start;color:var(--muted);font-size:12px;white-space:nowrap}
-nav{gap:clamp(8px,1.1vw,20px)}
+nav{gap:clamp(7px,1.1vw,20px)}
 nav button{position:relative}
 nav .px{display:none}
 #dot{width:5px;height:5px;background:#c45d38;position:absolute;top:6px;right:0}
 .controls{gap:2px}
 .controls>button{min-width:34px}
 .scales{gap:5px;margin-right:9px}
-.scales button{white-space:nowrap;color:var(--muted)}
+.scales button{white-space:nowrap;color:var(--muted);padding-inline:6px}
 .scales button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px}
 .px{width:16px;height:16px;display:inline-block;vertical-align:middle;flex-shrink:0;shape-rendering:crispEdges}
 #sky .px{width:19px;height:19px}
@@ -95,6 +104,7 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
 @media(max-width:680px){
  header{top:max(8px,env(safe-area-inset-top));padding-inline:13px}
  .wide{display:none}
+ .town .group,.town nav{padding-inline:6px}
  #sky{gap:5px;padding-right:0}
  #sky small{font-size:10px}
  #pace{padding-inline:4px}
@@ -105,7 +115,7 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
  .controls>button{min-width:40px}
  .scales{gap:12px}
  #brand{padding:5px}
- nav{width:100%;justify-content:space-around;gap:0}
+ nav{width:min(100%,390px);justify-content:space-around;gap:0}
  nav button{flex-direction:column;min-height:48px;font-size:12px;gap:4px;min-width:0;padding-inline:2px;flex:1;white-space:nowrap}
  nav .px{display:inline-block}
  #toast{bottom:130px}
@@ -158,7 +168,7 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
 .words .note{padding:0 0 6px;font-size:12px}
 .words .meta{margin:3px 0 6px}
 .words h3{margin:6px 0 3px}
-#indoors{position:fixed;display:flex;gap:15px;align-items:center;left:50%;top:48px;background:#fff;transform:translateX(-50%);white-space:nowrap;z-index:2;padding:2px 7px}
+#indoors{position:fixed;display:flex;gap:15px;align-items:center;left:50%;top:63px;transform:translateX(-50%);white-space:nowrap;z-index:2;padding:2px 7px}
 #indoors small{margin-left:8px}
 #indoors button{color:var(--green);font-size:13px}
 @media(max-width:680px){
@@ -184,9 +194,9 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
   nav button .px{width:16px;height:16px}
 }
 
-#mini>.scales{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(4px,env(safe-area-inset-bottom));margin:0}
+#mini>.scales{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));margin:0}
 @media(max-width:740px){
- #mini>.scales{bottom:auto;top:max(52px,env(safe-area-inset-top));gap:2px;font-size:12px}
+ #mini>.scales{bottom:auto;top:max(64px,env(safe-area-inset-top));gap:2px;font-size:12px}
  #mini>.scales button{padding:4px}
 }
 #mini header>button{justify-self:end;color:var(--green);font-weight:600}

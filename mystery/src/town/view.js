@@ -1,5 +1,5 @@
 import * as E from './vendor/engine.js'
-import {layout,present,Shoreline} from './frame.js'
+import {resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
@@ -57,21 +57,21 @@ export class View{
     this.closeup=0
     this.wind=new GardenWind()
     this.ambient=new Ambient()
-    this.thumbnail=false
-    this.air=new Weather()
-    this.tag=new Uint16Array(W*H)
-    this.edge=new Shoreline()
+    this.wide=false
     this.pal=new Map()
     this.layout()
   }
-  layout(){layout(this.thumbnail)}
-  display(thumbnail){
-    if(this.thumbnail===thumbnail)return
-    this.thumbnail=thumbnail
-    this.layout()
-    present()
+  layout(){
+    if(resizeViewport()||!this.air){
+      this.air=new Weather()
+      this.tag=new Uint16Array(W*H)
+      this.cache=''
+    }
+    // Keep the playable lanes inside the screen on narrow phones.
+    this.playFit=Math.min(1,W/348,(H-Math.min(48,H*.24))/218)
   }
-  get scale(){return this.gameZoom??1}
+  get mapZoom(){return this.wide ? .5 : 1}
+  get scale(){return (this.gameZoom??1)*this.mapZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(){this.cx=-45.25;this.cy=-4.95;this.follow=false}
   height(p){return Math.max(0,ground(p.x,p.y))}
@@ -111,7 +111,7 @@ export class View{
   frameCourt(life,dt,session){
     if(session!==this.game){
       if(session||this.game){
-        this.origin={cx:this.cx,cy:this.cy,k:this.scale}
+        this.origin={cx:this.cx,cy:this.cy,k:this.gameZoom??1}
         this.blend=0
       }
       this.game=session
@@ -121,9 +121,9 @@ export class View{
     if(!this.origin)return
     this.blend=E.STILL?1:clamp(this.blend+dt*1.79,0,1)
     const t=this.blend*this.blend*(3-2*this.blend)
-    const goal=session?.camera??{cx:this.cx,cy:this.cy,scale:this.scale}
+    const goal=session?.camera??{cx:this.cx,cy:this.cy}
     this.cx=E.lerp(this.origin.cx,goal.cx,t);this.cy=E.lerp(this.origin.cy,goal.cy,t)
-    this.gameZoom=E.lerp(this.origin.k,goal.scale,t)
+    this.gameZoom=E.lerp(this.origin.k,session?goal.scale*this.playFit:1,t)
     if(session){
       session.blend=t
       session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
@@ -159,8 +159,6 @@ export class View{
     const key=[offx,offy,k,night,noon,sky,b?.i,opacity,this.game?.id].join('/')
     if(this.cache===key)return
     this.cache=key;this.wind.reset();this.air.reset()
-    this.edge.prepare(this)
-    bakedPix.fill(E.PAPER)
     floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);this.tag.fill(0)
     const fog=[0,.14,.28,.23,.41,.29][sky], dusk=1-Math.abs(night-.47)*2
     const sunlight=(1-night*.71)*(1-fog*1.67)
@@ -198,9 +196,8 @@ export class View{
     for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
       const u=Math.floor(x*step+offx),v=Math.floor(y*step+offy)
       const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
-      const dither=E.bayerAt(x+phaseX,y+phaseY),id=a.tag[j]
+      const dither=E.bayerAt(x+phaseX,y+phaseY)
       let surface=a,idx=j
-      if(!this.game&&id>0&&id<=houses.length&&dither>this.edge.roofs[id])surface=a.behind
       // On a crowded block the neighboring roof can be taller than the court.
       // Reveal the same underlying pixels used for walk-in houses.
       if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
@@ -219,13 +216,11 @@ export class View{
       if(j===-1||surface.z[idx]<-90){
         // Keep the depth sentinel. Open water beyond the shore is scenery,
         // never a path target or a place for a character to cast a shadow.
-        if(!this.edge.keep(i,y,-1.15,0))continue
         const at=a.world(u+.5,v+.5,-1.15)
         bakedPix[i]=shade(this.air.offshore(i,at.x,at.y),4,dither,0)
         continue
       }
       const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
-      if(!this.edge.keep(i,y,z,surface.tag[idx]))continue
       const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
       const depth=(y+.5-OY)*E.GRADIENT_Y+z*k/SIN
       this.tag[i]=surface.tag[idx]
@@ -287,7 +282,7 @@ export class View{
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
       const q=E.project(x,y,z)
-      if(!this.edge.contains(q.sx,q.sy))continue
+      if(q.sx<-10||q.sx>W+10||q.sy<-6||q.sy>H+55)continue
       const hero=p===life.hero,sz=this.size(p,hero)
       const arm=p.phase==='play'&&p.to===p.goal&&!p.walking?.68+.6*Math.cos(life.s.minutes*3):p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
       figure(p.i,p.color,x,y,z,p.yaw,sz,p.walking?Math.sin(p.step*4.5):0,arm)
@@ -298,7 +293,7 @@ export class View{
     }
   }
   hit(life,{sx,sy},touch=false){
-    if(!this.edge.contains(sx,sy))return null
+    if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
     let best=touch?8:5,near=null
     for(const p of life.people){
@@ -376,13 +371,12 @@ export class View{
     }
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
-    this.edge.finish()
     if(court)court.overlay(session.age);else this.marker(p)
     present()
   }
   marker(p){
     if(this.hideMarker)return
     const q=this.project(p.x,p.y,this.height(p))
-    if(this.edge.contains(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2,0)
+    if(inFrame(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2,0)
   }
 }

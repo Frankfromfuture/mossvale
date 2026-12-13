@@ -89,11 +89,13 @@ function release(){
   keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
   canvas.style.cursor='grab';toast('')
 }
-function zoom(thumbnail){
-  if(view.thumbnail===thumbnail)return
-  view.display(thumbnail)
-  $('normal').setAttribute('aria-pressed',String(!thumbnail))
-  $('thumbnail').setAttribute('aria-pressed',String(thumbnail))
+function zoom(wide){
+  if(view.wide===wide)return
+  view.wide=wide
+  // Redraw the depth and hit buffers with the camera. The viewport stays put.
+  view.draw(life,elapsed,0,mini)
+  $('normal').setAttribute('aria-pressed',String(!wide))
+  $('wide').setAttribute('aria-pressed',String(wide))
   $('hover').hidden=true
   if(!mini)heads.update(view,life)
 }
@@ -181,7 +183,7 @@ function play(g){
 const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
 const acts={
-  normal:()=>zoom(false),thumbnail:()=>zoom(true),
+  normal:()=>zoom(false),wide:()=>zoom(true),
   outside:exitRoom,park:()=>go(parkGate),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
@@ -193,7 +195,7 @@ for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.da
 document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(view&&action&&acts[action]&&!ui.open){
-    if(ui.anchor&&!['sound','speed','normal','thumbnail'].includes(action))ui.close()
+    if(ui.anchor&&!['sound','speed','normal','wide'].includes(action))ui.close()
     if(action!=='sound')beep(587,.064)
     acts[action]()
   }
@@ -215,7 +217,7 @@ window.addEventListener('keydown',e=>{
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
   if(!e.repeat)unlock()
-  const size={Equal:'normal',NumpadAdd:'normal',Minus:'thumbnail',NumpadSubtract:'thumbnail',Digit0:'thumbnail'}[c]
+  const size={Equal:'normal',NumpadAdd:'normal',Minus:'wide',NumpadSubtract:'wide',Digit0:'wide'}[c]
   if(size){e.preventDefault();acts[size]();return}
   if(mini){
     if(c==='Escape'){leaveGame();return}
@@ -255,8 +257,6 @@ window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden)save()})
 window.addEventListener('pointerdown',unlock,{passive:true})
-// Listen on the stage so the return gesture works even after the canvas
-// has shrunk away from the pointer.
 $('stage').addEventListener('wheel',e=>{
   if(!view||ui.open||!e.deltaY)return
   e.preventDefault()
@@ -264,25 +264,32 @@ $('stage').addEventListener('wheel',e=>{
 },{passive:false})
 let spread=0
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-$('stage').addEventListener('pointerdown',e=>{
+canvas.addEventListener('pointerdown',e=>{
   if(!view||ui.open||e.button!==0)return
   if(ui.anchor)ui.close()
-  if(mini&&e.target!==canvas)return
   e.currentTarget.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
-  pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:e.target!==canvas,pan:e.target===canvas})
-  if(mini){
-    if(pointers.size===1){mini.pointer=e.pointerId;mini.down(mini.point(view,canvasXY(e)))}
-    return
-  }
+  pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:false,pan:true})
   $('hover').hidden=true
-  if(pointers.size===2){spread=pinch();for(const p of pointers.values())p.moved=true}
+  if(pointers.size===2){
+    spread=pinch()
+    for(const p of pointers.values()){p.moved=true;p.pan=false}
+    if(mini){mini.cancel();mini.pointer=null}
+  }else if(mini&&pointers.size===1){
+    mini.pointer=e.pointerId;mini.down(mini.point(view,canvasXY(e)))
+  }
 })
-$('stage').addEventListener('pointermove',e=>{
+canvas.addEventListener('pointermove',e=>{
   if(!view||ui.open)return
   const p=pointers.get(e.pointerId),pos=canvasXY(e)
+  if(p&&pointers.size>=2){
+    p.x=e.clientX;p.y=e.clientY
+    const d=pinch()
+    if(Math.abs(d-spread)>33){zoom(d<spread);spread=d}
+    return
+  }
   if(mini){
-    if(e.pointerId===mini.pointer||e.pointerType==='mouse'&&e.target===canvas)mini.move(mini.point(view,pos))
+    if(e.pointerId===mini.pointer||e.pointerType==='mouse')mini.move(mini.point(view,pos))
     return
   }
   if(!p){
@@ -300,19 +307,14 @@ $('stage').addEventListener('pointermove',e=>{
   }
   const dx=e.clientX-p.x,dy=e.clientY-p.y
   p.x=e.clientX;p.y=e.clientY
-  if(pointers.size>=2){
-    const d=pinch()
-    if(Math.abs(d-spread)>33){zoom(d<spread);spread=d}
-    return
-  }
   if(Math.hypot(p.x-p.startX,p.y-p.startY)>5)p.moved=true
   if(p.moved&&p.pan){
     const scale=canvas.getBoundingClientRect().width/W
     view.pan(dx/scale,dy/scale);canvas.style.cursor='grabbing'
   }
 })
-$('stage').addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(mini?.pointer===e.pointerId)mini.cancel()})
-$('stage').addEventListener('pointerup',e=>{
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(mini?.pointer===e.pointerId)mini.cancel()})
+canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
   if(mini){
@@ -326,7 +328,7 @@ $('stage').addEventListener('pointerup',e=>{
     if(hit){beep(465,.05);go(hit)}
   }
 })
-$('stage').addEventListener('pointerleave',()=>$('hover').hidden=true)
+canvas.addEventListener('pointerleave',()=>$('hover').hidden=true)
 function animate(now){
   requestAnimationFrame(animate)
   if(document.hidden||ui.open){heads.clear();lastFrame=0;return}
@@ -355,6 +357,8 @@ function animate(now){
 window.addEventListener('resize',()=>{
   if(!view)return
   view.layout()
+  view.draw(life,elapsed,0,mini)
+  if(!mini)heads.update(view,life)
 })
 refresh()
 requestAnimationFrame(()=>{

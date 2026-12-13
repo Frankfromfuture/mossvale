@@ -50,8 +50,9 @@ export class Arcade{
   point(view,q){
     if(!q)return null
     const v=view.unproject(q.sx,q.sy),g=this.game
-    // Both display sizes use the same 360 × 280 input coordinates.
-    const {sx,sy}=q
+    // Normalize drag distances and lanes to the original game grid.
+    const center=view.project(view.cx,view.cy),factor=view.mapZoom*view.playFit
+    const sx=180+(q.sx-center.sx)/factor,sy=140+(q.sy-center.sy)/factor
     return {sx,sy,at(z=0){return [v.x-g.x+1.224745*z,v.y-g.y+1.224745*z,z]}}
   }
   down(p=null,key=''){

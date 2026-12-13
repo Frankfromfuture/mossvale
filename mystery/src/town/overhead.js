@@ -1,5 +1,5 @@
-import {W,H} from './vendor/engine.js'
-import {frameRect} from './frame.js'
+import {W,H,canvas} from './vendor/engine.js'
+import {inFrame} from './frame.js'
 import {dist,clamp,games,objects,seaside,parkIndex} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
@@ -61,15 +61,14 @@ export class Overhead{
     button.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)'
   }
   update(view,scene){
-    this.view=view;this.rect=frameRect()
+    this.view=view;this.rect=canvas.getBoundingClientRect()
     if(this.ui.open){this.clear();return}
     if(this.ui.anchor){this.clear();this.anchor(scene);return}
-    if(view.thumbnail){this.clear();return}
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
       const p=this.point(b),half=kind==='prop'?40:17
       const foot=view.project(b.x,b.y,b.roof?11:view.height(b))
-      if(!view.edge.contains(foot.sx,foot.sy))return
+      if(!inFrame(foot.sx,foot.sy))return
       if(p.x<half||p.x>innerWidth-half||p.y<85||p.y>innerHeight-(innerWidth<681?132:54))return
       if(occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35))return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
