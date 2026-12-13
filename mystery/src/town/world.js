@@ -65,7 +65,10 @@ export function entrance(p){
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
 export const bridges=[-26,-1,23]
 export function stream(x){
-  const sway=clamp((Math.min(...bridges.map(b=>Math.abs(x-b)))-2.3)*.32,0,1)
+  // Called for every newly visible river pixel. Avoid per-pixel arrays.
+  let nearest=Infinity
+  for(let i=0;i<bridges.length;i++)nearest=Math.min(nearest,Math.abs(x-bridges[i]))
+  const sway=clamp((nearest-2.3)*.32,0,1)
   return riverY+sway*(Math.sin(x*.35)*1.27+Math.sin(x*.2)*.69)
 }
 export function bank(x,y){return Math.abs(y-stream(x))-riverHalf}

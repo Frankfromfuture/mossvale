@@ -3,6 +3,7 @@ import {byId,trees,objects,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
+import {DENSITY} from './frame.js'
 
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -24,15 +25,15 @@ export class GardenWind{
     E.tufts.length=E.leaves.length=0
   }
   seed(i,x,y,u,v,z,k,mat,shadow,night,sky){
-    if(mat===8&&k>=.6){
+    if(mat===8&&k>=.6*DENSITY){
       E.kinds[i]=E.KIND_GRASS
-      if(y<3||sky===3||hash(u,v)>=.075)return
+      if(y<3||sky===3||hash(u,v)>=.075/DENSITY)return
       const shade=shadow>.44||night>.33
       E.staticShadow[i]=+shade
       E.tufts.push({ix:x,iy:y,i,height:1+(hash(v,u)*Math.min(3,1.7*k)|0),
         base:hash(u>>4,v>>3)*2.7|0,phase:u*.07+v*.14,
         bloom:!shade&&hash(u*7,v)<.046?(v%2?white:rose):0})
-    }else if(mat===3&&k>.49&&!E.STILL&&z>.9){
+    }else if(mat===3&&k>.49*DENSITY&&!E.STILL&&z>.9){
       const a=u>>2,b=v>>2,key=b*1024+a
       if(hash(a,b)>.25)return
       let leaf=this.patches.get(key)
@@ -173,7 +174,7 @@ export class Ambient{
   footprints(t,life,sky){
     const p=life.hero,wet=raining(sky),snow=sky===3
     const beach=p.y>34&&sand(p.x,p.y)&&p.y<shore(p.x)
-    if(!E.STILL&&!life.room&&!this.view.game&&p.walking&&this.k>.58&&(wet||snow||beach)&&this.view.height(p)<.05){
+    if(!E.STILL&&!life.room&&!this.view.game&&p.walking&&this.k>.58*DENSITY&&(wet||snow||beach)&&this.view.height(p)<.05){
       const prev=this.tracks.at(-1)
       if(!prev||Math.hypot(prev.x-p.x,prev.y-p.y)>.63){
         const sign=prev?-prev.sign:1

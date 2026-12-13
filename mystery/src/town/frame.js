@@ -1,17 +1,19 @@
 import {W,H,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
 
-// Only a viewport resize changes the pixel grid. Each cell occupies a whole
-// number of device pixels. Clip the excess fraction of a cell at the edges.
+// Keep the same world cells, crop and CSS footprint at every zoom. Subdivide
+// each cell in the render buffers only, including on narrow phone screens.
+export const DENSITY=2
 export function resizeViewport(){
   const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
   if(!w||!h)return false
   const dpr=window.devicePixelRatio||1
   const pitch=Math.max(1,Math.round(Math.max(w/480,h/420)*dpr))
-  const changed=resizeFrame(Math.ceil(w*dpr/pitch),Math.ceil(h*dpr/pitch))
-  canvas.style.width=W*pitch/dpr+'px'
-  canvas.style.height=H*pitch/dpr+'px'
-  canvas.style.left=Math.round((w*dpr-W*pitch)/2)/dpr+'px'
-  canvas.style.top=Math.round((h*dpr-H*pitch)/2)/dpr+'px'
+  const cols=Math.ceil(w*dpr/pitch),rows=Math.ceil(h*dpr/pitch)
+  const changed=resizeFrame(cols*DENSITY,rows*DENSITY)
+  canvas.style.width=cols*pitch/dpr+'px'
+  canvas.style.height=rows*pitch/dpr+'px'
+  canvas.style.left=Math.round((w*dpr-cols*pitch)/2)/dpr+'px'
+  canvas.style.top=Math.round((h*dpr-rows*pitch)/2)/dpr+'px'
   return changed
 }
 export function present(){ctx.putImageData(image,0,0)}

@@ -1,6 +1,7 @@
 import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
 import {clamp,mod,hash,noise,shore,stream,edge} from './world.js'
 import {raining} from './life.js'
+import {DENSITY} from './frame.js'
 
 const white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
 const mist=rgb(221,234,228),cloud=rgb(42,53,88),gold=rgb(255,213,132)
@@ -18,6 +19,7 @@ function paint(i,c,f){
 export class Weather{
   constructor(){
     const size=W*H
+    this.opacity=new Uint8Array(7)
     this.inside=new Uint8Array(size)
     this.cells=new Uint32Array(size)
     this.colors=new Uint32Array(size)
@@ -151,16 +153,25 @@ export class Weather{
       const fog=sky===5,light=sky===4&&!STILL?Math.max(0,1-mod(t+6,10.75)*2.3)*.35:0
       const dx=(view.cx-view.cy)*.074+t*(fog?.17:.28)
       const dy=(view.cx+view.cy)*.062
-      const k=1/view.scale
-      for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=4){
+      // Keep the original spacing of the noise field in world units. The
+      // seven opacity levels still dither per detail pixel, even in fog.
+      const k=1/view.scale,bw=4*DENSITY,bh=3*DENSITY
+      const strength=(fog?.52:sky===4?.36:.25)*(1-night*.43)
+      const tint=light?white:fog?mist:cloud,alpha=this.opacity
+      for(let j=0;j<=6;j++)alpha[j]=Math.round(256*(light||j*strength/6))
+      for(let y=0;y<H;y+=bh)for(let x=0;x<W;x+=bw){
         const l=noise((x-OX)*k*.011+dx,(y-OY)*k*(fog?.052:.026)+dy)
-        const f=clamp((l-.24)*.98,0,1)
-        for(let v=y;v<Math.min(H,y+3);v++)for(let u=x;u<Math.min(W,x+4);u++){
-          const i=u+v*W
-          if(zb[i]<-1e8||this.inside[i])continue
-          const a=Math.floor(6*f+bayerAt(u,v))/6
-          if(light)paint(i,white,light)
-          else if(a>0)paint(i,fog?mist:cloud,a*(fog?.52:sky===4?.36:.25)*(1-night*.43))
+        const f=6*clamp((l-.24)*.98,0,1)
+        if(!f&&!light)continue
+        const right=Math.min(W,x+bw),bottom=Math.min(H,y+bh)
+        for(let v=y;v<bottom;v++)for(let u=x,i=x+v*W;u<right;u++,i++){
+          const a=alpha[(f+bayerAt(u,v))|0]
+          if(!a||zb[i]<-1e8||this.inside[i])continue
+          // Blend red and blue in parallel, using the gap for the carry.
+          const p=pix[i],b=256-a
+          const rb=((p&0xff00ff)*b+(tint&0xff00ff)*a)>>>8
+          const g=((p&0xff00)*b+(tint&0xff00)*a)>>>8
+          pix[i]=0xff000000|(rb&0xff00ff)|(g&0xff00)
         }
       }
     }

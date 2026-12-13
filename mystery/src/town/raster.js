@@ -8,6 +8,35 @@ export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
 export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
+
+// Average the exact area covered by a distant pixel in the atlas. Keep the
+// centre sample's object, material and depth, even for slivers of window glass.
+// Indices are world-aligned, so the cache survives scrolling and time changes.
+export function farTexture(art,step){
+  const {w,h,z,tag,mat,color}=art,half=step*.5
+  const stride=Math.ceil(w/step),cache=new Uint32Array(stride*Math.ceil(h/step))
+  return (x,y,i)=>{
+    const id=x+y*stride
+    if(cache[id])return cache[id]-1
+    const px=x*step,py=y*step
+    const left=Math.max(0,px-half),top=Math.max(0,py-half)
+    const right=Math.min(w,px+half),bottom=Math.min(h,py+half)
+    let r=0,g=0,b=0,total=0
+    for(let row=Math.floor(top);row<bottom;row++){
+      const dy=Math.min(row+1,bottom)-Math.max(row,top)
+      for(let col=Math.floor(left);col<right;col++){
+        const j=row*w+col
+        if(tag[j]!==tag[i]||mat[j]!==mat[i]||Math.abs(z[j]-z[i])>.22)continue
+        const weight=dy*(Math.min(col+1,right)-Math.max(col,left)),c=color[j]
+        r+=(c>>16)*weight;g+=(c>>8&255)*weight;b+=(c&255)*weight
+        total+=weight
+      }
+    }
+    const c=rgb(r/total+.5,g/total+.5,b/total+.5)
+    cache[id]=c+1
+    return c
+  }
+}
 const shadowSize=1474,L=11,LX=1.3,LY=-.12
 const dot=(x,y)=>((x*L+737)|0)+shadowSize*((y*L+737)|0)
 const noon=.41

@@ -1,12 +1,12 @@
 import * as E from './vendor/engine.js'
-import {resizeViewport,present,inFrame} from './frame.js'
+import {DENSITY,resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X} from './raster.js'
+import {X,farTexture} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
@@ -22,9 +22,6 @@ export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
     E.sphere(x,y,z+(2.8-bend*.5)*k,k*.295,cap,'solid')
     E.sphere(x+Math.cos(yaw)*.25*k,y+Math.sin(yaw)*.25*k,z+(2.75-.5*bend)*k,k*.162,cap,'solid')
   }
-}
-export function startFrame(){
-  pix.set(bakedPix);zb.set(bakedZ);E.pendingShadows.length=0
 }
 export function edges(sun=1){
   // The shared engine takes caster heights in world units. Scale only the
@@ -46,7 +43,7 @@ function glow(x,y,r,strength=1){
   for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){
     const u=x+k,v=y+j,i=u+v*W
     if(u<0||u>=W||v<0||v>=H||zb[i]<-1e8)continue
-    const f=(1-Math.hypot(k,j)/r)*strength
+    const f=(1-Math.sqrt(k*k+j*j)/r)*strength
     if(f<=0)continue
     const p=pix[i]
     pix[i]=E.rgb((p&255)+f*116,(p>>8&255)+f*72,(p>>16&255)+f*22)
@@ -73,9 +70,11 @@ export class View{
       this.cache=null
     }
     // Keep the playable lanes inside the screen on narrow phones.
-    this.playFit=Math.min(1,W/348,(H-Math.min(48,H*.24))/218)
+    const w=W/DENSITY,h=H/DENSITY
+    this.playFit=Math.min(1,w/348,(h-Math.min(48,h*.24))/218)
   }
-  get scale(){return (this.gameZoom??1)*this.mapZoom}
+  get renderZoom(){return this.mapZoom*DENSITY}
+  get scale(){return (this.gameZoom??1)*this.renderZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(){this.cx=-45.25;this.cy=-4.95;this.follow=false}
   height(p){return Math.max(0,ground(p.x,p.y))}
@@ -86,7 +85,7 @@ export class View{
   size(p,hero=false){
     const r=this.openRoom?.house
     const fade=r?clamp(r.y+r.d/2+1-p.y,0,1)*clamp(r.w/2+.5-Math.abs(p.x-r.x),0,1):0
-    return Math.max(hero?.59:.49,(hero?.85:.76)*this.scale*(1-fade*.26))
+    return Math.max((hero?.59:.49)*DENSITY,(hero?.85:.76)*this.scale*(1-fade*.26))
   }
   track(life,dt){
     const p=life.hero,near=this.game?.game.roof?null:entrance(p)
@@ -167,7 +166,14 @@ export class View{
     const key=[k,night,noon,sky,night>0&&hour<12,b?.i,opacity,this.game?.id].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
-    if(prev?.key===key&&!dx&&!dy)return
+    if(prev?.key===key&&!dx&&!dy){
+      pix.set(bakedPix);zb.set(bakedZ)
+      return
+    }
+    // Only the wide shot spans multiple source cells per pixel. Cache the
+    // filtered albedo separately so lighting changes can reuse the same map.
+    const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
+    if(wide)this.far??=farTexture(a,step)
     this.cache={key,x:phaseX,y:phaseY}
     this.wind.reset()
     floor.fill(0)
@@ -210,7 +216,8 @@ export class View{
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
-        bakedPix[i]=shade(surface.color[idx],mat,dither,occlusion,tag[i])
+        const color=wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
+        bakedPix[i]=shade(color,mat,dither,occlusion,tag[i])
         if(interior)air.inside[i]=1
         else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
           const world=a.world(u+.5,v+.5,z)
@@ -261,7 +268,7 @@ export class View{
     const roof=games[2]
     if(this.openRoom?.house.id!=='inn'&&this.game?.id!=='laundry'){
       const q=this.project(roof.x,roof.y,11.45)
-      if(q.sx>-60&&q.sx<W+60&&q.sy>-35&&q.sy<H+35){
+      if(q.sx>-60*DENSITY&&q.sx<W+60*DENSITY&&q.sy>-35*DENSITY&&q.sy<H+35*DENSITY){
         const breeze=gust(tick,sky)
         for(let j=0;j<5;j++){
           const x=(roof.x-1.82+j*.91-this.cx)*k,y=(roof.y-.91-this.cy)*k
@@ -297,7 +304,7 @@ export class View{
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
       const q=E.project(x,y,z)
-      if(q.sx<-10||q.sx>W+10||q.sy<-6||q.sy>H+55)continue
+      if(q.sx<-10*DENSITY||q.sx>W+10*DENSITY||q.sy<-6*DENSITY||q.sy>H+55*DENSITY)continue
       const hero=p===life.hero,sz=this.size(p,hero)
       const arm=p.phase==='play'&&p.to===p.goal&&!p.walking?.68+.6*Math.cos(life.s.minutes*3):p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
       figure(p.i,p.color,x,y,z,p.yaw,sz,p.walking?Math.sin(p.step*4.5):0,arm)
@@ -310,7 +317,7 @@ export class View{
   hit(life,{sx,sy},touch=false){
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
-    let best=touch?8:5,near=null
+    let best=(touch?8:5)*DENSITY,near=null
     for(const p of life.people){
       if(p!==life.hero&&!this.visible(p))continue
       const q=this.project(p.x,p.y,this.height(p))
@@ -330,7 +337,7 @@ export class View{
       if(ground(bridge.x,bridge.y)>0)return bridge
     }
     if(bakedZ[j]<-1e8)return null
-    let obj=null;best=touch?5:2.5
+    let obj=null;best=(touch?5:2.5)*DENSITY
     for(const o of objects){
       const q=this.project(o.x,o.y,.51),d=Math.hypot(q.sx-sx,q.sy-sy)
       if(d<best){best=d;obj=o}
@@ -340,7 +347,8 @@ export class View{
   draw(life,time,dt=0,session=null){
     this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
-    this.sample(s);startFrame()
+    this.sample(s)
+    E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     this.air.flow(tick,sky,night)
     const beat=this.wind.draw(tick,sky)
@@ -395,6 +403,6 @@ export class View{
   marker(p){
     if(this.hideMarker)return
     const q=this.project(p.x,p.y,this.height(p))
-    if(inFrame(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2,0)
+    if(inFrame(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2*DENSITY,0)
   }
 }
