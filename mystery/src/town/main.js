@@ -89,15 +89,21 @@ function release(){
   keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
   canvas.style.cursor='grab';toast('')
 }
-function zoom(wide){
-  if(view.wide===wide)return
-  view.wide=wide
+const zoomStops={wide:.5,normal:1,detail:2}
+function zoom(mode){
+  const k=zoomStops[mode]
+  if(!k||view.mapZoom===k)return
+  view.mapZoom=k
   // Redraw the depth and hit buffers with the camera. The viewport stays put.
   view.draw(life,elapsed,0,mini)
-  $('normal').setAttribute('aria-pressed',String(!wide))
-  $('wide').setAttribute('aria-pressed',String(wide))
+  for(const id of Object.keys(zoomStops))$(id).setAttribute('aria-pressed',String(id===mode))
   $('hover').hidden=true
   if(!mini)heads.update(view,life)
+}
+function stepZoom(direction){
+  const modes=Object.keys(zoomStops)
+  const next=modes.findIndex(id=>zoomStops[id]===view.mapZoom)+direction
+  if(modes[next])zoom(modes[next])
 }
 function focus(){view.focus(life.hero)}
 function address(){
@@ -183,7 +189,7 @@ function play(g){
 const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
 const acts={
-  normal:()=>zoom(false),wide:()=>zoom(true),
+  normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
   outside:exitRoom,park:()=>go(parkGate),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
@@ -195,7 +201,7 @@ for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.da
 document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(view&&action&&acts[action]&&!ui.open){
-    if(ui.anchor&&!['sound','speed','normal','wide'].includes(action))ui.close()
+    if(ui.anchor&&!zoomStops[action]&&!['sound','speed'].includes(action))ui.close()
     if(action!=='sound')beep(587,.064)
     acts[action]()
   }
@@ -217,8 +223,9 @@ window.addEventListener('keydown',e=>{
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
   if(!e.repeat)unlock()
-  const size={Equal:'normal',NumpadAdd:'normal',Minus:'wide',NumpadSubtract:'wide',Digit0:'wide'}[c]
-  if(size){e.preventDefault();acts[size]();return}
+  if(c==='Digit0'){e.preventDefault();zoom('wide');return}
+  const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
+  if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
   if(mini){
     if(c==='Escape'){leaveGame();return}
     if([...left,...right,...up,...down,'Enter','ShiftRight'].includes(c)){
@@ -257,10 +264,13 @@ window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden)save()})
 window.addEventListener('pointerdown',unlock,{passive:true})
+let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
   if(!view||ui.open||!e.deltaY)return
   e.preventDefault()
-  zoom(e.deltaY>0)
+  const direction=e.deltaY>0?-1:1
+  if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
+  lastWheel=e.timeStamp;wheelDirection=direction
 },{passive:false})
 let spread=0
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
@@ -285,7 +295,7 @@ canvas.addEventListener('pointermove',e=>{
   if(p&&pointers.size>=2){
     p.x=e.clientX;p.y=e.clientY
     const d=pinch()
-    if(Math.abs(d-spread)>33){zoom(d<spread);spread=d}
+    if(spread&&Math.abs(d-spread)>33){stepZoom(d<spread?-1:1);spread=0}
     return
   }
   if(mini){
@@ -329,10 +339,13 @@ canvas.addEventListener('pointerup',e=>{
   }
 })
 canvas.addEventListener('pointerleave',()=>$('hover').hidden=true)
+let nextFrame=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open){heads.clear();lastFrame=0;return}
-  if(now-lastFrame<1000/(mini||life.hero.walking||keys.size?55:30))return
+  if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
+  // Keep a 60 Hz cadence without skipping every other 16.67 ms refresh.
+  if(now+.8<nextFrame)return
+  nextFrame=(Math.abs(nextFrame-now)<8?nextFrame:now)+1000/60
   const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):.016
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)

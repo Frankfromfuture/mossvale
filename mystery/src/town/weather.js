@@ -4,6 +4,7 @@ import {raining} from './life.js'
 
 const white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
 const mist=rgb(221,234,228),cloud=rgb(42,53,88),gold=rgb(255,213,132)
+const sunset=rgb(255,174,98),moonbeam=rgb(111,217,255)
 const tau=Math.PI*2
 export function gust(t,sky){
   if(STILL)return 0
@@ -19,6 +20,7 @@ export class Weather{
     const size=W*H
     this.inside=new Uint8Array(size)
     this.cells=new Uint32Array(size)
+    this.colors=new Uint32Array(size)
     this.x=new Float32Array(size)
     this.band=new Float32Array(size)
     this.grain=new Float32Array(size)
@@ -26,8 +28,22 @@ export class Weather{
     this.reset()
   }
   reset(){
-    this.count=0
+    this.count=this.cached=0
     this.inside.fill(0)
+  }
+  // Keep the wave phase and last colour of the water that moved with the map.
+  retain(dx,dy,left,top,right,bottom){
+    let n=0
+    for(let j=0;j<this.count;j++){
+      const cell=this.cells[j],x=cell%W-dx,y=(cell/W|0)-dy
+      if(x<left||x>=right||y<top||y>=bottom)continue
+      this.cells[n]=x+y*W
+      this.x[n]=this.x[j];this.band[n]=this.band[j]
+      this.grain[n]=this.grain[j];this.type[n]=this.type[j]
+      this.colors[n]=this.colors[j]
+      n++
+    }
+    this.count=this.cached=n
   }
   // Continue the bay in world space, so the water stays registered to the
   // coastline during a pan. Only the glints need per-frame updates.
@@ -65,9 +81,13 @@ export class Weather{
   }
   flow(t,sky,night){
     const wind=gust(t,sky),chop=sky===4?1.25:sky===2?.99:.6
-    const shine=(1-night*.68)*(raining(sky)?.77:1)
-    const ripple=night>.5?gold:white
-    for(let j=0;j<this.count;j++){
+    const shine=(1-night*.42)*(raining(sky)?.77:1)
+    const ripple=night>.7?moonbeam:night>.2?sunset:white
+    // Water steps at the engine's wind rate. Between ticks only the exposed
+    // strips need fresh trigonometry, even when the camera is walking.
+    const start=this.tick===t?this.cached:0
+    for(let j=0;j<start;j++)pix[this.cells[j]]=this.colors[j]
+    for(let j=start;j<this.count;j++){
       const i=this.cells[j],x=this.x[j],d=this.band[j],grain=this.grain[j]
       const m=this.type[j]
       if(m===10){
@@ -116,6 +136,8 @@ export class Weather{
         }
       }
     }
+    for(let j=start;j<this.count;j++)this.colors[j]=pix[this.cells[j]]
+    this.cached=this.count;this.tick=t
   }
   sky(view,t,sky,night){
     const breeze=gust(t,sky)

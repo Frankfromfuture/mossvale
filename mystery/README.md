@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.20.6** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.20.7** · [完整版本记录](../CHANGELOG.md)
 
-[像素小镇](https://www.iambrizo.com/mossvale/) 始终铺满浏览器窗口。默认用「漫游 1×」逛街，切到「远景 0.5×」时，横向和纵向都能看到两倍的范围。点下方按钮、用滚轮或双指切换，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[本地试玩](http://127.0.0.1:4331/town.html) 新增「近看 2×」。默认用「漫游 1×」逛街，切到「远景 0.5×」看周围街区。点左上角的时间可以跳到黄昏或夜里，看看夕阳下的屋顶和河上的灯影。[线上版](https://www.iambrizo.com/mossvale/) 保留 0.20.6 的两档镜头。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -20,9 +20,9 @@
 
 ## English
 
-Current version **0.20.6** · [Full changelog](../CHANGELOG.md)
+Current version **0.20.7** · [Full changelog](../CHANGELOG.md)
 
-[Mossvale Town](https://www.iambrizo.com/mossvale/) fills the browser window at both map zoom levels. Start at 1× or switch to 0.5× to see twice as far across each axis. Use the buttons, mouse wheel or a pinch to zoom. Press Space to follow your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The [local preview](http://127.0.0.1:4331/town.html) adds a 2× close-up alongside the default 1× and the wider 0.5× view. Select the clock to see sunset on the rooftops or lamplight on the river. The [live site](https://www.iambrizo.com/mossvale/) stays on 0.20.6 with two zoom levels. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

@@ -113,7 +113,7 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
  footer.town{flex-direction:column-reverse;gap:6px;bottom:max(10px,env(safe-area-inset-bottom))}
  .controls{justify-content:center;gap:6px}
  .controls>button{min-width:40px}
- .scales{gap:12px}
+ .scales{gap:6px;margin-right:0}
  #brand{padding:5px}
  nav{width:min(100%,390px);justify-content:space-around;gap:0}
  nav button{flex-direction:column;min-height:48px;font-size:12px;gap:4px;min-width:0;padding-inline:2px;flex:1;white-space:nowrap}
@@ -190,12 +190,15 @@ button.strong:hover:not(:disabled){color:#fff;background:#1a4d3e;text-decoration
  .right button{padding-inline:2px}
 }
 @media(max-width:460px){
+  .scales{gap:2px}
+  .scales button{font-size:12px;padding-inline:4px}
+  .controls>button{min-width:32px}
   nav button{padding:4px;gap:4px}
   nav button .px{width:16px;height:16px}
 }
 
 #mini>.scales{position:fixed;z-index:2;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));margin:0}
-@media(max-width:740px){
+@media(max-width:920px){
  #mini>.scales{bottom:auto;top:max(64px,env(safe-area-inset-top));gap:2px;font-size:12px}
  #mini>.scales button{padding:4px}
 }

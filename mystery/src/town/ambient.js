@@ -57,7 +57,7 @@ export class GardenWind{
 // Warm lamplight follows the ground plane. Mask by visible ground/depth so it
 // cannot colour a roof, the other side of a bridge or a cutaway room.
 export function lampPool(view,o,night,wet){
-  const {sx,sy}=view.project(o.x,o.y),r=view.scale*(wet?25:21)
+  const {sx,sy}=view.project(o.x,o.y),r=view.scale*(wet?29:24)
   for(let y=Math.max(0,Math.floor(sy-r/2));y<=Math.min(E.H-1,sy+r/2);y++){
     for(let x=Math.max(0,Math.floor(sx-r));x<=Math.min(E.W-1,sx+r);x++){
       const i=x+y*E.W
@@ -65,7 +65,31 @@ export function lampPool(view,o,night,wet){
       const d=((x-sx)**2+4*(y-sy)**2)/(r*r)
       if(d>=1)continue
       const v=night*Math.floor(6*(1-d)**2+E.bayerAt(x,y))/6,c=E.pix[i]
-      E.pix[i]=E.rgb((c&255)+120*v,(c>>8&255)+77*v,(c>>16&255)+22*v)
+      E.pix[i]=E.rgb((c&255)+161*v,(c>>8&255)+87*v,(c>>16&255)*(1-.29*v)+8*v)
+    }
+  }
+}
+
+// Mirror the lamp in short horizontal glints on the river. The material
+// and depth tests leave the bridge, boats, pedestrians and paving intact.
+export function lampReflection(view,o,tick,night){
+  if(o.y<5||o.y>13)return
+  const {sx,sy}=view.project(o.x,o.y),k=view.scale
+  const top=Math.max(0,Math.floor(sy+16*k)),bottom=Math.min(E.H,Math.ceil(sy+65*k))
+  if(sx< -11*k||sx>=E.W+11*k)return
+  for(let y=top;y<bottom;y++){
+    const line=(y-sy)/k
+    const noise=hash(Math.round(line),Math.floor(4*tick)+o.i*91)
+    if(noise<.34)continue
+    const offset=2.4*Math.sin(line*.81+tick*2.5)+2*noise-1
+    const center=sx+offset*k,r=k*(1.9+noise*5)
+    const intensity=night*(1-Math.abs(line-41)/26)*(.36+noise*.62)
+    for(let x=Math.max(0,Math.floor(center-r));x<Math.min(E.W,center+r);x++){
+      const i=x+y*E.W
+      if(view.material[i]!==1||E.zb[i]!==E.bakedZ[i])continue
+      const v=intensity*Math.max(0,1-Math.abs(x-center)/r)
+      const c=E.pix[i]
+      E.pix[i]=E.rgb((c&255)+v*252,(c>>8&255)+v*112,(c>>16&255)*(1-.34*v))
     }
   }
 }

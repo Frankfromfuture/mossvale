@@ -4,13 +4,14 @@ import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
-import {GardenWind,Ambient,lampPool} from './ambient.js'
+import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X,mix,tint} from './raster.js'
+import {X} from './raster.js'
+import {streetLight} from './light.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
-const factor=X*Math.SQRT2/S
+const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
 export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
@@ -41,6 +42,7 @@ function evening(s){
 }
 const flat=(p,c)=>{if(p>=0&&p<pix.length)pix[p]=c}
 function glow(x,y,r,strength=1){
+  if(x< -r||x>=W+r||y< -r||y>=H+r)return
   for(let j=-r;j<=r;j++)for(let k=-r;k<=r;k++){
     const u=x+k,v=y+j,i=u+v*W
     if(u<0||u>=W||v<0||v>=H||zb[i]<-1e8)continue
@@ -57,7 +59,7 @@ export class View{
     this.closeup=0
     this.wind=new GardenWind()
     this.ambient=new Ambient()
-    this.wide=false
+    this.mapZoom=1
     this.pal=new Map()
     this.layout()
   }
@@ -65,12 +67,14 @@ export class View{
     if(resizeViewport()||!this.air){
       this.air=new Weather()
       this.tag=new Uint16Array(W*H)
-      this.cache=''
+      this.heights=new Float32Array(W*H)
+      this.material=new Uint8Array(W*H)
+      this.groundMask=new Uint8Array(W*H)
+      this.cache=null
     }
     // Keep the playable lanes inside the screen on narrow phones.
     this.playFit=Math.min(1,W/348,(H-Math.min(48,H*.24))/218)
   }
-  get mapZoom(){return this.wide ? .5 : 1}
   get scale(){return (this.gameZoom??1)*this.mapZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(){this.cx=-45.25;this.cy=-4.95;this.follow=false}
@@ -152,94 +156,105 @@ export class View{
     const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
     const room=this.openRoom,deck=room?.art,b=room?.house
     const opacity=Math.round(this.cut*8)/8
-    const step=factor/k,offx=Math.round(a.ox+(this.cx-this.cy)*X-OX*step),offy=Math.round(a.oy+(this.cx+this.cy)*X*.5-OY*step)
+    const step=factor/k
+    // Snap the map to a world pixel grid. A one-pixel pan now changes only
+    // the incoming edge instead of resampling every roof and cobblestone.
+    const phaseX=Math.round((a.ox+(this.cx-this.cy)*X)/step-OX)
+    const phaseY=Math.round((a.oy+(this.cx+this.cy)*X*.5)/step-OY)
     const hour=mod(s.minutes,1440)/60
     const noon=Math.round(clamp(1-Math.abs(hour-12.6)/5.8,0,1)*16)/16
     this.shadowScale=1-.59*noon
-    const key=[offx,offy,k,night,noon,sky,b?.i,opacity,this.game?.id].join('/')
-    if(this.cache===key)return
-    this.cache=key;this.wind.reset();this.air.reset()
-    floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);this.tag.fill(0)
-    const fog=[0,.14,.28,.23,.41,.29][sky], dusk=1-Math.abs(night-.47)*2
-    const sunlight=(1-night*.71)*(1-fog*1.67)
-    // Dither on the one-pixel screen grid, with phase locked to the town.
-    const phaseX=Math.round(offx/step),phaseY=Math.round(offy/step)
-    const shade=(col,mat,dither,occlusion)=>{
-      let c=col
-      if(mat===6)c=night>.4?mix(c,0xf2ad56,.15):c
-      else if(night>.4&&mat===2)c=0xffcf79
-      else{
-        if(occlusion)c=mix(c,mix(tint(c,.62),0x2e2654,.18),occlusion*sunlight*(mat===3?.57:1))
-        if(fog)c=mix(c,0x657994,fog)
-        if(sky===3&&(mat===3||mat===8||mat===0&&((c>>8&255)>(c>>16))||mat===5))c=mix(c,0xecf7fb,.56)
-        if(raining(sky)&&mat===0)c=tint(c,.88)
-        if(sky===4)c=tint(c,.82)
-        if(sky===5)c=mix(c,0xd4e7e0,.21)
-        if(dusk>0)c=mix(c,0xff8940,dusk*(.29-.21*occlusion))
-        if(night)c=mix(tint(c,1-.55*night),0x212750,.37*night)
-      }
-      // Four close tones per local material. Broad light differences belong
-      // to the geometry and hard sun shadow, not to the Bayer pattern.
-      const base=c&0xf8f8f8
-      let lut=this.pal.get(base)
-      if(!lut){
-        const r=base>>16,g=base>>8&255,b=base&255
-        const ramp=E.rampOf([r+4,g+4,b+4])
-        lut=[0,1,2,3].map(t=>{
-          const m=ramp[t<2?2:4],q=t===0||t===3?.16:.05
-          return E.rgb(E.lerp(r+4,m&255,q),E.lerp(g+4,m>>8&255,q),E.lerp(b+4,m>>16&255,q))
-        })
-        this.pal.set(base,lut)
-      }
-      return lut[clamp(Math.floor(((c&7)+(c>>8&7)+(c>>16&7))/7+dither),0,3)]
-    }
-    for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
-      const u=Math.floor(x*step+offx),v=Math.floor(y*step+offy)
-      const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
-      const dither=E.bayerAt(x+phaseX,y+phaseY)
-      let surface=a,idx=j
-      // On a crowded block the neighboring roof can be taller than the court.
-      // Reveal the same underlying pixels used for walk-in houses.
-      if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
-        const g=this.game.game,h=houses[a.tag[j]-1]
-        if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
-      }
-      if(room&&opacity>0&&opacity>dither){
-        if(a.tag[j]===1+b.i)surface=a.behind
-        const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
-        const rv=Math.floor(deck.oy+(v+.5-room.center[1])/b.scale)
-        const cell=ru+rv*deck.w
-        if(ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03){
-          surface=deck;idx=cell
+    const key=[k,night,noon,sky,night>0&&hour<12,b?.i,opacity,this.game?.id].join('/')
+    const prev=this.cache
+    const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
+    if(prev?.key===key&&!dx&&!dy)return
+    this.cache={key,x:phaseX,y:phaseY}
+    this.wind.reset()
+    floor.fill(0)
+    const shade=streetLight(this.pal,sky,night,hour<12)
+    const {heights,material,tag,groundMask,air}=this
+    const strip=(left,top,right,bottom)=>{
+      for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
+        const u=Math.floor((x+phaseX)*step),v=Math.floor((y+phaseY)*step)
+        const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
+        const dither=E.bayerAt(x+phaseX,y+phaseY)
+        let surface=a,idx=j
+        // On a crowded block the neighboring roof can be taller than the court.
+        // Reveal the same underlying pixels used for walk-in houses.
+        if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
+          const g=this.game.game,h=houses[a.tag[j]-1]
+          if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
+        }
+        if(room&&opacity>0&&opacity>dither){
+          if(a.tag[j]===1+b.i)surface=a.behind
+          const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
+          const rv=Math.floor(deck.oy+(v+.5-room.center[1])/b.scale)
+          const cell=ru+rv*deck.w
+          if(ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03){
+            surface=deck;idx=cell
+          }
+        }
+        air.inside[i]=0
+        if(j===-1||surface.z[idx]<-90){
+          heights[i]=-99;tag[i]=0;material[i]=4;groundMask[i]=0
+          // Keep the depth sentinel. Open water beyond the shore is scenery,
+          // never a path target or a place for a character to cast a shadow.
+          const at=a.world(u+.5,v+.5,-1.15)
+          bakedPix[i]=shade(air.offshore(i,at.x,at.y),4,dither,0,0)
+          continue
+        }
+        const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
+        const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
+        heights[i]=z;tag[i]=surface.tag[idx]
+        floor[i]=groundMask[i]=+g
+        const stamp=surface===a?a.sun[idx]:0
+        const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
+        material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
+        bakedPix[i]=shade(surface.color[idx],mat,dither,occlusion,tag[i])
+        if(interior)air.inside[i]=1
+        else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
+          const world=a.world(u+.5,v+.5,z)
+          air.surface(i,world.x,world.y,mat)
         }
       }
-      if(j===-1||surface.z[idx]<-90){
-        // Keep the depth sentinel. Open water beyond the shore is scenery,
-        // never a path target or a place for a character to cast a shadow.
-        const at=a.world(u+.5,v+.5,-1.15)
-        bakedPix[i]=shade(this.air.offshore(i,at.x,at.y),4,dither,0)
-        continue
-      }
-      const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
-      const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
-      const depth=(y+.5-OY)*E.GRADIENT_Y+z*k/SIN
-      this.tag[i]=surface.tag[idx]
-      if(g){floor[i]=1;groundZ[i]=depth}
-      bakedZ[i]=depth
-      const stamp=surface===a?a.sun[idx]:0
-      const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
-      bakedPix[i]=shade(surface.color[idx],mat,dither,occlusion)
-      if(interior)this.air.inside[i]=1
-      else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
-        const world=a.world(u+.5,v+.5,z)
-        this.air.surface(i,world.x,world.y,mat)
-      }
-      if(mat===3||mat===8)this.wind.seed(i,x,y,u,v,z,k,mat,occlusion,night,sky)
     }
-    // Bake contact shade only when the camera, light or exposed room changes.
+
+    // bakeOcclusion reads neighbours up to four cells away. Include that
+    // guard band when an edge enters the frame, and bake only fresh ground.
+    const guard=4
+    if(prev?.key===key&&Math.abs(dx)+guard<W&&Math.abs(dy)+guard<H){
+      const offset=dy*W+dx
+      const left=dx<0?guard-dx:0,right=dx>0?W-dx-guard:W
+      const top=dy<0?guard-dy:0,bottom=dy>0?H-dy-guard:H
+      for(const buffer of [bakedPix,tag,heights,material,groundMask,air.inside]){
+        buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
+      }
+      air.retain(dx,dy,left,top,right,bottom)
+      if(top)strip(0,0,W,top)
+      if(bottom<H)strip(0,bottom,W,H)
+      if(left)strip(0,top,left,bottom)
+      if(right<W)strip(right,top,W,bottom)
+    }else{
+      air.reset()
+      strip(0,0,W,H)
+    }
+    // Reconstruct view-dependent depth from world height, avoiding drift
+    // during long walks. The engine's moving grass/leaf lists use screen cells.
+    for(let y=0,i=0;y<H;y++){
+      const base=(y+.5-OY)*E.GRADIENT_Y
+      for(let x=0;x<W;x++,i++){
+        const z=heights[i],m=material[i],mat=m&127
+        const depth=z< -90?-1e9:base+z*k/SIN
+        bakedZ[i]=depth;groundZ[i]=groundMask[i]?depth:-1e9
+        if(mat===3||mat===8){
+          this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),z,k,mat,m&SHADED,night,sky)
+        }
+      }
+    }
     pix.set(bakedPix);zb.set(bakedZ)
     E.bakeOcclusion()
     bakedPix.set(pix)
+    floor.set(groundMask)
   }
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
@@ -346,10 +361,13 @@ export class View{
         }
       }
       if(o.kind==='lamp'&&(s.lamps[o.id]??night>.29)){
-        if(night)lampPool(this,o,night,raining(sky))
+        if(night){
+          lampPool(this,o,night,raining(sky))
+          lampReflection(this,o,tick,night)
+        }
         const q=this.project(o.x,o.y,2.8)
         E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k,[255,223,112],'gloss')
-        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*7))
+        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*10),1.13)
       }
     }
     if(s.festival&&night>.08){
