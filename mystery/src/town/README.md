@@ -8,7 +8,7 @@
 
 [engine.js](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/engine.js) 与 [MIT 许可](vendor/LICENSE) 来自 Amir Mushich 的 Pixel Plays。上游 Git blob 为 `0d485d59d6dfc5b49ca264b6a52b50c35992b124`。构建时给内存中的源码追加模块导出。许可随脚本和单文件版分发。
 
-[十条视觉规则](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/README.md#visual-rules) 用在小镇及十二项活动中。360 × 280 的白底画布按设备像素整数倍放大，固定 30° 正交视角。街区静态几何通过 `raster.js` 生成带深度、材质和拾取编号的底图。`view.js` 按镜头取样，使用引擎的投影、深度、色阶、Bayer 抖动、人物、投影阴影与描边。草木以每秒 8 帧的整像素步长摆动，系统选择减少动态效果后静止。
+[十条视觉规则](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/README.md#visual-rules) 用在小镇及十二项活动中。360 × 280 像素的画布等比铺满浏览器窗口，固定 30° 正交视角。默认从角色所在街区开始，按 0 查看全岛，按空格回到身边。屋内和球场按屏幕可见范围取景。海面延伸到视口边缘，工具栏浮在地图上。街区静态几何通过 `raster.js` 生成带深度、材质和拾取编号的底图。`view.js` 按镜头取样，使用引擎的投影、深度、色阶、Bayer 抖动、人物、投影阴影与描边。草木以每秒 8 帧的整像素步长摆动，系统选择减少动态效果后静止。
 
 地形面积按外边界计算，新版横纵坐标各扩大到原来的 √1.3 倍。主街宽 4.4 米，房屋、人物和球场保留原有尺寸。旧进度首次打开时会换算室外坐标，室内继续按房间和门洞定位。
 

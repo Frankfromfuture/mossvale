@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.20.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.20.1** · [完整版本记录](../CHANGELOG.md)
 
-[像素小镇](http://127.0.0.1:4331/town.html) 扩大了 30%，主街从 3.2 米拓宽到 4.4 米。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[像素小镇](http://127.0.0.1:4331/town.html) 现在会铺满浏览器窗口，按 0 看全岛，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -20,9 +20,9 @@
 
 ## English
 
-Current version **0.20.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.20.1** · [Full changelog](../CHANGELOG.md)
 
-[Mossvale Town](http://127.0.0.1:4331/town.html) covers 30% more land. The main street has widened from 3.2 to 4.4 metres. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+[Mossvale Town](http://127.0.0.1:4331/town.html) fills the browser window. Press 0 to see the whole island or Space to return to your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

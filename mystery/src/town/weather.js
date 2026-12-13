@@ -1,5 +1,5 @@
 import {W,H,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
-import {clamp,mod,hash,noise,shore,stream} from './world.js'
+import {clamp,mod,hash,noise,shore,stream,edge} from './world.js'
 import {raining} from './life.js'
 
 const size=W*H,white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
@@ -28,6 +28,23 @@ export class Weather{
     this.count=0
     this.inside.fill(0)
   }
+  // Continue the bay in world space, so the water stays registered to the
+  // coastline during a pan. Only the glints need per-frame updates.
+  offshore(i,x,y){
+    const u=x-y,v=x+y
+    const swell=noise(u*.075,v*.21),grain=hash(x*6,y*6)
+    const depth=-edge(x,y)+1.8*swell+.44*grain
+    if(grain<.13){
+      const j=this.count++
+      this.cells[j]=i;this.x[j]=u;this.band[j]=v;this.type[j]=10
+      this.grain[j]=grain
+    }
+    if(depth<.7)return 0x82d2bf
+    if(depth<2.12)return 0x46b6b1
+    if(depth<4.24)return 0x259daa
+    if(depth<8.6)return 0x1e89a0
+    return swell<.31?0x226e8b:swell<.64?0x217993:0x237f98
+  }
   // Store only pixels where the actual visible surface is wet. Bridge decks,
   // boats, quays, room floors and the edge of the map stay out of the current.
   surface(i,x,y,mat){
@@ -52,7 +69,9 @@ export class Weather{
     for(let j=0;j<this.count;j++){
       const i=this.cells[j],x=this.x[j],d=this.band[j],grain=this.grain[j]
       const m=this.type[j]
-      if(m===7){
+      if(m===10){
+        if(Math.sin(x*.5+d*3.5+t*1.9)+Math.cos(x*.23-t*1.36)>1.54)paint(i,ripple,shine*(.26+2*grain))
+      }else if(m===7){
         // Little pools catch the light between paving stones.
         const glint=Math.cos(x*2.5+d*12+t*4.8)
         paint(i,glint>.9?white:blue,glint>.9?.41+.09*grain:.18)

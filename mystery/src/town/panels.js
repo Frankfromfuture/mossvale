@@ -198,7 +198,7 @@ export class Panels{
       head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.20.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.20.1　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
   }
   games(){

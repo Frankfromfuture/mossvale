@@ -89,8 +89,7 @@ function release(){
   canvas.style.cursor='grab';toast('')
 }
 function resized(){
-  layout(view?.level===0)
-  view?.invalidate()
+  layout(view)
 }
 function full(){
   if(ui.anchor)ui.close()
@@ -366,7 +365,8 @@ refresh()
 requestAnimationFrame(()=>{
   view=new View()
   address()
-  if(room||innerWidth<=600)view.focus(life.hero)
+  view.focus(life.hero)
+  if(!room)view.level=1
   resized();$('loading').hidden=true
   view.draw(life,0)
   requestAnimationFrame(animate)

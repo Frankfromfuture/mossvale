@@ -9,7 +9,7 @@ import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './worl
 import {climate,shelter,raining} from './life.js'
 
 const {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground:floor,bakedPix,bakedZ,image,ctx,canvas}=E
-const factor=X*Math.SQRT2/S,levels=[.296,.62,1,1.39,1.83,2.28,2.84,3.4],white=E.rgb(255,255,255)
+const factor=X*Math.SQRT2/S,levels=[.296,.74,1,1.39,1.83,2.28,2.84,3.4]
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
 export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
@@ -35,12 +35,20 @@ export function edges(sun=1){
   E.applyShadows(bakedZ);E.shadeEdges()
 }
 export function present(){ctx.putImageData(image,0,0)}
-export function layout(overview){
-  E.fit()
-  const dpr=devicePixelRatio||1
-  const space=Math.min(innerWidth/W,Math.max(.5,(innerHeight-(innerWidth<681?160:94))/(overview?200:262)))
-  const scale=Math.max(1,Math.floor(space*dpr))/dpr
-  canvas.style.width=W*scale+'px';canvas.style.height=H*scale+'px'
+// Cover the viewport with the original pixel grid. Only the camera framing
+// changes for a whole-island view, a room or a court with mandatory targets.
+export function layout(view){
+  const stage=canvas.parentElement,w=stage.clientWidth,h=stage.clientHeight
+  if(!w||!h)return
+  const scale=Math.max(w/W,h/H)
+  canvas.style.width=W*scale+'px'
+  canvas.style.height=H*scale+'px'
+  if(!view)return
+  const width=w/scale,usable=(h-Math.min(h*.32,144))/scale
+  view.mapFit=Math.min(1,width/348,usable/188)
+  view.roomFit=Math.min(1,width/270,usable/161)
+  view.playFit=Math.min(1,width/348,usable/218)
+  view.invalidate()
 }
 export function canvasXY(ev){
   const r=canvas.getBoundingClientRect()
@@ -70,8 +78,8 @@ export class View{
     this.tag=new Uint16Array(W*H)
     this.wind=new GardenWind()
     this.ambient=new Ambient()
+    this.mapFit=this.roomFit=this.playFit=1
     this.reset()
-    this.follow=false
     this.invalidate()
     this.pal=new Map()
   }
@@ -79,14 +87,15 @@ export class View{
   reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
   get scale(){
     if(this.gameZoom!=null)return this.gameZoom
+    if(!this.level)return levels[0]*this.mapFit
     const k=levels[this.level]
-    return this.follow?k+this.closeup*Math.max(0,2.65-k):k
+    return this.follow?E.lerp(k,Math.max(k,2.65*this.roomFit),this.closeup):k
   }
   beach(){
-    this.level=2;this.cx=14.1;this.cy=41.7;this.follow=false
+    this.level=this.mapFit<.65?1:2;this.cx=14.1;this.cy=41.7;this.follow=false
   }
   park(){
-    this.level=3;this.cx=-45.25;this.cy=-4.95;this.follow=false
+    this.level=this.mapFit<.65?1:3;this.cx=-45.25;this.cy=-4.95;this.follow=false
   }
   height(p){return Math.max(0,ground(p.x,p.y))}
   visible(p){
@@ -137,7 +146,7 @@ export class View{
     const t=this.blend*this.blend*(3-2*this.blend)
     const goal=session?.camera??{cx:this.cx,cy:this.cy,scale:this.scale}
     this.cx=E.lerp(this.origin.cx,goal.cx,t);this.cy=E.lerp(this.origin.cy,goal.cy,t)
-    this.gameZoom=E.lerp(this.origin.k,goal.scale,t)
+    this.gameZoom=E.lerp(this.origin.k,session?goal.scale*this.playFit:goal.scale,t)
     if(session){
       session.blend=t
       session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
@@ -181,7 +190,7 @@ export class View{
     const key=[offx,offy,k,night,noon,sky,b?.i,opacity,this.game?.id].join('/')
     if(this.cache===key)return
     this.cache=key;this.wind.reset();this.air.reset()
-    floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);bakedPix.fill(white);this.tag.fill(0)
+    floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);this.tag.fill(0)
     const fog=[0,.14,.28,.23,.41,.29][sky], dusk=1-Math.abs(night-.47)*2
     const sunlight=(1-night*.71)*(1-fog*1.67)
     const shade=(col,mat,u,v,occlusion)=>{
@@ -215,8 +224,7 @@ export class View{
     }
     for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i++){
       const u=Math.floor(x*step+offx),v=Math.floor(y*step+offy)
-      if(u<0||v<0||u>=a.w||v>=a.h)continue
-      const j=u+v*a.w
+      const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
       let surface=a,idx=j
       // On a crowded block the neighboring roof can be taller than the court.
       // Reveal the same underlying pixels used for walk-in houses.
@@ -233,8 +241,14 @@ export class View{
           surface=deck;idx=cell
         }
       }
+      if(j===-1||surface.z[idx]<-90){
+        // Keep the depth sentinel. Open water beyond the shore is scenery,
+        // never a path target or a place for a character to cast a shadow.
+        const at=a.world(u+.5,v+.5,-1.15)
+        bakedPix[i]=shade(this.air.offshore(i,at.x,at.y),4,u,v,0)
+        continue
+      }
       const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
-      if(z<-90)continue
       const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
       const depth=(y+.5-OY)*E.GRADIENT_Y+z*k/SIN
       this.tag[i]=surface.tag[idx]
