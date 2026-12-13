@@ -1,4 +1,4 @@
-import {byId,objects,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 export const weather=['晴天','多云','阵雨','落雪']
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 export const items={
@@ -61,6 +61,10 @@ export function plan(s,p){
   if(s.festival&&h>=18&&!storm)return ['fair','参加灯会',objects[0]]
   if(h<7)return ['early','吃早饭',byId[p.i%2?'bread':'cafe']]
   if(storm)return ['rain','进屋避'+(climate(s)===2?'雨':'雪'),h>17?byId[p.visit]:byId[p.work]]
+  if((p.i>=20&&h>=8&&h<11.5)||h>=15.4&&h<17&&p.i%3===0){
+    const game=fields[(day(s)+p.i+Math.floor(h/2))%fields.length]
+    return ['play','去'+game.name,game]
+  }
   if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread'][p.i%4]]]
   if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',workLines[p.i],byId[p.work]]
   if(h<17.5)return ['visit','串门',byId[p.visit]]
@@ -120,7 +124,7 @@ export class Life {
   }
   routeNPCs(reset=false){
     for(const p of this.people){
-      if(this.target===p)continue
+      if(this.target===p||this.speaker===p||this.guest===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&climate(this.s)<2)continue
         this.invite=null;p.phase=null
@@ -135,12 +139,13 @@ export class Life {
     const to=dest.door||dest
     const shelter=p.phase==='rain'||p.phase==='home'
     const angle=this.r()*Math.PI*2,r=shelter?.23:.52+this.r()*1.12
-    p.to=dest;p.inside=false;p.wait=0
+    p.to=dest;p.inside=false;p.wait=0;p.indoorUntil=0
     pathTo(p,{x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)})
   }
   visit(dest){
     this.target=dest
-    if(dest.type==='person'&&!dest.inside&&dist(this.hero,dest)>1.7){
+    if(dest.type==='person'&&!dest.inside&&dist(this.hero,dest)<1.55){this.hero.path=[]}
+    else if(dest.type==='person'&&!dest.inside&&dist(this.hero,dest)>1.7){
       const d=dist(this.hero,dest)
       pathTo(this.hero,{x:dest.x+(this.hero.x-dest.x)/d,y:dest.y+(this.hero.y-dest.y)/d})
     }else this.repath()
@@ -159,18 +164,27 @@ export class Life {
     }
     p.step+=dt*6.6;p.yaw=Math.atan2(dy,dx);p.walking=true
   }
-  update(dt,dx,dy){
+  stepTown(dt){
     const s=this.s,sim=dt*s.speed
     if(sim){
       this.time(sim*1.6)
       this.routeNPCs()
       for(const p of this.people){
-        if(this.target===p||p.inside){p.walking=false;continue}
+        if(this.target===p||this.speaker===p||this.guest===p){p.walking=false;continue}
+        if(p.inside){
+          p.walking=false
+          if(!p.indoorUntil||p.indoorUntil>s.minutes)continue
+          this.go(p,stops[Math.floor(this.r()*stops.length)])
+          continue
+        }
         if(p.social>0){p.social-=sim;p.walking=false;continue}
         if(p.path.length){walk(p,sim*(1.54+p.i%5*.18));continue}
         p.walking=false
         if(this.invite===p.id){p.wait=2;continue}
         if(p.phase==='home'||p.phase==='rain'){p.inside=true;continue}
+        if(p.to===p.goal&&p.phase==='work'&&p.i<20&&p.i!==7&&!p.wait){
+          p.inside=true;p.indoorUntil=s.minutes+18+this.r()*23;continue
+        }
         if(!p.wait){
           p.wait=3+this.r()*10
           const other=this.people.find(q=>q!==p&&q!==this.target&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
@@ -187,9 +201,12 @@ export class Life {
         }
       }
     }
+  }
+  update(dt,dx=0,dy=0){
+    this.stepTown(dt)
     if(dx||dy)this.manual(dx,dy,dt)
     else walk(this.hero,dt*7.6)
-    s.hero={x:this.hero.x,y:this.hero.y}
+    this.s.hero={x:this.hero.x,y:this.hero.y}
     if(this.target&&!this.hero.path.length){
       const dest=this.target;this.target=null
       this.hero.walking=false

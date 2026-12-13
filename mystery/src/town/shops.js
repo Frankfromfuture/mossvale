@@ -1,4 +1,4 @@
-import {byId,objects,games,dist,mod} from './world.js'
+import {byId,objects,games,mod} from './world.js'
 import {title,items,climate,clock} from './life.js'
 import {face} from './room.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
@@ -18,11 +18,11 @@ export class TownUI extends Panels{
       this.life.time(20);this.app.travel(b)
     })).join('')
   }
-  room(b){
+  service(b,spot){
     const {life,s}=this
-    this.push(()=>{
-      const id=b.id,recipe=recipes[id],g=games.find(g=>g.id===venues[id])
-      let html='<canvas class="room" width="276" height="164" aria-label="'+b.name+'室内陈设"></canvas>'+para(b.desc)
+    this.at(spot,()=>{
+      const id=b.id,recipe=recipes[id]
+      let html=''
       let a=''
       if(goodsAt[id])a+=this.shop(goodsAt[id])
       if(recipe){
@@ -54,10 +54,21 @@ export class TownUI extends Panels{
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')});break
       }
       html+=meta('随身铜币 '+s.wallet)+actions(a)
-      if(g)html+=head('附近的游戏')+this.row(g.name,g.help,'前往',()=>this.app.go(g))
-      const here=life.people.filter(p=>(p.to===b&&!p.path.length)||(!p.inside&&dist(b.door,p)<2.7))
-      if(here.length)html+=head('在这里的人')+grid(here.map(p=>this.row(p.name,p.job,'聊聊',()=>this.talk(p),face(p))).join(''))
-      return {title:b.name,html,room:b}
+      return {title:spot.name,detail:b.name,html}
+    })
+  }
+  furniture(room,spot){
+    const b=room.house,id=b.id
+    if(spot.i===3){this.app.exitRoom();return}
+    if(spot.i===0){this.service(b,spot);return}
+    const game=games.find(g=>g.id===venues[id])
+    if(id==='inn'&&spot.i===2){this.app.go(game);return}
+    this.at(spot,()=>{
+      const side=spot.i===1
+      const act=side?this.btn('去'+room.fixtures[0].name,()=>this.app.go(room.fixtures[0]),'strong')+
+          this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))}):
+        (game?this.go(game,'去'+game.name):this.btn('看看街坊的心愿',()=>this.jobs()))
+      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act)}
     })
   }
   object(o){

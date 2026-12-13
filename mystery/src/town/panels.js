@@ -1,6 +1,6 @@
 import {byId,objects,houses,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,day,jobsDone} from './life.js'
-import {face,drawRoom} from './room.js'
+import {face} from './room.js'
 
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -20,11 +20,13 @@ export class Panels{
   constructor(life,app){
     this.life=life;this.s=life.s;this.app=app;this.layer=$('layer')
     this.stack=[];this.seq=0;this.handlers=new Map()
-    this.layer.addEventListener('click',e=>{
+    this.speech=$('speech')
+    const select=e=>{
       if(e.target===this.layer){this.close();return}
       const key=e.target.closest('[data-ui]')?.dataset.ui
       if(key){this.app.beep(570,.052);this.handlers.get(+key)?.()}
-    })
+    }
+    for(const root of [this.layer,this.speech])root.addEventListener('click',select)
   }
   get open(){return !this.layer.hidden}
   bind(fn){this.handlers.set(++this.seq,fn);return ' data-ui="'+this.seq+'"'}
@@ -36,6 +38,8 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
+    this.speech.hidden=true;this.speech.replaceChildren()
+    this.anchor=null;this.life.speaker=null;this.life.guest=null
     this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
     this.app.save();this.app.refresh();$('c').focus({preventScroll:true})
   }
@@ -43,16 +47,29 @@ export class Panels{
     if(this.stack.length<2){this.close();return}
     this.stack.pop();this.show()
   }
-  push(fn){if(!this.open)this.app.release();this.stack.push(fn);this.show()}
+  at(anchor,fn){
+    if(this.anchor||this.open)this.close()
+    this.app.release()
+    this.anchor=anchor
+    if(anchor.type==='person')this.life.speaker=anchor.person||anchor
+    this.stack=[fn];this.show()
+  }
+  push(fn){if(this.anchor)this.close();if(!this.open)this.app.release();this.stack.push(fn);this.show()}
   show(note=''){
     if(!this.stack.length)return
     this.handlers.clear()
     const screen=this.stack.at(-1)()
-    const {title,html,big,room}=screen
+    const {title,html,big,detail,heart}=screen
+    if(this.anchor){
+      const caption='<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>♥ '+Number(heart)+'</em>':'')
+      this.speech.innerHTML='<div class="caption">'+caption+'<button aria-label="收起气泡"'+this.bind(()=>this.close())+'>×</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
+      this.speech.hidden=false
+      this.app.refresh()
+      return
+    }
     const back=this.stack.length>1?this.btn('‹',()=>this.back(),'back'):''
     this.layer.innerHTML='<section class="dialog'+(big?' big':'')+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="heading">'+back+'<h2 id="panelTitle">'+title+'</h2><button aria-label="关闭"'+this.bind(()=>this.close())+'>×</button></div><div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
     this.layer.hidden=false;$('hover').hidden=true
-    if(room)drawRoom(this.layer.querySelector('.room'),room)
     this.layer.querySelector('[aria-label="关闭"]').focus({preventScroll:true})
     this.app.refresh()
   }
@@ -106,29 +123,60 @@ export class Panels{
   bag(){
     this.push(()=>({title:'背包 · '+this.s.wallet+' 枚铜币',html:meta('背包、关系和小镇进度会保存在这台设备的浏览器里。')+grid(Object.entries(this.s.bag).filter(([k,n])=>items[k]&&n>0).map(([k,n])=>this.row(title(k)+' × '+Number(n),items[k][2],'›',()=>this.item(k))).join(''))+actions(this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}))
   }
-  talk(p){
-    const {s,life}=this,w=p.want
-    let line= (s.hearts[p.id]||0)>3?'你来啦！上回那份'+title(w)+'，我还跟街坊说起呢。':p.line
-    this.push(()=>{
-      const favour=s.favours[p.id]||0,talked=life.today('chat'+p.id)
-      const question=this.btn('聊聊近况',()=>{
-        if(life.once('chat'+p.id))life.bond(p,1)
-        const visits=byId[p.visit].name
-        line=climate(s)>1?'我打算等'+(climate(s)===2?'雨':'雪')+'小点再出去。你去过'+visits+'吗？那儿我熟。':p.line+' 等我忙完，一起去'+visits+'走走？'
-        this.show(talked?'':'好感 +1')
+  talk(subject){
+    const {s,life}=this,p=subject.person||subject,w=p.want
+    const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
+    let line=previous(),page='hello',giftPage=0
+    const say=(value,state='hello',note='')=>{line=value;page=state;this.app.save();this.show(note)}
+    const ask=()=>{
+      if(!s.favours[p.id]){
+        if(page!=='wish')return this.btn('问心愿',()=>say(p.request,'wish'),'strong')
+        return this.btn('答应帮忙',()=>{
+          s.favours[p.id]=1
+          life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
+          say('多谢！我常去'+byId[p.work].name+'。到时候来找我就好。','hello','心愿已记下')
+        },'strong')
+      }
+      if(s.favours[p.id]===1){
+        if(!s.bag[w]){
+          const b=provider(w)
+          return page==='need'?this.go(b):this.btn('找'+title(w),()=>say('去'+items[w][2]+'找找看吧。','need'),'strong')
+        }
+        return this.btn('交给对方 · '+title(w),()=>{
+          if(life.deliver(p))say('对，就是这个！我正等着呢。下回去广场，记得叫我。','hello','铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))
+        },'strong')
+      }
+      return this.btn('约去广场',()=>{
+        if(climate(s)>1){say('咱们等天晴了再去吧。');return}
+        life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
+        this.app.go(objects[0])
       })
-      const ask=!favour?this.btn('答应帮忙',()=>{s.favours[p.id]=1;line='多谢！我平常在'+byId[p.work].name+'，找不到我就翻翻居民名册。';this.done('接下心愿 · '+p.name+'的'+title(w))},'strong'):
-        favour===1?(s.bag[w]?this.btn('交给对方 · '+title(w),()=>{if(life.deliver(p)){line='太好了，正是我要的！下次有空来'+byId[p.work].name+'坐坐。';this.app.save();this.show('铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))}},'strong'):this.btn('找'+title(w),()=>this.item(w),'strong')):''
-      return {title:p.name,html:'<div class="speaker">'+face(p)+'<div>'+p.job+' · '+where(p)+meta('常在'+byId[p.work].name)+'<strong>♥ '+(s.hearts[p.id]||0)+' / 10</strong></div></div><p class="bubble">'+line+'</p>'+
-        (favour===2?meta('心愿已完成'):head(favour?'答应过的事':'有件事想拜托你')+para(p.request))+actions(ask+question+this.btn('送礼',()=>this.gift(p),'',life.today('gift'+p.id))+this.go(byId[p.work],'去'+byId[p.work].name))+
-        (favour===2?actions(this.btn('约去广场',()=>{life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0;this.app.go(objects[0])},'',climate(s)>1)):'' )}
+    }
+    const gift=()=>{
+      const keys=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
+      const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(title(k)+' × '+Number(s.bag[k]),()=>{
+        if(!life.once('gift'+p.id))return
+        life.add(k,-1);life.bond(p,k===w?3:1)
+        life.record('送给'+p.name+'一份'+title(k)+'。')
+        say(k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello','好感 +'+(k===w?3:1))
+      })).join('')
+      return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
+    }
+    this.at(subject,()=>{
+      const question=this.btn('聊聊近况',()=>{
+        const first=life.once('chat'+p.id)
+        if(first)life.bond(p,1)
+        const visits=byId[p.visit].name
+        const news=climate(s)>1?'等'+(climate(s)===2?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
+        say(page==='news'?p.line:news,page==='news'?'hello':'news',first?'好感 +1':'')
+      })
+      let options=''
+      if(page==='gift')options=gift()
+      else if(page==='news')options=this.go(byId[p.visit])+question+this.btn('返回',()=>say(previous()))
+      else if(page==='wish'||page==='need')options=ask()+this.btn('再想想',()=>say(previous()))
+      else options=ask()+question+this.btn('送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+      return {title:p.name,detail:p.job,heart:s.hearts[p.id]||0,html:para(line)+actions(options)}
     })
-  }
-  gift(p){
-    this.push(()=>({title:'送给'+p.name,html:meta('每天可以送一次礼物。'+p.name+'喜欢'+title(p.want)+'。')+(Object.keys(this.s.bag).filter(k=>items[k]).map(k=>this.row(title(k)+' × '+Number(this.s.bag[k]),'',k===p.want?'喜欢':'送出',()=>{
-      if(!this.life.once('gift'+p.id))return
-      this.life.add(k,-1);this.life.bond(p,k===p.want?3:1);this.stack.pop();this.done(p.name+'收下了'+title(k)+'，好感 +'+(k===p.want?3:1)+'。')
-    })).join('')||para('背包空了，去摘颗苹果吧。'))}))
   }
   weather(){
     const {s,life}=this
@@ -143,20 +191,21 @@ export class Panels{
     })
   }
   help(){
-    this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进店，点人聊天。缩放后，门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，接下心愿，再交给她一个。办完六件事，河灯就能亮起来。')+
+    this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进屋，点人头顶的气泡聊天。缩放后，门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+      head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面，滚轮或双指缩放。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看全景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('时间与存档')+para('点左上角调整时间和天气。翻菜单或去游乐场时，小镇会等你。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.16.0　原作与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.17.0　原作与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
   }
   games(){
-    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('选场地自动走过去。原作由 Pixel Plays 官网载入，四款小镇游戏可以离线玩。')+head('青苔镇')+grid(games.slice(8).map(g=>this.row(g.name,['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],'最佳 '+(this.s.records[g.id]||0),()=>this.app.go(g))).join(''))+
-      head('Pixel Plays 原作')+grid(games.slice(0,8).map(g=>this.row(g.name,['Balote','Stari Most','Rooftop Laundry','Tie-Break','Mini Ramp','Frescobol','Cricket','Snowball Fight'][g.i],'出发',()=>this.app.go(g))).join(''))}))
+    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点一个场地走过去，到了就能玩。场边也有 Pixel Plays 原版入口。')+head('青苔镇')+grid(games.slice(8).map(g=>this.row(g.name,['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],'最佳 '+(this.s.records[g.id]||0),()=>this.app.go(g))).join(''))+
+      head('镇上场地 · Pixel Plays')+grid(games.slice(0,8).map(g=>this.row(g.name,g.district,'出发',()=>this.app.go(g))).join(''))}))
   }
   challenge(g){
     if(g.official){
+      if(this.anchor||this.open)this.close()
       this.app.save();this.app.release()
       const url='https://pixelplays.games/'+g.id+'/'
       this.handlers.clear();this.stack=[]

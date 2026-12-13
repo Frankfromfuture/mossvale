@@ -6,8 +6,8 @@ export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
 export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
-const shadowSize=1100,L=11,LX=1.3,LY=-.12
-const dot=(x,y)=>((x*L+550)|0)+shadowSize*((y*L+550)|0)
+const shadowSize=1254,L=11,LX=1.3,LY=-.12
+const dot=(x,y)=>((x*L+627)|0)+shadowSize*((y*L+627)|0)
 export class Art{
   constructor(w=1440,h=840,oy=468,seed=94) {
     this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
@@ -33,8 +33,8 @@ export class Art{
   // highest surface wins. The tiny tolerance lets us paint a flush decal.
   tri(a,b,c,col,cast=true){
     for(let pass=0;pass<=(cast?1:0);pass++){
-      const u=p=>pass?(p[0]+p[2]*LX)*L+550:this.ox+(p[0]-p[1])*X
-      const v=p=>pass?(p[1]+p[2]*LY)*L+550:this.oy+(p[0]+p[1])*Y-p[2]*Z
+      const u=p=>pass?(p[0]+p[2]*LX)*L+627:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*LY)*L+627:this.oy+(p[0]+p[1])*Y-p[2]*Z
       const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
       const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
       if(Math.abs(area)<.0001)continue
@@ -113,7 +113,7 @@ export class Art{
       let last=-1,drop=0
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
-        if(Math.abs(x)>42||Math.abs(y)>40)continue
+        if(Math.abs(x)>49||Math.abs(y)>46)continue
         const i=v*w+u,margin=edge(x,y),river=bank(x,y)
         let c=0
         const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4

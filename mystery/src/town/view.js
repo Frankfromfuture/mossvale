@@ -5,7 +5,7 @@ import {clamp,mod,houses,objects,ground,games,hash,bank} from './world.js'
 import {climate} from './life.js'
 
 const {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground:floor,bakedPix,bakedZ,image,ctx,canvas}=E
-const factor=X*Math.SQRT2/S,levels=[.44,.7,1,1.36,1.76],white=E.rgb(255,255,255)
+const factor=X*Math.SQRT2/S,levels=[.358,.62,1,1.39,1.83],white=E.rgb(255,255,255)
 const colors=new Map()
 export function color(c){
   if(!colors.has(c))colors.set(c,[c>>16,c>>8&255,c&255])
@@ -62,7 +62,7 @@ function glow(x,y,r,strength=1){
 }
 export class View{
   constructor(){
-    this.art=townArt()
+    this.art=this.outdoors=townArt()
     this.tag=new Uint16Array(W*H)
     this.wind=[]
     this.reset()
@@ -72,7 +72,25 @@ export class View{
   }
   invalidate(){this.cache=''}
   reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
-  get scale(){return levels[this.level]}
+  get scale(){return this.court?.zoom||this.room?.zoom||levels[this.level]}
+  enter(room){
+    this.room=room;this.art=room.art
+    room.zoom=1.83
+    this.cx=this.cy=-1.52;this.follow=false;this.invalidate()
+  }
+  outside(p){
+    this.room=null;this.art=this.outdoors;this.level=2;this.focus(p);this.invalidate()
+  }
+  field(g){
+    this.level=g.roof?4:3;this.follow=false
+    const elevation=g.roof?9.8:0
+    this.cx=g.x-1.8-elevation*1.225;this.cy=g.y-1.8-elevation*1.225
+  }
+  height(p){return this.room?0:Math.max(0,ground(p.x,p.y))}
+  head(p){
+    const q=this.project(p.x,p.y,this.height(p))
+    return {...q,sy:q.sy-26*Math.max(.49,.76*this.scale)}
+  }
   project(x,y,z=0){const k=this.scale;return E.project((x-this.cx)*k,(y-this.cy)*k,z*k)}
   unproject(sx,sy){
     const p=E.unproject(sx,sy)
@@ -80,11 +98,12 @@ export class View{
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
-    this.cx=clamp(this.cx-p.x/this.scale,-36,36)
-    this.cy=clamp(this.cy-p.y/this.scale,-35,35)
+    this.cx=clamp(this.cx-p.x/this.scale,this.room?-6:-46,this.room?6:46)
+    this.cy=clamp(this.cy-p.y/this.scale,this.room?-6:-44,this.room?6:44)
     this.follow=false
   }
   zoom(n,at){
+    if(this.room){this.room.zoom=clamp(this.room.zoom+.23*n,1.37,2.52);return}
     const p=at?this.unproject(at.sx,at.sy):null
     this.level=clamp(this.level+n,0,levels.length-1)
     if(!this.level)this.reset()
@@ -95,7 +114,7 @@ export class View{
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
   sample(s){
-    const a=this.art,k=this.scale,night=evening(s),sky=climate(s)
+    const a=this.art,k=this.scale,night=this.room?0:evening(s),sky=this.room?0:climate(s)
     const step=factor/k,offx=Math.round(a.ox+(this.cx-this.cy)*X-OX*step),offy=Math.round(a.oy+(this.cx+this.cy)*X*.5-OY*step)
     const key=[offx,offy,k,night,sky].join('/')
     if(this.cache===key)return
@@ -140,17 +159,40 @@ export class View{
       if(mat===3&&!E.STILL&&hash(u,v)<.14)this.wind.push(i)
     }
   }
+  streetPlay(life){
+    const k=this.scale
+    // Clothes are live geometry, so the terrace and the activity share a line.
+    const roof=games[2]
+    if(this.court?.i!==2){
+      const q=this.project(roof.x,roof.y,11.45)
+      if(q.sx>-60&&q.sx<W+60&&q.sy>-35&&q.sy<H+35){
+        for(let j=0;j<5;j++){
+          const x=(roof.x-1.82+j*.91-this.cx)*k,y=(roof.y-.91-this.cy)*k
+          E.box(x-.31*k,y-.04*k,10.92*k,x+.31*k,y+.04*k,12*k,color([0xc3462e,0xfaf0d8,0x397e9b,0xd69d4c,0xfff5d5][j]))
+        }
+      }
+    }
+    for(const p of life.people){
+      const g=p.to
+      if(p.inside||p.walking||p.social>0||p.phase!=='play'||g.type!=='game'||g===this.court?.g||![0,3,5,6,7].includes(g.i))continue
+      const t=Math.abs((life.s.minutes*.6+p.i)%2-1)
+      const x=(p.x+(g.x-p.x)*t*1.71-this.cx)*k
+      const y=(p.y+(g.y-p.y)*t*1.71-this.cy)*k
+      const z=(g.i===0?.26:1.5+Math.sin(t*Math.PI)*1.68)*k
+      E.sphere(x,y,z,.22*k,color(g.i===7?0xf9ffff:0xffce38),'gloss')
+    }
+  }
   people(life){
     const k=this.scale
     for(const p of [...life.people,life.hero]){
-      if(p.inside)continue
-      const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=Math.max(0,ground(p.x,p.y))*k
+      if(p.inside||this.court&&p===life.hero)continue
+      const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
       const q=E.project(x,y,z)
       if(q.sx<-10||q.sx>W+10||q.sy<-6||q.sy>H+55)continue
       const hero=p===life.hero,sz=Math.max(hero?.59:.49,(hero?.85:.76)*k)
-      const arm=p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
+      const arm=p.phase==='play'&&p.to===p.goal&&!p.walking?.68+.6*Math.cos(life.s.minutes*3):p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
       figure(p.i,p.color,x,y,z,p.yaw,sz,p.walking?Math.sin(p.step*4.5):0,arm)
-      if(climate(life.s)>1&&!hero&&p.walking){
+      if(!this.room&&climate(life.s)>1&&!hero&&p.walking){
         E.capsule([x,y,z+sz*2.65],[x,y,z+sz*3.31],.035,.035,()=>color(0x473736),'solid')
         for(let j=0;j<8;j++)E.sphere(x+Math.cos(j*.7854)*.33*sz,y+Math.sin(j*.7854)*.33*sz,z+3.19*sz,sz*.33,color(p.color),'solid')
       }
@@ -161,12 +203,17 @@ export class View{
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
     let best=touch?8:5,near=null
     for(const p of life.people){
-      if(p.inside)continue
-      const q=this.project(p.x,p.y,Math.max(ground(p.x,p.y),0))
+      if(p.inside||this.court&&p===life.hero)continue
+      const q=this.project(p.x,p.y,this.height(p))
       const d=Math.hypot(q.sx-sx,(q.sy-sy-12*Math.max(.49,k*.76))*.53)
       if(d<best){best=d;near=p}
     }
     if(near)return near
+    if(this.room){
+      if(id>=301)return this.room.fixtures[id-301]
+      if(bakedZ[j]<-1e8)return null
+      return this.unproject(sx,sy)
+    }
     if(id>200)return games[id-201]
     if(id>100)return objects[id-101]
     if(id>0)return houses[id-1]
@@ -185,7 +232,7 @@ export class View{
   }
   draw(life,time){
     const s=life.s,k=this.scale,sky=climate(s),night=evening(s),p=life.hero
-    if(this.follow){
+    if(this.follow&&!this.room&&!this.court){
       this.cx=p.x-1.5;this.cy=p.y-1.5
     }
     this.sample(s);startFrame()
@@ -197,9 +244,12 @@ export class View{
     const to=life.target
     if(to){
       for(let j=0;j<p.path.length;j+=3){
-        const step=p.path[j],q=this.project(step.x,step.y,Math.max(0,ground(step.x,step.y)))
+        const step=p.path[j],q=this.project(step.x,step.y,this.height(step))
         if(q.sx>=0&&q.sx<W&&q.sy>=0&&q.sy<H)flat((q.sx|0)+(q.sy|0)*W,E.SIGNAL)
       }
+    }
+    if(this.room){
+      this.people(life);edges();this.marker(p);present();return
     }
     for(const o of objects){
       if(o.kind==='plot'&&s.plots[o.id]){
@@ -222,7 +272,7 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
       }
     }
-    this.people(life);edges()
+    this.streetPlay(life);this.people(life);this.court?.draw(this);edges()
     if(night)for(const [u,v] of this.art.lights.slice(0,houses.length+1)){
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
       const y=OY+(v-this.art.oy-(this.cx+this.cy)*X*.5)*k/factor
@@ -236,15 +286,12 @@ export class View{
         else line(x,y,x-1,y+2,E.rgb(167,193,210))
       }
     }
-    for(const npc of life.people)if(npc.social>0&&!npc.inside&&k>.55){
-      const v=this.project(npc.x,npc.y,3.05)
-      const x=Math.floor(v.sx),y=Math.floor(v.sy)
-      if(x<4||x>=W-4||y<2||y>H-2)continue
-      const dots=[[x-2,y],[x,y],[x+2,y]]
-      E.haloDots(dots);E.drawDots(dots,E.INK)
-    }
-    const q=this.project(p.x,p.y,Math.max(0,ground(p.x,p.y)))
-    E.drawArrow(q.sx,q.sy-26*Math.max(.59,.85*k)-2,0)
+    if(!this.court)this.marker(p)
     present()
+  }
+  marker(p){
+    if(this.hideMarker)return
+    const q=this.project(p.x,p.y,this.height(p))
+    E.drawArrow(q.sx,q.sy-26*Math.max(.59,.85*this.scale)-2,0)
   }
 }

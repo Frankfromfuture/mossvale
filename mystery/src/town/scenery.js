@@ -1,6 +1,7 @@
+import {grounds} from './grounds.js'
 import {Art,tint,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
-import {bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -49,6 +50,7 @@ function tree(A,{x,y,h=3.9,kind}){
 }
 function bridge(A,x,i){
   const central=i===1
+  if(central)A.id=202
   const height=y=>bridgeHeight(y,i)
   for(let j=0;j<40;j++){
     const a=j*.25+8,b=a+.25,z=height(a),v=height(b)
@@ -57,7 +59,7 @@ function bridge(A,x,i){
     if(!central||j%2===0)A.line([x-1.93,a,z],[x+1.93,a,z],tint(c,.72))
     for(const k of [-1,1]){
       const u=x+1.86*k
-      const lower=y=>central?Math.max(-1.24,.44-(y-13)**2*.18):height(y)-.29
+      const lower=y=>central?Math.max(-1.24,1.55-(y-13)**2*.216):height(y)-.29
       A.quad([u,a,z],[u,b,v],[u,b,lower(b)],[u,a,lower(a)],tint(c,.61+A.r()*.13))
       if(central){
         A.box(u,a,z-.04,.29,.27,.56,tint(c,.8+A.r()*.18))
@@ -69,6 +71,7 @@ function bridge(A,x,i){
       }
     }
   }
+  A.id=0
 }
 function fence(A,x,y,n,along=false){
   for(let i=0;i<n;i++){
@@ -228,11 +231,11 @@ export function pennants(A,x,y,u,v){
   }
 }
 export function townArt(){
-  const A=new Art()
+  const A=new Art(1744,1000,552)
   A.terrain()
-  for(let i=0;i<9900;i++){
-    const x=A.r()*77-38.5,y=A.r()*74-37,e=edge(x,y),r=bank(x,y)
-    if(e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
+  for(let i=0;i<14200;i++){
+    const x=A.r()*94-47,y=A.r()*88-44,e=edge(x,y),r=bank(x,y)
+    if(onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
       const c=A.pick([0xd4a840,0xf6c558,0xb08537])
       for(let j=0;j<5;j++){const u=x+A.r()*.26;A.line([u,y,0],[u+.09,y,.23+A.r()*.51],c,2)}
@@ -258,59 +261,6 @@ export function townArt(){
   return A.finish()
 }
 
-// Original town landmarks for the eight hosted Pixel Plays.
-function grounds(A){
-  A.id=201
-  A.box(-25,-1.74,.02,3.2,5,.045,0xc9985f)
-  for(const k of [-1,1])A.box(-25+k*1.65,-1.74,.03,.095,5,.19,timber)
-  for(let i=0;i<6;i++)A.tuft(-25.6+A.r()*1.2,-2.6+A.r()*2,.19,.135,i%2?red:iron,.03)
-  A.id=202
-  A.box(-2.82,13,.95,.48,1.85,.41,stone)
-  A.box(-3.35,13,1.35,1.8,.79,.14,0xbc8d52)
-  A.id=203
-  const x=5,y=-25
-  A.box(x,y,9.12,4.3,2.42,.61,stone)
-  for(const k of [-1,1])A.box(x+k*1.94,y,9.73,.09,.096,1.82,timber)
-  A.line([3,y,11.46],[7,y,11.46],deep)
-  for(let j=0;j<5;j++)A.box(3.51+j*.73,y,10.52,.53,.071,.93,[red,cream,blue,cream,brass][j])
-  A.id=204
-  A.box(9,-30,.02,8.66,4.78,.04,0xc46a42)
-  for(const k of [-1,1]){
-    A.box(9+k*3.87,-30,.066,.098,4.26,.014,cream)
-    A.box(9,-30+k*2.09,.066,7.8,.095,.014,cream)
-    A.box(9+k*2.3,-30,.066,.09,3.62,.014,cream)
-    A.box(9,-30+k*2.03,0,.11,.11,1.35,iron)
-  }
-  A.box(9,-30,.067,4.62,.08,.014,cream)
-  for(let j=-10;j<=10;j++)A.box(9,-30+j*.19,.063,.046,.043,1.15,iron)
-  for(let j=0;j<5;j++)A.box(9,-30,.17+j*.24,.056,4.02,.061,j===4?cream:iron)
-  A.id=205
-  for(let i=-19;i<=19;i++){
-    const u=i*.156,v=Math.max(Math.abs(u)-.86,0)
-    const z=2.5-Math.sqrt(2.45**2-v*v)
-    A.box(-5+u,31,.02,.166,3.46,z,timber)
-    A.box(-5+u,31,z,.163,3.44,.093,0xca9460)
-  }
-  for(const k of [-1,1])A.box(-5+k*2.98,31,1.29,.15,3.68,.17,iron)
-  A.id=206
-  A.round(14,30,.04,3.45,.037,0xe6ca91,12)
-  for(const k of [-1,1]){
-    A.tuft(14+k*1.7,30,.28,.31,k>0?blue:red,.04)
-    A.line([14+k*1.7,30,.29],[14+k*1.19,30,.19],timber,3)
-  }
-  A.id=207
-  A.box(-12.1,-17.5,.02,6.51,1.93,.054,0xcdad7b)
-  for(const k of [-1,1]){
-    for(let j=-1;j<=1;j++)A.box(-12.1+k*2.88,-17.5+.17*j,.04,.07,.072,.77,cream)
-    A.box(-12.1+k*2.88,-17.5,.82,.1,.52,.074,cream)
-  }
-  A.id=208
-  A.round(-4,-30,.032,3.03,.038,0xd5e3eb,11)
-  for(let k=0;k<23;k++)A.tuft(-4+A.r()*4-2,-30+(k%2?1:-1)*1.6,.35,.48,0xeaf4f4,.29)
-  A.tuft(-5,-30,.54,.69,0xf3f8fa,.17);A.tuft(-5,-30,1.33,.47,cream,.13)
-  A.box(-5,-30,1.75,.72,.69,.37,red)
-  A.id=0
-}
 function sails(A){
   const p=(a,r,s)=>[-19+Math.cos(a)*r-Math.sin(a)*s,-15.42,5.15+Math.sin(a)*r+Math.cos(a)*s]
   A.id=2

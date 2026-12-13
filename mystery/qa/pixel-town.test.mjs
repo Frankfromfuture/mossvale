@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {houses,objects,places,games,closest,dist,route,canWalk} from '../src/town/world.js'
+import {Interior} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
@@ -30,5 +31,25 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   for(let n=0;n<160;n++)town.update(.25,0,0)
   assert.ok(people.some(p=>p.inside&&p.phase==='rain'))
   s.mode=0;town.update(.05,0,0)
-  assert.ok(people.every(p=>!p.inside))
+  assert.ok(people.every(p=>p.phase!=='rain'&&(!p.inside||p.phase==='work')))
+})
+
+test('All doors lead to a walkable interior with reachable furnishings and an exit',()=>{
+  const town=new Life()
+  town.s.speed=0
+  for(const b of houses){
+    const room=new Interior(town,b)
+    const outdoors={...town.s.hero}
+    assert.equal(room.s.interior.id,b.id)
+    for(const o of room.fixtures){
+      room.visit(o)
+      let hit
+      for(let j=0;j<150&&!hit;j++)hit=room.update(.08,0,0)
+      assert.equal(hit?.id,o.id,b.name+' · '+o.name)
+      assert.ok(dist(room.hero,o.door)<.4,b.name)
+      if(o.i!==3)assert.equal(room.grid.canWalk(o.x,o.y),false,b.name+' · solid furniture')
+      assert.ok(room.art.tag.includes(301+o.i),o.name+' · visible')
+    }
+    assert.deepEqual(town.s.hero,outdoors)
+  }
 })

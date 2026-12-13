@@ -47,20 +47,31 @@ export function stream(x){
 }
 export function bank(x,y){return Math.abs(y-stream(x))-4}
 export function edge(x,y){
-  return 36-Math.sqrt(x*x*.89+y*y*1.04)+3*(noise(x*.135+16,y*.135+23)-.46)+1.4*(noise(x*.47,y*.47)-.52)
+  return 44-Math.sqrt(x*x*.89+y*y*1.04)+3*(noise(x*.135+16,y*.135+23)-.46)+1.4*(noise(x*.47,y*.47)-.52)
+}
+export function rampHeight(x,y){
+  const d=Math.abs(x+6)
+  if(d>5.25||Math.abs(y-35)>2.8)return 0
+  const v=Math.max(d-2,0)
+  return 3.4-Math.sqrt(3.4**2-v*v)
 }
 export function ground(x,y){
   if(edge(x,y)<0)return -8
-  if(bank(x,y)>=0)return 0
+  if(bank(x,y)>=0)return rampHeight(x,y)
   const i=bridges.findIndex(v=>Math.abs(v-x)<1.95)
   if(i<0)return -1.15
   return bridgeHeight(y,i)
 }
 export function bridgeHeight(y,i){
-  return Math.max(0,1-((y-13)/5)**2)*(i===1?1:.42)
+  return Math.max(0,1-((y-13)/5)**2)*(i===1?2.22:.42)
 }
 export const plaza=(x,y)=> Math.hypot(x*.9,y+.5)<7
 export const roads=[
+ [-37,5,-30,5,1.15],[-36,-1,-36,5,1.05],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
+ [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],
+ [-26,-29,21,-29,1.18],[-15,-29,-15,-17,1],[-6,-30,-6,-28,.96],[10,-31,10,-28,1],[21,-29,21,-17,1],
+ [-20,31,23,31,1.12],[-19,27,-19,31,.92],[-6,31,-6,33,.9],[13,30,13,33,1],[20,27,20,31,.97],
+ [32,5,38,5,1],[38,-12,38,6,1],[-35,19,-22,19,.9],[24,19,33,19,.95],
  [-31,5,31,5,1.6],[-30,-5,31,-5,1.3],[-22,-17,21,-17,1.25],
  [-25,27,23,27,1.3],[-24,19,26,19,1],
  [-23,-14,-23,8,1],[-6,-18,-6,5,1.05],[4.5,-23,4.5,4,1.15],
@@ -101,19 +112,33 @@ for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[22,
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>({kind,name,x,y,r,id:'o'+i,i,type:'object'}))
 // The games occupy the park, rooftops and waterfront, not a separate menu map.
 export const games=[
- ['balote','林荫地掷球',-26, -2, '向后拖动蓄力，松开滚球。让球停在小目标球旁，先拿 5 分。'],
+ ['balote','林荫地掷球',-36,-2, '向后拖动蓄力，松开滚球。让球停在小目标球旁，先拿 5 分。'],
  ['stari-most','老桥跳水',-1,13,'按住下蹲，松开起跳。空中再按住翻身，松开伸直，五跳比总分。'],
- ['laundry','屋顶收衣',4.6,-25,'赶在阵雨前，把晾晒的衣服拖进篮子。','inn'],
- ['tie-break','红土网球',9,-30,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
- ['mini-ramp','半管滑板',-5,31,'下坡时按住加速，上坡时松开，腾空后按住抓板。'],
- ['frescobol','河滩板球',14,30,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
- ['cricket','街巷板球',-12.1,-17.5,'用方向键瞄准空隙，按空格挥棒。在五轮内追上对手。'],
- ['snowball-fight','雪地双打',-4,-30,'方向键或 WASD 移动，按住空格蓄力，松开投出雪球。'],
+ ['laundry','屋顶收衣',5,-25,'赶在阵雨前，把晾晒的衣服拖进篮子。','inn'],
+ ['tie-break','红土网球',11,-34,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
+ ['mini-ramp','半管滑板',-6,35,'下坡时按住加速，上坡时松开，腾空后按住抓板。'],
+ ['frescobol','河滩板球',13,35,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
+ ['cricket','街巷板球',-29,-21,'用方向键瞄准空隙，按空格挥棒。在五轮内追上对手。'],
+ ['snowball-fight','雪地双打',-7,-35,'方向键或 WASD 移动，按住空格蓄力，松开投出雪球。'],
  ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
  ['orchard','果园接苹果',-26,3,'左右移动篮子，接住红苹果，避开青果。'],
  ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的浮标。连续过门能多得分。'],
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>({id,name,x,y,help,roof,i,type:'game',r:0,official:i<8,door:roof?byId[roof].door:null}))
+// Half extents, open approach and the street that leads to the playing surface.
+const courts=[
+ [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],
+ [3.25,2.95,0,0,'山雀旅店露台'],[7.5,4.5,-5,0,'北山俱乐部'],
+ [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'南岸沙滩'],
+ [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
+]
+export const fields=games.slice(0,8)
+for(const [i,g] of fields.entries()){
+  const [rx,ry,dx,dy,district]=courts[i]
+  Object.assign(g,{rx,ry,district})
+  g.door??={x:g.x+dx,y:g.y+dy}
+}
+export const onField=(x,y,pad=0)=>fields.some(g=>Math.abs(g.x-x)<g.rx+pad&&Math.abs(g.y-y)<g.ry+pad)
 export const places=[...houses,...objects]
 export const place=id=>byId[id]||objects.find(a=>a.id===id)
 export function inside(a,x,y,pad=0){
@@ -125,68 +150,72 @@ export function garden(x,y){
 }
 export const trees=[]
 const rng=random(807)
-for(let i=0;i<2550;i++){
-  const x=rng()*76-38,y=rng()*72-36
+for(let i=0;i<3850;i++){
+  const x=rng()*94-47,y=rng()*88-44
   const e=edge(x,y),a=bank(x,y)
-  if(games.slice(0,8).some(g=>Math.abs(g.x-x)<4.6&&Math.abs(g.y-y)<3.1))continue
+  if(onField(x,y,1.1)||Math.abs(x-34.35)<1.45&&Math.abs(y)<12)continue
   if(e<.38||a<.56||plaza(x,y)||street(x,y)<.75||garden(x,y))continue
-  if(e>5.5&&a>2.2&&y>-25&&rng()<.88)continue
+  if(e>5.5&&a>2.2&&y>-28&&rng()<(Math.abs(x)>29||y>28?.61:.9))continue
   if(places.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
   const k=rng(),h=(e<6?3.5:2.6)+rng()*2.9
   trees.push({x,y,r:.38,h,kind:y<-24||k<.2?'fir':k<.38?'cypress':k<.45?'amber':'oak'})
 }
 
-// A half-metre grid shared by pathfinding, manual walking and resident schedules.
-const W=161, count=W*W, cost=new Float32Array(count),dir=[1,-1,W,-W,W+1,W-1,1-W,-W-1]
-const nx=i=>(i%W-80)/2, ny=i=>((i/W|0)-80)/2
-const index=(x,y)=>(Math.round(y*2)+80)*W+Math.round(x*2)+80
-const point=i=>({x:nx(i),y:ny(i)})
-for(let i=0;i<count;i++){
-  const x=nx(i),y=ny(i)
-  if(edge(x,y)<1.25||ground(x,y)<0)continue
-  if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))continue
-  if(places.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))continue
-  cost[i]=street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
-}
-export function canWalk(x,y){return Math.abs(x)<39&&Math.abs(y)<39&&!!cost[index(x,y)]}
-export function closest({x,y}){
-  const i=index(clamp(x,-39,39),clamp(y,-39,39))
-  if(cost[i])return point(i)
-  let nearest=-1,best=Infinity
-  for(let j=0;j<count;j++)if(cost[j]){
-    const d=(nx(j)-x)**2+(ny(j)-y)**2
-    if(d<best){nearest=j;best=d}
+// Geometry and walking use the same grid outdoors and in the cutaway rooms.
+export function walkingGrid(limit,resolution,weight){
+  const origin=limit*resolution+1,W=2*origin+1,count=W*W,cost=new Float32Array(count)
+  const dir=[1,-1,W,-W,W+1,W-1,1-W,-W-1]
+  const nx=i=>(i%W-origin)/resolution,ny=i=>((i/W|0)-origin)/resolution
+  const index=(x,y)=>(Math.round(y*resolution)+origin)*W+Math.round(x*resolution)+origin
+  const point=i=>({x:nx(i),y:ny(i)})
+  for(let i=0;i<count;i++)if(Math.abs(nx(i))<limit&&Math.abs(ny(i))<limit)cost[i]=weight(nx(i),ny(i))
+  function canWalk(x,y){return Math.abs(x)<limit&&Math.abs(y)<limit&&!!cost[index(x,y)]}
+  function closest({x,y}){
+    const i=index(clamp(x,-limit,limit),clamp(y,-limit,limit))
+    if(cost[i])return point(i)
+    let nearest=-1,best=Infinity
+    for(let j=0;j<count;j++)if(cost[j]){
+      const d=(nx(j)-x)**2+(ny(j)-y)**2
+      if(d<best){nearest=j;best=d}
+    }
+    return point(nearest)
   }
-  return point(nearest)
-}
-const prev=new Int32Array(count),price=new Float32Array(count),visited=new Uint8Array(count)
-export function route(a,b) {
-  const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
-  if(!cost[start]||start===end)return []
-  const open=[start]
-  price.fill(Infinity);visited.fill(0);price[start]=0
-  const score=i=>price[i]+Math.hypot(nx(i)-to.x,ny(i)-to.y)*2
-  while(open.length){
-    let n=0,low=score(open[0])
-    for(let k=1;k<open.length;k++){
-      const val=score(open[k]);if(val<low){low=val;n=k}
+  const prev=new Int32Array(count),price=new Float32Array(count),visited=new Uint8Array(count)
+  function route(a,b) {
+    const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
+    if(!cost[start]||start===end)return []
+    const open=[start]
+    price.fill(Infinity);visited.fill(0);price[start]=0
+    const score=i=>price[i]+Math.hypot(nx(i)-to.x,ny(i)-to.y)*resolution
+    while(open.length){
+      let n=0,low=score(open[0])
+      for(let k=1;k<open.length;k++){
+        const val=score(open[k]);if(val<low){low=val;n=k}
+      }
+      const here=open[n];open[n]=open.at(-1);open.pop()
+      if(here===end){
+        const path=[]
+        for(let j=end;j!==start;j=prev[j])path.push(point(j))
+        return path.reverse()
+      }
+      visited[here]=1
+      for(const offset of dir){
+        const j=here+offset,diag=Math.abs(offset)>W/2&&offset%W!==0
+        if(visited[j]||!cost[j])continue
+        if(diag&&(!cost[here+(offset<0?-W:W)]||!cost[j-(offset<0?-W:W)]))continue
+        const v=price[here]+(diag?1.41421356:1)*cost[j]
+        if(v>=price[j])continue
+        if(price[j]===Infinity)open.push(j)
+        price[j]=v;prev[j]=here
+      }
     }
-    const here=open[n];open[n]=open.at(-1);open.pop()
-    if(here===end){
-      const path=[]
-      for(let j=end;j!==start;j=prev[j])path.push(point(j))
-      return path.reverse()
-    }
-    visited[here]=1
-    for(const offset of dir){
-      const j=here+offset,diag=Math.abs(offset)>W/2&&offset%W!==0
-      if(visited[j]||!cost[j])continue
-      if(diag&&(!cost[here+(offset<0?-W:W)]||!cost[j-(offset<0?-W:W)]))continue
-      const v=price[here]+(diag?1.41421356:1)*cost[j]
-      if(v>=price[j])continue
-      if(price[j]===Infinity)open.push(j)
-      price[j]=v;prev[j]=here
-    }
+    return []
   }
-  return []
+  return {canWalk,closest,route}
 }
+export const {canWalk,closest,route}=walkingGrid(49,2,(x,y)=>{
+  if(edge(x,y)<1.25||ground(x,y)<0)return 0
+  if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
+  if(places.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))return 0
+  return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
+})

@@ -14,6 +14,13 @@
   <div id="loading">正在铺好最后一块石板…</div>
   <div id="hover" hidden></div>
 </main>
+<div id="heads"></div>
+<section id="speech" hidden aria-live="polite"></section>
+<div id="indoors" hidden><div><b id="address"></b><small>室内</small></div><button data-act="outside">出门 ↗</button></div>
+<div id="round" hidden>
+  <header><span id="roundScore"></span><b id="eventName"></b><button data-act="stopRound">结束练习</button></header>
+  <footer><div id="instructions"></div></footer>
+</div>
 <header class="town">
  <div class="group when">
    <button id="sky" data-act="weather" aria-label="天气与时间"></button>
@@ -26,7 +33,7 @@
  </div>
 </header>
 <footer class="town">
- <div id="tip">点击走动或互动 · 拖动画面</div>
+ <div id="tip">点屋顶进门 · 点气泡聊天</div>
  <nav aria-label="小镇手册">
   <button data-act="map" aria-label="地图"><span data-icon="map"></span>地图</button>
   <button data-act="people" aria-label="居民"><span data-icon="people"></span>居民</button>
