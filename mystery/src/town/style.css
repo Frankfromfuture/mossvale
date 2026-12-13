@@ -9,7 +9,7 @@ button:active{transform:translateY(1px)}
 a{color:var(--green);text-underline-offset:4px}
 [hidden]{display:none!important}
 #stage{position:fixed;inset:0;height:100dvh;display:grid;place-items:center;overflow:hidden;touch-action:none}
-#c{display:block;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
+#c{display:block;position:absolute;top:0;left:0;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
 #loading{position:absolute;color:#fff7df;font-size:13px;letter-spacing:.12em}
 #hover,#toast{position:fixed;pointer-events:none;background:#222a25;color:white;padding:5px 11px;font-size:12px;line-height:1.65;letter-spacing:.02em;z-index:3}
 #hover{transform:translate(-50%,-100%);white-space:nowrap}

@@ -52,7 +52,8 @@ export class Arcade{
     const v=view.unproject(q.sx,q.sy),g=this.game
     // The games that measure drag length and lanes use the reference screen.
     // Ground picking above uses the actual camera, including its transition.
-    const sx=180+(q.sx-180)/view.playFit,sy=140+(q.sy-140)/view.playFit
+    const center=view.project(view.cx,view.cy)
+    const sx=180+(q.sx-center.sx)/view.playFit,sy=140+(q.sy-center.sy)/view.playFit
     return {sx,sy,at(z=0){return [v.x-g.x+1.224745*z,v.y-g.y+1.224745*z,z]}}
   }
   down(p=null,key=''){

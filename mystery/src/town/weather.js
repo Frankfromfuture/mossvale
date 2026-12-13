@@ -1,8 +1,8 @@
-import {W,H,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
+import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
 import {clamp,mod,hash,noise,shore,stream,edge} from './world.js'
 import {raining} from './life.js'
 
-const size=W*H,white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
+const white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
 const mist=rgb(221,234,228),cloud=rgb(42,53,88),gold=rgb(255,213,132)
 const tau=Math.PI*2
 export function gust(t,sky){
@@ -16,6 +16,7 @@ function paint(i,c,f){
 }
 export class Weather{
   constructor(){
+    const size=W*H
     this.inside=new Uint8Array(size)
     this.cells=new Uint32Array(size)
     this.x=new Float32Array(size)
@@ -130,9 +131,9 @@ export class Weather{
       const dy=(view.cx+view.cy)*.062
       const k=1/view.scale
       for(let y=0;y<H;y+=3)for(let x=0;x<W;x+=4){
-        const l=noise((x-180)*k*.011+dx,(y-140)*k*(fog?.052:.026)+dy)
+        const l=noise((x-OX)*k*.011+dx,(y-OY)*k*(fog?.052:.026)+dy)
         const f=clamp((l-.24)*.98,0,1)
-        for(let v=y;v<Math.min(H,y+3);v++)for(let u=x;u<x+4;u++){
+        for(let v=y;v<Math.min(H,y+3);v++)for(let u=x;u<Math.min(W,x+4);u++){
           const i=u+v*W
           if(zb[i]<-1e8||this.inside[i])continue
           const a=Math.floor(6*f+bayerAt(u,v))/6
@@ -143,7 +144,7 @@ export class Weather{
     }
     if(raining(sky)||sky===3){
       const snow=sky===3,storm=sky===4
-      const amount=snow?345:storm?730:440
+      const amount=Math.round((snow?345:storm?730:440)*W*H/(360*280))
       for(let j=0;j<amount;j++){
         const h=hash(j,19),cycle=t*(snow?.078+h*.046:.36+.19*h)+hash(j,9)
         const f=mod(cycle,1),u=hash(j,cycle|0)

@@ -1,4 +1,4 @@
-import {tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
+import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
 import {hash} from './world.js'
 
 const glass=0x364952,red=0xbf4e32,green=0x376454
@@ -13,12 +13,12 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
       const a=j/rows,b=(j+1)/rows
       const p=(u,f)=>pos(u*(W-hip*(1-f)),D*s*f,rise*(1-f))
       const cols=Math.ceil(w/.28)
-      const col=tint(c,(turned?.91:1.14)*(.93+A.r()*.13))
+      const col=tint(c,(turned?.91:1.14)*(.995+grain((A.r()-.5)*.13)))
       for(let i=0;i<cols;i++){
         const u=2*i/cols-1,v=u+2/cols
-        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.86+hash(i,j)*.24))
+        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.98+grain((hash(i,j)-.5)*.24)))
       }
-      A.line(p(-1,b),p(1,b),tint(col,.79))
+      A.line(p(-1,b),p(1,b),tint(col,1-grain(.21)))
     }
     if(hip){
       A.tri(pos(W*s,-D,0),pos(W*s,D,0),pos((W-hip)*s,0,rise),tint(c,turned?1.16:.72))
@@ -130,8 +130,8 @@ export function house(A,b){
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
   for(let j=0;j<24;j++){
     const u=l+.2+A.r()*(w-.4),v=.65+A.r()*(h-.82)
-    A.box(u,f,v,.12+A.r()*.22,.016,.09,tint(wall,A.r()*.24+.75))
-    A.box(r,y+A.r()*(d-.5)-d/2+.25,v,.016,.3,.086,tint(wall,A.r()*.26+.73))
+    A.box(u,f,v,.12+A.r()*.22,.016,.09,tint(wall,1+grain(A.r()*.24-.25)))
+    A.box(r,y+A.r()*(d-.5)-d/2+.25,v,.016,.3,.086,tint(wall,1+grain(A.r()*.26-.27)))
   }
   const exposed=['wood','school','inn','boat','home','cafe'].includes(id)
   for(const k of [-1,1]){

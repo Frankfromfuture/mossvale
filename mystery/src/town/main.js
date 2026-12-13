@@ -2,7 +2,7 @@ import {icon} from './room.js'
 import {Overhead} from './overhead.js'
 import {canvas} from './vendor/engine.js'
 import license from './vendor/LICENSE'
-import {View,layout,canvasXY} from './view.js'
+import {View,canvasXY} from './view.js'
 import {Life,day,clock,weather,climate,raining} from './life.js'
 import {dist,mod,places,games,closest,objects,seaside,parkGate} from './world.js'
 import {TownUI} from './shops.js'
@@ -88,21 +88,17 @@ function release(){
   keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
   canvas.style.cursor='grab';toast('')
 }
-function resized(){
-  layout(view)
-}
 function full(){
   if(ui.anchor)ui.close()
-  view.reset();resized()
+  view.reset()
 }
 function focus(){
-  view.focus(life.hero);resized()
+  view.focus(life.hero)
 }
 function zoom(n,at){
   if(ui.anchor)ui.close()
   if(!at&&!view.level&&n>0){view.zoom(n);view.follow=true}
   else view.zoom(n,at)
-  resized()
 }
 function address(){
   if(room===life.room)return
@@ -360,14 +356,18 @@ function animate(now){
   refresh()
   if(now-lastSave>6000){lastSave=now;save()}
 }
-window.addEventListener('resize',resized)
+window.addEventListener('resize',()=>{
+  if(!view)return
+  view.layout()
+  // Menus pause the simulation. Restore their backdrop after buffer allocation.
+  if(ui.open)view.draw(life,elapsed,0,mini)
+})
 refresh()
 requestAnimationFrame(()=>{
   view=new View()
   address()
   view.focus(life.hero)
-  if(!room)view.level=1
-  resized();$('loading').hidden=true
+  $('loading').hidden=true
   view.draw(life,0)
   requestAnimationFrame(animate)
 })

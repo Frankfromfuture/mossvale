@@ -2,6 +2,9 @@
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
 import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
+// Attenuate small brightness variations, leaving directional light, contact
+// shadows and the geometry of the painted details at their original strength.
+export const grain=delta=>.5*delta
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
@@ -133,7 +136,7 @@ export class Art{
       if(lo<0||lo>=this.w||hi<0||hi>=this.h)continue
       const fleck=hash(lo>>1,hi>>1)-.5
       if(d>1+rough*(fleck*.52+(this.r()-.52)*.57))continue
-      const l=-.48*p-.56*q+fleck*rough*.58+(this.r()-.5)*rough*.53
+      const l=-.48*p-.56*q+grain(rough*(fleck*.58+(this.r()-.5)*.53))
       const f=l<-.42?.62:l<-.06?.78:l<.33?.95:l<.71?1.11:1.28
       const col=l>.65?mix(tint(c,f),0xffef8b,.27):tint(c,f)
       this.put(hi*this.w+lo,z-j/19+Math.sqrt(Math.max(0,1-d))*.55*r,col,rough>.3?3:this.fx)
@@ -161,7 +164,7 @@ export class Art{
             const tide=shore(x)-y
             const sun=n>.6?0xf5ddab:n>.31?0xf0d298:0xeac686
             const base=tide<.38?0xb1926d:tide<1.57?0xd5b17c:tide<2.2?0xe6c38a:sun
-            this.put(i,0,tint(base,.96+speck*.094-(speck<.02?.13:0)),5)
+            this.put(i,0,tint(base,1.007+grain((speck-.5)*.094-(speck<.02?.13:0))),5)
             last=v;drop=5
             continue
           }
@@ -181,19 +184,20 @@ export class Art{
             const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
             const m=hash(f,Math.floor(a))
             c=sq?0xe0cdb1:river<.34||lane>-.16?0xb7ab8f:0xe3cba3
-            c=tint(c,.89+m*.18+(speck-.5)*.052-(a-Math.floor(a)<.065||y/k*1.8-f<.12?.095:0))
+            const seam=a-Math.floor(a)<.065||y/k*1.8-f<.12
+            c=tint(c,.98+grain((m-.5)*.18+(speck-.5)*.052-(seam?.095:0)))
             // A two-course kerb runs along the broad streets. Warm gravel replaces
             // cut stone on the garden loop.
-            if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.88+.2*m)
-            if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.92+speck*.13-(speck<.057?.15:0))
+            if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
+            if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
             if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
           }else if(garden(x,y)){
-            c=tint(0xc59a52,.96+speck*.27-.35*(Math.sin(x*9)>.55))
+            c=tint(0xc59a52,1.095+grain((speck-.5)*.27)-.35*(Math.sin(x*9)>.55))
           }else{
             mat=8
-            const f=n+(speck-.5)*.22
+            const f=n+grain((speck-.5)*.22)
             c=f<.24?0x668445:f<.36?0x829b4a:f<.47?0x95ac52:f<.57?0x9eb557:f<.7?0xb3c461:0xc1cc71
-            if(speck<.065)c=tint(c,.82)
+            if(speck<.065)c=tint(c,1-grain(.18))
             if(margin<.76)c=tint(c,.82)
           }
           this.put(i,0,c,mat);last=v;drop=5+Math.floor(9*noise(u*.1,2))+Math.floor(3*speck)
@@ -233,12 +237,12 @@ export class Art{
       let c=color[i]
       let ao=0
       for(const k of [1,-1,w,-w,3,-3,3*w,-3*w]){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
-      c=tint(c,1+(hash(u,v)-.5)*.106-ao)
+      c=tint(c,1+grain((hash(u,v)-.5)*.106)-ao)
       if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
       if(this.behind&&this.behind.color[i]){
         const b=this.behind
-        b.color[i]=tint(b.color[i],.91+(hash(u,v)-.5)*.09)
+        b.color[i]=tint(b.color[i],.91+grain((hash(u,v)-.5)*.09))
       }
     }
     this.bounds={x0,y0,x1,y1}

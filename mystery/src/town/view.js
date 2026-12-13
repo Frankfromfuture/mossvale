@@ -1,14 +1,15 @@
 import * as E from './vendor/engine.js'
+// Named imports stay live when the engine replaces its pixel buffers.
+import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ,image,ctx,canvas} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X,mix,tint} from './raster.js'
+import {X,grain,mix,tint} from './raster.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
-const {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground:floor,bakedPix,bakedZ,image,ctx,canvas}=E
 const factor=X*Math.SQRT2/S,levels=[.296,.74,1,1.39,1.83,2.28,2.84,3.4]
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
@@ -35,21 +36,6 @@ export function edges(sun=1){
   E.applyShadows(bakedZ);E.shadeEdges()
 }
 export function present(){ctx.putImageData(image,0,0)}
-// Cover the viewport with the original pixel grid. Only the camera framing
-// changes for a whole-island view, a room or a court with mandatory targets.
-export function layout(view){
-  const stage=canvas.parentElement,w=stage.clientWidth,h=stage.clientHeight
-  if(!w||!h)return
-  const scale=Math.max(w/W,h/H)
-  canvas.style.width=W*scale+'px'
-  canvas.style.height=H*scale+'px'
-  if(!view)return
-  const width=w/scale,usable=(h-Math.min(h*.32,144))/scale
-  view.mapFit=Math.min(1,width/348,usable/188)
-  view.roomFit=Math.min(1,width/270,usable/161)
-  view.playFit=Math.min(1,width/348,usable/218)
-  view.invalidate()
-}
 export function canvasXY(ev){
   const r=canvas.getBoundingClientRect()
   return {sx:(ev.clientX-r.left)*W/r.width,sy:(ev.clientY-r.top)*H/r.height}
@@ -72,16 +58,35 @@ function glow(x,y,r,strength=1){
 export class View{
   constructor(){
     this.art=townArt()
-    this.air=new Weather()
     this.cut=0
     this.closeup=0
-    this.tag=new Uint16Array(W*H)
     this.wind=new GardenWind()
     this.ambient=new Ambient()
-    this.mapFit=this.roomFit=this.playFit=1
     this.reset()
-    this.invalidate()
     this.pal=new Map()
+    this.layout()
+  }
+  layout(){
+    const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
+    if(!w||!h)return
+    // Keep each sample close to 3 CSS pixels, snapped to whole device pixels.
+    // Round the grid outwards and clip at most one cell, never stretch it.
+    const dpr=window.devicePixelRatio||1
+    const pitch=Math.max(1,Math.round(3*dpr)),scale=pitch/dpr
+    const changed=E.resizeFrame(Math.ceil(w/scale),Math.ceil(h/scale))
+    if(changed||!this.air){
+      this.air=new Weather()
+      this.tag=new Uint16Array(W*H)
+    }
+    canvas.style.width=W*scale+'px'
+    canvas.style.height=H*scale+'px'
+    canvas.style.left=Math.round((w*dpr-W*pitch)/2)/dpr+'px'
+    canvas.style.top=Math.round((h*dpr-H*pitch)/2)/dpr+'px'
+    const width=w/scale,usable=(h-Math.min(h*.32,144))/scale
+    this.mapFit=Math.min(2.1,width/348,usable/188)
+    this.roomFit=Math.min(1,width/270,usable/161)
+    this.playFit=Math.min(1,width/348,usable/218)
+    this.invalidate()
   }
   invalidate(){this.cache=''}
   reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
@@ -215,7 +220,7 @@ export class View{
         const r=base>>16,g=base>>8&255,b=base&255
         const ramp=E.rampOf([r+4,g+4,b+4])
         lut=[0,1,2,3].map(t=>{
-          const m=ramp[t<2?2:4],q=t===0||t===3?.19:.055
+          const m=ramp[t<2?2:4],q=grain(t===0||t===3?.19:.055)
           return E.rgb(E.lerp(r+4,m&255,q),E.lerp(g+4,m>>8&255,q),E.lerp(b+4,m>>16&255,q))
         })
         this.pal.set(base,lut)
