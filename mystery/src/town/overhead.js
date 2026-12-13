@@ -1,12 +1,13 @@
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
+import {icon,placeArt} from './sprites.js'
 import {dist,clamp,games,objects,seaside,parkIndex} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
 // triangle moves independently if the balloon hits a screen edge.
 const glyph={
-  talk:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#fffcef" stroke="#252923"/><path d="M4 5h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/>',
-  wish:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#ffdd70" stroke="#372d25"/><path d="M7 2h2v5H7zm0 6h2v2H7z"/>',
+  talk:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#ffefb9" stroke="#362333"/><path d="M4 5h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/>',
+  wish:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#ffcd57" stroke="#362333"/><path d="M7 2h2v5H7zm0 6h2v2H7z"/>',
   game:'<path d="M3 2v12H1V1h11v2h3v2h-2v2h-2v2H3Z" stroke="#2b2b26" fill="#ffce4d"/><path fill="#c35035" d="M4 2h6v3H4z"/>'
 }
 const svg=k=>'<svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">'+glyph[k]+'</svg>'
@@ -32,7 +33,9 @@ export class Overhead{
     if(!subject){ui.close();return}
     const {x,y}=this.point(subject)
     const w=box.offsetWidth,h=box.offsetHeight
-    const top=innerHeight<540?42:61,bottom=innerHeight-(innerHeight<540?49:innerWidth<681?128:66)
+    const short=innerHeight<=620,compact=innerWidth<=635
+    const top=short?66:compact?(this.view.room?128:73):94
+    const bottom=innerHeight-(short?65:compact?155:114)
     const at=clamp(x-w/2,8,innerWidth-w-8)
     const gap=subject.type==='person'?this.rect.height/H*24*this.view.size(subject):9
     const below=y-17-h<top&&y+gap+18+h<bottom
@@ -46,7 +49,6 @@ export class Overhead{
     if(!button){
       button=document.createElement('button')
       button.className='overhead'
-      button.title=label
       button.setAttribute('aria-label',label)
       button.onclick=()=>this.go(button.subject)
       this.layer.append(button)
@@ -56,7 +58,7 @@ export class Overhead{
     if(button.dataset.kind!==kind){
       button.dataset.kind=kind
       if(glyph[kind])button.innerHTML=svg(kind)
-      else button.textContent=label
+      else button.innerHTML=icon(placeArt(b))+label
     }
     button.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)'
   }
@@ -66,10 +68,11 @@ export class Overhead{
     if(this.ui.anchor){this.clear();this.anchor(scene);return}
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
-      const p=this.point(b),half=kind==='prop'?40:17
+      const p=this.point(b),half=kind==='prop'?52:19
       const foot=view.project(b.x,b.y,b.roof?11:view.height(b))
       if(!inFrame(foot.sx,foot.sy))return
-      if(p.x<half||p.x>innerWidth-half||p.y<85||p.y>innerHeight-(innerWidth<681?132:54))return
+      const compact=innerWidth<=635,short=innerHeight<=620
+      if(p.x<half||p.x>innerWidth-half||p.y<(short?86:compact&&view.room?151:107)||p.y>innerHeight-(short?60:compact?152:110))return
       if(occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35))return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
     }

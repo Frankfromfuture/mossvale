@@ -1,4 +1,6 @@
-import {icon} from './room.js'
+import {icon,skyline,gameArt} from './sprites.js'
+import font from './vendor/town.woff2'
+import fontNotice from './vendor/font-license.txt'
 import {Overhead} from './overhead.js'
 import {canvas,W} from './vendor/engine.js'
 import license from './vendor/LICENSE'
@@ -10,6 +12,12 @@ import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
 
+// Load the same local subset in the standalone file and under the site's CSP.
+if(window.FontFace){
+  const face=new FontFace('Mossvale Pixel',font)
+  document.fonts.add(face)
+  face.load().catch(()=>document.fonts.delete(face))
+}
 const slot='mossvale.pixel-town.v1'
 let loaded,toastId,audio,mutedStore=false
 try{
@@ -75,14 +83,21 @@ function refresh(){
   const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
-  const sign=sky===0&&night?'moon':['sun','cloud','rain','snow','storm','mist'][sky]
-  $('sky').innerHTML=icon(sign,sky===0?(night?'#627390':'#e7a437'):['','#929d9c','#547e9b','#759bb4','#52638c','#799492'][sky])+
-    '<span><strong>'+clock(s.minutes)+'</strong><small>第 '+day(s)+' 天 · '+weather[sky]+'</small></span>'
+  const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
+  if($('vista').dataset.scene!==scene){
+    $('vista').dataset.scene=scene
+    $('vista').innerHTML=skyline(h,sky)
+    document.body.classList.toggle('night',night)
+  }
+  $('clock').textContent=clock(s.minutes)
+  $('forecast').textContent='第 '+day(s)+' 天 · '+weather[sky]
   $('pace').textContent=s.speed===0?'Ⅱ':s.speed+'×'
+  $('pace').setAttribute('aria-label',s.speed?'时间流速 '+s.speed+' 倍，点击切换':'时间已暂停，点击继续')
   $('wallet').textContent=Number(s.wallet)
-  $('wallet').parentElement.title='背包 · '+s.wallet+' 枚铜币'
+  $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
   $('sound').innerHTML=icon(s.sound?'on':'off')
-  $('sound').title=s.sound?'关闭音效':'开启音效'
+  $('sound').setAttribute('aria-pressed',String(s.sound))
+  $('sound').setAttribute('aria-label',s.sound?'关闭音效':'开启音效')
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
 function release(){
@@ -111,7 +126,7 @@ function address(){
   room=life.room
   $('indoors').hidden=!room
   $('address').textContent=room?.house.name||''
-  $('tip').textContent=room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
+  $('hint').textContent=room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
   save()
 }
 function exitRoom(){
@@ -182,11 +197,11 @@ function play(g){
   document.querySelectorAll('.town').forEach(el=>el.hidden=true)
   $('mini').append($('scales'))
   $('indoors').hidden=true;$('mini').hidden=false
-  $('gameName').textContent=g.name
+  $('sport').innerHTML=icon(gameArt[g.i]);$('gameName').textContent=g.name
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,license,exitRoom})
+const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heads=new Overhead(ui,go)
 const acts={
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),

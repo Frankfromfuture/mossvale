@@ -1,5 +1,13 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.21.0
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 使用新版像素界面，包含 0.20.7 至 0.20.9 的三档镜头、黄昏与夜景、高清网格与纹理调整。玩家进度沿用 `mossvale.pixel-town.v1`。点阵字形与许可随脚本加载。
+
+目录为 `/srv/mossvale-town/releases/20261214-0.21.0`。发布包由网页 `www/index.html`、脚本 `www/town.js`、沿用的 `nginx.conf` 和 `SHA256SUMS` 组成。先核对原容器、发布目录和校验值，再检查新配置，切换 `mossvale-town`。容器仍以只读方式挂载发布目录，监听 127.0.0.1 的 8796 端口。网关与剧本杀保持原状。
+
+原容器以 `mossvale-town-0.20.6` 保留，切换记录在 `/srv/mossvale-town/backups/before-20261214-0.21.0.json`。回退时先核对运行版本并停下 0.21.0，将其改名保留，恢复原容器名称并启动。按原版的 `SHA256SUMS` 核对回环地址返回的两项资源，将 `current` 切回 `releases/20261213-0.20.6`，最后核对公开地址。
+
 ## 2026-12-13 像素小镇 · 0.20.6
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 直接打开像素小镇。`/mossvale` 沿用已有跳转，浏览器进度保存在 `mossvale.pixel-town.v1`。线上、localhost 和离线文件各自保存进度。

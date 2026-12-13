@@ -1,8 +1,12 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.20.9** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.21.0** · [完整版本记录](../CHANGELOG.md)
 
-[本地试玩](http://127.0.0.1:4331/town.html) 在 1440 × 900 窗口下用 960 × 600 绘制小镇。屋瓦、石板路和树冠混入了旧版的像素颗粒。远景 0.5× 保留纹理降采样，三档镜头的视野不变。点左上角的时间可以跳到黄昏或夜里，看看夕阳下的屋顶和河上的灯影。[线上版](https://www.iambrizo.com/mossvale/) 保留 0.20.6 的两档镜头。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
+
+点左上角的小窗看天气，点右上角的背包查看物品。下方木质工具栏能打开地图、找居民、接委托，或直接去公园、沙滩和游乐场。黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+
+20 栋房子和 12 项活动都在同一张地图上。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -20,9 +24,13 @@
 
 ## English
 
-Current version **0.20.9** · [Full changelog](../CHANGELOG.md)
+Current version **0.21.0** · [Full changelog](../CHANGELOG.md)
 
-The [local preview](http://127.0.0.1:4331/town.html) renders at 960 × 600 in a 1440 × 900 window. Roof tiles, paving stones and tree canopies regain some of the original pixel grain. The 0.5× view keeps area filtering, and all three views (0.5×, 1× and 2×) keep their framing. Select the clock to see sunset on the rooftops or lamplight on the river. The [live site](https://www.iambrizo.com/mossvale/) stays on 0.20.6 with two zoom levels. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+[Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
+
+Check the weather in the top left and your backpack in the top right. The wooden toolbar opens the map, resident directory and requests, with shortcuts to the park, beach and games. A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
+
+All 20 buildings and 12 activities share one map. Switch between the 0.5× overview, 1× walk and 2× close-up. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

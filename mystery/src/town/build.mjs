@@ -32,7 +32,7 @@ export async function buildTown(dist){
   const page=html.replace('/*TOWN_STYLE*/',()=>css)
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
-    minify:true,charset:'utf8',banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},
+    minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},
     plugins:[{name:'pixel-plays',setup(build){
       build.onLoad({filter:/[/\\]vendor[/\\]engine\.js$/},async args=>({
         contents:engineModule(await readFile(args.path,'utf8')),loader:'js'

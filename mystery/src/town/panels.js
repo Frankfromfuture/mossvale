@@ -1,11 +1,14 @@
 import {byId,objects,houses,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './room.js'
+import {Atlas} from './atlas.js'
+import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const costText=cost=>Object.entries(cost).map(([k,n])=>title(k)+(n>1?' × '+n:'')).join('、')
 const where=p=>p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+'内':p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
+const purse=n=>'<span class="money">'+icon('coin')+n+'</span>'
 const meta=t=>'<div class="meta">'+t+'</div>'
 const para=t=>'<p>'+t+'</p>'
 const head=t=>'<h3>'+t+'</h3>'
@@ -59,16 +62,20 @@ export class Panels{
     if(!this.stack.length)return
     this.handlers.clear()
     const screen=this.stack.at(-1)()
-    const {title,html,big,detail,heart}=screen
+    const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
     if(this.anchor){
-      const caption='<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>♥ '+Number(heart)+'</em>':'')
-      this.speech.innerHTML='<div class="caption">'+caption+'<button aria-label="收起气泡"'+this.bind(()=>this.close())+'>×</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
+      const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
+      const caption=portrait+'<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
+      this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
       this.speech.hidden=false
       this.app.refresh()
       return
     }
-    const back=this.stack.length>1?this.btn('‹',()=>this.back(),'back'):''
-    this.layer.innerHTML='<section class="dialog'+(big?' big':'')+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle"><div class="heading">'+back+'<h2 id="panelTitle">'+title+'</h2><button aria-label="关闭"'+this.bind(()=>this.close())+'>×</button></div><div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
+    const back=this.stack.length>1?'<button class="back" aria-label="返回"'+this.bind(()=>this.back())+'>'+icon('back')+'</button>':''
+    this.layer.innerHTML='<section class="dialog wood '+(big?'big ':'')+kind+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle">'+
+      '<div class="heading">'+back+icon(badge)+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div>'+
+      '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
+    screen.ready?.(this.layer)
     this.layer.hidden=false;$('hover').hidden=true
     this.layer.querySelector('[aria-label="关闭"]').focus({preventScroll:true})
     this.app.refresh()
@@ -96,11 +103,17 @@ export class Panels{
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
       const district=o=>o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
-      return {title:'青苔镇地图',big:true,html:meta('选一栋房子，沿路走进门。')+actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+grid(list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero)).map(o=>this.row(o.name,tab===0?district(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o))).join(''))}
+      const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
+      this.atlas??=new Atlas(this.app.art())
+      const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
+      return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
+        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
+          '<div class="gazette">'+this.atlas.draw(this.life.hero)+'<div class="stops">'+stops+'</div></div>',
+        ready:root=>this.atlas.link(root,sorted)}
     })
   }
   people(){
-    this.push(()=>({title:'镇上居民 · '+this.life.people.length,big:true,html:meta('选中一个人，就会走到对方身旁。')+grid(this.life.people.map(p=>this.row(p.name+' · '+p.job,where(p),this.s.favours[p.id]===1?'有约':'›',()=>this.app.go(p),face(p))).join(''))}))
+    this.push(()=>({title:'镇上居民 · '+this.life.people.length,big:true,badge:'people',kind:'residents',html:meta('点头像，去找街坊聊聊。')+grid(this.life.people.map(p=>this.row(p.name+' · '+p.job,where(p),this.s.favours[p.id]===1?'有约':icon('heart')+(this.s.hearts[p.id]||0),()=>this.app.go(p),face(p))).join(''))}))
   }
   jobs(){
     const {s,life}=this
@@ -108,20 +121,28 @@ export class Panels{
       const n=jobsDone(s)
       const pending=life.people.filter(p=>s.favours[p.id]===1)
       const open=life.people.filter(p=>!s.favours[p.id])
-      return {title:'河灯会 · '+n+' / 24',html:para(s.festival?'河灯已经挂好。天气晴好时，傍晚六点来喷泉边看灯。':'帮 6 位街坊办完心愿，就能点亮两岸的河灯。')+actions(this.btn('看足迹',()=>this.log())+this.go(objects[0],'去广场'))+
+      const lamps=Array.from({length:6},(_,i)=>'<span'+(i<n?'':' class="unlit"')+'>'+icon('lantern')+'</span>').join('')
+      return {title:'河灯会 · '+n+' / 24',badge:'jobs',kind:'quests',html:'<div class="lanterns">'+lamps+'</div>'+para(s.festival?'河灯已经挂好。天气晴好时，傍晚六点来喷泉边看灯。':'帮 6 位街坊办完心愿，就能点亮两岸的河灯。')+actions(this.btn('看足迹',()=>this.log())+this.go(objects[0],'去广场'))+
         head('答应过的事')+(pending.map(p=>this.row(p.name+'想要'+title(p.want),items[p.want][2],s.bag[p.want]?'去交给对方':'找材料',()=>s.bag[p.want]?this.app.go(p):this.item(p.want))).join('')||meta('手头正好有空。'))+
         (open.length?head('街坊的心愿')+open.map(p=>this.row(p.name,p.request,'去聊聊',()=>this.app.go(p),face(p))).join(''):'')+
         (n?head('已经帮过')+para(life.people.filter(p=>s.favours[p.id]===2).map(p=>p.name).join('、')):'')}
     })
   }
-  log(){this.push(()=>({title:'最近的足迹',html:this.s.log.map(t=>meta('第 '+Number(t.d)+' 天　'+esc(t.t))+para(esc(t.msg))).join('')||para('从广场开始逛吧。')}))}
+  log(){this.push(()=>({title:'最近的足迹',badge:'book',kind:'diary',html:this.s.log.map(t=>meta('第 '+Number(t.d)+' 天　'+esc(t.t))+para(esc(t.msg))).join('')||para('从广场开始逛吧。')}))}
   item(k){
     const b=provider(k),make=Object.values(recipes).find(a=>a[1]===k)
-    this.push(()=>({title:title(k)+' × '+(this.s.bag[k]||0),html:para('去哪里找　'+items[k][2])+(make?para('材料　'+costText(make[0])):'')+meta('杂货店收购价 '+Math.max(1,items[k][1]-1)+' 枚铜币')+
+    this.push(()=>({title:title(k)+' × '+(this.s.bag[k]||0),badge:k,kind:'inspect',html:'<div class="specimen">'+icon(k)+'</div>'+head('哪里能找到')+para(items[k][2])+(make?para('材料　'+costText(make[0])):'')+meta('杂货店收购价 '+Math.max(1,items[k][1]-1)+' 枚铜币')+
       actions((b?this.go(b):'')+(make?Object.keys(make[0]).map(a=>this.btn('找'+title(a),()=>this.item(a))).join(''):'')+this.go(byId.shop,'去卖东西'))}))
   }
   bag(){
-    this.push(()=>({title:'背包 · '+this.s.wallet+' 枚铜币',html:meta('背包、关系和小镇进度会保存在这台设备的浏览器里。')+grid(Object.entries(this.s.bag).filter(([k,n])=>items[k]&&n>0).map(([k,n])=>this.row(title(k)+' × '+Number(n),items[k][2],'›',()=>this.item(k))).join(''))+actions(this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}))
+    this.push(()=>{
+      const things=Object.entries(this.s.bag).filter(([k,n])=>items[k]&&n>0)
+      const inventory=things.map(([k,n])=>this.btn(icon(k)+'<span>'+title(k)+'</span><b>×'+Number(n)+'</b>',()=>this.item(k),'slot')).join('')
+      const empty='<span class="slot blank" aria-hidden="true"></span>'.repeat(Math.max(0,Math.ceil(Math.max(10,things.length)/5)*5-things.length))
+      return {title:'背包',badge:'bag',kind:'inventory',html:'<div class="balance">随身物品'+purse(this.s.wallet)+'</div>'+
+        '<div class="slots">'+inventory+empty+'</div>'+meta(things.length?'点物品查看用途和出处。':'背包空了，去河边采些花吧。')+
+        actions(this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}
+    })
   }
   talk(subject){
     const {s,life}=this,p=subject.person||subject,w=p.want
@@ -142,7 +163,7 @@ export class Panels{
           const b=provider(w)
           return page==='need'?this.go(b):this.btn('找'+title(w),()=>say('去'+items[w][2]+'找找看吧。','need'),'strong')
         }
-        return this.btn('交给对方 · '+title(w),()=>{
+        return this.btn(icon(w)+'交给对方 · '+title(w),()=>{
           if(life.deliver(p))say('对，就是这个！我正等着呢。下回去广场，记得叫我。','hello','铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))
         },'strong')
       }
@@ -154,7 +175,7 @@ export class Panels{
     }
     const gift=()=>{
       const keys=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
-      const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(title(k)+' × '+Number(s.bag[k]),()=>{
+      const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(icon(k)+title(k)+' × '+Number(s.bag[k]),()=>{
         if(!life.once('gift'+p.id))return
         life.add(k,-1);life.bond(p,k===w?3:1)
         life.record('送给'+p.name+'一份'+title(k)+'。')
@@ -174,37 +195,39 @@ export class Panels{
       if(page==='gift')options=gift()
       else if(page==='news')options=this.go(byId[p.visit])+question+this.btn('返回',()=>say(previous()))
       else if(page==='wish'||page==='need')options=ask()+this.btn('再想想',()=>say(previous()))
-      else options=ask()+question+this.btn('送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+      else options=ask()+question+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
       return {title:p.name,detail:p.job,heart:s.hearts[p.id]||0,html:para(line)+actions(options)}
     })
   }
   weather(){
     const {s,life}=this
     this.push(()=>{
-      const t=s.minutes,h=Math.floor(t/180)*180+180
-      return {title:'第 '+day(s)+' 天 · '+clock(t)+'　'+weather[climate(s)],html:
+      const t=s.minutes,h=Math.floor(t/180)*180+180,sky=climate(s),hour=mod(t,1440)/60
+      return {title:'天气与时间',badge:weatherIcon(sky,hour<6||hour>=19),kind:'weather',html:
+        '<div class="almanac">'+skyline(hour,sky)+'<div><b>'+clock(t)+'</b>第 '+day(s)+' 天 · '+weather[sky]+'</div></div>'+
         para('雨会浇透菜圃，街坊会进屋避雨。想看潮水和风浪，去南边的椰湾沙滩。')+
         meta(s.mode<0?'下一段预报　'+clock(h)+' '+weather[climate(s,h)]+'　'+clock(h+180)+' '+weather[climate(s,h+180)]:'天气已固定，选“自然变化”恢复预报。')+
-        actions(['自然变化',...weather].map((n,i)=>this.btn(n,()=>{s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'')).join(''))+
-        head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(n+' '+clock(h*60),()=>{life.time(mod(h*60-t,1440)||1440);this.close()})).join(''))+
+        actions(['自然变化',...weather].map((n,i)=>this.btn(icon(i?weatherIcon(i-1):'leaf')+n,()=>{s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'')).join(''))+
+        head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(icon(h===21?'moon':h===18.5?'lantern':h===12?'sun':'leaf')+'<span>'+n+'<small>'+clock(h*60)+'</small></span>',()=>{life.time(mod(h*60-t,1440)||1440);this.close()})).join(''))+
         head('时间流速')+actions([0,1,4,12].map(n=>this.btn(n?n+'×':'暂停',()=>{s.speed=n;this.close()},s.speed===n?'strong':'')).join(''))}
     })
   }
   help(){
-    this.push(()=>({title:'在青苔镇散步',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+    this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
       head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.20.9　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
-      actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
+      meta('Mossvale · v0.21.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','Fusion Pixel · OFL',this.app.fontNotice]].map(([label,title,notice])=>
+        this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }
   games(){
-    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点一个去处，沿街走到场地。开玩后按 Esc 或点「离场」，就能接着逛。')+
+    this.push(()=>({title:'游乐场 · 12 项',big:true,badge:'games',kind:'arcade',html:meta('点一个去处，沿街走到场地。开玩后按 Esc 或点「离场」，就能接着逛。')+
       grid(games.map(g=>this.row(g.name,g.district||['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],
-        this.s.records[g.id]!=null?'最佳 '+Number(this.s.records[g.id]):'出发',()=>this.app.go(g))).join(''))}))
+        this.s.records[g.id]!=null?'最佳 '+Number(this.s.records[g.id]):'出发',()=>this.app.go(g),icon(gameArt[g.i]))).join(''))}))
   }
   challenge(g){this.app.play(g)}
 }

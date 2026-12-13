@@ -1,3 +1,4 @@
+import {icon,placeArt} from './sprites.js'
 import {byId,objects,games,mod} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
 import {face} from './room.js'
@@ -6,11 +7,11 @@ import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from
 const stops=[byId.station,...objects.filter(o=>o.kind==='stop')]
 const ferry=objects.filter(o=>o.kind==='ferry')
 export class TownUI extends Panels{
-  shop(list){return list.map(k=>this.deal(title(k)+' · '+items[k][1]+' 币',{}, {[k]:1},-items[k][1])).join('')}
+  shop(list){return list.map(k=>this.deal(icon(k)+title(k)+' · '+items[k][1]+' 币',{}, {[k]:1},-items[k][1])).join('')}
   market(){
-    this.push(()=>({title:'卖给杂货店',html:meta('手头有 '+this.s.wallet+' 枚铜币。每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
+    this.push(()=>({title:'卖给杂货店',badge:'coin',html:meta('手头有 '+this.s.wallet+' 枚铜币。每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
       const price=Math.max(1,items[k][1]-1)
-      return this.deal(title(k)+' × '+Number(n)+'　卖 '+price+' 币',{[k]:1},{},price)
+      return this.deal(icon(k)+title(k)+' × '+Number(n)+'　卖 '+price+' 币',{[k]:1},{},price)
     }).join('')||'背包已经空了。')}))
   }
   travel(from,sites){
@@ -27,7 +28,7 @@ export class TownUI extends Panels{
       if(goodsAt[id])a+=this.shop(goodsAt[id])
       if(recipe){
         const [cost,k,label]=recipe
-        a+=this.deal(label+' · 用'+costText(cost),cost,{[k]:1})
+        a+=this.deal(icon(k)+label+' · 用'+costText(cost),cost,{[k]:1})
       }
       switch(id){
         case 'shop':a+=this.btn('卖东西',()=>this.market(),'strong');break
@@ -53,7 +54,7 @@ export class TownUI extends Panels{
           a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')})
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')});break
       }
-      html+=meta('随身铜币 '+s.wallet)+actions(a)
+      html+=meta(icon('coin')+' 随身铜币 '+s.wallet)+actions(a)
       return {title:spot.name,detail:b.name,html}
     })
   }
@@ -95,7 +96,7 @@ export class TownUI extends Panels{
         choice=this.btn('野餐半小时',()=>{life.time(30);finish('喝完一杯茶，半小时就过去了。')},'strong')+
           this.go(games[0],'去掷球')
       }
-      return {title:o.name,html:para(description)+actions(choice)}
+      return {title:o.name,badge:placeArt(o),html:para(description)+actions(choice)}
     })
   }
   object(o){
@@ -181,11 +182,11 @@ export class TownUI extends Panels{
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
         case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.x<0?['apple','seed','wheat']:['fish','shell']);break
       }
-      return {title:o.name,html:para(description)+actions(a)}
+      return {title:o.name,badge:placeArt(o),html:para(description)+actions(a)}
     })
   }
   send(o){
-    this.push(()=>({title:'寄一张明信片',html:meta('送达后好感 +2')+grid(this.life.people.map(p=>this.row(p.name,p.job,'寄出',()=>{
+    this.push(()=>({title:'寄一张明信片',badge:'paper',html:meta('送达后好感 +2')+grid(this.life.people.map(p=>this.row(p.name,p.job,'寄出',()=>{
       if(!this.s.bag.paper){this.item('paper');return}
       if(!this.life.once(o.id))return
       this.life.add('paper',-1);this.life.bond(p,2);this.stack.pop();this.done('明信片寄给了'+p.name+'。')

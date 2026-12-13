@@ -1,0 +1,71 @@
+import {icon} from './sprites.js'
+
+// The guide uses the same projected streets as the game. Render a small,
+// unlit copy only when the map is first opened. No second animation loop.
+function miniature(a){
+  const canvas=document.createElement('canvas'),w=canvas.width=408,h=canvas.height=236
+  const ctx=canvas.getContext('2d'),frame=ctx.createImageData(w,h),p=frame.data
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
+    const u=Math.floor((x+.5)*a.w/w),v=Math.floor((y+.5)*a.h/h)
+    const j=u+v*a.w,land=a.z[j]>-90
+    const wave=(x*17+y*21+(x>>3)*7)%53
+    const c=land?a.color[j]:wave<2?0x64bbc2:wave<10?0x3796a6:0x378fa1
+    const f=land?1-(a.sun[j]&7)*.079:1
+    p[i]=(c>>16)*f;p[i+1]=(c>>8&255)*f;p[i+2]=(c&255)*f;p[i+3]=255
+  }
+  ctx.putImageData(frame,0,0)
+  return canvas.toDataURL()
+}
+const point=(a,b)=>{
+  const [x,y]=a.at(b.x,b.y,b.type==='house'?b.h:0)
+  return [100*x/a.w,100*y/a.h]
+}
+const coords=([x,y])=>'left:'+x+'%;top:'+y+'%'
+export class Atlas{
+  constructor(a){
+    this.art=a
+    this.image=miniature(a)
+  }
+  draw(hero){
+    return '<div class="atlas"><div class="terrain" role="img" aria-label="青苔镇鸟瞰图，黄箭头是你的位置">'+
+      '<img src="'+this.image+'" draggable="false" alt=""><span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
+      '<span class="pin" hidden>'+icon('pin')+'</span></div><div class="destination"></div></div>'
+  }
+  link(root,places){
+    const picture=root.querySelector('.terrain'),pin=picture.querySelector('.pin')
+    const rows=Array.from(root.querySelectorAll('.stops .row')),caption=root.querySelector('.destination')
+    const points=places.map(p=>point(this.art,p))
+    let last=-1
+    const focus=i=>{
+      if(i===last)return
+      if(last>=0)rows[last].classList.remove('target')
+      last=i
+      pin.hidden=i<0
+      if(i<0){caption.textContent='黄箭头是你的位置';return}
+      pin.style.cssText=coords(points[i])
+      rows[i].classList.add('target')
+      caption.textContent='前往 '+places[i].name
+    }
+    rows.forEach((row,i)=>{
+      row.onpointerenter=()=>focus(i)
+      row.onfocus=()=>focus(i)
+    })
+    const nearest=e=>{
+      const box=picture.getBoundingClientRect()
+      const x=e.clientX-box.left,y=e.clientY-box.top
+      let best=Math.min(35,box.width*.1),id=-1
+      points.forEach(([u,v],i)=>{
+        const d=Math.hypot(x-u*box.width/100,y-v*box.height/100)
+        if(d<best){best=d;id=i}
+      })
+      return id
+    }
+    picture.onpointermove=e=>{
+      const i=nearest(e)
+      picture.style.cursor=i<0?'default':'pointer'
+      focus(i)
+    }
+    picture.onclick=e=>rows[nearest(e)]?.click()
+    focus(0)
+  }
+}
