@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.20.5** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.20.6** · [完整版本记录](../CHANGELOG.md)
 
-[像素小镇](http://127.0.0.1:4331/town.html) 始终铺满浏览器窗口。默认用「漫游 1×」逛街，切到「远景 0.5×」时，横向和纵向都能看到两倍的范围。点下方按钮、用滚轮或双指切换，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[像素小镇](https://www.iambrizo.com/mossvale/) 始终铺满浏览器窗口。默认用「漫游 1×」逛街，切到「远景 0.5×」时，横向和纵向都能看到两倍的范围。点下方按钮、用滚轮或双指切换，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -12,7 +12,7 @@
 
 本地新增《第7号嫌疑人》，提供六章调查、六条双视角路线、十一位人物和独立剧本存档。首次结案开放全部路线，剧情推进由证据节点控制。详情见 [接入说明](docs/suspect7/README.md)。两部现共用全部界面与场景操作，第二部补齐人物、物件手绘图及可朗读的章节漫画。六位主角各有八页第一人称前情与经历连环画，依次讲述身份、旧事和赴宴缘由；章节过渡与换角也以完整叙事承接，选角只显示初始人物姓名。线上剧本杀版本为 0.15.0。
 
-[在线测试](https://www.iambrizo.com/mossvale/) · [项目介绍与启动方式](../README.md)
+[本地剧本杀](http://127.0.0.1:4331/) · [项目介绍与启动方式](../README.md)
 
 在本目录执行 `npm ci`、`npm run build`、`npm start`，或使用项目根目录的对应命令。本地服务默认监听 `127.0.0.1:4331`，存档位于 `.data/`。
 
@@ -20,9 +20,9 @@
 
 ## English
 
-Current version **0.20.5** · [Full changelog](../CHANGELOG.md)
+Current version **0.20.6** · [Full changelog](../CHANGELOG.md)
 
-[Mossvale Town](http://127.0.0.1:4331/town.html) fills the browser window at both map zoom levels. Start at 1× or switch to 0.5× to see twice as far across each axis. Use the buttons, mouse wheel or a pinch to zoom. Press Space to follow your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+[Mossvale Town](https://www.iambrizo.com/mossvale/) fills the browser window at both map zoom levels. Start at 1× or switch to 0.5× to see twice as far across each axis. Use the buttons, mouse wheel or a pinch to zoom. Press Space to follow your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 
@@ -30,7 +30,7 @@ Characters retrieve relevant earlier exchanges and retain their own answers and 
 
 The first story, 《雾灯未眠》, includes six playable protagonists, scene investigation, AI dialogue, voice, and separate saves for each character. Five illustrated interludes unlock with progress, can be skipped or replayed, and link to useful action screens. All 50 investigation spots share matching hand-drawn object icons in clue details, object descriptions, and evidence menus. The game is currently in Chinese; the [project introduction](../README.md#english) is available in Chinese and English and also appears in the in-game About window.
 
-[Play the preview](https://www.iambrizo.com/mossvale/) · [Introduction and setup](../README.md#english)
+[Open the mystery game locally](http://127.0.0.1:4331/) · [Introduction and setup](../README.md#english)
 
 Run `npm ci`, `npm run build`, and `npm start` from this directory, or use the corresponding commands at the repository root. The local service listens on `127.0.0.1:4331` and keeps saves in `.data/`.
 

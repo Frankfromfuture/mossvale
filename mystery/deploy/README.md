@@ -1,13 +1,23 @@
 # 青苔镇 Mossvale 云端发布
 
-当前入口为 [青苔镇 Mossvale](https://www.iambrizo.com/mossvale/)，版本为 `0.15.0`，发布目录 `20261102-mossvale-0.15.0-v17`。旧入口 `/mystery/` 自动跳转，并将原浏览器的剧本杀会话接续到新地址。
+## 2026-12-13 像素小镇 · 0.20.6
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 直接打开像素小镇。`/mossvale` 沿用已有跳转，浏览器进度保存在 `mossvale.pixel-town.v1`。线上、localhost 和离线文件各自保存进度。
+
+原剧本杀容器已停用，切换前公网入口返回 502。现有网关继续把 `/mossvale/` 转给 `127.0.0.1:8796`，由独立容器 `mossvale-town` 提供静态网页。容器只读挂载 `/srv/mossvale-town/releases/20261213-0.20.6` 到 `/srv/town`。容器内的 [Nginx 配置](town-nginx.conf) 只监听回环地址，只对外提供网页和脚本。原剧本杀的目录、存档和模型配置留在原处。
+
+发布时把 `dist/town.html` 和 `dist/town.js` 分别放到发布目录的 `www/index.html` 和 `www/town.js`，配置文件存为 `nginx.conf`。目录内保留 `SHA256SUMS`。上线前的服务状态和存档摘要保存在 `/srv/mossvale-town/backups/before-20261213-0.20.6.json`。停止 `mossvale-town` 可释放端口，恢复本次发布前的停用状态。若需恢复剧本杀，确认端口已释放后再启动 `mossvale-mystery`。
+
+## 历史部署 · 剧本杀
+
+原入口为 [青苔镇 Mossvale](https://www.iambrizo.com/mossvale/)，版本为 `0.15.0`，发布目录 `20261102-mossvale-0.15.0-v17`。旧入口 `/mystery/` 自动跳转，并将原浏览器的剧本杀会话接续到新地址。
 
 | 项目 | 位置 |
 | --- | --- |
 | 容器 | `mossvale-mystery`，随服务器启动 |
-| 当前发布目录 | `/srv/mossvale-mystery/releases/20261102-mossvale-0.15.0-v17` |
+| 剧本杀发布目录 | `/srv/mossvale-mystery/releases/20261102-mossvale-0.15.0-v17` |
 | 首发目录 | `/srv/mossvale-mystery/releases/20261029-mystery-v1` |
-| 当前版本 | `/srv/mossvale-mystery/current` |
+| 剧本杀版本链接 | `/srv/mossvale-mystery/current` |
 | 独立存档 | `/srv/mossvale-mystery/data` |
 | 服务监听 | `127.0.0.1:8796` |
 | 配置备份 | `/srv/mossvale-mystery/backups/nginx-before-20261031-mossvale-mystery-v11.conf` |

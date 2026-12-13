@@ -9,9 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.20.5** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.20.6** · [完整更新记录](CHANGELOG.md)
 
-[像素小镇](http://127.0.0.1:4331/town.html) 始终铺满浏览器窗口。默认用「漫游 1×」逛街，切到「远景 0.5×」时，横向和纵向都能看到两倍的范围。点下方按钮、用滚轮或双指切换，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[像素小镇](https://www.iambrizo.com/mossvale/) 始终铺满浏览器窗口。默认用「漫游 1×」逛街，切到「远景 0.5×」时，横向和纵向都能看到两倍的范围。点下方按钮、用滚轮或双指切换，按空格回到人物身边。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -19,7 +19,7 @@
 
 介绍提供中英文，当前游戏内容与对话界面为中文。
 
-**[进入测试版 · www.iambrizo.com/mossvale](https://www.iambrizo.com/mossvale/)**
+**[在线玩像素小镇](https://www.iambrizo.com/mossvale/) · [在本机打开剧本杀](http://127.0.0.1:4331/)**
 
 第一部《雾灯未眠》从一场山中怪谈开始。最后一支蜡烛熄灭，六个人各自藏起了一件事；天亮后重新围坐，却谁也不愿先说自己看见了什么。你要弄清昨夜发生的事，也要想好，别人问起你时该怎样回答。
 
@@ -113,9 +113,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.20.5** · [Full changelog](CHANGELOG.md)
+Current version **0.20.6** · [Full changelog](CHANGELOG.md)
 
-[Mossvale Town](http://127.0.0.1:4331/town.html) fills the browser window at both map zoom levels. Start at 1× or switch to 0.5× to see twice as far across each axis. Use the buttons, mouse wheel or a pinch to zoom. Press Space to follow your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+[Mossvale Town](https://www.iambrizo.com/mossvale/) fills the browser window at both map zoom levels. Start at 1× or switch to 0.5× to see twice as far across each axis. Use the buttons, mouse wheel or a pinch to zoom. Press Space to follow your character. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 
@@ -125,7 +125,7 @@ Mossvale is a single-player mystery game with AI characters. Enter a hand-drawn 
 
 This introduction is available in Chinese and English. The playable story and dialogue interface are currently in Chinese.
 
-**[Play the preview · www.iambrizo.com/mossvale](https://www.iambrizo.com/mossvale/)**
+**[Play Mossvale Town online](https://www.iambrizo.com/mossvale/) · [Open the mystery game locally](http://127.0.0.1:4331/)**
 
 The current story, 《雾灯未眠》, begins with a night of ghost stories in the mountains. When the final candle goes out, six people each hide something. They sit together again at daybreak, but nobody wants to speak first about what they saw. You need to find out what happened—and decide what to say when someone questions you.
 
