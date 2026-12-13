@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
 <meta name="theme-color" content="#ffffff">
 <title>青苔镇 · Mossvale — 像素小镇</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23395648' d='M7 1h2v2h2v2h2v2h2v2h-2v6H3V9H1V7h2V5h2V3h2z'/%3E%3Cpath fill='%23ffdb8d' d='M6 9h4v6H6z'/%3E%3C/svg%3E">
@@ -45,8 +46,8 @@
  </div>
 </footer>
 <div id="mini" hidden>
- <header><div id="score"></div><b id="gameName"></b><button data-act="exit">回小镇</button></header>
- <footer><div id="prompt"></div><button data-act="again">重新开始</button></footer>
+ <header><div><b id="score"></b><small id="gameTime"></small></div><b id="gameName"></b><button data-act="exit">离场 ↗</button></header>
+ <footer><div><progress id="power" max="1" hidden></progress><div id="prompt" aria-live="polite"></div></div><button id="again" data-act="again" hidden>再来一局</button></footer>
 </div>
 <div id="toast" role="status"></div>
 <div id="layer" hidden></div>

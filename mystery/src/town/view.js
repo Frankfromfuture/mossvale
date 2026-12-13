@@ -1,4 +1,5 @@
 import * as E from './vendor/engine.js'
+import {Court,color} from './court.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {townArt} from './scenery.js'
@@ -8,11 +9,6 @@ import {climate,shelter,raining} from './life.js'
 
 const {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground:floor,bakedPix,bakedZ,image,ctx,canvas}=E
 const factor=X*Math.SQRT2/S,levels=[.337,.62,1,1.39,1.83,2.28,2.84,3.4],white=E.rgb(255,255,255)
-const colors=new Map()
-export function color(c){
-  if(!colors.has(c))colors.set(c,[c>>16,c>>8&255,c&255])
-  return colors.get(c)
-}
 export const solid=c=>E.rgb(...color(c))
 const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
 export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
@@ -74,6 +70,7 @@ export class View{
   invalidate(){this.cache=''}
   reset(){this.cx=-2.5;this.cy=-2.5;this.level=0;this.follow=false}
   get scale(){
+    if(this.gameZoom!=null)return this.gameZoom
     const k=levels[this.level]
     return this.follow?k+this.closeup*Math.max(0,2.65-k):k
   }
@@ -91,7 +88,7 @@ export class View{
     return Math.max(hero?.59:.49,(hero?.85:.76)*this.scale*(1-fade*.26))
   }
   track(life,dt){
-    const p=life.hero,near=entrance(p)
+    const p=life.hero,near=this.game?.game.roof?null:entrance(p)
     this.room=life.room
     if(near&&near!==this.openRoom){
       this.openRoom=near;this.cut=0
@@ -111,6 +108,29 @@ export class View{
       this.cx+=(E.lerp(p.x-1.5,(b?.x??p.x)-.84,t)-this.cx)*Math.min(1,rate*13)
       this.cy+=(E.lerp(p.y-1.5,(b?.y??p.y)-.84,t)-this.cy)*Math.min(1,rate*13)
     }else this.closeup=0
+  }
+  // Tween a single orthographic camera. For a moving boat the target follows
+  // the bend in the real river. Releasing control eases back to the actual pier.
+  frameCourt(life,dt,session){
+    if(session!==this.game){
+      if(session||this.game){
+        this.origin={cx:this.cx,cy:this.cy,k:this.scale}
+        this.blend=0
+      }
+      this.game=session
+    }
+    this.gameZoom=null
+    this.track(life,dt)
+    if(!this.origin)return
+    this.blend=E.STILL?1:clamp(this.blend+dt*1.79,0,1)
+    const t=this.blend*this.blend*(3-2*this.blend)
+    const goal=session?.camera??{cx:this.cx,cy:this.cy,scale:this.scale}
+    this.cx=E.lerp(this.origin.cx,goal.cx,t);this.cy=E.lerp(this.origin.cy,goal.cy,t)
+    this.gameZoom=E.lerp(this.origin.k,goal.scale,t)
+    if(session){
+      session.blend=t
+      session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
+    }else if(t>=1){this.gameZoom=null;this.origin=null}
   }
   head(p){
     const q=this.project(p.x,p.y,this.height(p))
@@ -140,11 +160,11 @@ export class View{
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
   sample(s){
-    const a=this.art,k=this.scale,night=evening(s),sky=climate(s)
+    const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
     const room=this.openRoom,deck=room?.art,b=room?.house
     const opacity=Math.round(this.cut*8)/8
     const step=factor/k,offx=Math.round(a.ox+(this.cx-this.cy)*X-OX*step),offy=Math.round(a.oy+(this.cx+this.cy)*X*.5-OY*step)
-    const key=[offx,offy,k,night,sky,b?.i,opacity].join('/')
+    const key=[offx,offy,k,night,sky,b?.i,opacity,this.game?.id].join('/')
     if(this.cache===key)return
     this.cache=key;this.wind.length=0;this.air.reset()
     floor.fill(0);groundZ.fill(-1e9);bakedZ.fill(-1e9);bakedPix.fill(white);this.tag.fill(0)
@@ -182,6 +202,12 @@ export class View{
       if(u<0||v<0||u>=a.w||v>=a.h)continue
       const j=u+v*a.w
       let surface=a,idx=j
+      // On a crowded block the neighboring roof can be taller than the court.
+      // Reveal the same underlying pixels used for walk-in houses.
+      if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
+        const g=this.game.game,h=houses[a.tag[j]-1]
+        if(h.x+h.y>g.x+g.y&&this.blend>E.bayerAt(u,v))surface=a.behind
+      }
       if(room&&opacity>0&&opacity>E.bayerAt(u,v)){
         if(a.tag[j]===1+b.i)surface=a.behind
         const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
@@ -210,7 +236,7 @@ export class View{
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
     const roof=games[2]
-    if(this.openRoom?.house.id!=='inn'){
+    if(this.openRoom?.house.id!=='inn'&&this.game?.id!=='laundry'){
       const q=this.project(roof.x,roof.y,11.45)
       if(q.sx>-60&&q.sx<W+60&&q.sy>-35&&q.sy<H+35){
         const breeze=gust(tick,sky)
@@ -232,7 +258,7 @@ export class View{
     }
     for(const p of life.people){
       const g=p.to
-      if(p.inside||p.walking||p.social>0||p.phase!=='play'||g.type!=='game'||![0,3,5,6,7].includes(g.i))continue
+      if(p.inside||p.walking||p.social>0||p.phase!=='play'||g.type!=='game'||g.id===this.game?.id||![0,3,5,6,7].includes(g.i))continue
       const t=Math.abs((life.s.minutes*.6+p.i)%2-1)
       const x=(p.x+(g.x-p.x)*t*1.71-this.cx)*k
       const y=(p.y+(g.y-p.y)*t*1.71-this.cy)*k
@@ -243,6 +269,7 @@ export class View{
   people(life){
     const k=this.scale
     for(const p of [...life.people,life.hero]){
+      if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
       const q=E.project(x,y,z)
@@ -286,9 +313,9 @@ export class View{
     }
     return obj||p
   }
-  draw(life,time,dt=0){
-    this.track(life,dt)
-    const s=life.s,k=this.scale,sky=climate(s),night=evening(s),p=life.hero
+  draw(life,time,dt=0,session=null){
+    this.frameCourt(life,dt,session)
+    const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
     this.sample(s);startFrame()
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     const breeze=gust(tick,sky)
@@ -325,7 +352,10 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
       }
     }
-    this.streetPlay(life,tick);this.people(life);edges()
+    this.streetPlay(life,tick);this.people(life)
+    const court=session&&new Court(this,session.game,E)
+    if(court)session.draw(court)
+    edges()
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
@@ -333,7 +363,7 @@ export class View{
       glow(Math.round(x),Math.round(y),Math.ceil(k*10),night*.68)
     }
     this.air.sky(this,tick,sky,night)
-    this.marker(p)
+    if(court)court.overlay(session.age);else this.marker(p)
     present()
   }
   marker(p){

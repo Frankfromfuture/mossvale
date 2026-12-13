@@ -9,9 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.18.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.19.0** · [完整更新记录](CHANGELOG.md)
 
-[像素小镇](http://127.0.0.1:4331/town.html) 的 20 栋房子都沿街开门。点屋顶，角色走进屋，屋顶随脚步隐去。点外面的街道就能走出来。去南岸的椰湾沙滩拾贝壳、堆沙堡，看浪花推上岸。点小旗，走到场地后直接联网游玩 Pixel Plays 的 8 款原作。运行 `npm run build` 后，打开 `output/Mossvale-Town.html` 也能离线逛镇，玩垂钓等 4 款本地游戏。
+[像素小镇](http://127.0.0.1:4331/town.html) 里，20 栋房子和 12 处游戏场地共用一张地图。点小旗走到桥头跳水，或到沙滩和街坊对拍。比赛时河水照常流动，街坊还会从边上经过。按 Esc 或点「离场」就能接着逛。玩法由小镇本地实现，灵感来自 Pixel Plays。运行 `npm run build` 后，直接打开 `output/Mossvale-Town.html` 就能离线游玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -113,9 +113,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.18.0** · [Full changelog](CHANGELOG.md)
+Current version **0.19.0** · [Full changelog](CHANGELOG.md)
 
-[Mossvale Town](http://127.0.0.1:4331/town.html) keeps all 20 interiors on the street map. Roofs fade as you walk through the doors. Follow the current downstream or head south to collect shells and build a sandcastle on the new beach. Flags launch the eight original games online from Pixel Plays. After `npm run build`, open `output/Mossvale-Town.html` to explore and play four local games offline.
+[Mossvale Town](http://127.0.0.1:4331/town.html) has 20 walk-in buildings and 12 activities on one continuous map. Tap a flag to dive from the bridge or play a beach rally. The current, weather and residents keep moving during play. Press Esc to resume walking. The town runs its own activities inspired by Pixel Plays. After `npm run build`, open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

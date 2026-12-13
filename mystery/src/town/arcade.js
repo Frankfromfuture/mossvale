@@ -1,178 +1,108 @@
-import * as E from './vendor/engine.js'
-import {figure,startFrame,edges,present,color,solid} from './view.js'
-import {clamp,hash,random} from './world.js'
-import {mix} from './raster.js'
+import {random} from './world.js'
+import {day,climate,title} from './life.js'
+import {bowls,dive,washing,skate} from './sports.js'
+import {tennis,beach,cricket,snow} from './matches.js'
+import {fishing,apples,boat,bells} from './riverside.js'
 
-const {W,H,zb,pix,ground,groundZ,bakedZ,bakedPix,project,sphere,box}=E
-const wood=color(0x986342),red=color(0xeb3c27),gold=color(0xffbd35),cream=color(0xffedbd)
-const bellColors=[0xc85831,0xb89529,0x278476,0x535499],notes=[392,494,587,784]
-const P=(u,v,z)=>[(u+v)/Math.SQRT2,(v-u)/Math.SQRT2,z]
-function base(id){
-  const water=id==='angle'||id==='slalom'
-  ground.fill(0);zb.fill(-1e9);pix.fill(E.PAPER);groundZ.fill(-1e9)
-  E.tufts.length=0;E.leaves.length=0;E.kinds.fill(0);E.staticShadow.fill(0);E.shadowMask.fill(0)
-  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
-    const {x,y}=E.unproject(i+.5,j+.5),pos=project(x,y,0)
-    const u=(x-y)/Math.SQRT2,v=(x+y)/Math.SQRT2,index=j*W+i
-    const d=id==='slalom'?Math.max(Math.abs(u)/13,Math.abs(v)/21):Math.hypot(u/15,v/17)
-    const grain=E.noise(i*.098,j*.144)*.6+hash(i,j)*.4
-    if(d+(grain-.48)*.19>1)continue
-    const wet=water&&(id==='angle'?y>-.8+Math.sin(x*.7)*.58:Math.abs(u)<9.2+Math.sin(v*.8)*.32)
-    let c=wet?mix(0x187c86,0x5ac9b4,E.noise(i*.065,j*.41)*.83):mix(0x72884a,0xb7b75d,grain)
-    if(!wet&&id==='chime'&&Math.abs(v)<6)c=mix(0xc5a679,0xf3deb8,grain)
-    else if(!wet)E.kinds[index]=E.KIND_GRASS
-    pix[index]=E.rgb(c>>16,c>>8&255,c&255)
-    zb[index]=groundZ[index]=pos.d;ground[index]=1
-  }
-  if(id==='angle'){
-    for(let j=0;j<12;j++)box(-5,-3+j*.5,.05,-1.64,-2.56+j*.5,.42,wood,j)
-    for(let x of [-4.93,-1.71])for(let y of [-2.8,2.7])box(x,y,0,x+.24,y+.25,1.13,wood)
-    box(-5,-2,.46,-4,-1,1.37,color(0x476d8b))
-  }
-  if(id==='chime'){
-    for(let i=0;i<4;i++){
-      const u=-9+i*6
-      for(const a of [-2.07,2.07]){
-        const [x,y]=P(u+a,0,0)
-        box(x-.15,y-.15,0,x+.15,y+.15,6,wood)
-      }
-      E.capsule(P(u-2.5,0,5.95),P(u+2.5,0,5.95),.22,.22,()=>wood,'solid')
-      E.capsule(P(u,0,5.95),P(u,0,4),.11,.11,()=>wood,'solid')
-    }
-  }
-  for(const [u,v,k] of (id==='slalom'?[[-11,-10,.76],[11,9,.8],[-11,14,.52],[11,-17,.6]]:id==='angle'?[[-10,-5,1],[4,-11,.7],[11,-6,.85]]:[[-10,-8,.93],[11,-5,1],[-3,-10,1.17],[5,-10,.84]])){
-    const [x,y]=P(u,v,0);E.growTree(x,y,k,200,Math.floor(k*300))
-    E.castShadow(x,y,2.4*k,k*2.7)
-  }
-  E.staticShadow.set(E.shadowMask);E.applyShadows(groundZ);E.bakeOcclusion();E.growGrass()
-  bakedPix.set(pix);bakedZ.set(zb)
+// Camera offsets are relative to the playable surface, including the height
+// of the roof. These are framing targets, not separate maps.
+const formats={
+  balote:[bowls,0,0,1.1,2.22],
+  'stari-most':[dive,-3.6,0,2.21,2.32],
+  laundry:[washing,0,0,11,3.04],
+  'tie-break':[tennis,0,0,1.35,1.86],
+  'mini-ramp':[skate,0,0,3.25,2.05],
+  frescobol:[beach,0,0,1.83,2.32],
+  cricket:[cricket,0,0,1.49,2.04],
+  'snowball-fight':[snow,0,0,1.04,2.02],
+  angle:[fishing,.14,2.48,.92,2.65],
+  orchard:[apples,1.34,1.64,2.7,2.59],
+  slalom:[boat,0,0,.21,2.06],
+  chime:[bells,0,0,1.98,2.25]
 }
-const rewards={angle:'fish',orchard:'apple',slalom:'shell',chime:'paper'}
-const threshold={angle:1,orchard:4,slalom:4,chime:1}
+const prizes={angle:['fish',1],orchard:['apple',4],slalom:['shell',4],chime:['paper',1]}
 export class Arcade{
-  constructor(game,ui,beep,finish,day){
-    this.game=game;this.id=game.id;this.ui=ui;this.beep=beep;this.finish=finish
-    this.rand=random(day*711+game.i+Math.floor(Math.random()*711))
-    this.score=0;this.turn=0;this.x=0;this.aim=0;this.t=0;this.age=0;this.hit=0
-    this.seq=[];this.lit=-1;this.hint='';this.over=false
-    base(this.id)
-    this.reset()
+  constructor(game,life,beep,seed=Math.random()*1e7|0){
+    this.game=game;this.id=game.id;this.life=life;this.beep=beep
+    const [rule,x,y,z,scale]=formats[this.id]
+    this.rule=rule;this.focus=[x,y,z,scale]
+    this.rand=random(seed+day(life.s)*711+game.i)
+    this.score=0;this.turn=0;this.t=0;this.age=0;this.held=0
+    this.note='';this.hint=game.help;this.status='';this.meter=null
+    this.wait=0;this.over=false;this.pressed=false;this.keys=new Set()
+    this.started=false;this.elapsed=0
+    rule.init(this)
   }
-  reset(){
-    this.t=0
-    switch(this.id){
-      case 'angle':this.bite=1.4+this.rand()*2.4;this.cue=false;break
-      case 'slalom':this.goal=(this.rand()-.5)*13.7;break
-      case 'orchard':
-        this.goal=(this.rand()-.5)*19;this.bad=this.turn%4===2;break
-      case 'chime':
-        if(!this.seq.length)this.seq.push(this.rand()*4|0)
-        this.seq.push(this.rand()*4|0);this.played=-1;this.input=0;this.ready=false;break
-    }
+  get sky(){return climate(this.life.s)}
+  get weather(){return this.rule.weather?.(this)??this.sky}
+  get camera(){
+    const [x,y,z,scale]=this.rule.camera?.(this)||this.focus
+    return {cx:this.game.x+x-z*1.224745,cy:this.game.y+y-z*1.224745,scale}
   }
-  end(){
-    this.over=true
-    this.finish(this.game,this.score,this.score>=threshold[this.id]?rewards[this.id]:null)
+  get message(){return this.note||this.hint}
+  get stats(){return this.status||this.score+' 分'}
+  axis(a,b,c,d){
+    return Number(this.keys.has(b)||this.keys.has(d))-Number(this.keys.has(a)||this.keys.has(c))
   }
-  next(success,tip,limit){
-    if(success)this.score++
-    this.beep(success?824:175,.12);this.last=tip;this.hit=.68
-    if(++this.turn>=limit)this.end()
-    else this.reset()
+  get horizontal(){return this.axis('ArrowLeft','ArrowRight','KeyA','KeyD')}
+  get vertical(){return this.axis('ArrowUp','ArrowDown','KeyW','KeyS')}
+  // The pointer is unprojected onto the same horizontal plane as the prop.
+  point(view,q){
+    if(!q)return null
+    const v=view.unproject(q.sx,q.sy),g=this.game
+    return {...q,at(z=0){return [v.x-g.x+1.224745*z,v.y-g.y+1.224745*z,z]}}
   }
-  direct(sx){
-    if(this.id==='slalom'||this.id==='orchard')this.aim=clamp((sx-E.OX)/10,-10,10)
+  down(p=null,key=''){
+    if(this.over||this.wait>0||this.pressed)return
+    this.pressed=true;this.held=0;this.started=true
+    this.rule.down?.(this,p,key)
   }
-  press(sx,key){
+  move(p){if(!this.over&&!this.wait)this.rule.move?.(this,p)}
+  up(p=null){
+    if(!this.pressed)return
+    this.pressed=false
+    if(!this.over&&!this.wait)this.rule.up?.(this,p)
+    this.held=0
+  }
+  cancel(){
+    this.pressed=false;this.held=0;this.drag=null;this.meter=null
+    this.rule.cancel?.(this)
+  }
+  pause(note,duration,next){
+    this.note=note;this.wait=duration;this.next=next;this.meter=null;this.pressed=false
+  }
+  complete(summary='',amount=Math.min(12,Math.max(0,Math.ceil(this.score)))){
     if(this.over)return
-    if(this.id==='angle'){
-      if(this.t<.38)return
-      const ok=this.t>=this.bite&&this.t<this.bite+.92
-      this.next(ok,ok?'上钩了！':'提竿早了',5)
-    }else if(this.id==='chime'){
-      if(!this.ready)return
-      const i=key!=null?key:clamp(Math.floor((sx-60)/60),0,3)
-      if(i!==this.seq[this.input]){this.beep(169,.26);this.end();return}
-      this.lit=i;this.flash=.24;this.beep(notes[i],.36)
-      if(++this.input===this.seq.length){
-        this.score++;this.hit=.56;this.last='敲对了！'
-        if(++this.turn===4)this.end();else{this.reset();this.t=-.45}
-      }
-    }else this.direct(sx)
+    const life=this.life,s=life.s,prize=prizes[this.id]
+    this.over=true;this.pressed=false;this.wait=0;this.meter=null
+    const high=Math.max(s.records[this.id]||0,this.score)
+    s.records[this.id]=high
+    const awards=[]
+    if(prize){
+      if(this.score>=prize[1]){
+        const n=this.id==='angle'?this.score:1
+        life.add(prize[0],n);awards.push(title(prize[0])+' × '+n)
+      }else amount=0
+    }
+    if(amount){s.wallet+=amount;awards.push('铜币 +'+amount)}
+    this.status=this.score+' 分 · 最佳 '+high
+    this.note=[summary||'本局结束',...awards].join('　')
+    life.record(this.game.name+' · '+this.score+' 分，'+this.note)
+    this.beep(amount?880:277,.23)
   }
-  frame(dt,axis){
-    if(this.over)return
-    this.t+=dt;this.age+=dt;this.hit-=dt;this.flash-=dt
-    if(axis)this.aim=clamp(this.aim+axis*dt*18,-10,10)
-    this.x+=clamp(this.aim-this.x,-dt*20,dt*20)
-    startFrame()
-    const t=E.STILL?0:Math.floor(this.age*8)/8
-    E.drawLeaves(t);E.drawTufts(t)
-    let prompt='',arrow=null
-    if(this.id==='angle'){
-      const bite=this.t>=this.bite
-      if(bite&&!this.cue){this.cue=true;this.beep(932,.21)}
-      const x=3.7,y=6.2,z=bite?.13:.54
-      figure(25,0xe54c34,-2.68,1.63,.44,.81,1.18,0,1.13)
-      E.capsule([-2.38,2.1,2],[.2,4.3,4.94],.107,.055,()=>wood,'solid')
-      for(let i=0;i<54;i++)E.plot(.2+(x-.2)*i/54,4.3+(y-4.3)*i/54,4.94+(z-4.94)*i/54,solid(0xeaf9d6))
-      sphere(x,y,z,.39,bite?gold:red,'gloss')
-      if(bite)arrow=project(x,y,1.3)
-      prompt=bite?'现在提竿！点一下或按空格':'等浮漂下沉，再点一下提竿'
-      if(this.t>=this.bite+.92)this.next(false,'鱼跑了',5)
-    }
-    if(this.id==='orchard'){
-      const y=7.3,height=14.6-5.45*this.t*this.t
-      const [x1,y1]=P(this.x,y,0)
-      figure(25,0xde442a,x1,y1,0,.78,1.08,0,1.2)
-      E.capsule(P(this.x-1.46,y+1,1.27),P(this.x+1.46,y+1,1.27),.51,.51,()=>wood,'solid')
-      for(let i=-5;i<=5;i++)sphere(...P(this.x+i*.274,y+1,1.62),.235,gold,'solid')
-      E.castShadow(...P(this.goal,y+1,0),.53)
-      sphere(...P(this.goal,y+1,height),.68,this.bad?color(0x7baf37):red,'gloss')
-      sphere(...P(this.goal+.28,y+1,height+.61),.16,wood,'solid')
-      prompt='左右移动接红苹果，躲开青果'
-      if(height<=1.71){
-        const catchIt=Math.abs(this.goal-this.x)<2
-        this.next(catchIt&&!this.bad,this.bad?(catchIt?'这是青果':'躲开了'):catchIt?'接住了！':'差一点',12)
+  advance(dt,keys){
+    this.keys=keys;this.age+=dt
+    while(dt>0&&!this.over){
+      const step=Math.min(dt,1/60);dt-=step
+      if(this.wait>0){
+        this.wait=Math.max(0,this.wait-step)
+        if(!this.wait){this.note='';const fn=this.next;this.next=null;fn?.()}
+      }else{
+        if(this.started){this.t+=step;this.elapsed+=step}
+        if(this.pressed)this.held+=step
+        this.rule.step?.(this,step)
       }
     }
-    if(this.id==='slalom'){
-      const v=9,gate=-19+this.t*(12.3+this.turn*.9)
-      for(let j of [-1,1]){
-        const u=this.goal+j*2.51
-        sphere(...P(u,gate,.34),.58,j===1?gold:red,'solid')
-        E.capsule(P(u,gate,.42),P(u,gate,2.52),.094,.09,()=>cream,'solid')
-        E.capsule(P(u,gate,2.52),P(u+j*.73,gate,2.52),.28,.23,()=>j===1?gold:red,'solid')
-      }
-      for(let i=-7;i<=7;i++)sphere(...P(this.x,v+i*.39,.46),1.16-.016*i*i,wood,'solid')
-      figure(25,0xc93420,...P(this.x,v,1.14),-2.35,.98,0,.94,.58)
-      E.capsule(P(this.x-2.4,v,1.38),P(this.x+2.4,v,1.61),.114,.125,()=>gold,'solid')
-      prompt='左右掌舵，从红黄浮标中间穿过'
-      if(gate>=v){
-        const ok=Math.abs(this.x-this.goal)<2.07
-        this.next(ok,ok?'顺利通过！':'错过了',8)
-      }
-    }
-    if(this.id==='chime'){
-      const idx=Math.floor((this.t-.58)/.82)
-      this.ready=idx>=this.seq.length
-      if(!this.ready&&idx>=0&&idx!==this.played){
-        this.played=idx;this.lit=this.seq[idx];this.flash=.53;this.beep(notes[this.lit],.44)
-      }
-      for(let k=0;k<4;k++){
-        const u=-9+6*k,lit=this.flash>0&&this.lit===k
-        for(let j=0;j<10;j++)sphere(...P(u,0,2.42+.2*j),1.62-j*.08,lit?cream:color(bellColors[k]),'solid')
-        sphere(...P(u,0,1),.36,gold,'gloss')
-        E.castShadow(...P(u,0,2.2),1.6)
-        if(lit)arrow=project(...P(u,0,7))
-      }
-      figure(25,0xe04734,...P(-3,9.5,0),-2.35,1.2,0,this.ready?1:.2)
-      prompt=this.ready?'轮到你了 · 点钟或按 1–4　'+this.input+' / '+this.seq.length:'记住亮起的顺序'
-    }
-    edges()
-    if(arrow)E.drawArrow(arrow.sx,arrow.sy,0)
-    present()
-    const max=({angle:5,orchard:12,chime:4,slalom:8})[this.id]
-    if(!this.over)this.ui(this.score,Math.min(max,this.turn+1)+' / '+max,this.hit>0?this.last:prompt)
   }
+  draw(court){this.rule.draw(this,court)}
 }

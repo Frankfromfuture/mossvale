@@ -1,0 +1,313 @@
+import {clamp} from './world.js'
+import {arc,red,teal,white,wood,gold,horizontal,lerp} from './court.js'
+
+const stepToward=(a,b,k)=>a+clamp(b-a,-k,k)
+const weatherWind=s=>[.23,.58,.89,.35,1.24,.15][s.sky]*Math.sin(s.age*.74+.81)
+function send(s,incoming,y=0,kind='tap'){
+  const side=incoming?1:-1
+  s.flight={from:[s.width*side,incoming?s.bot:s.player,1.32],to:[-s.width*side,y,1.22],
+    duration:(s.sand?(kind==='smash'?.74:kind==='lob'?1.97:1.4):Math.max(.79,1.37-s.combo*.053))*(incoming?1:.93),
+    wind:s.sand?weatherWind(s):0,kind,incoming}
+  s.phase=incoming?'receive':'return';s.t=0;s.holding=false;s.meter=null
+  s.reach=incoming?0:.12+s.rand()*.22
+  s.botSwing=incoming?s.age:-1
+}
+function rallyBall(s){
+  const f=s.flight
+  if(!f)return [-s.width,.07,1.26]
+  const t=s.t/f.duration
+  if(s.sand){
+    const p=arc(f.from,f.to,t,f.kind==='lob'?4.11:f.kind==='smash'?1.05:2.41)
+    p[1]+=Math.sin(t*Math.PI)*f.wind
+    return p
+  }
+  const p=arc(f.from,f.to,t,0)
+  const bounce=.77
+  p[2]=t<bounce?lerp(1.35,.29,t/bounce)+1.62*4*t/bounce*(1-t/bounce):.29+6.07*(t-bounce)-7*(t-bounce)**2
+  return p
+}
+function newServe(s){
+  s.t=0;s.phase='serve';s.flight=null;s.player=0;s.bot=0;s.aim=0;s.combo=0;s.lastTap=-5
+  s.hint=s.sand?'轻点发球 · 来球时轻点回击，长按扣杀，双击挑高':'点一下或按空格开球 · 来球时挥拍，早晚决定方向'
+}
+function result(s,won){
+  if(s.phase==='dead')return
+  s.phase='dead';s.meter=null;s.beep(won?809:166,.16)
+  if(s.sand){
+    s.lost++
+    s.pause('球落沙了 · 这轮连击 '+s.combo+' 次',.94,()=>{
+      if(s.lost>=3)s.complete('三轮结束 · 最长连击 '+s.longest)
+      else newServe(s)
+    })
+  }else{
+    if(won)s.score++;else s.botPoints++
+    s.status=s.score+' ∶ '+s.botPoints
+    s.pause((won?'你拿下这一分':'对手得分')+'　'+s.status,.91,()=>{
+      if(Math.max(s.score,s.botPoints)>=7&&Math.abs(s.score-s.botPoints)>=2)s.complete((won?'赢下抢七':'抢七结束')+' · '+s.status)
+      else newServe(s)
+    })
+  }
+}
+function strike(s,kind){
+  if(s.phase!=='receive')return
+  const timing=s.t/s.flight.duration-1
+  if(timing<-.29){s.hint='还早，等球靠近黄圈';return}
+  if(timing>.165||Math.abs(s.player-s.flight.to[1])>1.06){result(s,false);return}
+  s.lastHit=s.age;s.combo++
+  s.beep(kind==='smash'?900:638,.081)
+  const clean=Math.abs(timing)<.085
+  if(s.sand){
+    s.longest=Math.max(s.combo,s.longest)
+    s.score+=1+Number(clean)+Number(kind!=='tap')
+    send(s,false,clamp(s.bot*.36+timing*4+weatherWind(s),-1.82,1.82),kind)
+  }else{
+    const y=clamp(timing*15+s.horizontal*1.12,-2.85,2.85)
+    send(s,false,y,clean?'drive':'tap')
+    if(clean)s.flight.duration*=.84
+  }
+}
+function drawPlayer(s,a,right){
+  const yaw=right?Math.PI:0,dir=right?-1:1,x=dir*-s.width,y=right?s.bot:s.player
+  const swinging=s.age-(right?s.botSwing:s.lastHit)<.26
+  const arm=swinging?2.09:s.holding&&!right?.43:1.25
+  const hand=a.actor([x,y,.12],yaw,right?teal:red,{bend:.34,arm,other:.96,stride:.13})
+  const end=[hand[0]+dir*.52,hand[1]+dir*.09,hand[2]+(swinging?.19:.38)]
+  a.line(hand,end,.063,wood)
+  if(s.sand)a.ball(end,.263,swinging?gold:wood)
+  else{
+    for(let j=0;j<14;j++){
+      const t=j*Math.PI/7
+      const p=[end[0],end[1]+Math.cos(t)*.31,end[2]+Math.sin(t)*.41]
+      a.line(end,p,.022,white);a.ball(p,.061,right?teal:red)
+    }
+  }
+}
+function makeRally(sand){
+  return {
+    init(s){
+      s.sand=sand;s.width=sand?3.51:5.59;s.botPoints=0;s.lost=0;s.longest=0;s.lastHit=-2;s.botSwing=-2
+      newServe(s)
+    },
+    down(s){
+      if(s.phase==='serve'){
+        if(sand||Math.floor((s.score+s.botPoints+1)/2)%2===0){
+          s.lastHit=s.age;send(s,false,(s.rand()-.5)*1.19)
+        }else send(s,true,(s.rand()-.5)*2.11)
+        s.beep(461);return
+      }
+      if(sand&&s.phase==='return'&&s.age-s.lastTap<.29){
+        s.flight.kind='lob';s.flight.duration=1.97;s.beep(866);s.score++;s.lastTap=-5
+      }else if(s.phase==='receive'){
+        if(sand){s.holding=true;s.lastTap=s.age}
+        else strike(s,'tap')
+      }
+    },
+    cancel(s){s.holding=false},
+    up(s){
+      if(sand&&s.holding){
+        s.holding=false;s.meter=null
+        strike(s,s.held>.28?'smash':'tap')
+      }
+    },
+    step(s,dt){
+      const wind=weatherWind(s)
+      s.status=sand?s.score+' 分 · '+(s.lost+1)+'/3　'+(wind>0?'↙':'↗')+Math.round(Math.abs(wind)*12)+'km/h':s.score+' ∶ '+s.botPoints+' · 抢七'
+      if(!s.flight)return
+      const f=s.flight,t=s.t/f.duration
+      if(f.incoming){
+        const want=f.to[1]+s.horizontal*.51
+        s.player=stepToward(s.player,want,dt*5.19)
+        if(s.holding)s.meter=clamp(s.held/.47,0,1)
+        s.hint=t>.72?(s.holding?'松手扣杀！':'现在挥拍！'):(sand?'轻点回球，长按后松手扣杀，双击挑高':'等来球落地反弹 · 点一下挥拍')
+        if(t>1.16)result(s,false)
+      }else{
+        if(s.t>s.reach)s.bot=stepToward(s.bot,f.to[1],dt*(sand?5.91:2.29))
+        s.hint=sand?'连击 '+s.combo+' · '+({tap:'平击',lob:'挑高',smash:'扣杀'})[f.kind]:'对手在追球 · 连续回合 '+s.combo
+        if(t>=1){
+          if(!sand&&(Math.abs(f.to[1]-s.bot)>.63||s.combo>3&&s.rand()<.13)){result(s,true);return}
+          const y=(s.rand()-.5)*(sand?2.69:4.83)+(sand?wind*.62:0)
+          s.beep(419,.06);send(s,true,y,sand&&s.rand()<.22?'lob':'tap')
+        }
+      }
+    },
+    draw(s,a){
+      drawPlayer(s,a,false);drawPlayer(s,a,true)
+      const p=rallyBall(s)
+      if(s.phase!=='dead'){
+        a.ball([p[0],p[1],.144],.131,0x705137)
+        a.ball(p,sand?.209:.179,sand?0xf56522:0xe3ff38,true)
+        if(s.flight?.incoming){
+          a.ring([-s.width+.08,s.flight.to[1],.19],.59,gold)
+          if(s.t/s.flight.duration>.72)a.signal([p[0],p[1],p[2]+.4])
+        }
+      }
+      if(s.phase==='serve')a.signal([-s.width,s.player,2.38])
+    }
+  }
+}
+export const tennis=makeRally(false),beach=makeRally(true)
+
+function bowl(s){
+  s.phase='ball';s.t=0;s.aim=0;s.swing=false;s.speed=.97+s.rand()*.47;s.lane=(s.rand()-.5)*.74
+  s.fielders=[-1.94+s.rand(),s.rand()*.61-.3,1.27+s.rand()*.84]
+  s.hint='五轮追分 · 鼠标或左右键选空隙，球到身前时点一下或按空格挥棒'
+}
+function runs(s,n,lost,desc){
+  s.turn++;s.score+=n;if(lost)s.out++
+  s.phase='scored'
+  s.beep(n?819:173)
+  s.status=s.score+' / '+s.target+' · '+s.out+' 出局'
+  s.pause(desc,1.02,()=>{
+    if(s.score>=s.target||s.turn>=30||s.out>=3)s.complete(s.score>=s.target?'追分成功':'本局结束 · '+s.score+' / '+s.target,Math.ceil(s.score/3))
+    else bowl(s)
+  })
+}
+function aimCricket(s,p){if(p)s.aim=clamp((p.sx-180)/99,-1,1)}
+export const cricket={
+  init(s){
+    s.phase='choose';s.out=0;s.aim=0;s.fielders=[-1.4,0,1.55];s.target=32+Math.floor(s.rand()*11)
+    s.hint='选队开赛 · 点左边选珊瑚队，右边选松林队，或按 1 / 2'
+  },
+  down(s,p,key){
+    if(s.phase==='choose'){s.side=(p?p.sx<180:key!=='Digit2')?red:teal;bowl(s);return}
+    if(s.phase!=='ball')return
+    aimCricket(s,p)
+    const e=s.t/s.speed-1
+    if(e<-.33)return
+    s.swing=true;s.bat=s.age
+    if(Math.abs(e)>.201){runs(s,0,true,'错过来球，出局');return}
+    s.phase='bat';s.t=0
+    const quality=1-Math.abs(e)*3.9
+    s.dest=[.81+quality*5.13,s.aim*2.56,.23]
+    const caught=s.fielders.some(y=>Math.abs(y-s.aim*2.29)<.49)&&quality<.84
+    s.runs=caught?0:quality>.91?6:quality>.72?4:quality>.53?2:1
+    s.beep(692,.12)
+  },
+  move(s,p){if(s.phase==='ball')aimCricket(s,p)},
+  step(s,dt){
+    if(s.phase==='choose'){s.status='目标 '+s.target+' 分';return}
+    s.status=s.score+' / '+s.target+' · '+(s.turn/6|0)+'.'+s.turn%6+' 轮 · '+s.out+' 出局'
+    if(s.phase==='ball'){
+      s.aim=clamp(s.aim+dt*1.93*s.horizontal,-1,1)
+      if(s.t>.78*s.speed)s.hint='挥棒！瞄准防守队员之间的空隙'
+      if(s.t>s.speed*1.201)runs(s,0,true,'三柱门被击中，出局')
+    }else if(s.phase==='bat'&&s.t>.93)runs(s,s.runs,!s.runs,s.runs?'穿过空隙，拿到 '+s.runs+' 分':'被接住了，出局')
+  },
+  draw(s,a){
+    const chosen=s.side||red,other=chosen===red?teal:red
+    const hit=s.age-s.bat<.34,hand=a.actor([-4.05,.13,.12],0,chosen,{arm:hit?2:.54,bend:.36})
+    a.line(hand,[hand[0]+(hit?.54:.34),hand[1],hand[2]+(hit?.83:-.62)],.081,wood,.152)
+    a.actor([4.56,-.62,.12],Math.PI,other,{arm:s.t<.32?2.61:.84})
+    for(const y of s.fielders)a.actor([2.56,y,.13],Math.PI,other,{bend:.56,scale:.55})
+    if(s.phase==='choose'){a.signal([-4.05,0,2.35]);a.signal([4.56,-.62,2.35]);return}
+    if(s.phase==='ball'){
+      const t=s.t/s.speed
+      const p=arc([4.27,-.31,1.41],[-3.73,s.lane,.69],t)
+      p[2]=.18+(t<.62?1.18*(1-(t/.62)**2):1.54*(t-.62))
+      a.dots([-3.83,.12,.18],[5.9,s.aim*2.56,.23],.18,18)
+      a.ball(p,.185,gold,true)
+    }else if(s.phase==='bat')a.ball(arc([-3.74,.2,.73],s.dest,Math.min(1,s.t/.94),s.runs===6?3.81:1.35),.195,gold)
+  }
+}
+
+const body=(x,y,side)=>({x,y,side,rest:0,stun:0,arm:0})
+const pos=(b,z=.18)=>[b.x,b.y,z]
+const rival=(s,i,p)=>{
+  const rivals=s.players.filter(v=>v.side!==s.players[i].side)
+  return rivals.sort((a,b)=>horizontal(pos(a),p)-horizontal(pos(b),p))[0]
+}
+function toss(s,i,p,charge){
+  const b=s.players[i]
+  if(b.rest>0||b.stun>0)return
+  const from=pos(b,1.65),to=[p[0],p[1],1.13],big=!!b.big
+  b.big=false;b.rest=.68
+  s.balls.push({age:0,from,to,big,side:b.side,time:.85-.49*charge})
+  if(i===0)s.beep(467,.06)
+}
+function aim(s,p){
+  if(!p)return
+  const pt=p.at(1.04)
+  const target=rival(s,0,pt)
+  s.locked=horizontal(pos(target),pt)<1.65
+  s.cross=s.locked?pos(target):p.at(.17)
+}
+export const snow={
+  init(s){
+    s.players=[body(-3.46,1.69,0),body(-4.18,-1.42,0),body(3.85,-1.41,1),body(3.36,1.66,1)]
+    s.balls=[];s.enemy=0;s.nextGold=4;s.duo=false
+    s.hint='按住瞄准，松开发球 · WASD 移动，触屏点空地走 · 方向键加入双人'
+  },
+  down(s,p,key){
+    if(key==='Enter'||key==='ShiftRight'){s.duo=true;return}
+    aim(s,p)
+  },
+  move(s,p){if(s.pressed)aim(s,p)},
+  up(s,p){
+    aim(s,p)
+    const b=s.players[0],d=s.cross
+    if(p&&s.held<.23&&d&&!s.locked)s.walkTo=p.at(.17)
+    else toss(s,0,d||pos(rival(s,0,pos(b))),clamp(s.held/.93,0,1))
+    s.cross=null;s.meter=null
+  },
+  cancel(s){s.cross=null},
+  step(s,dt){
+    const k=s.keys
+    if([...k].some(v=>v.startsWith('Arrow')||v==='Enter'||v==='ShiftRight'))s.duo=true
+    if(k.size)s.started=true
+    s.status=s.score+' ∶ '+s.enemy+' · '+Math.ceil(Math.max(0,60-s.t))+' 秒'
+    if(!s.started)return
+    if(s.t>=60){s.complete(s.score===s.enemy?'平局':s.score>s.enemy?'红队胜出':'蓝队胜出');return}
+    s.hint=s.duo?'一号 WASD 和空格 · 二号方向键和回车 · 拾金球扩大范围':'移动躲闪，按住瞄准，松开投出 · 金球可同时命中两人'
+    s.meter=s.pressed?Math.min(1,s.held/.93):null
+    if(!s.bonus&&s.t>=s.nextGold)s.bonus=[(s.rand()-.5)*4,(s.rand()-.5)*4,.55]
+    for(const [i,b] of s.players.entries()){
+      b.rest-=dt;b.stun-=dt
+      if(b.stun>0)continue
+      let dx=0,dy=0
+      if(i===0||s.duo&&i===1){
+        const [h,v]=i===0?[s.axis('KeyA','KeyD'),s.axis('KeyW','KeyS')]:[s.axis('ArrowLeft','ArrowRight'),s.axis('ArrowUp','ArrowDown')]
+        dx=h+v;dy=v-h
+        if(i===0&&s.walkTo){
+          if(h||v||horizontal(pos(b),s.walkTo)<.19)s.walkTo=null
+          else{dx=s.walkTo[0]-b.x;dy=s.walkTo[1]-b.y}
+        }
+        if(i===1){
+          if(k.has('Enter')||k.has('ShiftRight'))b.arm+=dt
+          else if(b.arm>0){toss(s,i,pos(rival(s,i,pos(b))),clamp(b.arm,0,1));b.arm=0}
+        }
+      }else{
+        const [x,y]=s.bonus&&i===1&&s.t>s.nextGold+2?s.bonus:[(b.side?1:-1)*(2.9+1.2*Math.sin(i*7+s.t*.9)),Math.sin(s.t*.94+i*3.05)*2.46]
+        dx=(x-b.x)*.58;dy=(y-b.y)*.58
+        if(b.rest<=0&&s.t>i*.6){
+          const r=rival(s,i,pos(b)),pt=pos(r)
+          pt[1]+=(s.rand()-.5)*2.33;toss(s,i,pt,.52)
+          b.rest=1.42+s.rand()*1.23
+        }
+      }
+      const f=dt*4.54/Math.max(1,Math.hypot(dx,dy))
+      b.x=clamp(b.x+dx*f,-5.26,5.26);b.y=clamp(b.y+dy*f,-3.15,3.23)
+      if(s.bonus&&horizontal(pos(b),s.bonus)<.89){s.bonus=null;b.big=true;s.nextGold=s.t+7;s.beep(933)}
+    }
+    for(const ball of s.balls){
+      ball.age+=dt
+      if(ball.age<ball.time)continue
+      for(const b of s.players){
+        if(b.side===ball.side||horizontal(pos(b),ball.to)>(ball.big?2:.92))continue
+        b.stun=.44
+        if(b.side)s.score++;else s.enemy++
+        s.beep(b.side?771:196,.09)
+      }
+    }
+    s.balls=s.balls.filter(b=>b.age<b.time)
+  },
+  draw(s,a){
+    for(const [i,b] of s.players.entries()){
+      a.actor(pos(b),b.side?Math.PI:0,[red,0xb74757,teal,0x4059aa][i],{bend:b.stun>0?1:.22,arm:b.rest>.44?1.88:.68})
+      if(b.big)a.ball(pos(b,2.47),.27,gold,true)
+      if(i===0&&!s.started)a.signal(pos(b,2.26))
+    }
+    for(const b of s.balls)a.ball(arc(b.from,b.to,b.age/b.time,1.27),b.big?.42:.25,b.big?gold:white,true)
+    if(s.cross)a.ring([s.cross[0],s.cross[1],.35],.67,red)
+    if(s.bonus){a.ball(s.bonus,.39,gold,true);a.signal(s.bonus)}
+  }
+}

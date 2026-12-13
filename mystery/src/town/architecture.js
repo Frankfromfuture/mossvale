@@ -157,11 +157,11 @@ export function house(A,b){
     }
     for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)
   }
-  const rise=w>6?2.28:1.81
+  const rise=id==='inn'?1.29:w>6?2.28:1.81
   const hip=['hall','clinic','post','station','school','bath'].includes(id)
   const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(id)
   roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
-  if(!['mill','stars','hall','station'].includes(id))chimney(A,x-w*.23,y-.65,h+.85)
+  if(!['mill','stars','hall','station','inn'].includes(id))chimney(A,x-w*.23,y-.65,h+.85)
   if(shop)awning(A,x,f+.05,2.98,w-.2,shop)
   if(id==='hall'){
     clocktower(A,x+.12,y+.19,h-.22)

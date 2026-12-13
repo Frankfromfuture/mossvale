@@ -78,7 +78,7 @@ export class TownUI extends Panels{
       const nearGame=id=>{
         const g=games.find(g=>g.id===id)
         description=g.help
-        a+=this.btn('玩'+g.name,()=>this.challenge(g),'strong')
+        a+=this.btn('玩'+g.name,()=>this.challenge({...g,x:o.x,y:o.y}),'strong')
       }
       const harvest=(key,label,n=1)=>{
         description='每天可以来取一次。'

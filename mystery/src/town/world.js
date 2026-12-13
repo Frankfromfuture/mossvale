@@ -143,9 +143,9 @@ export const games=[
  ['snowball-fight','雪地双打',-7,-35,'一局 60 秒，两人一队。用 WASD 移动，鼠标或空格蓄力投球。二号玩家用方向键和回车键。'],
  ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
  ['orchard','果园接苹果',-26,4.1,'左右移动篮子，接住红苹果，避开青果。'],
- ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的浮标。连续过门能多得分。'],
+ ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的红黄浮标。'],
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
-].map(([id,name,x,y,help,roof],i)=>({id,name,x,y,help,roof,i,type:'game',r:0,official:i<8,door:roof?byId[roof].door:null}))
+].map(([id,name,x,y,help,roof],i)=>({id,name,x,y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}))
 // Half extents, open approach and the street that leads to the playing surface.
 const courts=[
  [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],

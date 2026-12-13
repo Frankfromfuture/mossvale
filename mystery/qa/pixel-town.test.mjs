@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt} from '../src/town/world.js'
+import {Arcade} from '../src/town/arcade.js'
 import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
 import {readFileSync} from 'node:fs'
@@ -11,7 +12,7 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
   assert.equal(blob,'0d485d59d6dfc5b49ca264b6a52b50c35992b124')
   const town=new Life(),{s,hero,people}=town
-  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.official).length,games.length],[20,65,24,8,12])
+  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[20,65,24,8,12])
   for(const o of [...places,...games]){
     const path=route(hero,o),end=closest(o.door||o)
     assert.ok(path.length||dist(hero,end)<.1,o.name)
@@ -74,3 +75,58 @@ test('Every building shares its threshold, walking grid and camera coordinates w
   assert.equal(resumed.s.wallet,47)
   assert.ok(dist(resumed.hero,resumed.room.entry)<.6)
 })
+
+for(const g of games){
+  test('In-map play, record and single reward · '+g.id,()=>{
+    const life=new Life(),keys=new Set()
+    const round=new Arcade(g,life,()=>{},77)
+    const before={...life.s.hero},minutes=life.s.minutes
+    let count=0
+    const push=(key='Space')=>{round.down(null,key);round.up()}
+    life.stepTown(.12)
+    while(!round.over&&count++<4200){
+      if(!round.wait)switch(g.id){
+        case 'balote':
+          if(round.phase==='aim'&&!round.pressed)round.down()
+          if(round.pressed&&round.held>=.84)round.up()
+          break
+        case 'stari-most':
+          if(round.phase==='ledge'&&!round.pressed)round.down()
+          if(round.phase==='ledge'&&round.held>.66)round.up()
+          if(round.phase==='flight'&&round.t<.38&&!round.pressed)round.down()
+          if(round.phase==='flight'&&round.t>.38)round.up()
+          break
+        case 'laundry':push('Digit'+(round.score+1));push();break
+        case 'tie-break':
+          if(round.phase==='serve'||round.phase==='receive'&&round.t/round.flight.duration>(round.combo%2?1.081:.81))push()
+          break
+        case 'frescobol':
+          if(round.phase==='serve'||round.phase==='receive'&&round.combo===0&&round.t/round.flight.duration>.96)push()
+          break
+        case 'mini-ramp':if(!round.started)push();break
+        case 'snowball-fight':if(!round.started||round.players[0].rest<=0)push();break
+        case 'cricket':if(round.phase==='choose'||round.phase==='ball'&&round.t>=round.speed-.02)push();break
+        case 'orchard':case 'slalom':
+          if(!round.started)push()
+          round.aim=g.id==='orchard'?(round.bad?(round.goal>0?-3:3):round.goal):round.gates[round.turn].x
+          break
+        case 'angle':if(!round.started||round.cue)push();break
+        case 'chime':
+          if(!round.started)push()
+          if(round.ready)push('Digit'+(round.seq[round.index]+1))
+          break
+      }
+      round.advance(.05,keys)
+      const camera=round.camera
+      assert.ok([camera.cx,camera.cy,camera.scale].every(Number.isFinite),g.id)
+    }
+    assert.ok(round.over,g.id)
+    assert.equal(life.s.records[g.id],round.score,g.id)
+    assert.ok(round.score>0,g.id)
+    assert.deepEqual(life.s.hero,before)
+    assert.ok(life.s.minutes>minutes)
+    const wallet=life.s.wallet
+    round.complete()
+    assert.equal(life.s.wallet,wallet)
+  })
+}

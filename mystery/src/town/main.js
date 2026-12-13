@@ -39,7 +39,7 @@ function beep(hz,duration=.095){
   o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+duration+.01)
 }
 // Short filtered noise envelopes for breakers, rain and distant thunder.
-// Each envelope ends by itself when the page pauses or a game takes focus.
+// Each envelope ends on its own when a menu opens or the page pauses.
 let bed,nextSound=0,lastThunder=-1
 function ambience(sky){
   if(!audio||!s.sound||!s.speed||document.hidden||audio.state!=='running')return
@@ -85,11 +85,11 @@ function refresh(){
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
 function release(){
-  keys.clear();pointers.clear();$('hover').hidden=true
+  keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
   canvas.style.cursor='grab';toast('')
 }
 function resized(){
-  layout(!mini&&view?.level===0)
+  layout(view?.level===0)
   view?.invalidate()
 }
 function full(){
@@ -118,7 +118,13 @@ function exitRoom(){
 }
 function go(b){
   if(ui.open||ui.anchor)ui.close()
-  if(b.type&&!view.level)focus()
+  if(b.type&&!view.level){
+    if(b.type==='game'){
+      view.origin={cx:view.cx,cy:view.cy,k:view.scale}
+      view.blend=0
+    }
+    focus()
+  }
   if(b.type)view.follow=true
   life.visit(b)
   if(b.type&&life.hero.path.length>8)toast('前往 '+b.name)
@@ -153,23 +159,32 @@ function arrive(o){
   if(o.type)beep(698)
 }
 function leaveGame(){
-  mini=null;release();view.invalidate()
-  $('mini').hidden=true
+  if(!mini)return
+  release();mini=null
+  $('mini').hidden=true;$('indoors').hidden=!room
   document.querySelectorAll('.town').forEach(el=>el.hidden=false)
-  resized();refresh();canvas.focus({preventScroll:true})
+  save();refresh();canvas.focus({preventScroll:true})
+}
+function matchUI(){
+  const write=(k,t)=>{if($(k).textContent!==t)$(k).textContent=t}
+  write('gameTime',clock(s.minutes)+' · '+weather[mini.weather])
+  write('score',mini.stats)
+  write('prompt',mini.message)
+  $('power').hidden=mini.meter==null||mini.over
+  if(mini.meter!=null)$('power').value=mini.meter
+  $('again').hidden=!mini.over
+  if(mini.over&&!mini.saved){save();mini.saved=true}
 }
 function play(g){
   if(ui.open||ui.anchor)ui.close()
-  heads.clear();release()
-  $('mini').hidden=false;document.querySelectorAll('.town').forEach(el=>el.hidden=true)
+  release();heads.clear()
+  life.hero.path=[];life.hero.walking=false;life.target=null
+  mini=new Arcade(g,life,beep)
+  document.querySelectorAll('.town').forEach(el=>el.hidden=true)
+  $('indoors').hidden=true;$('mini').hidden=false
   $('gameName').textContent=g.name
-  $('prompt').textContent=g.help
-  mini=new Arcade(g,(score,turn,text)=>{
-    const key=score+' · '+turn
-    if($('score').dataset.key!==key){$('score').dataset.key=key;$('score').innerHTML=score+' 分<small>'+turn+'</small>'}
-    if($('prompt').textContent!==text)$('prompt').textContent=text
-  },beep,(game,score,item)=>{leaveGame();ui.result(game,score,item)},day(s))
-  resized();canvas.focus({preventScroll:true})
+  canvas.style.cursor='crosshair'
+  matchUI();save();canvas.focus({preventScroll:true})
 }
 const ui=new TownUI(life,{go,travel,full,play,toast,refresh,beep,save,release,license,exitRoom})
 const heads=new Overhead(ui,go)
@@ -198,7 +213,7 @@ window.addEventListener('keydown',e=>{
   if(ui.open){
     if(c==='Escape')ui.back()
     if(c==='Tab'){
-      const els=ui.layer.querySelectorAll('button:not([disabled]),a,iframe')
+      const els=ui.layer.querySelectorAll('button:not([disabled]),a')
       if(els.length&&(document.activeElement===els[e.shiftKey?0:els.length-1])){
         e.preventDefault();els[e.shiftKey?els.length-1:0].focus()
       }
@@ -207,6 +222,17 @@ window.addEventListener('keydown',e=>{
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
   if(!e.repeat)unlock()
+  if(mini){
+    if(c==='Escape'){leaveGame();return}
+    if([...left,...right,...up,...down,'Enter','ShiftRight'].includes(c)){
+      e.preventDefault();keys.add(c)
+    }
+    if(c==='Space'||/^Digit[1-5]$/.test(c)){
+      e.preventDefault()
+      if(!e.repeat){mini.key=c;mini.down(null,c)}
+    }
+    return
+  }
   if(c==='Escape'&&ui.anchor){ui.close();return}
   if(c==='Escape'&&room&&!mini){exitRoom();return}
   if([...left,...right,...up,...down].includes(c)){
@@ -216,12 +242,6 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
-  if(mini){
-    if(c==='Escape')leaveGame()
-    if(c==='Space'&&mini?.id==='angle'){e.preventDefault();mini.press(180)}
-    if(mini?.id==='chime'&&/^Digit[1-4]$/.test(c))mini.press(null,Number(c.at(-1))-1)
-    return
-  }
   const action={KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Equal:'plus',Minus:'minus',Slash:'help'}[c]
   if(action){e.preventDefault();acts[action]()}
   if(c==='Digit0')full()
@@ -233,7 +253,10 @@ window.addEventListener('keydown',e=>{
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')
   }
 })
-window.addEventListener('keyup',e=>{keys.delete(e.code)})
+window.addEventListener('keyup',e=>{
+  keys.delete(e.code)
+  if(mini?.key===e.code){mini.key='';mini.up()}
+})
 window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
 document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden)save()})
@@ -253,14 +276,20 @@ canvas.addEventListener('pointerdown',e=>{
   canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
   pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:false})
-  if(mini){mini.press(canvasXY(e).sx);return}
+  if(mini){
+    if(pointers.size===1){mini.pointer=e.pointerId;mini.down(mini.point(view,canvasXY(e)))}
+    return
+  }
   $('hover').hidden=true
   if(pointers.size===2){spread=pinch();for(const p of pointers.values())p.moved=true}
 })
 canvas.addEventListener('pointermove',e=>{
   if(!view||ui.open)return
   const p=pointers.get(e.pointerId),pos=canvasXY(e)
-  if(mini){if(p||e.pointerType==='mouse')mini.direct(pos.sx);return}
+  if(mini){
+    if(e.pointerId===mini.pointer||e.pointerType==='mouse')mini.move(mini.point(view,pos))
+    return
+  }
   if(!p){
     if(e.pointerType!=='mouse')return
     const hit=view.hit(life,pos)
@@ -287,11 +316,15 @@ canvas.addEventListener('pointermove',e=>{
     view.pan(dx/scale,dy/scale);canvas.style.cursor='grabbing'
   }
 })
-canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId)})
+canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(mini?.pointer===e.pointerId)mini.cancel()})
 canvas.addEventListener('pointerup',e=>{
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
-  if(!p||mini||ui.open)return
+  if(mini){
+    if(mini.pointer===e.pointerId){mini.pointer=null;mini.up(mini.point(view,canvasXY(e)))}
+    return
+  }
+  if(!p||ui.open)return
   canvas.style.cursor='grab'
   if(!p.moved){
     const hit=view.hit(life,canvasXY(e),e.pointerType!=='mouse')
@@ -306,15 +339,22 @@ function animate(now){
   const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):.016
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)
-  if(mini){mini.frame(dt,dx);return}
   if(s.speed)elapsed+=dt
-  const o=life.update(dt,dx+dy,dy-dx)
-  address()
-  if(o)arrive(o)
-  if(mini||ui.open){heads.clear();return}
-  ambience(climate(s))
+  if(mini){
+    life.stepTown(dt)
+    mini.advance(dt,keys)
+    matchUI()
+  }else{
+    const o=life.update(dt,dx+dy,dy-dx)
+    address()
+    if(o)arrive(o)
+  }
+  if(ui.open){heads.clear();return}
+  ambience(mini?.weather??climate(s))
   view.hideMarker=!!ui.anchor
-  view.draw(life,elapsed,dt);heads.update(view,life);refresh()
+  view.draw(life,elapsed,dt,mini)
+  if(!mini)heads.update(view,life)
+  refresh()
   if(now-lastSave>6000){lastSave=now;save()}
 }
 window.addEventListener('resize',resized)

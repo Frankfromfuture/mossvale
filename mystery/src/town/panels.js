@@ -195,45 +195,16 @@ export class Panels{
       head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面，滚轮或双指缩放。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看全景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
-      head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗，走到场地后就能玩 Pixel Plays 官网原作。')+
-      head('时间与存档')+para('点左上角调整时间和天气。翻菜单或去游乐场时，小镇会等你。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.18.0　原作与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
+      head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
+      meta('Mossvale · v0.19.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions(this.btn('引擎许可',()=>this.push(()=>({title:'Pixel Plays · MIT',html:'<p lang="en" style="white-space:pre-line">'+esc(this.app.license)+'</p>'}))))}))
   }
   games(){
-    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点场地出发。走到小旗旁，就会联网载入作者的游戏。')+
-      head('Pixel Plays · 作者原版')+grid(games.slice(0,8).map(g=>this.row(g.name,g.district,'出发',()=>this.app.go(g))).join(''))+
-      head('青苔镇 · 本地游戏')+grid(games.slice(8).map(g=>this.row(g.name,['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],'最佳 '+(this.s.records[g.id]||0),()=>this.app.go(g))).join(''))}))
+    this.push(()=>({title:'游乐场 · 12 项',big:true,html:meta('点一个去处，沿街走到场地。开玩后按 Esc 或点「离场」，就能接着逛。')+
+      grid(games.map(g=>this.row(g.name,g.district||['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],
+        this.s.records[g.id]!=null?'最佳 '+Number(this.s.records[g.id]):'出发',()=>this.app.go(g))).join(''))}))
   }
-  challenge(g){
-    if(g.official){
-      if(this.anchor||this.open)this.close()
-      this.app.save();this.app.release()
-      const url='https://pixelplays.games/'+g.id+'/'
-      this.handlers.clear();this.stack=[]
-      const again=()=>{const f=this.layer.querySelector('iframe');f.src=url}
-      this.layer.innerHTML='<div class="visit" style="--ratio:'+Math.min(3,devicePixelRatio||1)+'"><section>'+this.btn('‹ 回小镇',()=>this.close())+'<b>'+g.name+'</b>'+
-        this.btn('玩法',()=>{const el=$('rules');el.hidden=!el.hidden})+
-        this.btn('缩放',()=>this.layer.querySelector('.visit').classList.toggle('native'),'resize')+
-        '<a href="'+url+'" target="_blank" rel="noopener noreferrer">官网打开 ↗</a></section>'+
-        '<section hidden id="rules">'+g.help+this.btn('重新载入',again)+'</section>'+
-        '<iframe title="'+g.name+'" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" allow="fullscreen" src="'+url+'"></iframe></div>'
-      this.layer.hidden=false
-      const frame=this.layer.querySelector('iframe')
-      frame.addEventListener('load',()=>frame.focus({preventScroll:true}))
-      return
-    }
-    this.app.play(g)
-  }
-  result(g,score,item){
-    const s=this.s,life=this.life
-    const best=s.records[g.id]||0
-    s.records[g.id]=Math.max(best,score)
-    const n=g.id==='angle'?score:1
-    if(item){life.add(item,n);s.wallet+=score}
-    const prize=item?'得到'+title(item)+' × '+n+'，铜币 +'+score:'再试一次，找到节奏就好。'
-    life.record(g.name+'得了 '+score+' 分。'+(item?prize:''));this.app.save()
-    this.push(()=>({title:g.name+' · '+score+' 分',html:meta((score>best?'新纪录　':'')+'个人最佳 '+s.records[g.id])+para(prize)+actions(this.btn('再来一局',()=>this.app.play(g),'strong')+this.btn('回小镇',()=>this.close())+this.btn('换个游戏',()=>this.games()))}))
-  }
+  challenge(g){this.app.play(g)}
 }
 export {goodsAt,recipes,venues,meta,actions,head,para,grid,costText}

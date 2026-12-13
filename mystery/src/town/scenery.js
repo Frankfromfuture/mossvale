@@ -26,6 +26,7 @@ export function seat(A,x,y,z=0){
   }
 }
 function tree(A,{x,y,h=3.9,kind}){
+  if(y>38&&x> -11&&x<1)h=Math.min(h,1.56)
   const slim=kind==='cypress', fir=kind==='fir',s=h/4
   A.round(x,y,0,.19*s,h*.68,0x62442c,6,.07)
   const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])

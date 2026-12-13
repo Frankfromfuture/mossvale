@@ -25,15 +25,15 @@ export class Art{
     const d=(u-this.ox)/X,s=(v-this.oy+z*Z)/Y
     return {x:(s+d)*.5,y:(s-d)*.5}
   }
-  // The layer immediately behind each facade is kept at the same projection.
-  // Removing a roof reveals the actual street behind it, including other houses.
+  // The ground layer behind the facades is kept at the same projection.
+  // Removing a roof reveals the actual street behind it, even when two roofs overlap.
   keepStreet(){
     const n=this.z.length
     this.behind={z:new Float32Array(n),color:new Uint32Array(n),tag:new Uint16Array(n),mat:new Uint8Array(n)}
   }
   put(i,z,c,fx=this.fx){
     if(z<this.z[i]-.0008)return
-    if(this.behind&&this.tag[i]!==this.id){
+    if(this.behind&&(this.tag[i]===0||this.tag[i]>=101)){
       const a=this.behind
       a.z[i]=this.z[i];a.color[i]=this.color[i];a.tag[i]=this.tag[i];a.mat[i]=this.mat[i]
     }
