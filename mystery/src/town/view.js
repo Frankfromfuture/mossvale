@@ -6,7 +6,7 @@ import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X,farTexture} from './raster.js'
+import {X,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
@@ -216,8 +216,16 @@ export class View{
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
-        const color=wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
-        bakedPix[i]=shade(color,mat,dither,occlusion,tag[i])
+        let color=wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
+        let tone=dither
+        if(!this.game&&surface===a&&(mat===0||mat===3||mat===5||mat===8)){
+          // Anchor the larger grain and its Bayer pattern to the map. Geometry,
+          // roof fades and hit testing continue to use individual fine pixels.
+          const gx=Math.floor((x+phaseX)/DENSITY),gy=Math.floor((y+phaseY)/DENSITY)
+          color=textureGrain(a,idx,color,gx,gy,step*DENSITY)
+          tone=E.bayerAt(gx,gy)
+        }
+        bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
         if(interior)air.inside[i]=1
         else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
           const world=a.world(u+.5,v+.5,z)

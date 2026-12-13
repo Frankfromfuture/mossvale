@@ -9,9 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.20.8** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.20.9** · [完整更新记录](CHANGELOG.md)
 
-[本地试玩](http://127.0.0.1:4331/town.html) 在 1440 × 900 窗口下用 960 × 600 绘制小镇。「远景 0.5×」把屋瓦和路面的细碎纹理按面积合并，保留窗框和屋檐。远景、漫游 1× 和近看 2× 的取景范围都与上一版相同。点左上角的时间可以跳到黄昏或夜里，看看夕阳下的屋顶和河上的灯影。[线上版](https://www.iambrizo.com/mossvale/) 保留 0.20.6 的两档镜头。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+[本地试玩](http://127.0.0.1:4331/town.html) 在 1440 × 900 窗口下用 960 × 600 绘制小镇。屋瓦、石板路和树冠混入了旧版的像素颗粒。远景 0.5× 保留纹理降采样，三档镜头的视野不变。点左上角的时间可以跳到黄昏或夜里，看看夕阳下的屋顶和河上的灯影。[线上版](https://www.iambrizo.com/mossvale/) 保留 0.20.6 的两档镜头。沿西街走进榉树公园，过红木桥去喂鸭、野餐或放风筝，傍晚还可以找萤火虫。20 栋房子和 12 项活动仍在同一张地图上。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -113,9 +113,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.20.8** · [Full changelog](CHANGELOG.md)
+Current version **0.20.9** · [Full changelog](CHANGELOG.md)
 
-The [local preview](http://127.0.0.1:4331/town.html) renders at 960 × 600 in a 1440 × 900 window. At 0.5×, area filtering softens fine roof and street textures while preserving window frames and rooflines. All three views (0.5×, 1× and 2×) keep the same framing. Select the clock to see sunset on the rooftops or lamplight on the river. The [live site](https://www.iambrizo.com/mossvale/) stays on 0.20.6 with two zoom levels. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The [local preview](http://127.0.0.1:4331/town.html) renders at 960 × 600 in a 1440 × 900 window. Roof tiles, paving stones and tree canopies regain some of the original pixel grain. The 0.5× view keeps area filtering, and all three views (0.5×, 1× and 2×) keep their framing. Select the clock to see sunset on the rooftops or lamplight on the river. The [live site](https://www.iambrizo.com/mossvale/) stays on 0.20.6 with two zoom levels. Walk west to Beech Park to feed the ducks, fly a kite or watch fireflies by the pond. All 20 buildings and 12 activities share one continuous map. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 
