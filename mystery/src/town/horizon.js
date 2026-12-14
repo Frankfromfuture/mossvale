@@ -2,7 +2,7 @@ import {clamp,hash,noise} from './world.js'
 import {ease,mountainFoot,lip,span,tide,waterLevel} from './watershed.js'
 import {mix,tint,X,Y,Z} from './raster.js'
 
-// An unpickable second landscape, at a quarter of the town's texel density.
+// The distant landscape uses one sample per four town texels on each axis.
 // Project its ridgelines and forest into the same orthographic coordinates
 // before softening them. No full-screen filter and no blur on the village.
 const w=1408,h=936,scale=4,ox=w/2,oy=h/2
@@ -68,6 +68,77 @@ function grove(out,u,v,size,c,round){
       out[y*w+u+i]=tint(c,(i>0?.78:1.09)-.18*j/size+.13*hash(i+u,y))
   }
 }
+// Two narrow ribbons follow the rivers in projected space. At two town
+// texels per sample the shore retains its pixel grid without duplicating
+// the whole mountain / sea atlas. The high byte is the detail weight.
+// At this resolution x=(u+2v)/X. Mirror the western strip so both
+// buffers run from the town outwards, leaving room above the tree line.
+const start=62*X,cols=60*X,rows=576,offsetY=24,plane=cols*rows
+function bankIndex(u,v){
+  const x=u+2*v,col=Math.abs(x)-start,row=Math.sign(x)*v+offsetY
+  return col<0||col>=cols||row<0||row>=rows?-1:(x<0?0:plane)+row*cols+col
+}
+async function banks(pause){
+  const ink=new Uint32Array(2*plane)
+  for(const side of [-1,1])for(let row=0;row<rows;row++){
+    if(!(row%64))await pause()
+    const v=side*(row-offsetY),offset=(side<0?0:plane)+row*cols
+    for(let col=0;col<cols;col++){
+      const x=side*(start+col)/X,y=2*v/Y-x
+      if(y< -65||y>62)continue
+      const base=waterLevel(y)*Z/(2*Y),bank=-lip(x+base,y+base),far=bank-span(x+base,y+base)
+      if(far<=-4||far>=26)continue
+      const coast=y>34?y-tide(x):-22
+      const k=ease((far+4)/3.5)*(1-ease((far-1.5)/24.5))*ease((y+65)/11)*ease((4-coast)/4)
+      if(k<=0)continue
+      const u=side*(start+col)-2*v,n=noise(x*.18,y*.19)*.66+noise(x*.68,y*.52)*.34
+      const speck=hash(u,v),grit=hash(u>>1,v>>1)
+      let c=valley(x,y,n,bank,far+(grit-.5)*.29,coast)
+      if(coast< -4&&far>-.08&&far<1.42&&grit>.74)
+        c=grit>.86?0x847e62:0xc7bd95
+      else if(coast< -6&&far>1.4&&speck>.942)c=n>.5?0xbfbd6b:0x516936
+      const tone=1+(speck-.5)*.092+(grit-.5)*.081
+      ink[offset+col]=(Math.round(k*255)<<24)|tint(c,tone)
+    }
+  }
+  return ink
+}
+// The crown, trunk and shadow share the root's distance, even when a tall
+// fir projects across the river. Reuse the distant forest's tree positions.
+function bankTree(ink,u,v,size,c,round){
+  const root=bankIndex(u,v)
+  if(root<0||!(ink[root]>>>24))return
+  const weight=ink[root]&0xff000000
+  const dot=(i,j,color)=>{
+    const k=bankIndex(u+i,v-j)
+    if(k>=0)ink[k]=weight|color
+  }
+  const reach=Math.round(size*.65),width=Math.max(1,size*.13)
+  for(let i=0;i<reach;i++){
+    const t=i/reach,r=width*Math.sqrt(1-(2*t-1)**2)
+    for(let j=-Math.floor(r);j<=r;j++){
+      const k=bankIndex(u+i,v+j)
+      if(k<0||!ink[k])continue
+      const shade=.72+.12*t+.1*Math.abs(j)/width
+      ink[k]=(ink[k]&0xff000000)|tint(ink[k]&0xffffff,shade)
+    }
+  }
+  for(let j=0;j<size*.44;j++){
+    dot(0,j,0x59432f)
+    if(size>21)dot(-1,j,0x775638)
+  }
+  for(let j=Math.ceil(.18*size);j<size;j++){
+    const y=(size-j)/size
+    const radius=round?Math.sqrt(y*(.82-y))*.92:y*(.24+.075*Math.sin(y*21))
+    const r=Math.round(size*radius*(.95+.24*hash(u,j)))
+    for(let i=-r;i<=r;i++){
+      const fleck=hash(u+i,v-j),patch=hash((u+i)>>1,(v-j)>>1)
+      const light=-i/(r+1)*.26-y*.33+(fleck-.5)*.22+(patch-.5)*.31
+      const shade=light<-.39?.66:light<-.18?.85:light<.08?1.04:1.27
+      dot(i,j,light>.22?mix(tint(c,shade),0xf5df7c,.26):tint(c,shade))
+    }
+  }
+}
 function soft(a,b,c){
   return (((a&0xff00ff)+2*(b&0xff00ff)+(c&0xff00ff))>>>2&0xff00ff)|
     (((a&0xff00)+2*(b&0xff00)+(c&0xff00))>>>2&0xff00)
@@ -106,7 +177,12 @@ export async function horizon(pause){
     }
   }
   forest.sort((a,b)=>a[1]-b[1])
-  for(const tree of forest)grove(data,...tree)
+  const ink=await banks(pause)
+  for(const tree of forest){
+    grove(data,...tree)
+    const [u,v,size,c,round]=tree
+    bankTree(ink,(u-ox)*2,(v-oy)*2,size*2,c,round)
+  }
   for(let j=0;j<2;j++){
     for(let i=1;i<data.length-1;i++)tmp[i]=soft(data[i-1],data[i],data[i+1])
     for(let i=w;i<data.length-w;i++){
@@ -116,8 +192,12 @@ export async function horizon(pause){
     await pause()
   }
   return (u,v)=>{
+    const k=bankIndex(Math.round(u/2),Math.round(v/2)),paint=k<0?0:ink[k]
+    const detail=paint>>>24
+    if(detail===255)return paint&0xffffff
     const a=clamp(ox+u/scale,2,w-3),b=clamp(oy+v/scale,2,h-3)
     const i=(a|0)+(b|0)*w,t=a-(a|0)
-    return mix(mix(data[i],data[i+1],t),mix(data[i+w],data[i+w+1],t),b-(b|0))
+    const distant=mix(mix(data[i],data[i+1],t),mix(data[i+w],data[i+w+1],t),b-(b|0))
+    return detail?mix(distant,paint&0xffffff,detail/255):distant
   }
 }
