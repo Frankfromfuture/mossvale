@@ -333,7 +333,6 @@ small,.meta{color:var(--muted);font-size:14px}
   .grid .row{position:relative;align-items:flex-start;gap:6px;padding:7px}
   .grid .row>span{align-self:center;gap:3px}
   .residents .row>span b{font-size:14px}
-  .residents .row .face{width:30px;height:36px}
   .residents .row{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;gap:2px 5px}
   .residents .row .face{grid-row:1}
   .residents .row>span{grid-row:1/3}

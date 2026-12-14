@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.25.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.25.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -19,7 +19,7 @@
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-40 栋可进出的房子和 12 项小游戏都在同一张地图上。走到门口，屋顶变成半透明。24 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+40 栋可进出的房子和 12 项小游戏都在同一张地图上。走到门口，屋顶变成半透明。24 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -121,7 +121,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.25.0** · [Full changelog](CHANGELOG.md)
+Current version **0.25.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -131,7 +131,7 @@ Tap a resident’s speech bubble, type by the quill and press 说出. All 24 res
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-The expanded map has 40 walk-in buildings and 12 minigames. Roofs turn translucent as you approach. Wooden stairs in 24 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The expanded map has 40 walk-in buildings and 12 minigames. Roofs turn translucent as you approach. Wooden stairs in 24 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

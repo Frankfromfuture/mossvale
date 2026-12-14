@@ -1,6 +1,7 @@
 import * as E from './vendor/engine.js'
 import {color} from './court.js'
 import {look} from './wardrobe.js'
+import {tailor} from './tailor.js'
 import {motion,footfall,smooth} from './motion.js'
 
 const ink=0x302536,navy=0x283850,leather=0x68402c,wood=0xb0713d,cream=0xffedc8,gold=0xffcc4f
@@ -13,6 +14,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   const style=look(p)
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(m.yaw),fy=sin(m.yaw),fine=k>=1.1
+  const shape=tailor(x,y,z,k,height,fx,fy)
   const P=(f,s,h)=>[x+(fx*f-fy*s)*k,y+(fy*f+fx*s)*k,z+h*k*height]
   const dot=(f,s,h,r,c)=>E.sphere(...P(f,s,h),r*k,color(c),'solid')
   const bone=(a,b,r,t,c)=>E.dynamicAdd(P(...a),P(...b),r*k,t*k,()=>color(c))
@@ -53,48 +55,92 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     bone(foot,knee,.1,.127,coat==='sport'?skin:pants)
     bone(knee,[back,.16*w*side+shift,hip],.13,.156*w,pants)
     bone(foot,[f+.18,s*1.06,.105+toe],.108,.112,style.shoes||ink)
-    if(fine)dot(f,s,.23+heel,.109,style.shoes?shirt:leather)
+    if(fine){
+      dot(f,s,.23+heel,.104,style.shoes?shirt:leather)
+      line([f-.018,s,.053+heel],[f+.202,s*1.06,.039+toe],.066,style.shoes?0xc29d79:ink,.074)
+    }
   }
   const wide=coat==='skirt'||coat==='sash',long=coat==='long'
-  const low=wide?hip-.31:long?hip-.17:hip+.07
-  bone([back,0,low],[chest,sway,sh-.1],(wide?.43:long?.365:.315)*w,.32*w,shirt)
-  const shoulder=.335*w
-  const twist=step*(.042+.036*run)
-  bone([chest+twist,sway-shoulder*.77,sh-.06],[chest-twist,sway+shoulder*.77,sh-.06],.19,.19,shirt)
-  bone([chest,sway,sh+.02],[jaw,sway,head-.12],.14,.15,skin)
-  if(coat==='bib'){
-    line([back+.25*w,0,hip-.1],[chest+.22*w,sway,sh-.18],.25*w,trim,.154*w)
-    if(fine)for(const i of [-1,1])line([chest+.24*w,i*.14,sh-.25],[chest+.145*w,i*.22,sh+.055],.041,trim)
-  }else if(coat==='sailor'){
-    for(const u of [.25,.54])dot(back+u*(chest-back),0,hip+u,.342*w,cream)
-  }else if(coat==='hood'||coat==='scarf'||long||wide){
-    line([chest-.12,-.21,sh+.06],[chest-.12,.21,sh+.06],coat==='hood'?.212:.146,trim)
-    line([chest+.18,-.185,sh+.045],[chest+.2,.18,sh+.04],.099,trim)
-    if(long||coat==='scarf')line([chest+.22,.19,sh],[chest+.32,.14,sh-.42],.09,trim)
-    if(coat==='sash')line([back+.05,-.19,hip+.23],[back+.05,.19,hip+.23],.267,trim)
-  }else if(coat==='strap'||coat==='pack'){
-    const pack=coat==='pack'
-    const a=pack?back-.34:back,b=pack?0:-.41
-    line([a,b,hip+.21],[a+.05,b,hip+(pack?.57:.35)],.267,pack?trim:leather)
-    line([a-.05,b-.18,hip+(pack?.77:.48)],[a-.05,b+.18,hip+(pack?.77:.48)],.12,pack?cream:trim)
-    if(pack){
-      for(const i of [-1,1])line([chest+.11,i*.245,sh+.06],[back+.23,i*.22,hip+.22],.061,leather)
-    }else{
-      line([chest+.16,.244,sh+.08],[chest+.315,0,sh-.27],.057,trim)
-      line([chest+.315,0,sh-.27],[back+.16,-.42,hip+.35],.057,trim)
+  const low=wide?hip-.31:long?hip-.17:hip-.012
+  const shoulder=.335*w,twist=step*(.042+.036*run)
+  const fab=style.fabric,neck=coat==='sport'||coat==='sailor'?trim:shirt
+  const apron=coat==='bib',suit=coat==='vest',belt=coat==='belt'||coat==='sash'
+  const skirt=wide||long,bottom=skirt?.438:apron?.354:.329
+  const bodyColor=front=>{
+    if(apron&&front>.42)return trim
+    if(suit&&front>-.36)return trim
+    if(long&&front>.94)return fab
+    return shirt
+  }
+  // The hem swings about the hips, while the shoulder seam moves with the
+  // chest. Leave the arm sockets clear, even on the broadest coat.
+  const torso=[
+    [low,.268*w,bottom*w,null,back,sway*.32],
+    [low+.065,.27*w,bottom*w,wide?trim:bodyColor,back,sway*.32],
+    [hip+.13,.235*w,.318*w,bodyColor,back+sin(lean)*.14,shift*.62],
+    [hip+.227,.23*w,.31*w,belt?(wide?trim:leather):bodyColor,back+sin(lean)*.22,shift*.65],
+    [sh-.29,.252*w,.339*w,bodyColor,chest-sin(lean)*.24,sway],
+    [sh-.084,.22*w,.382*w,suit?((front)=>front>.85?shirt:front>-.36?trim:shirt):shirt,chest,sway],
+    [sh+.035,.166*w,.262*w,shirt,chest,sway],
+    [sh+.08,.138,.15,neck,chest,sway]
+  ]
+  if(coat==='sailor'){
+    torso.splice(4,0,[hip+.318,.24*w,.324*w,cream,back+sin(lean)*.32,sway*.5],
+      [hip+.45,.25*w,.334*w,shirt,back+sin(lean)*.45,sway*.7],
+      [hip+.54,.25*w,.337*w,cream,back+sin(lean)*.54,sway*.8])
+  }
+  shape(0,0,0,torso)
+  E.pendingShadows.push(P(back,0,hip),.31*w*k,P(chest,sway,sh),.32*w*k)
+  bone([chest+twist,sway-shoulder*.83,sh-.079],[chest-twist,sway+shoulder*.83,sh-.079],.144,.144,shirt)
+  bone([chest,sway,sh+.005],[jaw,sway,head-.146],.125,.126,skin)
+  if(apron){
+    // Two straps continue across the shoulders to the low back tie.
+    for(const side of [-1,1]){
+      const clasp=[chest+.226*w,sway+side*.137*w,sh-.274]
+      const top=[chest,sway+side*.211*w,sh+.045]
+      line(top,clasp,.042,trim)
+      line(top,[back-.202*w,side*.16*w,hip+.22],.042,trim)
+      if(fine)dot(...clasp,.043,gold)
     }
-  }else if(coat==='vest'){
-    for(const i of [-1,1])line([back+.23*w,i*.14,hip+.18],[chest+.14*w,i*.22,sh-.03],.158,trim,.136)
-  }else if(coat==='belt'){
-    line([back+.05,-.17*w,hip+.05],[back+.05,.17*w,hip+.05],.245*w,leather)
-    dot(back+.31*w,0,hip+.08,.094,gold)
-  }else if(coat==='sport'){
-    line([chest+.15,-.24,sh],[chest+.15,.24,sh],.088,trim)
+    if(fine)line([back+.24*w,-.13*w,hip+.18],[back+.24*w,.13*w,hip+.18],.024,fab)
+  }else if(coat==='hood'||coat==='scarf'||long||wide){
+    const hood=coat==='hood'
+    shape(chest,sway,sh,[
+      [hood?-.27:-.06,.225,.248,null,-.082],
+      [.03,hood?.283:.254,hood?.34:.283,trim,hood?-.104:-.035],
+      [.116,.208,.25,trim,-.044],[.135,.126,.135,fab]])
+    if(long||coat==='scarf'){
+      line([chest+.226,sway+.14,sh+.032],[chest+.268,sway+.112,sh-.29],.063,trim,.084)
+      if(coat==='scarf')line([chest-.21,sway+.159,sh],[chest-.32-.11*run,sway+.196+.055*beat,sh-.51],.081,trim)
+    }
+    if(hood&&fine)for(const i of [-1,1])line([chest+.16,i*.098,sh+.07],[chest+.252,i*.11,sh-.32],.022,cream)
+  }else if(coat==='strap'||coat==='pack'){
+    const pack=coat==='pack',u=back+(pack?-.32:-.04),v=pack?0:-.355
+    shape(u,v,hip,[[.046,.106,.189],[.122,.181,.258,leather],
+      [pack?.633:.39,.176,.255,pack?trim:leather,chest*.5],
+      [pack?.72:.47,.183,.274,pack?cream:trim,chest*.56],
+      [pack?.767:.493,0,0,pack?trim:leather,chest*.58]])
+    if(pack){
+      for(const i of [-1,1])line([chest+.08,i*.203,sh+.06],[back+.202,i*.179,hip+.22],.052,leather)
+      if(fine)dot(u-.167+chest*.5,v,hip+.561,.048,gold)
+    }else{
+      line([chest+.116,.217,sh+.05],[chest+.258,0,sh-.26],.047,trim)
+      line([chest+.258,0,sh-.26],[back+.14,-.35,hip+.35],.052,trim)
+    }
+  }else{
+    for(const i of [-1,1]){
+      line([chest+.107,sway+i*.161,sh+.065],[chest+.224,sway+i*.064,sh-.128],.051,coat==='sport'||coat==='sailor'?trim:cream,.028)
+    }
+    if(belt)dot(back+.264*w,0,hip+.18,.062,gold)
+    if(coat==='sailor'||prop==='flag')line([chest+.226,sway,sh-.12],[chest+.27,sway,sh-.313],.056,0xc54838,.037)
   }
-  if(fine&&(coat==='belt'||coat==='vest'||coat==='long')){
-    for(let j=1;j<=3;j++)dot(chest+(back-chest)*j*.19+.32*w,0,sh-.19*j,.043,gold)
+  if(fine&&(belt||suit||long)){
+    for(let j=1;j<=3;j++)dot(chest+(back-chest)*j*.176+.245*w,sway*.65,sh-.169*j,.032,prop==='case'?trim:gold)
+    if(prop==='case'||prop==='flag')line([chest+.237*w,sway+.105,sh-.212],[chest+.213*w,sway+.226,sh-.212],.038,prop==='flag'?gold:trim)
   }
-  const hatTop=drawHead(style,jaw,sway,head,dot,line,bone,fine,beat)
+  const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run})
+  const skull=P(jaw,sway,head)
+  E.pendingShadows.push(skull,.29*k,skull,.29*k)
 
   // The left arm is free to gesture unless both hands support the prop.
   const reach=.4*w,body=chest+.44*w,lift=.08*step,handle=sh-.55
@@ -154,7 +200,12 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.079,base[2]+dh*.5-df*bend]
     bone(base,elbow,.139*w,.113,shirt)
     bone(elbow,hand,.101,.078,sleeve?skin:shirt)
-    if(fine)dot(...elbow,.114,coat==='sailor'||coat==='sport'?trim:shirt)
+    if(fine){
+      const u=sleeve?.036:.78
+      const cuff=elbow.map((v,j)=>v+(hand[j]-v)*u)
+      const edge=elbow.map((v,j)=>v+(hand[j]-v)*(u+.137))
+      line(cuff,edge,sleeve?.118:.095,coat==='sport'||coat==='sailor'?trim:fab,sleeve?.109:.091)
+    }
     dot(...hand,.113,skin)
   }
   arm(-1,right);arm(1,left)
@@ -170,71 +221,137 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   return E.project(...P(jaw,sway,head+hatTop))
 }
 
-function drawHead(style,f,s,h,dot,line,bone,fine,beat){
-  const {cut,hair,beard,skin,specs,hat,hatColor:c,trim}=style
-  const r=.304+(style.build-1)*.07
-  const crown=[f,s,h]
-  bone(crown,crown,r,r,skin)
-  dot(f-.086,s,h+.094,r+.016,hair)
-  if(cut!=='receding')line([f+.125,s-.165,h+.194],[f+.166,s+.113,h+.235],.136,hair,.108)
+function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
+  const {cut,hair,locks,glint,beard,skin,specs,hat,hatColor:c,trim}=style
+  const r=.273+(style.build-1)*.063
+  const band=hat==='band'||hat==='wrap',covered=hat&&!band
+  const bob=cut==='bob'||cut==='flower'
+  // Cheek, brow and jaw have different widths. Hair wraps around the ear
+  // and stops at the temples, with room underneath a close-fitting cap.
+  shape(f,s,h,[
+    [-.291,.136,r*.57,null,.05],[-.236,.205,r*.82,skin,.041],
+    [-.081,.27,r,skin,.018],[.092,.28,r,skin],[.214,.231,r*.84,skin],
+    [.293,0,0,skin,-.025]])
+  const back=front=>front<.38?locks:null
+  shape(f,s,h,[
+    [bob?-.307:-.182,bob?.257:.18,bob?r+.061:r*.77,null,-.085],
+    [-.052,.299,bob?r+.073:r+.022,back,-.049],
+    [.115,.315,r+.045,front=>front<(cut==='receding'?.23:bob?.58:.44)?hair:null,-.041],
+    [covered?.209:.257,.297,r+.018,front=>cut==='receding'&&front>.39?null:hair,-.035],
+    [covered?.255:.345,.158,.157,hair,-.049],
+    [covered?.26:.38,0,0,hair,-.057]])
   if(cut==='bun'){
-    dot(f-.208,s,h+.365,.205,hair)
-    dot(f-.173,s-.169,h+.326,.072,trim)
+    dot(f-.224,s,h+.312,.171,locks)
+    dot(f-.232,s,h+.369,.15,hair)
+    line([f-.19,s-.184,h+.31],[f-.19,s+.196,h+.391],.034,trim)
+    dot(f-.204,s-.173,h+.32,.055,cream)
   }else if(cut==='braid'||cut==='pony'){
-    dot(f-.304,s,h+.12,.136,trim)
-    const braid=cut==='braid'
-    for(let i=0;i<(braid?5:3);i++)dot(f-.34-.045*i,s+.055*beat*i,h+.104-i*.14,.15-i*.013,hair)
+    const braid=cut==='braid',tail=braid?6:4,swish=beat*(.018+.012*run)
+    dot(f-.323,s,h+.107,.104,trim)
+    for(let i=0;i<tail;i++){
+      const u=f-.379-(.023+.018*run)*i,v=s+swish*i+(braid?(i%2-.5)*.069:0)
+      dot(u,v,h+.091-i*.106,(braid?.11:.136)-.008*i,i%2&&braid?locks:hair)
+      if(braid&&fine)dot(u-.03,v+(i%2?.065:-.065),h+.129-i*.106,.038,glint)
+    }
+    if(braid)dot(f-.51-.09*run,s+swish*5,h-.489,.055,trim)
   }else if(cut==='curls'){
-    for(let i=0;i<7;i++)dot(f-.08+.191*cos(i*.899),s+.211*sin(i*.899),h+.19+.053*(i%2),.183,hair)
-  }else if(cut==='bob'||cut==='flower'){
-    for(const side of [-1,1])line([f-.105,s+side*.216,h+.11],[f-.164,s+side*.223,h-.235],.161,hair,.139)
-    if(cut==='flower'){
-      dot(f+.14,s+.299,h+.169,.134,0xff6961)
-      dot(f+.207,s+.344,h+.2,.074,cream)
+    for(let i=0;i<9;i++){
+      const a=i*.698
+      dot(f-.049+.22*cos(a),s+.229*sin(a),h+.168+.056*(i%2),.134+(i%3)*.017,i%3?hair:locks)
     }
   }
-  if(beard==='full')line([f+.136,s-.155,h-.135],[f+.136,s+.155,h-.135],.163,hair)
-  if(beard==='full'||beard==='chin')dot(f+.2,s,h-.235,.137,hair)
-  if(beard==='moustache'||beard==='full')line([f+.273,s-.112,h-.085],[f+.273,s+.112,h-.085],.064,hair)
+  if(bob){
+    for(const side of [-1,1]){
+      line([f+.063,s+side*r,h+.137],[f-.023,s+side*(r+.012),h-.235],.101,hair,.077)
+      if(fine)line([f+.01,s+side*(r+.082),h+.095],[f-.035,s+side*(r+.089),h-.106],.022,glint)
+    }
+    if(cut==='flower'){
+      for(let i=0;i<5;i++)dot(f+.153+.076*cos(i*1.257),s+.302,h+.141+.076*sin(i*1.257),.065,0xff7662)
+      dot(f+.17,s+.347,h+.141,.044,gold)
+    }
+  }
+  if(!covered&&cut!=='receding'&&cut!=='curls'){
+    const part=cut==='part'||cut==='bun'
+    line([f+.133,s-.216,h+.1],[f+.211,s+.059,h+.247],.07,hair,.103)
+    line([f+.192,s+.1,h+.217],[f+.145,s+.223,h+.114],.085,hair,.045)
+    if(fine&&part)line([f+.185,s-.185,h+.206],[f+.21,s+.014,h+.316],.025,glint)
+  }
+  if(beard==='full'){
+    shape(f,s,h,[[-.36,.128,.107,null,.099],[-.277,.23,r*.85,locks,.075],
+      [-.135,.279,r*.98,front=>front>-.45?hair:null,.032],
+      [-.042,.266,r+.027,front=>front<.54&&front>-.33?hair:null,.02]])
+  }
+  if(beard==='chin')line([f+.222,s,h-.193],[f+.151,s,h-.313],.098,hair,.062)
   if(fine){
     for(const side of [-1,1]){
-      dot(f+.04,s+side*r,h-.014,.07,skin)
-      const eye=s+side*.129
+      if(!bob)dot(f+.01,s+side*r,h-.035,.057,skin)
+      const eye=s+side*.123
       if(specs){
-        dot(f+r-.019,eye,h+.035,.111,ink)
-        dot(f+r+.032,eye,h+.04,.079,0xa2c4c7)
+        dot(f+.264,eye,h+.008,.095,ink)
+        dot(f+.289,eye,h+.008,.078,0x9fc0be)
+        line([f+.25,eye,h+.048],[f+.041,s+side*r,h+.027],.022,ink)
       }
-      dot(f+r+(specs?.103:-.012),eye,h+.035,.041,ink)
+      dot(f+(specs?.35:.263),eye,h+.016,.036,ink)
+      if(!specs&&!covered)line([f+.272,s+side*.072,h+.091],[f+.219,s+side*.174,h+.104],.021,locks)
     }
-    dot(f+r+.014,s,h-.028,.063,skin)
+    if(specs)line([f+.315,s-.056,h+.031],[f+.315,s+.056,h+.031],.019,ink)
+    dot(f+.283,s,h-.052,.05,skin)
+    if(!beard)line([f+.268,s-.046,h-.143],[f+.267,s+.045,h-.144],.021,0x934e40)
   }
-  if(!hat)return cut==='bun'?.621:.49
+  if(beard==='moustache'||beard==='full'){
+    for(const i of [-1,1])line([f+.281,s+i*.016,h-.098],[f+.225,s+i*.16,h-.139],.055,hair,.032)
+  }
+  if(!hat)return cut==='bun'?.56:.44
+  // Crown profiles follow the actual hat. The bill projects out of the
+  // crown, rather than thickening the band that sits above the eyebrows.
+  const seam=style.seam
+  const form=rows=>shape(f,s,h,rows)
+  if(hat==='straw'){
+    form([[.226,.555,.566],[.265,.575,.586,seam],[.241,.372,.377,c],
+      [.263,.336,.338,c],[.341,.321,.327,0x99482e],[.48,.27,.277,c],[.516,.23,.24,c],[.527,0,0,c]])
+    return .558
+  }
   if(hat==='toque'){
-    dot(f,s,h+.39,.309,c)
-    for(const side of [-1,0,1])dot(f+.035,s+side*.208,h+.56-abs(side)*.07,.201,c)
-    return .818
+    form([[.133,.333,.326],[.19,.347,.342,seam],[.364,.334,.332,c],
+      [.465,.394,.394,c],[.61,.31,.31,c],[.685,0,0,c]])
+    for(let i=0;i<6;i++)dot(f+.239*cos(i*1.047),s+.239*sin(i*1.047),h+.525,.161,c)
+    dot(f,s,h+.614,.16,c)
+    return .79
+  }
+  if(hat==='wool'){
+    form([[.126,.341,.334],[.153,.362,.355,seam],[.257,.358,.35,c],
+      [.261,.329,.324,seam],[.441,.269,.27,c,-.03],[.543,.128,.13,c,-.063],[.566,0,0,c,-.066]])
+    if(style.prop==='lamp')dot(f-.063,s,h+.589,.087,cream)
+    return style.prop==='lamp'?.706:.611
   }
   if(hat==='beret'){
-    dot(f-.035,s+.156,h+.333,.291,c)
-    dot(f,s-.116,h+.298,.231,c)
-    dot(f,s+.047,h+.607,.064,ink)
-    return .705
+    form([[.136,.321,.317],[.206,.329,.332,seam],[.257,.402,.416,c,-.037,.067],
+      [.365,.326,.33,c,-.051,.102],[.446,0,0,c,-.042,.06]])
+    dot(f-.052,s+.058,h+.461,.04,seam)
+    return .52
   }
-  if(hat!=='band')dot(f-.04,s,h+(hat==='flat'?.226:.309),hat==='flat'?.295:.321,c)
-  const broad=hat==='straw',wool=hat==='wool',peak=hat==='peak'
-  if(broad||wool||hat==='band'||hat==='wrap'||peak){
-    const radius=broad?.454:.281
-    for(let i=0;i<12;i++)dot(f+cos(i*Math.PI/6)*radius,s+sin(i*Math.PI/6)*radius,h+.204,broad?.118:.086,peak?trim:c)
-    if(broad)line([f+.234,s-.181,h+.325],[f+.234,s+.181,h+.325],.067,0xa1492f)
-    if(wool)dot(f-.083,s,h+.621,.118,c)
-    if(hat==='wrap')dot(f-.352,s+.16,h+.163,.115,c)
+  if(band){
+    form([[.09,.339,.34],[.119,.35,.352,seam],[hat==='wrap'?.296:.225,.35,.348,c]])
+    if(hat==='wrap'){
+      form([[.284,.354,.351],[.385,.271,.276,c,-.031],[.412,0,0,c]])
+      dot(f-.352,s+.16,h+.163,.096,c)
+      line([f-.344,s+.149,h+.17],[f-.395,s+.235,h-.095],.058,c,.026)
+    }
+    return .47
   }
-  if(hat==='visor'||peak||hat==='back'||hat==='flat'){
-    const brim=f+(hat==='back'?-.36:.322)
-    line([brim,s-.224,h+.214],[brim,s+.224,h+.214],.111,peak?navy:c)
-    if(peak||hat==='visor')dot(f+.264,s,h+.39,.077,peak?gold:cream)
-  }
-  return wool?.775:hat==='band'?.495:.674
+  const peak=hat==='peak',flat=hat==='flat',backwards=hat==='back'
+  const brim=peak?navy:c,offset=backwards?-.31:.31
+  form([[.182,.194,.264,null,offset],[.213,.201,.271,peak?navy:seam,offset],[.223,0,0,brim,offset*.8]])
+  if(peak)form([[.142,.334,.324],[.202,.352,.341,navy],[.279,.349,.342,trim],
+    [.404,.412,.393,c],[.458,.373,.362,c],[.478,0,0,c]])
+  else if(flat)form([[.142,.354,.333],[.207,.379,.344,seam],[.281,.411,.367,c,.044],
+    [.391,.257,.28,c,-.056],[.421,0,0,c,-.105]])
+  else form([[.138,.332,.329],[.198,.351,.341,seam],[.337,.317,.305,c],
+    [.45,.208,.205,c],[.502,0,0,c]])
+  if(!flat&&!peak)dot(f,s,h+.502,.036,seam)
+  if(peak||hat==='visor')dot(f+(peak?.393:.322),s,h+.309,.056,peak?gold:cream)
+  if(backwards)line([f+.334,s-.098,h+.17],[f+.334,s+.098,h+.17],.037,ink)
+  return flat?.46:.57
 }
 
 // Props follow the wrist, including when a stride lifts the shoulders.

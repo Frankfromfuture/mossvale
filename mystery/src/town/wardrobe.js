@@ -1,4 +1,7 @@
-// The street figures and the 20×24 portraits share their palette and silhouettes.
+import {mix} from './raster.js'
+import {portrait} from './portraits.js'
+
+// The street figures and the 40×48 portraits share their palette and silhouettes.
 // Build changes the shoulders and hips independently of leg length and stride.
 const profiles={
   石叔:{height:.96,build:1.26,lean:.14,stride:.83,stance:.26,skin:0xcf895b,hair:0x948379,cut:'crop',beard:'moustache',hat:'flat',hatColor:0x74614a,coat:'bib',trim:0xebd8a0,prop:'sack'},
@@ -29,58 +32,16 @@ const profiles={
 const traveller={height:1,build:1,lean:.035,stride:1,stance:.21,skin:0xffbe80,hair:0x502b22,cut:'crop',hat:'visor',hatColor:0xffbd25,coat:'pack',trim:0x347773,prop:'pack',shoes:0xffefd3}
 export const look=p=>profiles[p.name]||traveller
 
-const ink=0x382535,linen=0xfff1cf,gold=0xffd153
-const patch=(colour,d)=>'<path fill="#'+colour.toString(16).padStart(6,'0')+'" d="'+d+'"/>'
-const hats={
-  flat:'M4 4H6V3H14V4H16V5H18V7H2V5H4Z',
-  visor:'M5 2H14V3H16V6H18V8H3V4H5Z',
-  peak:'M3 2H17V3H18V5H16V8H4V5H2V3H3Z',
-  wool:'M8 0H12V2H15V3H16V5H17V8H3V5H4V3H5V2H8Z',
-  back:'M5 3H7V2H13V3H16V5H18V7H3V5H5Z M8 5V7H12V5Z',
-  wrap:'M4 4H6V3H14V4H16V5H17V8H16V7H5V8H3V10H1V7H3V5H4Z',
-  band:'M3 6H17V8H3Z',
-  straw:'M6 1H14V2H15V5H18V6H20V8H0V6H2V5H5V2H6Z',
-  toque:'M4 1H8V0H12V1H16V2H18V5H16V8H4V5H2V2H4Z',
-  beret:'M10 0H12V2H16V3H18V6H14V7H6V8H2V5H3V4H5V3H10Z'
+for(const profile of [...Object.values(profiles),traveller]){
+  profile.locks=mix(profile.hair,0x27192b,.42)
+  profile.glint=mix(profile.hair,0xffca8c,.27)
+  profile.seam=mix(profile.hatColor||profile.hair,0x2e1a30,.29)
+  profile.fabric=mix(profile.trim,0x2a1c33,.34)
 }
-const haircuts={
-  bun:'M9 0H14V1H15V4H13V5H9V4H8V1H9Z',
-  bob:'M3 6H17V17H14V19H6V17H3Z',
-  pony:'M13 3H17V5H19V12H18V15H16V11H14Z',
-  braid:'M14 5H17V11H18V16H17V19H15V21H13V16H14Z',
-  curls:'M2 5H4V3H6V2H8V1H12V2H15V4H17V5H18V9H17V13H16V15H4V13H3V10H2Z'
-}
+
+const faces=new Map()
 export function face(p){
-  const {hair,skin,cut,hat,hatColor,beard,specs,trim,coat,build}=look(p)
-  let svg='<svg viewBox="0 0 20 24" class="face" shape-rendering="crispEdges" aria-hidden="true">'
-  const draw=(c,d)=>{svg+=patch(c,d)}
-  draw(ink,'M6 3H14V4H16V6H17V9H18V13H16V15H14V17H17V18H19V20H20V24H0V20H1V18H3V17H6V15H4V13H2V9H3V6H4V4H6Z')
-  draw(hair,'M6 3H14V4H16V6H17V12H3V6H4V4H6Z')
-  if(haircuts[cut])draw(hair,haircuts[cut])
-  draw(skin,build>1.13?'M5 7H15V10H17V13H16V15H14V16H12V19H8V16H6V15H4V13H3V10H5Z':'M6 6H13V7H15V10H17V12H15V14H14V15H12V19H8V15H6V14H5V12H3V10H5V7H6Z')
-  draw(hair,cut==='receding'?'M4 5H6V8H4ZM14 5H16V8H14Z':cut==='curls'?'M4 5H16V9H14V8H12V7H10V8H8V7H7V9H4Z':cut==='bob'?'M4 5H15V8H11V7H10V8H6V12H4Z':'M4 5H14V6H10V7H8V8H6V9H4Z')
-  draw(0xc26848,'M5 12h2v1H5ZM13 12h2v1h-2ZM9 14h2v1H9Z')
-  draw(ink,'M7 10h1v2H7ZM12 10h1v2h-1Z')
-  if(specs)svg+='<path fill="none" stroke="#372939" d="M5.5 9.5h4v3h-4ZM10.5 9.5h4v3h-4ZM9 10.5h2"/>'
-  if(beard==='moustache'||beard==='full')draw(hair,'M8 13H12V14H14V15H11V14H9V15H6V14H8Z')
-  if(beard==='full')draw(hair,'M4 12H6V14H7V15H13V14H14V12H16V15H14V17H12V18H8V17H6V15H4Z')
-  if(beard==='chin')draw(hair,'M8 15H12V17H11V18H9V17H8Z')
-  if(hat){
-    draw(hatColor,hats[hat])
-    if(hat==='straw'||hat==='peak')draw(hat==='peak'?trim:0x9a482e,'M5 4H15V6H5Z')
-    if(hat==='visor'||hat==='peak')draw(gold,'M9 3H11V5H9Z')
-    if(hat==='toque'||hat==='wool')draw(0xd6b988,'M4 6H16V7H4Z')
-  }
-  if(cut==='flower'||cut==='bun'){
-    draw(cut==='flower'?0xff7370:trim,'M3 6H4V5H6V6H7V8H6V9H4V8H3Z')
-    draw(linen,'M4 6H6V8H4Z')
-  }
-  draw(p.color,build>1.13?'M4 17H8V18H12V17H16V18H19V20H20V24H0V20H1V18H4Z':'M6 17H8V18H12V17H14V18H16V19H18V21H19V24H1V21H2V19H4V18H6Z')
-  if(coat==='bib'||coat==='pack')draw(trim,'M5 18H7V21H13V18H15V24H5Z')
-  else if(coat==='strap')draw(trim,'M14 17H17V19H15V20H13V21H11V22H9V23H7V24H4V22H6V21H8V20H10V19H12V18H14Z')
-  else if(coat==='sailor'||coat==='sport')draw(trim,'M3 20H17V21H3ZM1 23H19V24H1Z')
-  else if(coat==='vest'||coat==='long')draw(trim,'M5 18H7V19H8V20H9V21H11V20H12V19H13V18H15V24H5Z')
-  else draw(trim,'M5 17H8V18H12V17H15V19H13V20H11V22H9V20H7V19H5Z')
-  draw(linen,'M9 18H11V19H9ZM10 22H11V23H10Z')
-  return svg+'</svg>'
+  const style=look(p)
+  if(!faces.has(style))faces.set(style,portrait(style,p.color))
+  return faces.get(style)
 }
