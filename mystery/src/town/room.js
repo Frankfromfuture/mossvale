@@ -1,24 +1,6 @@
 import {Art,brass,cream,deep,timber,iron,stone,tint,mix} from './raster.js'
 import {pot,crate,seat} from './scenery.js'
 
-export function face(p){
-  const hair=['#633d2d','#87442c','#322728','#b6a593','#51332d'][p.i%5]
-  const skin=['#e9ae78','#be784b','#f4c293','#d39058','#f1bc88'][p.i%5]
-  const shirt='#'+p.color.toString(16).padStart(6,'0')
-  const cap=p.i%4===0||p.i===7,specs=[1,3,9,12,14,22].includes(p.i)
-  const brim=p.i===7?'#508caa':'#efc981'
-  return '<svg viewBox="0 0 20 24" class="face" shape-rendering="crispEdges" aria-hidden="true">'+
-    '<path fill="#382535" d="M6 2H14V3H16V5H17V9H18V13H16V15H14V17H17V18H19V20H20V24H0V20H1V18H3V17H6V15H4V13H2V9H3V5H4V3H6Z"/>'+
-    '<path fill="'+hair+'" d="M6 3H14V4H16V6H17V14H3V6H4V4H6Z"/>'+
-    '<path fill="'+skin+'" d="M6 6H12V7H15V9H17V12H15V14H13V16H12V19H8V16H7V14H5V12H3V9H5V7H6Z"/>'+
-    '<path fill="#c06647" d="M5 12H7V13H5ZM13 12H15V13H13ZM9 14H11V15H9Z"/>'+
-    '<path fill="#362c29" d="M7 9H8V11H7ZM12 9H13V11H12Z"/>'+
-    (specs?'<path fill="none" stroke="#3e3140" d="M5.5 8.5h4v3h-4ZM10.5 8.5h4v3h-4ZM9 9.5h2"/>':'')+
-    '<path fill="'+shirt+'" d="M6 17H8V18H12V17H14V18H16V19H18V21H19V23H1V21H2V19H4V18H6Z"/>'+
-    '<path fill="#fff2c9" d="M6 17H8V18H10V19H8V20H7V19H6ZM12 17H14V19H13V20H12V19H10V18H12ZM10 21H11V22H10Z"/>'+
-    (cap?'<path fill="'+brim+'" d="M5 2H15V5H18V7H2V5H5Z"/><path fill="#ffdf79" d="M9 3H11V5H9Z"/>':
-      '<path fill="'+hair+'" d="'+['','M5 5H13V7H10V8H8V9H5Z','M10 5H15V9H13V8H12V7H10Z','M5 5H15V8H13V7H10V8H7V7H5Z'][p.i%4]+'"/>')+'</svg>'
-}
 function shelves(a,x,y,z,goods){
   a.box(x,y,z,2.2,.62,2.62,timber)
   for(let i=0;i<3;i++){

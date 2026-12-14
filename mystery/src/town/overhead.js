@@ -37,7 +37,8 @@ export class Overhead{
     const top=short?66:compact?(this.view.room?128:73):94
     const bottom=innerHeight-(short?65:compact?155:114)
     const at=clamp(x-w/2,8,innerWidth-w-8)
-    const gap=subject.type==='person'?this.rect.height/H*24*this.view.size(subject):9
+    const head=subject.type==='person'&&this.view.head(subject)
+    const gap=head?.foot?(head.foot.sy-head.sy)*this.rect.height/H:9
     const below=y-17-h<top&&y+gap+18+h<bottom
     const yy=clamp(below?y+gap+17:y-h-17,top,Math.max(top,bottom-h))
     box.classList.toggle('below',below)

@@ -259,7 +259,8 @@ export function townArt(){
   bridges.forEach((x,i)=>bridge(A,x,i))
   details(A);grounds(A);parkArt(A)
   for(const t of trees)tree(A,t)
-  pennants(A,-7,3.4,1.15,3.4)
+  // Keep the plaza post clear of the starting silhouette in projection.
+  pennants(A,-7,3.4,-.4,3.4)
   pennants(A,7,-5,16,-5)
   for(const o of objects)fixture(A,o)
   A.keepStreet()

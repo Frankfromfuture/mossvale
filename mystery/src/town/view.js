@@ -2,6 +2,7 @@ import * as E from './vendor/engine.js'
 import {DENSITY,resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
+import {drawActor} from './actors.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
@@ -13,16 +14,6 @@ import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
-const skin=[0xe6af7c,0xbc7751,0xecc096,0xd59862,0xf3c39c],hair=[0x452d22,0x6b3825,0x312729,0xb9a18b,0x332322]
-export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
-  E.figure(x,y,yaw,{z,scale:k,stance:.05+swing*.255,armL:swing*.69,armR:arm-swing*.69,crouch:bend,lean:bend*.5},
-    {shirt:color(c),stripe:color(c),skin:color(skin[i%5]),legs:color(i%3===0?0x423936:0x26384f),hair:color(hair[i%5])},E.dynamicAdd)
-  if(i===25||i%4===0){
-    const cap=color(i===25?0xf5c13d:0xf7e5be)
-    E.sphere(x,y,z+(2.8-bend*.5)*k,k*.295,cap,'solid')
-    E.sphere(x+Math.cos(yaw)*.25*k,y+Math.sin(yaw)*.25*k,z+(2.75-.5*bend)*k,k*.162,cap,'solid')
-  }
-}
 export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
@@ -33,8 +24,8 @@ export function edges(sun=1,scale=1,material){
   E.flushShadows();E.pendingShadows.length=0
   E.applyShadows(bakedZ)
   // An enlarged atlas texel spans several columns. Test the change in world
-  // height, in the same depth units used by sample(), only beyond walking zoom.
-  E.shadeEdges(scale>DENSITY?SURFACE_STEP*scale/SIN:undefined,material)
+  // height, in the same depth units used by sample(), at walking zoom and closer.
+  E.shadeEdges(scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined,material)
 }
 function evening(s){
   const h=mod(s.minutes,1440)/60
@@ -61,6 +52,7 @@ export class View{
     this.ambient=new Ambient()
     this.mapZoom=1
     this.pal=new Map()
+    this.heads=new Map()
     this.layout()
   }
   layout(){
@@ -136,8 +128,7 @@ export class View{
     }else if(t>=1){this.gameZoom=null;this.origin=null}
   }
   head(p){
-    const q=this.project(p.x,p.y,this.height(p))
-    return {...q,sy:q.sy-26*this.size(p)}
+    return this.heads.get(p)??this.project(p.x,p.y,this.height(p))
   }
   project(x,y,z=0){const k=this.scale;return E.project((x-this.cx)*k,(y-this.cy)*k,z*k)}
   unproject(sx,sy){
@@ -308,32 +299,30 @@ export class View{
       E.sphere(x,y,z,.22*k,color(g.i===7?0xf9ffff:0xffce38),'gloss')
     }
   }
-  people(life){
-    const k=this.scale
+  people(life,tick,sky){
+    const k=this.scale,wet=shelter(sky)
+    this.heads.clear()
     for(const p of [...life.people,life.hero]){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
-      const q=E.project(x,y,z)
-      if(q.sx<-10*DENSITY||q.sx>W+10*DENSITY||q.sy<-6*DENSITY||q.sy>H+55*DENSITY)continue
-      const hero=p===life.hero,sz=this.size(p,hero)
-      const arm=p.phase==='play'&&p.to===p.goal&&!p.walking?.68+.6*Math.cos(life.s.minutes*3):p.social>0?1:p.task==='捡球'&&!p.walking?.56:0
-      figure(p.i,p.color,x,y,z,p.yaw,sz,p.walking?Math.sin(p.step*4.5):0,arm)
-      if(!roomAt(p)&&shelter(climate(life.s))&&p.walking){
-        E.capsule([x,y,z+sz*2.65],[x,y,z+sz*3.31],.035,.035,()=>color(0x473736),'solid')
-        for(let j=0;j<8;j++)E.sphere(x+Math.cos(j*.7854)*.33*sz,y+Math.sin(j*.7854)*.33*sz,z+3.19*sz,sz*.33,color(p.color),'solid')
-      }
+      const foot=E.project(x,y,z),sz=this.size(p,p===life.hero)
+      if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
+      const rain=wet&&p.walking&&!roomAt(p)
+      const head=drawActor(p,x,y,z,sz,tick,life.speaker===p,rain)
+      this.heads.set(p,{...head,foot,sz})
     }
   }
   hit(life,{sx,sy},touch=false){
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
-    let best=(touch?8:5)*DENSITY,near=null
-    for(const p of life.people){
-      if(p!==life.hero&&!this.visible(p))continue
-      const q=this.project(p.x,p.y,this.height(p))
-      const d=Math.hypot(q.sx-sx,(q.sy-sy-12*this.size(p))*.53)
-      if(d<best){best=d;near=p}
+    let best=Infinity,near=null
+    // Pick the visible body along its projected axis, even for a stoop or a tall hat.
+    for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
+      if(p===life.hero)continue
+      const t=clamp((sy-y)/(foot.sy-y),.14,.88)
+      const d=Math.hypot(E.lerp(x,foot.sx,t)-sx,E.lerp(y,foot.sy,t)-sy)
+      if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }
     if(near)return near
     if(id>=301)return this.openRoom?.fixtures[id-301]
@@ -396,7 +385,7 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
       }
     }
-    this.streetPlay(life,tick);this.people(life)
+    this.streetPlay(life,tick);this.people(life,tick,sky)
     const court=session&&new Court(this,session.game,E)
     if(court)session.draw(court)
     edges(this.shadowScale,k,this.material)
@@ -413,7 +402,7 @@ export class View{
   }
   marker(p){
     if(this.hideMarker)return
-    const q=this.project(p.x,p.y,this.height(p))
-    if(inFrame(q.sx,q.sy))E.drawArrow(q.sx,q.sy-26*this.size(p,true)-2*DENSITY,0)
+    const q=this.heads.get(p)
+    if(q&&inFrame(q.foot.sx,q.foot.sy))E.drawArrow(q.sx,q.sy-2*DENSITY,0)
   }
 }

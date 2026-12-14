@@ -1,7 +1,7 @@
 import {icon,placeArt} from './sprites.js'
 import {byId,objects,games,mod} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
-import {face} from './room.js'
+import {face} from './wardrobe.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
 
 const stops=[byId.station,...objects.filter(o=>o.kind==='stop')]
