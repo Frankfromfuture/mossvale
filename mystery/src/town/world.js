@@ -1,3 +1,4 @@
+import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -54,6 +55,10 @@ export const houses=[
   w=13.5*scale;d=10.84*scale
   return {id,name,x,y,w,d,scale,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}
 })
+for(const site of neighbourhoods){
+  const {w,x,y}=site,scale=w/13.5,d=10.84*scale
+  houses.push({...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
+}
 export const rooms=houses.map(floorPlan)
 export function roomAt(p){
   return rooms.find(({house:b})=>inside(b,p.x,p.y))
@@ -63,7 +68,7 @@ export function entrance(p){
   return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
 }
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
-export const bridges=[-26,-1,23]
+export const bridges=[-26,-1,23,-55,55]
 export function stream(x){
   // Called for every newly visible river pixel. Avoid per-pixel arrays.
   let nearest=Infinity
@@ -72,15 +77,39 @@ export function stream(x){
   return riverY+sway*(Math.sin(x*.35)*1.27+Math.sin(x*.2)*.69)
 }
 export function bank(x,y){return Math.abs(y-stream(x))-riverHalf}
-// The south jetty opens onto a crescent of sand and a shallow bay.
-export const shore=x=>46.8+.118*(x-13)+.88*Math.sin((x-2)*.32)+.45*Math.sin((x-2)*.74)
-export const sand=(x,y)=>y>34.35&&((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86)
-export const coast=(x,y)=>19*landScale-Math.hypot((x-12*landScale)*.94,(y-37*landScale)*1.12)
-export const ocean=(x,y)=>y>shore(x)&&coast(x,y)>-1.2&&x>=-6
+// The side streams meander past both quays and empty into the bay. The
+// western half of the beach curves around the original skating ramp.
+const beachWave=x=>.88*Math.sin((x-2)*.32)+.45*Math.sin((x-2)*.74)
+export function shore(x){
+  const t=clamp((Math.abs(x-14)-11)/13,0,1)
+  return 46.8+.118*(x-13)*(1-t)+t*(5.4+1.5*Math.cos(.18*x))+beachWave(x)
+}
+export const sand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
+  ((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86))
+export const ocean=(x,y)=>y>43&&y>shore(x)
+export const foothill=x=>-59.5+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
+export function riverside(x,y){
+  const t=x<0?1:-1
+  return 72.5+1.73*Math.sin(y*.21+t*1.35)+.68*Math.cos(y*.53-t*.34)
+    -.018*Math.max(0,-y-37)**2-Math.abs(x)
+}
 export function edge(x,y){
-  const a=x/landScale,b=y/landScale
-  const border=Math.max(44*landScale-Math.sqrt(x*x*.89+y*y*1.04),b>26?coast(x,y):-100)
-  return border+landScale*(3*(noise(a*.135+16,b*.135+23)-.46)+1.4*(noise(a*.47,b*.47)-.52))
+  return Math.min(riverside(x,y),y-foothill(x),y>42?shore(x)+6.8-y:80)
+}
+export const eastRadius=(x,y)=>Math.sqrt(((x-53)/13.7)**2+((y+9)/16)**2)
+export const eastPark=(x,y)=>x>39&&y>=-25&&y<=7&&eastRadius(x,y)<1
+export const koiPool=(x,y)=>Math.hypot((x-60.3)/3.5,(y+12.5)/3.4)+.11*Math.cos(x*1.15+y*.4)-1
+export function musicWalk(x,y){
+  const r=eastRadius(x,y)
+  if(r>1.14)return 5
+  const stage=Math.hypot((x-52)*.85,y+11)
+  return Math.min(Math.abs(r-.866)*14-.88,stage-4.6,
+    Math.max(Math.abs(x-52)-1.2,Math.abs(y+3)-9),
+    Math.max(Math.abs(y+5)-1.1,Math.abs(x-54)-11),
+    Math.max(Math.abs(x-46)-.91,Math.abs(y+9)-11.5),
+    Math.max(Math.abs(y+12)-1.09,Math.abs(x-49)-8),
+    Math.max(Math.abs(y+18)-1,Math.abs(x-53)-9),
+    Math.max(Math.abs(x-52)-.88,Math.abs(y+17)-5.6))
 }
 // The western park wraps around the old bowls lawn. Water, deck and path
 // masks are shared by the rasteriser, movement and the resident schedule.
@@ -109,6 +138,7 @@ export function ground(x,y){
     if(footbridge(x,y))return deckHeight(x)
     if(pond(x,y)<.08)return -.09
   }
+  if(x>56&&x<65&&y< -8&&y> -17&&koiPool(x,y)<.1)return -.12
   if(ocean(x,y))return -.13
   if(bank(x,y)>=0)return rampHeight(x,y)
   const i=bridges.findIndex(v=>Math.abs(v-x)<1.95)
@@ -134,8 +164,14 @@ export const roads=[
 roads.push([-46,-15,-38,-15,1.08],[-44,-20,-44,-14,.92],[-44,-20,-37,-20,.9],
   [33,22,40,22,1.21],[40,16,40,22,1.04],[42,-12,46,-12,1.05],
   [18,34,28,34,1.18],[-26,34,-21,34,1.08],[-26,30,-26,34,1.1])
+roads.push(...extensions)
 for(const b of houses){
   const {x,y}=b.door
+  if(b.style){
+    const lane=b.y< -47?-46:b.y< -40?(b.x<0?-36:-39):b.y< -27?-25:b.y< -19?-21:b.y< -14?-12:b.y<0?-5:b.y<10?6:b.y<34?32:42
+    roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.12])
+    continue
+  }
   const lane=lot(b.y< -19?-17:b.y< -6?-5:b.y<10?5:27)
   roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27])
 }
@@ -154,7 +190,7 @@ for(const road of roads){
   }
 }
 export function street(x,y) {
-  let m=x< -34?gardenWalk(x,y):5
+  let m=x< -34?gardenWalk(x,y):x>38&&y> -26&&y<9?musicWalk(x,y):5
   const nearby=roadCells.get(cell(x,y))
   if(!nearby)return m
   for(let i=0;i<nearby.length;i++){
@@ -191,11 +227,18 @@ fixtures.push(['park','榉树公园',-38.75,5.43,.32],['duck','睡莲池',-44.06
   ['lamp','花廊路灯',-44.75,-11,.18],['lamp','湖边路灯',-49.86,-4.25,.18],
   ['lamp','草坪路灯',-43.08,2.16,.18],['lamp','公园门灯',-37.68,4.08,.18],
   ['bench','东堤长椅',38.25,22.9,.65],['wild','山坡野花',-19.5,-35,.55])
+const eastIndex=fixtures.length
+fixtures.push(...additions)
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>{
   const pt=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
-  return {kind,name,...pt,r,id:'o'+i,i,type:'object'}
+  return {kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
 })
-export const parkGate=objects[parkIndex]
+export const parkGate=objects[parkIndex],windPark=objects[eastIndex]
+export const gatherings=events.map(event=>{
+  const site=objects.find(o=>o.kind===event.kind)
+  return Object.assign(site,{event,door:event.door})
+})
+export const koi=objects[eastIndex+1]
 // The games occupy the park, rooftops and waterfront, not a separate menu map.
 export const games=[
  ['balote','林荫地掷球',-40,-4, '向后拖动蓄力，松开滚球。让球停在小目标球旁，先拿 5 分。'],
@@ -235,22 +278,27 @@ export function inside(a,x,y,pad=0){
     :(x-a.x)**2+(y-a.y)**2<(a.r+pad)**2
 }
 export function garden(x,y){
-  return (x+18.2)**2/45+(y+27.4)**2/16<1 || (x-31)**2/39+(y+18.4)**2/19<1
+  return (x+58)**2/27+(y+33)**2/12<1 || (x-41)**2/32+(y+28)**2/8<1 || (x+39)**2/15+(y-26)**2/16<1 || (x+18.2)**2/45+(y+27.4)**2/16<1 || (x-31)**2/39+(y+18.4)**2/19<1
 }
+export const palms=[-63,-55,-45,-39,-31,-21,-16,31,38,44,53,58,64].map(x=>({x,y:shore(x)-7.88+Math.sin(x*1.4),r:.27}))
 export const trees=[]
 const rng=random(807)
-for(let i=0;i<5100;i++){
-  const x=rng()*108-54,y=rng()*102-51
+for(let i=0;i<9600;i++){
+  const x=rng()*150-75,y=rng()*116-61
   const e=edge(x,y),a=bank(x,y)
-  if((y>34&&x>=-2&&coast(x,y)>0)||onField(x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
+  if(sand(x,y)||ocean(x,y)||eastPark(x,y)||onField(x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
   if(e<.38||a<.56||plaza(x,y)||street(x,y)<.75||garden(x,y))continue
-  if(e>5.5&&a>2.2&&y>-32&&rng()<(Math.abs(x)>33||y>32?.6:.89))continue
+  if(e>5.5&&a>2.2&&rng()<(y< -33?.41:Math.abs(x)>33||y>32?.64:.89))continue
+  if(gatherings.some(o=>dist(o,{x,y})<4.1)||Math.abs(x-39)<2&&Math.abs(y)<13)continue
   if(places.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
   const k=rng(),h=(e<6?3.5:2.6)+rng()*2.9
-  trees.push({x,y,r:.38,h,kind:y<-24||k<.2?'fir':k<.38?'cypress':k<.45?'amber':'oak'})
+  trees.push({x,y,r:.38,h,kind:y<-30||k<.2?'fir':k<.35?'cypress':k<.47?'amber':k<.54?'blossom':'oak'})
 }
 
-for(const [x,y,h,kind] of [[-49.36,1.7,5.5,'oak'],[-45.78,-11.4,4.88,'blossom'],[-43.12,-14.6,5.61,'oak'],
+for(const [x,y,h,kind] of [[43,-8,5.3,'blossom'],[43,-13.6,4.6,'amber'],[47.5,-19.6,5.1,'blossom'],[51,-21.5,4.4,'fir'],[55,-22,5.3,'fir'],
+  [56,-15.7,4.8,'blossom'],[62.1,-18.5,4.6,'amber'],[64.4,-13.9,5,'cypress'],[65,-7.7,4.5,'blossom'],[62.4,-2.4,3.6,'oak'],
+  [56.5,-2.8,3.1,'blossom'],[53.8,3,3.35,'blossom'],[47,2.9,3.8,'oak'],[48.2,-3.1,3.2,'blossom'],[48,-14.9,4.4,'cypress'],
+  [-49.36,1.7,5.5,'oak'],[-45.78,-11.4,4.88,'blossom'],[-43.12,-14.6,5.61,'oak'],
   [-49.62,-10.97,4.18,'cypress'],[-49.88,-8.41,5.14,'amber'],[-47.45,3.42,4.14,'blossom'],
   [-43.91,7.41,3.52,'oak'],[-41.17,7.1,3.45,'blossom'],[-37.41,2.15,3.51,'cypress'],
   [-41.65,-11.18,4.35,'blossom'],[-8.9,-4.08,3.85,'blossom'],[8.72,3.77,3.8,'blossom'],
@@ -271,28 +319,57 @@ export function walkingGrid(limit,resolution,weight){
     const i=index(clamp(x,-limit,limit),clamp(y,-limit,limit))
     if(cost[i])return point(i)
     let nearest=-1,best=Infinity
-    for(let j=0;j<count;j++)if(cost[j]){
-      const d=(nx(j)-x)**2+(ny(j)-y)**2
-      if(d<best){nearest=j;best=d}
+    const cx=i%W,cy=i/W|0
+    for(let r=1;r<W;r++){
+      const top=Math.max(1,cy-r),bottom=Math.min(W-2,cy+r)
+      for(let row=top;row<=bottom;row++){
+        const step=Math.abs(row-cy)===r?1:2*r
+        for(let col=cx-r;col<=cx+r;col+=step){
+          if(col<1||col>=W-1)continue
+          const j=row*W+col
+          if(!cost[j])continue
+          const d=(nx(j)-x)**2+(ny(j)-y)**2
+          if(d<best||d===best&&j<nearest){nearest=j;best=d}
+        }
+      }
+      if(best<((r+.5)/resolution)**2)break
     }
     return point(nearest)
   }
   const prev=new Int32Array(count),price=new Float32Array(count),visited=new Uint8Array(count)
-  // Update an A* priority only when the cost changes. Preserve the original
-  // open-list order so matching scores take the same route through a doorway.
-  const scores=new Float64Array(count)
+  // Reuse the indexed heap for every resident in a shift change. Each cell
+  // has one entry, so a cheaper path only needs to move up the heap.
+  const scores=new Float64Array(count),heap=new Int32Array(count),position=new Int32Array(count)
+  let size=0
+  const put=(i,v)=>{heap[i]=v;position[v]=i}
+  function raise(i,v){
+    while(i>0){
+      const parent=(i-1)>>1
+      if(scores[v]>=scores[heap[parent]])break
+      put(i,heap[parent]);i=parent
+    }
+    put(i,v)
+  }
+  function pop(){
+    const best=heap[0],tail=heap[--size]
+    let i=0
+    while(2*i+1<size){
+      let child=2*i+1
+      if(child+1<size&&scores[heap[child+1]]<scores[heap[child]])child++
+      if(scores[tail]<=scores[heap[child]])break
+      put(i,heap[child]);i=child
+    }
+    if(size)put(i,tail)
+    return best
+  }
   function route(a,b) {
     const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
     if(!cost[start]||start===end)return []
-    const open=[start]
+    size=1;put(0,start)
     price.fill(Infinity);visited.fill(0);price[start]=0
     scores[start]=0
-    while(open.length){
-      let n=0,low=scores[open[0]]
-      for(let k=1;k<open.length;k++){
-        const val=scores[open[k]];if(val<low){low=val;n=k}
-      }
-      const here=open[n];open[n]=open.at(-1);open.pop()
+    while(size){
+      const here=pop()
       if(here===end){
         const path=[]
         for(let j=end;j!==start;j=prev[j])path.push(point(j))
@@ -305,9 +382,11 @@ export function walkingGrid(limit,resolution,weight){
         if(diag&&(!cost[here+(offset<0?-W:W)]||!cost[j-(offset<0?-W:W)]))continue
         const v=price[here]+(diag?1.41421356:1)*cost[j]
         if(v>=price[j])continue
-        if(price[j]===Infinity)open.push(j)
+        const slot=price[j]===Infinity?size++:position[j]
         price[j]=v;prev[j]=here
-        scores[j]=price[j]+Math.hypot(nx(j)-to.x,ny(j)-to.y)*resolution
+        const dx=Math.abs(j%W-end%W),dy=Math.abs((j/W|0)-(end/W|0))
+        scores[j]=price[j]+Math.max(dx,dy)+.41421356*Math.min(dx,dy)
+        raise(slot,j)
       }
     }
     return []
@@ -318,11 +397,23 @@ const beachObstacles=[
   [6.55,32.61,.28],[17.45,32.61,.28],[12.6,32.67,.23],[22.5,34.2,.28],[2.4,36.6,.28],
   [4.3,34.2,1.04],[18.65,39.5,.52],[23.6,39,.61],[8.1,40,.61]
 ].map(([x,y,r])=>({...districtPoint(x,y),r}))
-export const {canWalk,closest,route}=walkingGrid(65,2,(x,y)=>{
+// Index static footprints once. Doubling the number of destinations should
+// not triple the cost of testing every half-metre cell on a phone.
+const solids=new Map()
+for(const b of [...objects,...trees,...beachObstacles,...palms]){
+  const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
+  for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
+    for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
+      const key=i+j*32
+      if(!solids.has(key))solids.set(key,[])
+      solids.get(key).push({x:b.x,y:b.y,rr:r*r})
+    }
+}
+export const {canWalk,closest,route}=walkingGrid(77,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
   for(const room of rooms)if(inside(room.house,x,y,.2))return room.passable(x,y)?1:0
-  if(objects.some(b=>inside(b,x,y,.3))||trees.some(t=>inside(t,x,y,.1)))return 0
-  if(y>30&&beachObstacles.some(b=>inside(b,x,y,.23)))return 0
+  const obstacles=solids.get(cell(x,y))
+  if(obstacles)for(const o of obstacles)if((x-o.x)**2+(y-o.y)**2<o.rr)return 0
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
 })

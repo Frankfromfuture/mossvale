@@ -1,5 +1,5 @@
 import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
-import {clamp,mod,hash,noise,shore,stream,edge} from './world.js'
+import {clamp,mod,hash,noise,shore,stream,riverside} from './world.js'
 import {raining} from './life.js'
 import {DENSITY} from './frame.js'
 
@@ -61,22 +61,18 @@ export class Weather{
     }
     this.count=this.cached=n
   }
-  // Continue the bay in world space, so the water stays registered to the
-  // coastline during a pan. Only the glints need per-frame updates.
+  // Only a few broken glints move in the softened backdrop. Side streams
+  // run south, following each meander all the way to the surf.
   offshore(i,x,y){
-    const u=x-y,v=x+y
-    const swell=noise(u*.075,v*.21),grain=hash(x*6,y*6)
-    const depth=-edge(x,y)+1.8*swell+.44*grain
-    if(grain<.13){
-      const j=this.allocate()
-      this.cells[j]=i;this.x[j]=u;this.band[j]=v;this.type[j]=10
-      this.grain[j]=grain
-    }
-    if(depth<.7)return 0x82d2bf
-    if(depth<2.12)return 0x46b6b1
-    if(depth<4.24)return 0x259daa
-    if(depth<8.6)return 0x1e89a0
-    return swell<.31?0x226e8b:swell<.64?0x217993:0x237f98
+    const side=y<46&&Math.abs(x)>65&&riverside(x,y)>-10
+    if(!side&&y<42)return false
+    const grain=hash(x*6,y*6)
+    if(grain>(side?.28:.083))return true
+    const j=this.allocate()
+    this.cells[j]=i;this.x[j]=side?y:x-y
+    this.band[j]=side?riverside(x,y):x+y;this.type[j]=side?11:10
+    this.grain[j]=grain
+    return true
   }
   // Store only pixels where the actual visible surface is wet. Bridge decks,
   // boats, quays, room floors and the edge of the map stay out of the current.
@@ -86,7 +82,7 @@ export class Weather{
     else if(mat===1)d=y-stream(x)
     else if(mat===4||mat===5){
       d=y-shore(x)
-      if(d< -1.94||x< -6)return
+      if(d< -1.94)return
     }else{
       if(noise(x*1.57,y*2.43)<.76)return
       mat=7;d=y
@@ -106,7 +102,10 @@ export class Weather{
     for(let j=start;j<this.count;j++){
       const i=this.cells[j],x=this.x[j],d=this.band[j],grain=this.grain[j]
       const m=this.type[j]
-      if(m===10){
+      if(m===11){
+        const pulse=Math.sin(x*2.9+d*6.7-t*2.55)+Math.sin(d*12+x*.7-t*.34)
+        if(pulse>1.38)paint(i,ripple,shine*.29)
+      }else if(m===10){
         if(Math.sin(x*.5+d*3.5+t*1.9)+Math.cos(x*.23-t*1.36)>1.54)paint(i,ripple,shine*(.26+2*grain))
       }else if(m===7){
         // Little pools catch the light between paving stones.

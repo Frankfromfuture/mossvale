@@ -22,7 +22,7 @@ function bed(a,x,y,c){
   a.box(x,y-1.4,.93,1.73,.8,.19,0xfff7d9)
 }
 function detailsAtLeft(a,b){
-  const {id,roof:c}=b,x=-5.07,y=.05
+  const {roof:c}=b,id=b.style||b.id,x=-5.07,y=.05
   if(bedIds.includes(id))return bed(a,x,y,id==='clinic'?0x8fb6ad:c)
   if(['cafe','school','station'].includes(id)){
     seat(a,x,-1.42);seat(a,x,1.84)
@@ -60,7 +60,7 @@ function detailsAtLeft(a,b){
   }
 }
 export function makeRoom(b){
-  const a=new Art(380,248,147,b.i+1041),{id,roof:c}=b
+  const a=new Art(380,248,147,b.i+1041),{roof:c}=b,id=b.style||b.id
   const stocks=[c,b.wall,0x56806b,0xb05839,0xe1a249,cream]
   a.box(0,0,-.45,13.5,10.84,.45,timber)
   for(let i=0;i<24;i++){
@@ -102,7 +102,7 @@ export function makeRoom(b){
   }
   a.id=302;detailsAtLeft(a,b)
   a.id=303
-  if(id==='inn'){
+  if(b.id==='inn'){
     for(let i=0;i<7;i++)a.box(5.19,1.64-i*.42,0,1.85,.42,.4*(i+1),i%2?timber:0x995d3d)
   }else{
     a.box(5.18,.24,0,1.65,2.82,.94,timber)

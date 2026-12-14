@@ -8,7 +8,7 @@ import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
 import {X,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
-import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
+import {clamp,mod,houses,objects,ground,games,bank,edge,ocean,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
@@ -70,7 +70,10 @@ export class View{
   get renderZoom(){return this.mapZoom*DENSITY}
   get scale(){return (this.gameZoom??1)*this.renderZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
-  park(){this.cx=-45.25;this.cy=-4.95;this.follow=false}
+  park(gate){
+    const east=gate.x>0
+    this.cx=east?51.5:-45.25;this.cy=east?-9.5:-4.95;this.follow=false
+  }
   height(p){return Math.max(0,ground(p.x,p.y))}
   visible(p){
     const r=roomAt(p)
@@ -136,8 +139,8 @@ export class View{
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
-    this.cx=clamp(this.cx-p.x/this.scale,-53,53)
-    this.cy=clamp(this.cy-p.y/this.scale,-51,62)
+    this.cx=clamp(this.cx-p.x/this.scale,-74,74)
+    this.cy=clamp(this.cy-p.y/this.scale,-60,55)
     this.follow=false
   }
   focus(p){
@@ -203,8 +206,14 @@ export class View{
           heights[i]=-99;tag[i]=0;material[i]=4;floor[i]=0
           // Keep the depth sentinel. Open water beyond the shore is scenery,
           // never a path target or a place for a character to cast a shadow.
-          const at=a.world(u+.5,v+.5,-1.15)
-          bakedPix[i]=shade(air.offshore(i,at.x,at.y),4,dither,0,0)
+          const c=a.horizon(u+.5-a.ox,v+.5-a.oy)
+          const water=(c&255)>(c>>16)+20&&(c>>8&255)>(c>>16)+18
+          let moving=false
+          if(water){
+            const at=a.world(u+.5,v+.5)
+            moving=air.offshore(i,at.x,at.y)
+          }
+          bakedPix[i]=shade(c,moving?4:0,.5,0,0)
           continue
         }
         const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
@@ -337,9 +346,9 @@ export class View{
       if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }
     if(near)return near
+    if(id>=401)return games[id-401]
     if(id>=301)return this.openRoom?.fixtures[id-301]
     if(this.air.inside[j])return this.unproject(sx,sy)
-    if(id>200)return games[id-201]
     if(id>100)return objects[id-101]
     if(id>0)return houses[id-1]
     const p=this.unproject(sx,sy)
@@ -348,7 +357,7 @@ export class View{
       const bridge=this.unproject(sx,sy+Math.max(0,ground(p.x,p.y))*COS*S*k)
       if(ground(bridge.x,bridge.y)>0)return bridge
     }
-    if(bakedZ[j]<-1e8)return null
+    if(bakedZ[j]<-1e8||edge(p.x,p.y)<1.25||ocean(p.x,p.y))return null
     let obj=null;best=(touch?5:2.5)*DENSITY
     for(const o of objects){
       const q=this.project(o.x,o.y,.51),d=Math.hypot(q.sx-sx,q.sy-sy)
@@ -381,11 +390,13 @@ export class View{
         }
       }
       if(o.kind==='lamp'&&(s.lamps[o.id]??night>.29)){
+        const q=this.project(o.x,o.y,2.8)
+        const range=k*44
+        if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
         if(night){
           lampPool(this,o,night,raining(sky))
           lampReflection(this,o,tick,night)
         }
-        const q=this.project(o.x,o.y,2.8)
         E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k,[255,223,112],'gloss')
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*10),1.13)
       }

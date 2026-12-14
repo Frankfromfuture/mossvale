@@ -25,6 +25,18 @@ export class TownUI extends Panels{
       const id=b.id,recipe=recipes[id]
       let html=''
       let a=''
+      if(b.job){
+        html+=para(b.desc)
+        a+=this.once('work-'+id,icon(b.reward)+b.job,()=>{
+          life.add(b.reward);life.time(20)
+          return b.result+'　'+title(b.reward)+' +1'
+        })
+        if(id==='lodge')a+=this.btn('睡到天亮',()=>{life.time(mod(420-s.minutes,1440)||1440);this.close()})
+        if(['go','luthier','studio','tea','ice','sails'].includes(id)){
+          const kind={go:'chess',luthier:'band',studio:'sketch',tea:'teaTable',ice:'bonfire',sails:'dance'}[id]
+          a+=this.go(objects.find(o=>o.kind===kind))
+        }
+      }
       if(goodsAt[id])a+=this.shop(goodsAt[id])
       if(recipe){
         const [cost,k,label]=recipe
@@ -72,12 +84,47 @@ export class TownUI extends Panels{
       return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act)}
     })
   }
+  gathering(o){
+    const {life}=this,e=o.event
+    this.at(o,()=>{
+      this.groupState=this.outingLabel(o)
+      const guests=life.guests(o),travelling=guests.some(p=>p.path.length)
+      const storm=shelter(climate(this.s))
+      let a=this.btn(life.today(o.id)?'今天参加过了':e.join,()=>{
+        if(life.today(o.id)||shelter(climate(this.s)))return
+        const friends=life.guests(o).filter(p=>!p.path.length)
+        if(!friends.length)return
+        life.once(o.id)
+        for(const p of friends)life.bond(p,1)
+        const names=friends.map(p=>p.name).join('和')
+        life.record('在'+o.name+'和'+names+e.activity+'。')
+        life.s.playing={id:o.id,until:life.s.minutes+35}
+        this.app.save();this.close()
+        this.app.beep(784,.15);this.app.toast(e.ending+'　好感 +1')
+      },'strong',storm||life.today(o.id)||travelling||!guests.length)
+      if(!storm&&!guests.length&&life.canInvite()&&!life.today(o.id)){
+        a=this.btn('约两位街坊来',()=>{
+          const pair=life.invitePair(o)
+          this.close();this.app.toast(pair.map(p=>p.name).join('和')+'正往这边走。')
+        },'strong')
+      }
+      const note=storm?'等雨雪停了再聚吧。':!guests.length&&!life.canInvite()?'晴天早上七点半到晚上九点，可以约街坊来。灯会当晚去广场碰头。':this.groupState
+      return {title:o.name,detail:e.activity,html:para(e.story)+meta(note)+actions(a+this.btn('看其他聚会',()=>this.parks()))}
+    })
+  }
   garden(o){
     const {life,s}=this
     const finish=msg=>{life.record(msg);this.close();this.app.toast(msg)}
     this.at(o,()=>{
       let description,choice
-      if(o.kind==='duck'){
+      if(o.kind==='koi'){
+        description='把鱼食撒在浅水边，找找看，哪条锦鲤背上有一道金线？'
+        choice=this.btn(life.today(o.id)?'今天喂过啦':'撒一把鱼食',()=>{
+          if(!life.once(o.id))return
+          s.koiUntil=s.minutes+50
+          finish('鱼群游向岸边，水面漾起一圈圈细纹。')
+        },'strong',life.today(o.id))
+      }else if(o.kind==='duck'){
         description='木盒里有一小勺燕麦。水草动了，瞧见那只绿脑袋了吗？'
         choice=this.btn(life.today(o.id)?'今天喂过啦':'撒一勺燕麦',()=>{
           if(!life.once(o.id))return
@@ -180,7 +227,7 @@ export class TownUI extends Panels{
         case 'bell':nearGame('chime');break
         case 'ferry':nearGame('slalom');a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
-        case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.x<0?['apple','seed','wheat']:['fish','shell']);break
+        case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','seed','wheat']:['fish','shell']);break
       }
       return {title:o.name,badge:placeArt(o),html:para(description)+actions(a)}
     })

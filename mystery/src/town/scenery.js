@@ -1,8 +1,10 @@
 import {grounds,terrace,shoreObject} from './grounds.js'
-import {Art,tint,cream,stone,iron,timber,brass,deep} from './raster.js'
+import {Art,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
 import {parkArt,parkObject} from './park.js'
-import {inPark,landScale,riverY,railX,coast,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {horizon} from './horizon.js'
+import {valleyDetails,eventArt} from './promenade.js'
+import {inPark,eastPark,sand,ocean,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -53,7 +55,7 @@ function tree(A,{x,y,h=3.9,kind}){
 }
 function bridge(A,x,i){
   const central=i===1
-  if(central)A.id=202
+  if(central)A.id=402
   const height=y=>bridgeHeight(y,i)
   for(let j=0;j<44;j++){
     const a=j*.25+riverY-5.5,b=a+.25,z=height(a),v=height(b)
@@ -100,6 +102,7 @@ function skiff(A,x,y,c){
 function fixture(A,o){
   const {x,y,kind,i}=o
   A.id=101+i
+  if(o.event||kind==='koi'){eventArt(A,o);A.id=0;return}
   switch(kind){
     case 'park':case 'duck':case 'picnic':case 'kite':parkObject(A,o);break
     case 'beach':case 'shells':case 'parasol':case 'castle':shoreObject(A,o);break
@@ -147,8 +150,8 @@ function fixture(A,o){
     case 'stall':
       for(let k of [-1,1])A.box(x+k*1.15,y-.29,0,.11,.1,2.63,timber)
       A.box(x,y,.27,2.52,1.26,.58,timber);A.box(x,y,.82,2.6,1.41,.085,0xc88c4e)
-      for(let k=0;k<30;k++)A.tuft(x+(k%10)*.24-1.13,y+.32*Math.floor(k/10)-.32,1.01,.157,x>0?0x729697:[red,brass,leaf][k%3],.1)
-      awning(A,x,y-.64,2.76,2.99,x<0?red:blue,1.75);break
+      for(let k=0;k<30;k++)A.tuft(x+(k%10)*.24-1.13,y+.32*Math.floor(k/10)-.32,1.01,.157,!o.fruit?0x729697:[red,brass,leaf][k%3],.1)
+      awning(A,x,y-.64,2.76,2.99,o.fruit?red:blue,1.75);break
     case 'bin': case 'box':
       A.box(x,y,0,.75,.58,1.21,kind==='bin'?pine:blue)
       A.box(x,y,1.19,.84,.62,.15,kind==='bin'?greenSlate:0x3b7695)
@@ -243,15 +246,15 @@ export async function townArt(){
     await (globalThis.scheduler?.yield?.()??new Promise(done=>setTimeout(done,0)))
     deadline=performance.now()+14
   }
-  const A=new Art(2024,1168,608)
-  for(let u=0;u<A.w;u+=32){
+  const A=new Art(3264,1744,912)
+  for(let u=0;u<A.w;u+=20){
     if(performance.now()>=deadline)await resume()
-    A.terrain(u,Math.min(u+32,A.w))
+    A.terrain(u,Math.min(u+20,A.w))
   }
-  for(let i=0;i<18460;i++){
+  for(let i=0;i<35480;i++){
     if(!(i%256)&&performance.now()>=deadline)await resume()
-    const x=A.r()*108-54,y=A.r()*102-51,e=edge(x,y),r=bank(x,y)
-    if(inPark(x,y)||y>34&&x>=-2&&coast(x,y)>0||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
+    const x=A.r()*150-75,y=A.r()*116-61,e=edge(x,y),r=bank(x,y)
+    if(eastPark(x,y)||inPark(x,y)||sand(x,y)||ocean(x,y)||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
       const c=A.pick([0xd4a840,0xf6c558,0xb08537])
       for(let j=0;j<5;j++){const u=x+A.r()*.26;A.line([u,y,0],[u+.09,y,.23+A.r()*.51],c,2)}
@@ -268,7 +271,7 @@ export async function townArt(){
     }
   }
   bridges.forEach((x,i)=>bridge(A,x,i))
-  details(A);grounds(A);parkArt(A)
+  details(A);grounds(A);parkArt(A);valleyDetails(A,{pennants,skiff,fence,pot,crate})
   for(const t of trees){
     if(performance.now()>=deadline)await resume()
     tree(A,t)
@@ -293,5 +296,16 @@ export async function townArt(){
     A.finish(i,Math.min(i+block,A.z.length))
   }
   await resume()
+  A.horizon=await horizon(async()=>{if(performance.now()>=deadline)await resume()})
+  // Fade the last few metres of the shallow shelf into the defocused sea.
+  // Do this once, before the miniature and the far-zoom texture sample it.
+  for(let v=0;v<A.h;v++){
+    if(!(v%96)&&performance.now()>=deadline)await resume()
+    for(let u=0,j=v*A.w;u<A.w;u++,j++)if(A.mat[j]===4){
+      const {x,y}=A.world(u+.5,v+.5,-.06)
+      const blend=Math.max(0,Math.min(1,1-edge(x,y)/3))
+      if(blend)A.color[j]=mix(A.color[j],A.horizon(u-A.ox,v-A.oy),blend)
+    }
+  }
   return A
 }

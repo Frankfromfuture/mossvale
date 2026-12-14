@@ -8,7 +8,7 @@ function parasol(A,x,y,c){
   for(let j=0;j<12;j++)A.tri([x,y,3.05],dot(x,y,2.37,1.72,j*Math.PI/6),dot(x,y,2.37,1.72,(j+1)*Math.PI/6),j%2?cream:c)
   A.tuft(x,y,3.1,.11,brass,0)
 }
-function palm(A,x,y,h){
+export function palm(A,x,y,h){
   const tip=[x-.3,y,h]
   for(let i=0;i<19;i++){
     const k=i/19
@@ -177,7 +177,7 @@ export function shoreObject(A,{kind,x,y}){
       A.line([x+i*.3,y+(i%2)*.24,.27],[x+i*.3+.13,y+(i%2)*.24,.1],0xc46e53)
     }
   }else if(kind==='parasol'){
-    parasol(A,x,y,0x2e9094)
+    parasol(A,x,y,x<0?0xd45339:0x2e9094)
     for(const i of [-1,1]){
       const u=x+i*.93
       A.box(u,y+.12,.17,.83,1.87,.17,timber)
@@ -236,7 +236,7 @@ export function grounds(A){
   const draw=[lawn,oldBridge,terrace,clay,ramp,beach,wicket,snowPark]
   for(const field of fields){
     if(field.roof)continue
-    A.id=201+field.i
+    A.id=401+field.i
     draw[field.i](A,field.x,field.y)
   }
   A.id=0

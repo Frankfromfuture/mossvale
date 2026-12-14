@@ -1,4 +1,4 @@
-import {landScale,districtPoint,rooms,roomAt,byId,objects,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {landScale,districtPoint,rooms,roomAt,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {weather,items,title,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
@@ -22,8 +22,27 @@ export function walk(a,amount){
 export const jobsDone=s=>Object.values(s.favours).filter(n=>n===2).length
 export const climate=(s,min=s.minutes)=>s.mode>=0?s.mode:[1,5,0,1,2,0,1,0,0,1,3,1,0,1,4,2][Math.floor(min/180)%16]
 export const day=s=>Math.floor(s.minutes/1440)+1
-export function plan(s,p){
+// Three simultaneous outings. The pairings change at a common time rather
+// than at each resident's staggered work shift.
+const outings=[[0,1,3],[2,4,1],[0,2,3],[4,5,0]]
+function programme(s){
+  const t=mod(s.minutes,1440)
+  if(t<450||t>=1260||shelter(climate(s))||s.festival&&t>=1080)return -1
+  return t<630?0:t<810?1:t<1050?2:3
+}
+function meeting(s,p,slot){
+  const d=day(s)-1
+  const seat=mod(p.i-slot*6-d*5,24)
+  if(seat>5)return
+  const index=seat<3?seat:(seat+d)%3
+  return gatherings[outings[slot][index]]
+}
+export function plan(s,p,slot=programme(s)){
   const h=mod(s.minutes-p.i%6*6,1440)/60,storm=shelter(climate(s))
+  if(slot>=0){
+    const spot=meeting(s,p,slot)
+    if(spot)return ['play',spot.name+' · '+spot.event.activity,spot]
+  }
   if(h<5.7||h>=21.4)return ['home','回家休息',byId[p.home]]
   if(s.festival&&h>=18&&!storm)return ['fair','参加灯会',objects[0]]
   if(h<7)return ['early','吃早饭',byId[p.i%2?'bread':'cafe']]
@@ -49,11 +68,13 @@ export class Life {
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
     this.locate()
     this.people=residents.map(p=>{
-      const target=plan(s,p)[2].door||plan(s,p)[2]
+      const goal=plan(s,p)[2],target=goal.door||goal
+      const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
-      return {...p,...closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1}),...blank(),wait:0,social:0,inside:false}
+      return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1})),...blank(),wait:0,social:0,inside:false}
     })
     this.routeNPCs(true)
+    for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
     for(const p of this.people)if(p.phase==='home'){Object.assign(p,closest(p.destination));p.path=[];p.inside=true;p.walking=false}
   }
   record(msg){
@@ -94,15 +115,39 @@ export class Life {
     }
     if(n>=30)this.routeNPCs(true)
   }
+  guests(spot){
+    return this.people.filter(p=>p.to===spot)
+  }
+  canInvite(){return programme(this.s)>=0}
+  invitePair(spot){
+    const {s}=this
+    if(programme(s)<0||this.guests(spot).length)return []
+    const pair=this.people.filter(p=>!p.to?.event&&this.invite!==p.id&&p!==this.speaker&&p!==this.target)
+      .sort((a,b)=>dist(a,spot)-dist(b,spot)).slice(0,2)
+    if(pair.length!==2)return []
+    pair.forEach((p,index)=>{p.outing={spot,index,slot:programme(s),until:s.minutes+120}})
+    this.routeNPCs()
+    return pair
+  }
+  join(p){
+    const other=this.people.find(q=>q!==p&&q.to===p.to&&!q.path.length)
+    p.walking=false
+    p.yaw=other?Math.atan2(other.y-p.y,other.x-p.x):Math.atan2(p.to.y-p.y,p.to.x-p.x)
+    p.friend=other?.name||''
+    p.social=other?1:0
+  }
   routeNPCs(reset=false){
+    const slot=programme(this.s)
     for(const p of this.people){
       if(this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue
         this.invite=null;p.phase=null
       }
-      const [phase,task,goal]=plan(this.s,p)
-      if(!reset&&p.phase===phase&&p.task===task)continue
+      if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
+      const spot=p.outing?.spot
+      const [phase,task,goal]=spot?['play',spot.name+' · '+spot.event.activity,spot]:plan(this.s,p,slot)
+      if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal)continue
       p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
       this.go(p,goal)
     }
@@ -112,7 +157,10 @@ export class Life {
     const enter=dest.type==='house'&&(p.phase==='rain'||p.phase==='home'||p.phase==='work'&&p.i<20&&p.i!==7)
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
     p.to=dest;p.wait=0;p.indoorUntil=0
-    if(enter){
+    if(dest.event){
+      const side=p.outing?.index??(mod(p.i-(day(this.s)-1)*5,6)<3?0:1)
+      p.destination=dest.event.seats[side]
+    }else if(enter){
       const slots=rooms[dest.i].seats
       const used=new Set(this.people.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
       p.destination=slots.find(v=>!used.has(v))||slots[p.i%slots.length]
@@ -137,6 +185,12 @@ export class Life {
   }
   locate(){
     const {hero,s}=this
+    if(s.playing){
+      const site=gatherings.find(o=>o.id===s.playing.id)
+      if(site&&s.minutes<s.playing.until&&dist(hero,site.door)<1.26&&!shelter(climate(s))){
+        hero.performing=site.kind;hero.yaw=Math.atan2(site.y-hero.y,site.x-hero.x)
+      }else{hero.performing=null;delete s.playing}
+    }
     this.room=roomAt(hero)
     s.hero={x:hero.x,y:hero.y}
     if(this.room)s.interior={id:this.room.house.id,...this.room.local(hero)}
@@ -168,6 +222,7 @@ export class Life {
           this.go(p,stops[Math.floor(this.r()*stops.length)])
           continue
         }
+        if(p.to.event&&!p.path.length){this.join(p);continue}
         if(p.social>0){p.social-=sim;p.walking=false;continue}
         if(p.path.length){walk(p,sim*(1.54+p.i%5*.18));continue}
         p.walking=false
@@ -178,7 +233,7 @@ export class Life {
         }
         if(!p.wait){
           p.wait=3+this.r()*10
-          const other=this.people.find(q=>q!==p&&q!==this.target&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
+          const other=this.people.find(q=>q!==p&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
           if(other){
             p.yaw=Math.atan2(other.y-p.y,other.x-p.x);other.yaw=p.yaw+Math.PI
             p.social=other.social=2.6;p.friend=other.name;other.friend=p.name

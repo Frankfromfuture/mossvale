@@ -1,6 +1,6 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
-import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark} from './world.js'
+import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark,eastPark,koiPool} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 // Height tolerance shared by texture sampling and close-up contours.
 export const SURFACE_STEP=.22
@@ -53,8 +53,8 @@ export function farTexture(art,step){
     return c
   }
 }
-const shadowSize=1474,L=11,LX=1.3,LY=-.12
-const dot=(x,y)=>((x*L+737)|0)+shadowSize*((y*L+737)|0)
+const shadowSize=1602,L=9,LX=1.3,LY=-.12
+const dot=(x,y)=>((x*L+801)|0)+shadowSize*((y*L+801)|0)
 const noon=.41
 function shadowAmount(map,p,cut){
   return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
@@ -102,8 +102,8 @@ export class Art{
   tri(a,b,c,col,cast=true){
     for(let pass=0;pass<=(cast?(this.high?2:1):0);pass++){
       const map=pass===2?this.high:this.shadow,k=pass===2?noon:1
-      const u=p=>pass?(p[0]+p[2]*LX*k)*L+737:this.ox+(p[0]-p[1])*X
-      const v=p=>pass?(p[1]+p[2]*LY*k)*L+737:this.oy+(p[0]+p[1])*Y-p[2]*Z
+      const u=p=>pass?(p[0]+p[2]*LX*k)*L+801:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*LY*k)*L+801:this.oy+(p[0]+p[1])*Y-p[2]*Z
       const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
       const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
       if(Math.abs(area)<.0001)continue
@@ -194,7 +194,7 @@ export class Art{
       let last=-1,drop=0
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
-        if(Math.abs(x)>56||y< -53||y>64)continue
+        if(Math.abs(x)>76||y< -63||y>64)continue
         const i=v*w+u,margin=edge(x,y),river=bank(x,y)
         let c=0
         const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
@@ -203,7 +203,7 @@ export class Art{
             const depth=y-shore(x)
             const c=depth<1?0x79d8c3:depth<2.1?0x36c1bc:depth<4.5?0x1babb5:depth<7.3?0x1487a1:0x216e8c
             this.put(i,-.06,tint(c,.91+n*.17+(speck-.5)*.048),4)
-            last=v;drop=3
+            last=v;drop=0
             continue
           }
           if(sand(x,y)){
@@ -214,9 +214,9 @@ export class Art{
             last=v;drop=5
             continue
           }
-          const park=x< -34&&inPark(x,y)
+          const east=eastPark(x,y),park=east||x< -34&&inPark(x,y)
           if(park){
-            const rim=pond(x,y)+(speck-.5)*.052
+            const rim=(east?koiPool(x,y):pond(x,y))+(speck-.5)*.052
             if(rim<.065){
               const base=rim>-.01?0x9aa679:rim>-.115?0x86c7a1:rim>-.33?0x4bb5a1:rim>-.61?0x318984:0x246f79
               this.put(i,rim<-.01?-.08:.022,tint(base,.84+n*.25+speck*.09),rim<-.01?9:0)
@@ -237,6 +237,10 @@ export class Art{
             if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
             if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
             if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
+            if(east){
+              const seat=Math.hypot((x-52)*.85,y+11)
+              if(seat<4.34)c=Math.abs(seat-3.85)<.14||Math.abs(seat-2.72)<.08?0xa65a39:0xf0d4ab
+            }
           }else if(garden(x,y)){
             c=tint(0xc59a52,1.095+grain((speck-.5)*.27)-.35*(Math.sin(x*9)>.55))
           }else{

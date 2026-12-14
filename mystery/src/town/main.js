@@ -8,7 +8,7 @@ import {View} from './view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate,raining} from './life.js'
-import {dist,mod,places,games,closest,objects,seaside,parkGate} from './world.js'
+import {dist,mod,places,games,closest,objects,seaside,windPark} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -56,7 +56,7 @@ function ambience(sky){
   const t=audio.currentTime
   if(t<nextSound)return
   nextSound=t+.38
-  const wet=raining(sky),waves=life.hero.y>36&&life.hero.x>0
+  const wet=raining(sky),waves=life.hero.y>39
   if(!wet&&!waves)return
   if(!bed){
     bed=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
@@ -162,9 +162,10 @@ function arrive(o){
         view.beach()
         toast('椰湾沙滩 · 点小旗打球，沿潮线捡贝壳')
       }else if(o.kind==='park'){
-        view.park()
-        toast('榉树公园 · 过桥赏花，池边喂鸭，草坪上放风筝')
-      }else if(['duck','picnic','kite'].includes(o.kind))ui.garden(o)
+        view.park(o)
+        toast(o===windPark?'风铃公园 · 听合奏，下盘棋，去锦鲤湾喂鱼':'榉树公园 · 过桥赏花，池边喂鸭，草坪上放风筝')
+      }else if(o.event)ui.gathering(o)
+      else if(['duck','picnic','kite','koi'].includes(o.kind))ui.garden(o)
       else ui.object(o)
       break
     case 'game':ui.challenge(o);break
@@ -206,7 +207,7 @@ const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,li
 const heads=new Overhead(ui,go)
 const acts={
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
-  outside:exitRoom,park:()=>go(parkGate),beach:()=>go(objects[seaside]),
+  outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
@@ -379,6 +380,7 @@ function animate(now){
     const o=life.update(dt,dx+dy,dy-dx)
     address()
     if(o)arrive(o)
+    if(ui.anchor?.event&&ui.groupState!==ui.outingLabel(ui.anchor))ui.show()
   }
   if(ui.open){heads.clear();return}
   ambience(mini?.weather??climate(s))

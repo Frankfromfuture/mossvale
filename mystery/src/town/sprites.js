@@ -87,6 +87,9 @@ Object.assign(tile,{
 tile.soup=cup(oak)
 export const gameArt=['ball','dive','shirt','tennis','board','beach','bat','snowball','fish','apple','toy','lamp']
 const symbols={
+  band:'lantern',teaTable:'tea',chess:'games',sketch:'paper',dance:'games',bonfire:'fire',koi:'fish',
+  sugar:'honey',print:'paper',cloth:'shirt',kiln:'fire',herbal:'herb',chimes:'shell',nets:'fish',sails:'toy',jamhouse:'jam',
+  ranger:'wood',tea:'tea',luthier:'wood',studio:'paper',go:'games',seedhouse:'seed',lens:'star',ice:'tea',shellshop:'shell',almanac:'book',
   home:'house',mill:'wheat',school:'book',inn:'house',stars:'star',hall:'house',post:'paper',clinic:'herb',bee:'honey',cafe:'tea',books:'book',shop:'bag',station:'pin',beacon:'lantern',bath:'water',boat:'toy',
   spring:'water',box:'paper',bench:'wood',well:'water',hydrant:'fire',bin:'leaf',pier:'fish',plot:'wheat',stall:'apple',stop:'pin',bell:'lamp',rack:'wood',wild:'flower',pump:'water',ferry:'toy',shells:'shell',castle:'house',parasol:'beach',duck:'park',picnic:'bread',kite:'games'
 }

@@ -1,7 +1,7 @@
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
 import {icon,placeArt} from './sprites.js'
-import {dist,clamp,games,objects,seaside,parkIndex} from './world.js'
+import {dist,clamp,games,objects,seaside,parkIndex,koi,gatherings} from './world.js'
 
 // Position HTML controls on the same projected head/prop as the canvas. The
 // triangle moves independently if the balloon hits a screen edge.
@@ -84,7 +84,7 @@ export class Overhead{
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
     }
     if(view.room)for(const o of view.room.fixtures)add(o,'prop',o.name)
-    const nearby=scene.people.filter(p=>view.visible(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
+    const nearby=scene.people.filter(p=>view.visible(p)&&view.heads.has(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
       .sort((a,b)=>dist(a,scene.hero)-dist(b,scene.hero))
     const count=view.room?3:2
     for(const p of nearby.slice(0,count)){
@@ -93,6 +93,8 @@ export class Overhead{
     }
     if(!view.room){
       for(const g of games)if(dist(g,scene.hero)<14)add(g,'game','去'+g.name)
+      for(const o of gatherings)if(Math.abs(o.x-view.cx)<25&&Math.abs(o.y-view.cy)<25)add(o,'prop',o.name)
+      if(view.cx>31)add(koi,'prop',koi.name)
       if(view.cx< -32)for(const o of objects.slice(parkIndex+1,parkIndex+4))add(o,'prop',o.name)
       if(view.cy>25)for(const o of objects.slice(seaside+1,parkIndex))add(o,'prop',o.name)
     }

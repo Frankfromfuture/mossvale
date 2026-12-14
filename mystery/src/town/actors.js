@@ -27,14 +27,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   }
 
   const {walk,run,chat,play}=m
+  const event=!talking&&!p.walking?(p.performing||(p.social>0?p.to?.kind:null)):null
+  const dance=event==='dance'?sin(time*5+p.i%2*Math.PI):0
   const cycle=m.phase*Math.PI*2,step=cos(cycle-.22)*walk
   const t=time*(.9+stride*.12)+p.i*2.37
   const beat=sin(t*4),idle=(1-walk)*(1-chat)*(1-play)
   const pause=idle*max(0,cos(t*1.36))**3
   const skate=prop==='board',breath=sin(2.2*t)*(1-walk)
   const shift=sin(cycle)*(.052-.022*run)*walk
-  const sway=shift+.019*breath
-  const dip=(skate?.16+.04*beat:play*.15*(1+beat))+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
+  const sway=shift+.019*breath+.13*dance
+  const dip=.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
   const hip=1.23-dip,back=skate?-.11:0
   const lean=style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
@@ -134,6 +136,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   }
   if(chat>.001&&item!=='lute')gesture(left,chest+.49,reach+.17+.11*beat,sh+.035+.2*sin(4*t-.45),smooth(chat))
   if(play>.001)gesture(right,chest+.54,-reach,sh+.43*beat,smooth(play))
+  if(event==='dance'||event==='band'){
+    const pulse=event==='band'?sin(time*7+p.i):dance
+    gesture(left,chest+.46,reach+.19,sh+.13+.34*pulse,1)
+    gesture(right,chest+.53,-reach-.11,sh+.11-.34*pulse,1)
+  }else if(event==='chess'||event==='sketch'||event==='teaTable'||event==='bonfire'){
+    const turn=.5+.5*sin(time*2+(p.x<p.to.x?0:Math.PI))
+    const up=event==='sketch'||event==='teaTable'
+    gesture(left,chest+.31+turn*.49,reach*.71,sh-.57+(up?.65:-.18)*turn,1)
+  }
   if(rain)right=[chest+.25,-reach,sh-.38]
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'
   function arm(side,hand){

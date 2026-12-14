@@ -1,5 +1,5 @@
 import * as E from './vendor/engine.js'
-import {byId,trees,objects,clamp,hash,mod,pond,sand,shore} from './world.js'
+import {byId,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
@@ -198,6 +198,48 @@ export class Ambient{
       this.dot(x+dx+sin(7*f-3*t)*.56*f,y+dy+.25*f,z-1.1-2.53*f,i%15<4?white:E.rgb(234,75,43))
     }
   }
+  fish(t,dt,s){
+    if(!this.near(60,-12,0,5))return
+    const f=this.schools=E.lerp(this.schools||0,s.koiUntil>s.minutes?1:0,E.STILL?1:Math.min(1,dt*.93))
+    for(let j=0;j<8;j++){
+      const angle=j*2.4+t*(.59+.08*(j%3)),r=(1.96-j*.12)*(1-.65*f)
+      const c=[0xf46838,0xfbbf38,0xffe8bf,0xd64529][j%4]
+      const x=60.4+cos(angle)*r-f*1.28,y=-12.53+sin(angle)*r-f*.85
+      this.ball(x,y,-.03,.135,c)
+      this.ball(x+sin(angle)*.14,y-cos(angle)*.14,-.02,.105,j%2?c:0xffedcb)
+      const tail=angle+.33*sin(7*t+j)
+      this.ball(x+sin(tail)*.31,y-cos(tail)*.31,-.009,.074,c)
+      if(f>.4){
+        const b=.19+.61*mod(t*.38+j*.45,1)
+        for(let n=0;n<9;n++)this.dot(x+b*cos(n*.71),y+b*sin(n*.71),.007,E.rgb(171,228,196))
+      }
+    }
+  }
+  gatherings(life,t,night,sky){
+    if(shelter(sky))return
+    for(const o of gatherings){
+      if(!this.near(o.x,o.y,1,5))continue
+      const {x,y,kind}=o
+      const active=life.people.some(p=>p.to===o&&p.social>0)
+      if(kind==='bonfire'&&(night>.05||active)){
+        for(let i=0;i<7;i++){
+          const a=i*2.4,f=mod(t*1.9+i*.4,1),size=.24*(1-f)
+          this.ball(x+.29*cos(a)+f*.13,y+.32*sin(a),.58+f*.86,.068+size,i%2?0xffda4b:0xff6a23)
+          this.dot(x+.29*cos(a)+f*.45,y+.29*sin(a),1.23+1.41*f,E.rgb(255,196,75))
+        }
+      }else if(active&&(kind==='band'||kind==='dance')){
+        for(let j=0;j<3;j++){
+          const u=mod(t*.62+j/3,1),dx=.21*sin(5*u+j)+j*.61-.58
+          const h=1.78+u*1.49,v=y+(kind==='band'?1.86:0)
+          this.ball(x+dx,v,h,.107,0xffdc5e)
+          for(let n=0;n<7;n++)this.dot(x+dx+.089,v,h+.057*n,white)
+          this.ball(x+dx+.16,v,h+.37,.058,0xfeae31)
+        }
+      }else if(active&&kind==='teaTable'){
+        for(let j=0;j<8;j++)this.dot(x+.09*sin(t*4+j*.75),y,1.6+mod(j*.09+t*.31,.72),white)
+      }
+    }
+  }
   footprints(t,life,sky){
     const p=life.hero,wet=raining(sky),snow=sky===3
     const beach=p.y>34&&sand(p.x,p.y)&&p.y<shore(p.x)
@@ -226,6 +268,8 @@ export class Ambient{
     this.feed=E.lerp(this.feed,s.ducksUntil>s.minutes?1:0,E.STILL?1:Math.min(1,dt*.87))
     this.mill(beat,night)
     this.ducks(t,s)
+    this.fish(t,dt,s)
+    this.gatherings(life,t,night,sky)
     if(this.k<.44)return
     const wind=gust(t,sky)
     if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)

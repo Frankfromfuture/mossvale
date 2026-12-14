@@ -1,4 +1,4 @@
-import {byId,objects,houses,dist,games,mod} from './world.js'
+import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
 import {attachTalk} from './conversation.js'
@@ -8,7 +8,7 @@ import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const costText=cost=>Object.entries(cost).map(([k,n])=>title(k)+(n>1?' × '+n:'')).join('、')
-const where=p=>p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+'内':p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
+const where=p=>p.to?.event?(p.path.length?'去'+p.to.name:p.friend?'和'+p.friend+p.to.event.activity:p.task):p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+'内':p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
 const purse=n=>'<span class="money">'+icon('coin')+n+'</span>'
 const meta=t=>'<div class="meta">'+t+'</div>'
 const para=t=>'<p>'+t+'</p>'
@@ -102,16 +102,29 @@ export class Panels{
       this.done((Object.keys(gain).length?'得到'+costText(gain):'卖出'+costText(cost))+(coins?'，'+(coins>0?'收入 ':'花了 ')+Math.abs(coins)+' 枚铜币':'')+'。')
     })
   }
+  outingLabel(o){
+    if(o===windPark)return '东门 · 乐台、棋桌与锦鲤湾'
+    if(o===parkGate)return '西街 · 野餐、风筝与睡莲池'
+    if(o===koi)return '风铃公园 · 喂锦鲤'
+    const guests=this.life.guests(o)
+    if(!guests.length)return o.event.activity+' · 暂时没人'
+    return guests.map(p=>p.name).join('、')+(guests.some(p=>p.path.length)?'在路上':'在'+o.event.activity)
+  }
+  parks(){
+    this.push(()=>({title:'去公园',badge:'park',html:
+      grid([windPark,parkGate].map(o=>this.row(o.name,this.outingLabel(o),'出发',()=>this.app.go(o),icon('park'))).join(''))+
+      head('街坊小聚')+grid(gatherings.map(o=>this.row(o.name,this.outingLabel(o),o.event.activity,()=>this.app.go(o),icon(placeArt(o)))).join(''))}))
+  }
   map(tab=0){
     this.push(()=>{
-      const tabs=['建筑','街边设施','交通']
-      const list=tab===0?houses:tab===1?objects.filter(b=>!['stop','ferry'].includes(b.kind)):objects.filter(b=>['stop','ferry'].includes(b.kind))
+      const tabs=['建筑','街边','交通','聚会']
+      const list=tab===3?[parkGate,windPark,...gatherings,koi]:tab===0?houses:tab===1?objects.filter(b=>!['stop','ferry'].includes(b.kind)):objects.filter(b=>['stop','ferry'].includes(b.kind))
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
       const district=o=>o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
       const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
       this.atlas??=new Atlas(this.app.art())
-      const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
+      const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
         html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
           '<div class="gazette">'+this.atlas.draw(this.life.hero)+'<div class="stops">'+stops+'</div></div>',
@@ -234,10 +247,11 @@ export class Panels{
       head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
-      head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
+      head('东门风铃公园')+para('点下方的公园，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
+      head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.23.1　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.24.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','Fusion Pixel · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }

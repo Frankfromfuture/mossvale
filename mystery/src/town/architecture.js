@@ -125,7 +125,7 @@ export function house(A,b){
     A.id=0;return
   }
   const shutter=A.pick([green,green,0x426375,0x41565a,0x834836,0x336b69])
-  const shop=({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[id]
+  const shop=({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
   for(let j=0;j<24;j++){
@@ -133,7 +133,7 @@ export function house(A,b){
     A.box(u,f,v,.12+A.r()*.22,.016,.09,tint(wall,1+grain(A.r()*.24-.25)))
     A.box(r,y+A.r()*(d-.5)-d/2+.25,v,.016,.3,.086,tint(wall,1+grain(A.r()*.26-.27)))
   }
-  const exposed=['wood','school','inn','boat','home','cafe'].includes(id)
+  const exposed=['wood','school','inn','boat','home','cafe'].includes(b.style||id)
   for(const k of [-1,1]){
     A.box(x+k*(w/2-.07),f,0,.18,.18,h,exposed?timber:0xe5d2af)
     A.box(r,y+k*(d/2-.09),0,.17,.19,h,exposed?timber:0xe5d2af)
@@ -159,10 +159,10 @@ export function house(A,b){
     for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)
   }
   const rise=id==='inn'?1.29:w>6?2.28:1.81
-  const hip=['hall','clinic','post','station','school','bath'].includes(id)
-  const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(id)
+  const hip=['hall','clinic','post','station','school','bath'].includes(b.style||id)
+  const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(b.style||id)
   roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
-  if(!['mill','stars','hall','station','inn'].includes(id))chimney(A,x-w*.23,y-.65,h+.85)
+  if(!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
   if(shop)awning(A,x,f+.05,2.98,w-.2,shop)
   if(id==='hall'){
     clocktower(A,x+.12,y+.19,h-.22)
@@ -188,7 +188,7 @@ export function house(A,b){
     awning(A,x,f,2.82,w+.63,0x367168,1.75)
     for(const i of [-1,1])A.box(x+i*w/2,f+1.68,0,.14,.15,2.23,iron)
   }
-  if(id==='inn'||id==='home'){
+  if(id==='inn'||id==='home'||id==='lodge'){
     const z=id==='home'?2.12:3.04
     A.box(x+.26,f+.36,z,3.77,.79,.16,timber)
     for(let j=-5;j<=5;j++)A.box(x+.26+j*.34,f+.7,z,.075,.075,.81,timber)

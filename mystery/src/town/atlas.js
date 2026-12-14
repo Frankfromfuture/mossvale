@@ -8,8 +8,7 @@ function miniature(a){
   for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){
     const u=Math.floor((x+.5)*a.w/w),v=Math.floor((y+.5)*a.h/h)
     const j=u+v*a.w,land=a.z[j]>-90
-    const wave=(x*17+y*21+(x>>3)*7)%53
-    const c=land?a.color[j]:wave<2?0x64bbc2:wave<10?0x3796a6:0x378fa1
+    const c=land?a.color[j]:a.horizon(u-a.ox,v-a.oy)
     const f=land?1-(a.sun[j]&7)*.079:1
     p[i]=(c>>16)*f;p[i+1]=(c>>8&255)*f;p[i+2]=(c&255)*f;p[i+3]=255
   }

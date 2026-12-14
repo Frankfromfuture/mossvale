@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,roads,landScale,ground} from '../src/town/world.js'
+import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
 import {Arcade} from '../src/town/arcade.js'
 import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
@@ -12,13 +12,27 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
   assert.equal(blob,'0d485d59d6dfc5b49ca264b6a52b50c35992b124')
   const town=new Life(),{s,hero,people}=town
-  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[20,77,24,8,12])
+  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[40,168,24,8,12])
   assert.ok(Math.abs(landScale**2-1.3)<1e-9)
   assert.equal(Math.max(...roads.map(r=>r[4]))*2,4.4)
   assert.ok(pond(-47,-4)<0&&!canWalk(-47,-4))
   const crossing=route({x:-50,y:-5.5},{x:-43,y:-5.5})
   assert.ok(crossing.some(p=>footbridge(p.x,p.y)&&ground(p.x,p.y)>.5))
   assert.ok(route(hero,parkGate).length>0)
+  assert.ok(route(hero,windPark).length>0)
+  assert.equal(bridges.length,5)
+  assert.equal(canWalk(60,-12),false)
+  for(const [x,y] of [[-77,5],[77,5],[10,-64],[23,61]])assert.equal(canWalk(x,y),false)
+  let cells=0
+  for(let y=-65;y<=60;y+=.5)for(let x=-77;x<=77;x+=.5)if(canWalk(x,y))cells++
+  assert.ok(Math.abs(cells/(4*6118)-2)<.02)
+  console.log('Playable square metres',cells/4)
+  assert.ok(closest(koi).x<58)
+  for(const spot of gatherings){
+    const marks=[...spot.event.seats,spot.door]
+    for(const p of marks)assert.ok(canWalk(p.x,p.y),spot.name)
+    assert.equal(new Set(marks.map(p=>p.x-p.y)).size,3,spot.name+' · three distinct silhouettes')
+  }
   for(const o of [...places,...games]){
     const path=route(hero,o),end=closest(o.door||o)
     assert.ok(path.length||dist(hero,end)<.1,o.name)
@@ -39,6 +53,24 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   assert.ok(people.some(p=>p.inside&&p.phase==='rain'))
   s.mode=0;town.update(.05,0,0)
   assert.ok(people.every(p=>p.phase!=='rain'&&(!p.inside||p.phase==='work')))
+})
+
+test('Paired neighbourhood outings use real paths, share a venue and disperse in rain',()=>{
+  const town=new Life({minutes:504,mode:0,speed:1})
+  const band=gatherings[0],players=town.guests(band)
+  assert.equal(players.length,2)
+  assert.equal(players[0].friend,players[1].name)
+  const chess=gatherings[2]
+  const pair=town.invitePair(chess)
+  assert.equal(pair.length,2)
+  assert.ok(pair.every(p=>p.path.length&&p.path.every(step=>canWalk(step.x,step.y))))
+  for(let i=0;i<275&&!pair.every(p=>p.friend);i++)town.stepTown(.25)
+  assert.equal(pair[0].friend,pair[1].name)
+  assert.equal(pair[1].friend,pair[0].name)
+  assert.deepEqual(pair.map(p=>({x:p.x,y:p.y})),chess.event.seats)
+  town.s.mode=2
+  town.stepTown(.1)
+  assert.ok([...pair,...players].every(p=>!p.to.event&&!p.outing&&!p.social))
 })
 
 test('Every building shares its threshold, walking grid and camera coordinates with the street',()=>{

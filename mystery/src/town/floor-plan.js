@@ -22,7 +22,7 @@ const details={
 }
 const stopSlots=[[0,-2.65],[3,2.25],[-2.8,1.6],[-2.6,-3],[3,-2.6],[2,3.6],[-2,3.6],[3.68,-.25]]
 export function floorPlan(b){
-  const [label,side,story]=details[b.id]
+  const [label,side,story]=details[b.id]||[b.counter,b.side,b.story]
   const bath=b.id==='bath'
   const fixtures=[
     {name:label,x:0,y:-.5,z:1.49,w:4.72,d:bath?3.65:1.64,door:{x:0,y:bath?2.21:1.12}},
