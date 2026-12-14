@@ -6,12 +6,16 @@ import {drawActor} from './actors.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
-import {X,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
+import {X,TREE,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
-import {clamp,mod,houses,objects,ground,games,bank,edge,ocean,entrance,roomAt} from './world.js'
+import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
+// Reveal the entrance first. A narrow dithered band travels up the facade
+// in atlas coordinates, so it stays attached to the roof as the camera moves.
+const fringe=17
+const reveal=(room,cut)=>room.bottom-(room.bottom-room.top+fringe)*cut
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
 export function edges(sun=1,scale=1,material){
@@ -48,6 +52,7 @@ export class View{
     this.art=art
     this.cut=0
     this.closeup=0
+    this.prepared=[]
     this.wind=new GardenWind()
     this.ambient=new Ambient()
     this.mapZoom=1
@@ -79,18 +84,38 @@ export class View{
     const r=roomAt(p)
     return r?r===this.room:!p.inside
   }
-  size(p,hero=false){
-    const r=this.openRoom?.house
-    const fade=r?clamp(r.y+r.d/2+1-p.y,0,1)*clamp(r.w/2+.5-Math.abs(p.x-r.x),0,1):0
-    return Math.max((hero?.59:.49)*DENSITY,(hero?.85:.76)*this.scale*(1-fade*.26))
+  prepare(room){
+    if(room.art)return
+    const b=room.house,roof=this.art.roofs[b.i]
+    const deck=room.art=makeRoom(b)
+    room.center=this.art.at(b.x,b.y)
+    const [u,v]=room.center
+    room.left=Math.min(roof.left,u-deck.ox*b.scale)
+    room.right=Math.max(roof.right,u+(deck.w-deck.ox)*b.scale)
+    room.top=Math.min(roof.top,v-deck.oy*b.scale)
+    room.bottom=Math.max(roof.bottom,v+(deck.h-deck.oy)*b.scale)
+    // Keep only nearby floors, even on a long walk around town.
+    this.prepared.push(room)
+    if(this.prepared.length>3)this.prepared.shift().art=null
+  }
+  approach(p){
+    const next=rooms.find(({house:b})=>Math.abs(b.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25)
+    if(!next||next.art||next.pending)return
+    next.pending=true
+    const warm=()=>{
+      next.pending=false
+      if(!this.openRoom)this.prepare(next)
+    }
+    if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:90})
+    else setTimeout(warm,0)
   }
   track(life,dt){
-    const p=life.hero,near=this.game?.game.roof?null:entrance(p)
+    const p=life.hero,near=this.game?.game.roof?null:life.threshold
     this.room=life.room
+    if(!near&&(!this.cache||p.walking))this.approach(p)
     if(near&&near!==this.openRoom){
       this.openRoom=near;this.cut=0
-      near.art??=makeRoom(near.house)
-      near.center=this.art.at(near.house.x,near.house.y)
+      this.prepare(near)
     }
     const rate=E.STILL||!dt?1:dt
     this.cut=clamp(this.cut+(near?1:-1)*rate*5.25,0,1)
@@ -98,7 +123,7 @@ export class View{
     // Move with the walker, then gently frame the floor as the roof clears.
     if(this.follow){
       const b=this.openRoom?.house
-      const focus=near?clamp((near.house.y+near.house.d/2+1.15-p.y)/1.92,0,1):0
+      const focus=near?life.indoorPace:0
       this.closeup+=(focus-this.closeup)*Math.min(1,rate*7)
       if(Math.abs(this.closeup-focus)<.002)this.closeup=focus
       const t=this.closeup
@@ -150,7 +175,7 @@ export class View{
   sample(s){
     const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
     const room=this.openRoom,deck=room?.art,b=room?.house
-    const opacity=Math.round(this.cut*8)/8
+    const cut=this.cut,front=room?reveal(room,cut):0
     const step=factor/k
     // Snap the map to a world pixel grid. A one-pixel pan now changes only
     // the incoming edge instead of resampling every roof and cobblestone.
@@ -159,10 +184,12 @@ export class View{
     const hour=mod(s.minutes,1440)/60
     const noon=Math.round(clamp(1-Math.abs(hour-12.6)/5.8,0,1)*16)/16
     this.shadowScale=1-.59*noon
-    const key=[k,night,noon,sky,night>0&&hour<12,b?.i,opacity,this.game?.id].join('/')
+    const key=[k,night,noon,sky,night>0&&hour<12,this.game?.id].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
-    if(prev?.key===key&&!dx&&!dy){
+    const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
+    const changing=prev?.cut!==cut||prev?.room!==room
+    if(reusable&&!changing&&!dx&&!dy){
       pix.set(bakedPix);zb.set(bakedZ)
       return
     }
@@ -170,7 +197,7 @@ export class View{
     // filtered albedo separately so lighting changes can reuse the same map.
     const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
     if(wide)this.far??=farTexture(a,step)
-    this.cache={key,x:phaseX,y:phaseY}
+    this.cache={key,x:phaseX,y:phaseY,room,cut,step}
     const fresh=[]
     let retained
     const shade=streetLight(this.pal,sky,night,hour<12)
@@ -188,7 +215,7 @@ export class View{
           const g=this.game.game,h=houses[a.tag[j]-1]
           if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
         }
-        if(room&&opacity>0&&opacity>dither){
+        if(room&&v>=front+dither*fringe){
           if(a.tag[j]===1+b.i)surface=a.behind
           const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
           const rv=Math.floor(deck.oy+(v+.5-room.center[1])/b.scale)
@@ -244,15 +271,30 @@ export class View{
     // bakeOcclusion reads neighbours up to four cells away. Include that
     // guard band when an edge enters the frame, and bake only fresh ground.
     const guard=4
-    if(prev?.key===key&&Math.abs(dx)+guard<W&&Math.abs(dy)+guard<H){
+    if(reusable&&Math.abs(dx)+guard<W&&Math.abs(dy)+guard<H){
       const offset=dy*W+dx
       const left=dx<0?guard-dx:0,right=dx>0?W-dx-guard:W
       const top=dy<0?guard-dy:0,bottom=dy>0?H-dy-guard:H
-      retained=[dx,dy,left,top,right,bottom]
-      for(const buffer of [bakedPix,tag,heights,material,floor,air.inside,E.kinds,E.staticShadow]){
+      // Clip the sweep to the retained area. Newly exposed camera strips
+      // are sampled once below, even when they intersect the moving roof.
+      let patch
+      if(changing){
+        const roof=room||prev.room
+        const from=reveal(roof,prev.cut),to=reveal(roof,cut)
+        const x0=Math.max(left,Math.floor(roof.left/step)-phaseX-guard)
+        const x1=Math.min(right,Math.ceil(roof.right/step)-phaseX+guard)
+        const y0=Math.max(top,Math.floor(Math.min(from,to)/step)-phaseY-guard)
+        const y1=Math.min(bottom,Math.ceil((Math.max(from,to)+fringe)/step)-phaseY+guard)
+        if(x0<x1&&y0<y1)patch=[x0,y0,x1,y1]
+      }
+      const keep=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&
+        (!patch||x<patch[0]||y<patch[1]||x>=patch[2]||y>=patch[3])
+      retained=[dx,dy,keep]
+      if(offset)for(const buffer of [bakedPix,tag,heights,material,floor,air.inside,E.kinds,E.staticShadow]){
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
-      air.retain(dx,dy,left,top,right,bottom)
+      air.retain(...retained)
+      if(patch)strip(...patch)
       if(top)strip(0,0,W,top)
       if(bottom<H)strip(0,bottom,W,H)
       if(left)strip(0,top,left,bottom)
@@ -277,7 +319,7 @@ export class View{
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         E.kinds[i]=1
         const m=material[i],mat=m&127
-        if(mat===3||mat===8){
+        if((mat===3&&tag[i]<TREE)||mat===8){
           this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,night,sky)
         }
       }
@@ -323,11 +365,14 @@ export class View{
   people(life,time,dt,sky){
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
+    // The same scale on both sides of every door. Individual heights still
+    // come from the skeleton; the wide view keeps a readable minimum.
+    const sz=Math.max(.49*DENSITY,.68*k)
     for(const p of [...life.people,life.hero]){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
-      const foot=E.project(x,y,z),sz=this.size(p,p===life.hero)
+      const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
       const rain=wet&&p.walking&&!roomAt(p)
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
@@ -336,7 +381,8 @@ export class View{
   }
   hit(life,{sx,sy},touch=false){
     if(!inFrame(sx,sy))return null
-    const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,id=this.tag[j]
+    const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,raw=this.tag[j]
+    const id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw
     let best=Infinity,near=null
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
@@ -372,7 +418,7 @@ export class View{
     E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     this.air.flow(tick,sky,night)
-    const beat=this.wind.draw(tick,sky)
+    const beat=this.wind.draw(tick,sky,this)
     this.ambient.draw(this,life,tick,beat,sky,night)
     const to=life.target
     if(to){

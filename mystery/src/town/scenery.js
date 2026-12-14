@@ -1,11 +1,11 @@
 import {grounds,terrace,shoreObject} from './grounds.js'
-import {Art,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
+import {Art,TREE,Z,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
 import {parkArt,parkObject} from './park.js'
 import {horizon} from './horizon.js'
 import {valleyDetails,eventArt} from './promenade.js'
 import {bankX,lip,span,waterLevel,mountainFoot,tide,ease} from './watershed.js'
-import {inPark,eastPark,sand,ocean,noise,shore,random,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {hash,inPark,eastPark,sand,ocean,noise,shore,random,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -33,6 +33,13 @@ function tree(A,{x,y,h=3.9,kind}){
   if(y>43&&x> -13&&x<1)h=Math.min(h,1.56)
   const slim=kind==='cypress', fir=kind==='fir',s=h/4
   A.round(x,y,0,.19*s,h*.68,0x62442c,6,.07)
+  // Keep the trunk fixed. Give all the branches, blossoms and fruit above it
+  // the same identity without consuming any of the layout random sequence.
+  const [u,v]=A.at(x,y),tag=A.id
+  A.id=TREE+A.crowns.length
+  A.crowns.push({tag,v,height:h*Z,phase:hash(u,v)*Math.PI*2,
+    delay:.22*Math.sin(u*.021)+.16*hash(v,u),tilt:hash(u+31,v)*.54-.27,
+    flex:(.64+.38*hash(v-19,u))*h*(fir?.17:slim?.18:.21)})
   const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='blossom'?0xe98981:kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])
   if(fir||slim){
     for(let j=0;j<9;j++){
@@ -53,6 +60,7 @@ function tree(A,{x,y,h=3.9,kind}){
       if(kind==='apple')A.tuft(u+.37,v+.38,z+.24,.136,red,.25)
     }
   }
+  A.id=tag
 }
 function bridge(A,x,i){
   const central=i===1
@@ -314,6 +322,7 @@ export async function townArt(){
     deadline=performance.now()+14
   }
   const A=new Art(3264,1744,912)
+  A.crowns=[]
   for(let u=0;u<A.w;u+=20){
     if(performance.now()>=deadline)await resume()
     A.terrain(u,Math.min(u+20,A.w))
@@ -366,14 +375,21 @@ export async function townArt(){
     A.finish(i,Math.min(i+block,A.z.length))
   }
   await resume()
+  // Record the actual projected extent, including tall spires and overhangs.
+  A.roofs=houses.map(()=>({left:A.w,top:A.h,right:0,bottom:0}))
   A.horizon=await horizon(async()=>{if(performance.now()>=deadline)await resume()})
   // Resolve the seam at bake time, sharing colour and the light transition
   // with the guide map. Preserve plants, buildings and all pickable pixels.
   for(let v=0;v<A.h;v++){
     if(!(v%72)&&performance.now()>=deadline)await resume()
     for(let u=0,j=v*A.w;u<A.w;u++,j++){
-      const z=A.z[j]
-      if(z< -90||A.tag[j])continue
+      const z=A.z[j],id=A.tag[j]
+      if(id&&id<=houses.length){
+        const b=A.roofs[id-1]
+        b.left=Math.min(b.left,u);b.right=Math.max(b.right,u+1)
+        b.top=Math.min(b.top,v);b.bottom=v+1
+      }
+      if(z< -90||id&&id<TREE)continue
       const {x,y}=A.world(u+.5,v+.5,z)
       if(y> -55&&y<40&&Math.abs(x)<61)continue
       // Break up the long fir shadows on moving water. Smear across the

@@ -1,4 +1,4 @@
-import {landScale,districtPoint,rooms,roomAt,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {weather,items,title,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
@@ -192,12 +192,17 @@ export class Life {
       }else{hero.performing=null;delete s.playing}
     }
     this.room=roomAt(hero)
+    // Blend walking speed over the approach and the first steps on the mat.
+    this.threshold=this.room||entrance(hero)
+    const door=this.threshold?.house
+    const t=door?clamp((door.y+door.d/2+.67-hero.y)/1.67,0,1):0
+    this.indoorPace=t*t*(3-2*t)
     s.hero={x:hero.x,y:hero.y}
     if(this.room)s.interior={id:this.room.house.id,...this.room.local(hero)}
     else if(s.interior)delete s.interior
   }
   manual(dx,dy,dt){
-    const speed=this.room?3.15:6.6,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
+    const speed=6.6-3.45*this.indoorPace,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
     this.target=null;p.path=[]
     const x=p.x,y=p.y,steps=Math.ceil(dt*25)||1
     for(let j=0;j<steps;j++){
@@ -251,7 +256,7 @@ export class Life {
   update(dt,dx=0,dy=0){
     this.stepTown(dt)
     if(dx||dy)this.manual(dx,dy,dt)
-    else walk(this.hero,dt*(this.room?3.95:7.6))
+    else walk(this.hero,dt*(7.6-3.65*this.indoorPace))
     this.locate()
     if(this.target&&!this.hero.path.length){
       const dest=this.target;this.target=null

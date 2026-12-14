@@ -54,10 +54,13 @@ export function farTexture(art,step){
     return c
   }
 }
-const shadowSize=1602,L=9,LX=1.3,LY=-.12
-const dot=(x,y)=>((x*L+801)|0)+shadowSize*((y*L+801)|0)
+// The upper half of the tag range identifies a tree, including its original
+// interaction id. This lets the wind follow whole crowns without a second atlas.
+export const TREE=0x8000
+const L=9,LX=1.3,LY=-.12
+const dot=(x,y,size)=>((x*L+size/2)|0)+size*((y*L+size/2)|0)
 const noon=.41
-function shadowAmount(map,p,cut){
+function shadowAmount(map,p,cut,shadowSize){
   return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
 }
 export class Art{
@@ -65,7 +68,9 @@ export class Art{
     this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
     const n=w*h
     this.z=new Float32Array(n).fill(-99)
-    this.shadow=new Float32Array(shadowSize*shadowSize).fill(-99)
+    // An indoor floor and its longest projected shadow fit in ±14 metres.
+    this.shadowSize=w>1000?1602:256
+    this.shadow=new Float32Array(this.shadowSize**2).fill(-99)
     // Rooms have their own diffuse lighting. Only the landscape needs solar passes.
     if(w>1000){
       this.high=new Float32Array(this.shadow.length).fill(-99)
@@ -101,14 +106,15 @@ export class Art{
   // Interpolate height in both projections. Along either viewing ray the
   // highest surface wins. The tiny tolerance lets us paint a flush decal.
   tri(a,b,c,col,cast=true){
+    const size=this.shadowSize
     for(let pass=0;pass<=(cast?(this.high?2:1):0);pass++){
       const map=pass===2?this.high:this.shadow,k=pass===2?noon:1
-      const u=p=>pass?(p[0]+p[2]*LX*k)*L+801:this.ox+(p[0]-p[1])*X
-      const v=p=>pass?(p[1]+p[2]*LY*k)*L+801:this.oy+(p[0]+p[1])*Y-p[2]*Z
+      const u=p=>pass?(p[0]+p[2]*LX*k)*L+size/2:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*LY*k)*L+size/2:this.oy+(p[0]+p[1])*Y-p[2]*Z
       const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
       const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
       if(Math.abs(area)<.0001)continue
-      const w=pass?shadowSize:this.w,h=pass?shadowSize:this.h
+      const w=pass?size:this.w,h=pass?size:this.h
       const l=Math.max(0,Math.ceil(Math.min(x0,x1,x2)-.5)),r=Math.min(w-1,Math.floor(Math.max(x0,x1,x2)-.5))
       const top=Math.max(0,Math.ceil(Math.min(y0,y1,y2)-.5)),bt=Math.min(h-1,Math.floor(Math.max(y0,y1,y2)-.5))
       const da=ey/area,db=-dy/area
@@ -143,9 +149,9 @@ export class Art{
       for(let j=0;j<width;j++)this.put(i+j*this.w,z+.018+j/Z,c)
       if(cast){
         const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t
-        const p=dot(x+z*LX,y+z*LY)
+        const p=dot(x+z*LX,y+z*LY,this.shadowSize)
         if(this.high){
-          const q=dot(x+z*LX*noon,y+z*LY*noon)
+          const q=dot(x+z*LX*noon,y+z*LY*noon,this.shadowSize)
           this.high[q]=Math.max(z,this.high[q])
         }
         this.shadow[p]=Math.max(z,this.shadow[p])
@@ -167,11 +173,11 @@ export class Art{
     const [u,v]=this.at(x,y,z),a=r*17,b=a*aspect
     const sx=x+z*LX,sy=y+z*LY
     for(let j=-Math.ceil(r*L*1.25);j<=r*L*1.25;j++)for(let k=-Math.ceil(r*L*1.3);k<=r*L*1.3;k++){
-      const i=dot(sx+k/L,sy+j/L)
+      const i=dot(sx+k/L,sy+j/L,this.shadowSize)
       if(k*k+j*j<(r*L)**2*(1.05+this.r()*.34)){
         this.shadow[i]=Math.max(z,this.shadow[i])
         if(this.high){
-          const q=dot(x+z*LX*noon+k/L,y+z*LY*noon+j/L)
+          const q=dot(x+z*LX*noon+k/L,y+z*LY*noon+j/L,this.shadowSize)
           this.high[q]=Math.max(z,this.high[q])
         }
       }
@@ -291,7 +297,7 @@ export class Art{
             if(north<7)c=mix(c,n>.52?0x708e43:0x526f3c,.72*ease(1-north/7))
           }
           this.put(i,0,c,mat);last=v
-          if(river<.25)this.shadow[dot(x,y)]=0
+          if(river<.25)this.shadow[dot(x,y,this.shadowSize)]=0
         }else if(last>0&&v-last<Z*1.15){
           const l=v-last
           c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
@@ -313,17 +319,17 @@ export class Art{
   finish(first=0,end=this.z.length){
     // Pack the low and high sun visibility separately. The clock interpolates
     // those samples, while contact shade and mineral grain stay in the albedo.
-    const {z,w,color,shadow,mat}=this
+    const {z,w,color,shadow,mat,shadowSize}=this
     let {x0=w,x1=0,y0=this.h,y1=0}=this.bounds||{}
     const offsets=[1,-1,w,-w,3,-3,3*w,-3*w]
     for(let i=first;i<end;i++)if(z[i]>-90){
       const u=i%w,v=i/w|0,h=z[i],{x,y}=this.world(u+.5,v+.5,h)
       x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
-      const p=dot(x+h*LX,y+h*LY),cut=h+(mat[i]===3?.36:.14)
-      const shade=shadowAmount(shadow,p,cut)
+      const p=dot(x+h*LX,y+h*LY,shadowSize),cut=h+(mat[i]===3?.36:.14)
+      const shade=shadowAmount(shadow,p,cut,shadowSize)
       if(this.sun){
-        const q=dot(x+h*LX*noon,y+h*LY*noon)
-        this.sun[i]=shade+8*shadowAmount(this.high,q,cut)
+        const q=dot(x+h*LX*noon,y+h*LY*noon,shadowSize)
+        this.sun[i]=shade+8*shadowAmount(this.high,q,cut,shadowSize)
       }
       let c=color[i]
       let ao=0

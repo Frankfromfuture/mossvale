@@ -49,11 +49,11 @@ export class Weather{
     this.inside.fill(0)
   }
   // Keep the wave phase and last colour of the water that moved with the map.
-  retain(dx,dy,left,top,right,bottom){
+  retain(dx,dy,keep){
     let n=0
     for(let j=0;j<this.count;j++){
       const cell=this.cells[j],x=cell%W-dx,y=(cell/W|0)-dy
-      if(x<left||x>=right||y<top||y>=bottom)continue
+      if(!keep(x,y))continue
       this.cells[n]=x+y*W
       this.x[n]=this.x[j];this.band[n]=this.band[j]
       this.grain[n]=this.grain[j];this.type[n]=this.type[j]

@@ -4,6 +4,7 @@ import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
+import {TREE} from './raster.js'
 
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -16,6 +17,7 @@ const {sin,cos,PI}=Math
 export class GardenWind{
   constructor(){
     this.patches=new Map()
+    this.sways=[]
     this.time=0
     this.last=0
   }
@@ -26,11 +28,11 @@ export class GardenWind{
   }
   // Retain the existing wind phase and the pixels belonging to each leaf
   // cluster when the camera pans. Only seed the incoming strips.
-  retain(dx,dy,left,top,right,bottom){
+  retain(dx,dy,keep){
     let n=0
     for(const tuft of E.tufts){
       const x=tuft.ix-dx,y=tuft.iy-dy
-      if(x<left||x>=right||y<top||y>=bottom||y<3)continue
+      if(!keep(x,y)||y<3)continue
       tuft.ix=x;tuft.iy=y;tuft.i=x+y*E.W
       E.tufts[n++]=tuft
     }
@@ -41,7 +43,7 @@ export class GardenWind{
       let j=0
       for(let i=0;i<pixels.length;i+=4){
         const x=pixels[i]-dx,y=pixels[i+1]-dy
-        if(x<left||x>=right||y<top||y>=bottom)continue
+        if(!keep(x,y))continue
         pixels[j++]=x;pixels[j++]=y
         pixels[j++]=E.bakedZ[x+y*E.W]+.001;pixels[j++]=pixels[i+3]
       }
@@ -71,8 +73,57 @@ export class GardenWind{
       leaf.pixels.push(x,y,E.bakedZ[i]+.001,E.bakedPix[i])
     }
   }
-  draw(t,sky){
+  // One prevailing wind crosses the town. Nearby crowns bend together,
+  // with a small delay, twist and spring-back unique to each tree.
+  bend(view,t,sky){
+    const {tag,art,cache,scale}=view,{W,H}=E
+    const runs=this.sways
+    if(this.map!==cache||this.tick!==t){
+      this.map=cache;this.tick=t;runs.length=0
+      const strength=scale*Math.min(1.55,.45+.58*gust(t,sky)),direction=.13+.16*sin(t*.71)
+      for(let i=0;i<tag.length;){
+        const id=tag[i]
+        if(id<TREE){i++;continue}
+        const tree=art.crowns[id-TREE],row=i/W|0,end=(row+1)*W,start=i
+        do i++;while(i<end&&tag[i]===id)
+        if(tree.frame!==cache||tree.tick!==t){
+          const wave=t*1.61-tree.delay,local=sin(t*2.41+tree.phase)
+          const push=.18+.78*sin(wave)+.23*sin(wave*.54+.7)
+          const power=strength*tree.flex
+          tree.dx=power*(push+.17*local)
+          tree.dy=power*(push*(direction+tree.tilt)+.14*local)
+          tree.tick=t;tree.frame=cache
+        }
+        // The wind acts on the projected height above the root. Neighbouring
+        // rows share a displacement, preserving the original pixel clusters.
+        const h=clamp((tree.v-(cache.y+row)*cache.step)/tree.height,0,1)
+        const reach=h*(.24+.76*h)
+        const dx=Math.round(tree.dx*reach),dy=Math.round(tree.dy*reach)
+        const pad=Math.abs(dx),rise=Math.abs(dy)
+        if((dx||dy)&&row>=rise&&row<H-rise)
+          runs.push(Math.max(start,row*W+pad),Math.min(i,end-pad),dx+dy*W,dy*E.GRADIENT_Y)
+      }
+    }
+    const {bakedPix,bakedZ,pix,zb}=E
+    for(let n=0;n<runs.length;n+=4){
+      const start=runs[n],end=runs[n+1],move=runs[n+2],dz=runs[n+3]
+      const id=tag[start]
+      for(let i=start;i<end;i++){
+        const src=i-move,dst=i+move
+        // Read from the unbent map every frame. Pull the trailing edge clear
+        // while leaving trunks, foreground roofs and room contents in place.
+        if(zb[i]===bakedZ[i]&&(tag[src]===id||(!tag[src]&&bakedZ[src]<bakedZ[i]&&bakedZ[src]>-1e8))){
+          pix[i]=bakedPix[src];zb[i]=bakedZ[src]+dz
+        }
+        if(tag[dst]!==id&&!view.air.inside[dst]&&bakedZ[i]+dz>zb[dst]){
+          pix[dst]=bakedPix[i];zb[dst]=bakedZ[i]+dz
+        }
+      }
+    }
+  }
+  draw(t,sky,view){
     if(!E.STILL){
+      this.bend(view,t,sky)
       this.time+=Math.max(0,t-this.last)*(.57+.57*gust(t,sky))
       this.last=t
     }
