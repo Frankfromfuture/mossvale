@@ -1,10 +1,12 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.22.1** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.23.0** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
 点左上角的小窗看天气，点右上角的背包查看物品。下方木质工具栏能打开地图、找居民、接委托，或直接去公园、沙滩和游乐场。黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+
+点街坊头顶的气泡，在羽毛笔旁写一句话，点「说出」。24 位街坊各有脾气和说话习惯。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
 
 20 栋房子和 12 项活动都在同一张地图上。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
@@ -24,11 +26,13 @@
 
 ## English
 
-Current version **0.22.1** · [Full changelog](../CHANGELOG.md)
+Current version **0.23.0** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
 Check the weather in the top left and your backpack in the top right. The wooden toolbar opens the map, resident directory and requests, with shortcuts to the park, beach and games. A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
+
+Tap a resident’s speech bubble, type by the quill and press 说出. All 24 residents have distinct personalities and voices. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
 
 All 20 buildings and 12 activities share one map. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 

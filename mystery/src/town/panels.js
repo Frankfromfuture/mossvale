@@ -1,6 +1,7 @@
 import {byId,objects,houses,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
+import {attachTalk} from './conversation.js'
 import {Atlas} from './atlas.js'
 import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 
@@ -41,7 +42,9 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
+    this.detachTalk?.();this.detachTalk=null
     this.speech.hidden=true;this.speech.replaceChildren()
+    this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null
     this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
     this.app.save();this.app.refresh();$('c').focus({preventScroll:true})
@@ -64,9 +67,12 @@ export class Panels{
     const screen=this.stack.at(-1)()
     const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
     if(this.anchor){
+      this.detachTalk?.();this.detachTalk=null
+      this.speech.classList.toggle('town-talk',!!this.life.speaker)
       const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
       const caption=portrait+'<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
+      if(screen.chat)this.detachTalk=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.resume)
       this.speech.hidden=false
       this.app.refresh()
       return
@@ -147,8 +153,8 @@ export class Panels{
   talk(subject){
     const {s,life}=this,p=subject.person||subject,w=p.want
     const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
-    let line=previous(),page='hello',giftPage=0
-    const say=(value,state='hello',note='')=>{line=value;page=state;this.app.save();this.show(note)}
+    let line=previous(),page='hello',giftPage=0,resume=true
+    const say=(value,state='hello',note='')=>{resume=false;line=value;page=state;this.app.save();this.show(note)}
     const ask=()=>{
       if(!s.favours[p.id]){
         if(page!=='wish')return this.btn('问心愿',()=>say(p.request,'wish'),'strong')
@@ -196,7 +202,7 @@ export class Panels{
       else if(page==='news')options=this.go(byId[p.visit])+question+this.btn('返回',()=>say(previous()))
       else if(page==='wish'||page==='need')options=ask()+this.btn('再想想',()=>say(previous()))
       else options=ask()+question+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
-      return {title:p.name,detail:p.job,heart:s.hearts[p.id]||0,html:para(line)+actions(options)}
+      return {title:p.name,detail:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,html:para(line)+actions(options)}
     })
   }
   weather(){
@@ -220,7 +226,7 @@ export class Panels{
       head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.22.1　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.23.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','Fusion Pixel · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }

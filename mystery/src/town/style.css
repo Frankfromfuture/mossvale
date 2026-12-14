@@ -381,3 +381,80 @@ small,.meta{color:var(--muted);font-size:14px}
   .cartography .actions button{padding-inline:5px;font-size:13px}
   #sport,.leave .px{display:none}
 }
+
+/* The resident's stationery stays attached to the same in-world speech tail. */
+#speech.town-talk{
+  width:min(388px,calc(100vw - 20px));background:#825032;padding:3px;
+  box-shadow:inset 0 2px #e4ac68,inset 2px 0 #c68547,inset 0 -2px #603626,inset -2px 0 #66392f
+}
+.town-talk .caption{
+  padding:5px 7px 5px 10px;gap:10px;min-height:56px;box-shadow:inset 0 3px #66946b,inset 0 -3px #1e4b46;
+  background:linear-gradient(90deg,#28645a,#315f50);border-bottom:2px solid #4c2a28
+}
+.town-talk .caption .face{width:40px;height:48px;background-color:#ecc078;box-shadow:inset 0 0 0 2px #754126,inset 0 0 0 4px #ffdb80}
+.town-talk .caption b{font-size:20px;color:#fff5bd;display:flex;align-items:center;gap:9px}
+.town-talk .caption small{display:inline-flex;margin:0;gap:8px;align-items:center;font-size:14px;color:#ffdb8a}
+.town-talk .caption small:before{content:"";width:4px;height:4px;background:#f8c061;box-shadow:0 2px #223439}
+.town-talk .caption em{gap:4px;color:#fff2c1}
+.town-talk .words{max-height:min(394px,51dvh);padding:10px 12px 12px;box-shadow:inset 0 0 0 2px #efbc70}
+.town-talk .talk-lines{
+  position:relative;min-height:53px;max-height:148px;overflow:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#ac6d44 #f8d397;padding:1px 3px 4px;overflow-wrap:anywhere;
+  user-select:text;touch-action:pan-y
+}
+.talk-lines p{font-size:16px;line-height:1.55;margin:0;white-space:pre-wrap}
+.my-line{
+  display:flex;gap:7px;align-items:flex-start;max-height:48px;overflow:hidden;color:#85502f;font-size:14px;line-height:1.5;
+  padding:1px 0 6px;margin-bottom:6px;background:repeating-linear-gradient(90deg,#d8a05f 0 3px,transparent 3px 6px) left bottom/100% 2px no-repeat
+}
+.my-line b{flex:none;color:#fff1c0;clip-path:var(--notch);text-align:center;background:#97613c;padding:0 6px}
+.unsaid{visibility:hidden}
+.talk-wait{color:#745136}
+.talk-wait i{display:inline-block;margin-left:4px;width:4px;height:4px;background:#946534}
+.talk-wait i:nth-child(2){animation-delay:.14s}
+.talk-wait i:nth-child(3){animation-delay:.28s}
+@keyframes thinkingDot{25%{translate:0 -4px;background:#44725a}50%,100%{translate:0 0}}
+@media(prefers-reduced-motion:no-preference){.talk-wait i{animation:thinkingDot 1s steps(3) infinite}}
+.town-talk .words .actions{margin:7px 0 0;gap:6px}
+.town-talk .words .actions button{flex:auto;min-height:39px}
+.town-talk .actions[inert]{opacity:.62}
+.talk-notice{color:#9a3823;padding-top:7px;font-size:14px}
+.talk-offline{display:block;margin-top:8px;font-size:14px}
+.talk-ink{
+  margin-top:10px;display:flex;gap:6px;padding:5px;clip-path:var(--notch);
+  background:#6a3f32;box-shadow:inset 0 2px #bc7544,inset 0 -2px #462631
+}
+.talk-ink label{
+  display:flex;gap:5px;align-items:center;padding:0 7px;flex:1;min-width:0;cursor:text;background:#fff0c9;
+  box-shadow:inset 2px 2px #b47742,inset -2px -2px #ffd995
+}
+.talk-ink label:focus-within{background:#fffae3;box-shadow:inset 0 0 0 2px #eaa83b}
+.talk-ink input{
+  min-width:0;width:100%;height:40px;appearance:none;outline:none;border:0;background:none;border-radius:0;
+  padding:0 2px;font:inherit;font-size:16px;color:#402a32;caret-color:#a24928;touch-action:manipulation;user-select:text
+}
+.talk-ink input::placeholder{color:#83583f;opacity:1}
+.talk-ink svg{display:block;width:21px;height:21px;flex:none}
+.talk-ink button{
+  color:#4e2d25;font-size:16px;gap:3px;padding:0 7px;clip-path:var(--notch);background:#f8ba4c;
+  box-shadow:inset 2px 3px #ffea8b,inset -2px -4px #ba662d;text-shadow:0 1px #ffe4a0;min-width:72px
+}
+.talk-ink button:disabled{filter:none;opacity:.8;background:#dca561}
+.talk-ink button:enabled:hover{background:#ffd45f}
+.talk-ink button:focus-visible{outline:2px solid #fff5c1;outline-offset:-5px}
+.talk-ink.waiting .quill{opacity:.5}
+#speech.town-talk.writing{max-height:calc(var(--visible) - 18px);z-index:7}
+#speech.writing .caption{min-height:43px;padding-block:2px}
+#speech.writing .caption .face{width:30px;height:36px}
+#speech.writing .words{padding:7px 9px;max-height:calc(var(--visible) - 77px)}
+#speech.writing .talk-lines{max-height:clamp(44px,calc(var(--visible) - 225px),124px);min-height:40px}
+#speech.writing:focus-within .actions{display:none}
+#speech.tucked:before,#speech.tucked:after{display:none}
+@media(max-width:360px){
+  .town-talk .caption b{font-size:17px;gap:6px}
+  .town-talk .caption small{font-size:13px}
+  .town-talk .caption{gap:5px;padding-inline:6px}
+  .town-talk .words{padding-inline:8px}
+  .town-talk .words .actions button{padding-inline:6px}
+  .talk-ink .quill{display:none}
+}

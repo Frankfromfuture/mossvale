@@ -8,7 +8,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import {readFile,writeFile,mkdir,rename,stat,copyFile} from 'node:fs/promises';
 import {act,converse,shareEvidence} from './scripts.mjs';
-import {configure,status,generate} from './provider.mjs';
+import {configure,status,generate,getProvider} from './provider.mjs';
+import {createTownChat} from './town-chat.mjs';
 import {generateAmbient,commitAmbient,projectAmbient} from './ambient.mjs';
 const root=path.resolve(import.meta.dirname,'..'),data=process.env.MYSTERY_DATA_DIR||path.join(root,'.data');
 const cookiePath=process.env.MYSTERY_COOKIE_PATH||'/';
@@ -28,10 +29,12 @@ const load=async id=>{
 };
 const send=(res,code,body)=>{res.writeHead(code,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store'});res.end(JSON.stringify(presentNames(body)));};
 const mimes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.txt':'text/plain; charset=utf-8','.woff2':'font/woff2'};
+const townChat=createTownChat({provider:getProvider});
 const server=http.createServer(async(req,res)=>{
  try{
   const u=new URL(req.url,'http://localhost');
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','same-origin');
+  if(u.pathname==='/api/town-chat')return await townChat(req,res);
   if(u.pathname==='/api/voice/status'){send(res,200,await voiceStatus());return;}
   if(u.pathname==='/api/health'){send(res,200,{ok:true,version:'mystery-1',ai:status()});return;}
   if(u.pathname.startsWith('/api/')){

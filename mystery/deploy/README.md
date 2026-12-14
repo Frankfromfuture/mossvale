@@ -1,5 +1,13 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.23.0
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 的 24 位街坊支持自由交谈。版本目录 `/srv/mossvale-town/releases/20261214-0.23.0`。静态站仍由 `mossvale-town` 在回环地址 8796 提供。`town-nginx.conf` 只新增 `/api/town-chat` 到本机 8795 的转发，并允许同源请求。外层网关保持原配置。
+
+独立容器 `mossvale-town-chat` 使用 Node 24，执行 `server/town-service.mjs`。只读挂载版本目录下的 `chat/` 和既有云端模型配置。发布文件为 `server/{cloud-provider,town-service,town-chat,town-cast}.mjs` 和 `shared/town-residents.mjs`。服务只在玩家提交时请求 DeepSeek Flash，显式关闭思考。按会话每分钟最多 12 次，服务每分钟最多 60 次、同时 6 次，22 秒超时。对话历史保存在内存中，重启后清空。
+
+回退前核对 `/srv/mossvale-town/backups/before-20261214-0.23.0.json`。停止本版两个小镇容器并改名保留，将 `mossvale-town-0.22.1` 改回 `mossvale-town` 并启动，将 `current` 切回 `releases/20261214-0.22.1`，核对网页和脚本的校验值。
+
 ## 2026-12-14 像素小镇 · 0.22.1
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 更新人物步态和手势，优化地图加载、内存占用与镜头移动时的绘制。新版目录为 `/srv/mossvale-town/releases/20261214-0.22.1`，沿用原静态站点配置与浏览器存档。旧容器保留为 `mossvale-town-0.22.0`，切换记录为 `/srv/mossvale-town/backups/before-20261214-0.22.1.json`。按下文的回退流程恢复时，将容器与 `current` 一同切回 `20261214-0.22.0` 并核对网页和脚本校验值。
