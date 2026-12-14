@@ -33,6 +33,7 @@ export class Panels{
     }
     for(const root of [this.layer,this.speech])root.addEventListener('click',select)
   }
+  disposeScreen(){this.cleanScreen?.();this.cleanScreen=null}
   get open(){return !this.layer.hidden}
   bind(fn){this.handlers.set(++this.seq,fn);return ' data-ui="'+this.seq+'"'}
   btn(label,fn,style='',disabled=false){
@@ -43,6 +44,7 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
+    this.disposeScreen()
     this.dialogue?.dispose();this.dialogue=null
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
@@ -64,7 +66,7 @@ export class Panels{
   push(fn){if(this.anchor)this.close();if(!this.open)this.app.release();this.stack.push(fn);this.show()}
   show(note=''){
     if(!this.stack.length)return
-    this.handlers.clear()
+    this.disposeScreen();this.handlers.clear()
     const screen=this.stack.at(-1)()
     const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
     if(this.anchor){
@@ -82,7 +84,7 @@ export class Panels{
     this.layer.innerHTML='<section class="dialog wood '+(big?'big ':'')+kind+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle">'+
       '<div class="heading">'+back+icon(badge)+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div>'+
       '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
-    screen.ready?.(this.layer)
+    this.cleanScreen=screen.ready?.(this.layer)
     this.layer.hidden=false;$('hover').hidden=true
     this.layer.querySelector('[aria-label="关闭"]').focus({preventScroll:true})
     this.app.refresh()
@@ -127,13 +129,13 @@ export class Panels{
       this.atlas??=new Atlas(this.app.art())
       const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
-          '<div class="gazette">'+this.atlas.draw(this.life.hero)+'<div class="stops">'+stops+'</div></div>',
+        html:(this.life.special?this.app.person.row():'')+actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
+          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.special)+'<div class="stops">'+stops+'</div></div>',
         ready:root=>this.atlas.link(root,sorted)}
     })
   }
   people(){
-    this.push(()=>({title:'镇上居民 · '+this.life.people.length,big:true,badge:'people',kind:'residents',html:meta('点头像，去找街坊聊聊。')+grid(this.life.people.map(p=>this.row(p.name+' · '+p.job,where(p),this.s.favours[p.id]===1?'有约':icon('heart')+(this.s.hearts[p.id]||0),()=>this.app.go(p),face(p))).join(''))}))
+    this.push(()=>({title:'镇上居民 · '+this.life.people.length,big:true,badge:'people',kind:'residents',html:this.app.person.row()+meta('点头像，去找街坊聊聊。')+grid(this.life.people.filter(p=>!p.special).map(p=>this.row(p.name+' · '+p.job,where(p),this.s.favours[p.id]===1?'有约':icon('heart')+(this.s.hearts[p.id]||0),()=>this.app.go(p),face(p))).join(''))}))
   }
   jobs(){
     const {s,life}=this
@@ -142,7 +144,7 @@ export class Panels{
       const pending=life.people.filter(p=>s.favours[p.id]===1)
       const open=life.people.filter(p=>!s.favours[p.id])
       const lamps=Array.from({length:6},(_,i)=>'<span'+(i<n?'':' class="unlit"')+'>'+icon('lantern')+'</span>').join('')
-      return {title:'河灯会 · '+n+' / 24',badge:'jobs',kind:'quests',html:'<div class="lanterns">'+lamps+'</div>'+para(s.festival?'河灯已经挂好。天气晴好时，傍晚六点来喷泉边看灯。':'帮 6 位街坊办完心愿，就能点亮两岸的河灯。')+actions(this.btn('看足迹',()=>this.log())+this.go(objects[0],'去广场'))+
+      return {title:'河灯会 · '+n+' / '+life.people.length,badge:'jobs',kind:'quests',html:'<div class="lanterns">'+lamps+'</div>'+para(s.festival?'河灯已经挂好。天气晴好时，傍晚六点来喷泉边看灯。':'帮 6 位街坊办完心愿，就能点亮两岸的河灯。')+actions(this.btn('看足迹',()=>this.log())+this.go(objects[0],'去广场'))+
         head('答应过的事')+(pending.map(p=>this.row(p.name+'想要'+title(p.want),items[p.want][2],s.bag[p.want]?'去交给对方':'找材料',()=>s.bag[p.want]?this.app.go(p):this.item(p.want))).join('')||meta('手头正好有空。'))+
         (open.length?head('街坊的心愿')+open.map(p=>this.row(p.name,p.request,'去聊聊',()=>this.app.go(p),face(p))).join(''):'')+
         (n?head('已经帮过')+para(life.people.filter(p=>s.favours[p.id]===2).map(p=>p.name).join('、')):'')}
@@ -165,7 +167,7 @@ export class Panels{
     })
   }
   talk(subject){
-    const {s,life}=this,p=subject.person||subject,w=p.want
+    const {s,life}=this,p=subject.person||subject,w=p.want,cold=p.special?.tie==='仇人'
     const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
     const hello=greeting(life,p)
     let line=hello.endsWith('，')?hello+previous():hello||previous(),page='hello',giftPage=0,resume=true
@@ -177,7 +179,7 @@ export class Panels{
         return this.btn(icon(w)+'答应帮忙 · '+title(w),()=>{
           s.favours[p.id]=1
           life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
-          say('多谢！我常去'+byId[p.work].name+'。到时候来找我就好。','hello','心愿已记下')
+          say(cold?'行。那我先走了。':'多谢！我常去'+byId[p.work].name+'。到时候来找我就好。','hello','心愿已记下')
         },'strong')
       }
       if(s.favours[p.id]===1){
@@ -186,7 +188,7 @@ export class Panels{
           return page==='need'?this.go(b):this.btn('找'+title(w),()=>say('去'+items[w][2]+'找找看吧。','need'),'strong')
         }
         return this.btn(icon(w)+'交给对方 · '+title(w),()=>{
-          if(life.deliver(p))say('对，就是这个！我正等着呢。下回去广场，记得叫我。','hello','铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))
+          if(life.deliver(p))say(cold?'东西收到了。咱们的事以后再说。':'对，就是这个！我正等着呢。下回去广场，记得叫我。','hello','铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))
         },'strong')
       }
       return this.btn('约去广场',()=>{
@@ -201,7 +203,7 @@ export class Panels{
         if(!life.once('gift'+p.id))return
         life.add(k,-1);life.bond(p,k===w?3:1)
         remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
-        say(k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello','好感 +'+(k===w?3:1))
+        say(cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello','好感 +'+(k===w?3:1))
       })).join('')
       return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
     }
@@ -229,7 +231,7 @@ export class Panels{
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
       return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
     }
-    this.at(subject,()=>({title:p.name,detail:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
+    this.at(subject,()=>({title:p.name,detail:p.special?p.special.tie+' · '+p.job:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
   }
   weather(){
     const {s,life}=this
@@ -246,7 +248,7 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
+      head('特别的人')+para('点时钟下的星星，按相识、日常、模样、口吻创建一位虚拟街坊。按 P 查看去向和日程，地图上的星星也会跟着走。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+

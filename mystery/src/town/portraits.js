@@ -218,7 +218,7 @@ function headwear({rect:r,poly:p,oval:o},{hat,hatColor:c,seam,prop}){
 export function portrait(style,shirt){
   const {skin,hair,locks,glint,cut,hat,trim,prop,beard,specs,build}=style
   const tool=sprite(),{rect:r,oval:o,poly:p}=tool
-  const [eyes,tilt,mouth,marks]=expressions[prop]||['round',0,'smile']
+  const [eyes,tilt,mouth,marks]=style.expression||expressions[prop]||['round',0,'smile']
   const broad=build>1.12,round=build>1.02||prop==='basket'
   const bob=cut==='bob'||cut==='flower',curl=cut==='curls'
   const shadow=mix(skin,0x80373d,.42),warm=mix(skin,0xab4d41,.35),shine=mix(skin,0xffedbe,.39)

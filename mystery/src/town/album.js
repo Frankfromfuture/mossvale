@@ -120,8 +120,8 @@ function showPrint(slow,p){
       s.album.splice(s.album.indexOf(p),1)
       localStorage.removeItem(key(p.id));ui.app.save();ui.back()
     }
-    const drawing=arrived&&person.name==='七月'
-    const mail=person?head(person.name+(arrived?'的回信':' · 路上的信'))+para(arrived?replies[person.i]:'明天再翻到这一页看看。')+(drawing?'<canvas class="study" aria-label="七月寄回的画"></canvas>':''):''
+    const drawing=arrived&&!person.special&&person.name==='七月'
+    const mail=person?head(person.name+(arrived?'的回信':' · 路上的信'))+para(arrived?(person.special?(person.special.tie==='仇人'?'照片收到了。先放我这儿。':'收到你寄的照片了。下次一起去看看？'):replies[person.i]):'明天再翻到这一页看看。')+(drawing?'<canvas class="study" aria-label="七月寄回的画"></canvas>':''):''
     return {title:corners[p.place]+' · '+weather[p.sky],badge:'paper',kind:'memories',
       html:meta(date(p))+'<img class="snapshot" alt="小镇照片" src="'+data+'">'+(who?meta('镜头里有'+who):'')+mail+
         actions(ui.btn(onWall?'从墙上取下':'挂在家里',hang,'strong')+

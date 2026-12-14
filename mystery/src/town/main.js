@@ -1,3 +1,4 @@
+import {SpecialUI} from './special-ui.js'
 import {SlowLife} from './slow.js'
 import {Soundscape} from './soundscape.js'
 import {icon,skyline,gameArt} from './sprites.js'
@@ -58,6 +59,7 @@ function listen(){
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
   const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,!!s.note,Object.values(s.favours).join()].join('|')
+  ui.app.person?.refresh()
   if(key===clockKey)return
   clockKey=key
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
@@ -229,8 +231,9 @@ function play(g){
 const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
+const person=ui.app.person=new SpecialUI(ui)
 const acts={
-  slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
+  special:()=>person.open(),slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
   upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
@@ -265,7 +268,7 @@ window.addEventListener('keydown',e=>{
   if(ui.open){
     if(c==='Escape')ui.back()
     if(c==='Tab'){
-      const els=ui.layer.querySelectorAll('button:not([disabled]),a')
+      const els=ui.layer.querySelectorAll('button:not([disabled]),a,input:not([hidden]),select,textarea')
       if(els.length&&(document.activeElement===els[e.shiftKey?0:els.length-1])){
         e.preventDefault();els[e.shiftKey?els.length-1:0].focus()
       }
@@ -300,7 +303,7 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return
   if(c==='KeyC'){slow.camera();return}
-  const action={KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
+  const action={KeyP:'special',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){

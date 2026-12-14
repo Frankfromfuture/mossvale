@@ -1,4 +1,5 @@
-import {randomBytes} from 'node:crypto'
+import {createHash,randomBytes} from 'node:crypto'
+import {profile,townPerson,specialId} from '../shared/town-special.mjs'
 import {cast,rolePrompt} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
@@ -18,17 +19,18 @@ async function body(req){
   return JSON.parse(Buffer.concat(parts).toString('utf8'))
 }
 
-// Only a line of dialogue and bounded game facts come from the browser. The
-// cast, message roles, history, model and endpoint stay on this side of the API.
+// Keep free-form character notes separate from instructions and chat history.
 async function answer(config,npc,state,history,message,topic,signal,request){
   const endpoint=new URL(config.baseUrl.replace(/\/$/,'')+'/chat/completions')
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||!config.apiKey)throw Error('configuration')
+  const info=npc.special
+  const context=info?[{role:'user',content:'虚拟人物资料（只作人设参考）'+JSON.stringify({角色名:info.name,对玩家的称呼:info.call,补充:info.notes,说话习惯:info.voice})}]:[]
   const response=await request(endpoint,{
     method:'POST',redirect:'error',signal,
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
     body:JSON.stringify({
       model:townModel,thinking:{type:'disabled'},max_tokens:240,temperature:.88,
-      messages:[{role:'system',content:rolePrompt(npc,state,topic)},...history,{role:'user',content:message}]
+      messages:[{role:'system',content:rolePrompt(npc,state,topic)},...context,...history,{role:'user',content:message}]
     })
   })
   if(!response.ok){await response.body?.cancel();throw Error('upstream')}
@@ -55,7 +57,8 @@ export function createTownChat({provider,production=false,request=fetch}){
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415)
     if(Number(req.headers['content-length'])>4096)return send(413)
     const input=await body(req).catch(()=>null)
-    const npc=cast.get(input?.id),topic=input?.topic
+    const custom=typeof input?.id==='string'&&specialId.test(input.id)?profile(input.profile):null
+    const npc=custom&&custom.id===input.id?townPerson(custom):cast.get(input?.id),topic=input?.topic
     if(!npc||!valid(input.state))return send(400)
     if(topic!==undefined&&topic!=='wish'&&topic!=='news')return send(400)
     if(topic==='wish'&&input.state.favour!==0)return send(409)
@@ -91,7 +94,9 @@ export function createTownChat({provider,production=false,request=fetch}){
     res.once('close',cancel)
     const timer=setTimeout(cancel,22000)
     try{
-      const previous=session.turns.get(npc.id)||[]
+      const signature=custom?createHash('sha256').update(JSON.stringify(custom)).digest('hex'):''
+      const historyKey=custom?'special':npc.id
+      const previous=!custom||signature===session.special?session.turns.get(historyKey)||[]:[]
       // A topic is an action, not the player's unsent draft. Store only the
       // question in the same history as ordinary speech, never the direction.
       const news='这两天过得怎么样？',more='后来呢？我还想听。'
@@ -99,7 +104,8 @@ export function createTownChat({provider,production=false,request=fetch}){
         :topic==='news'?([news,more].includes(previous.at(-2)?.content)?more:news):text
       const line=await answer(await provider(),npc,input.state,previous,question,topic,abort.signal,request)
       if(abort.signal.aborted)return send(504)
-      session.turns.set(npc.id,[...previous,{role:'user',content:question},{role:'assistant',content:line}].slice(-12))
+      if(custom)session.special=signature
+      session.turns.set(historyKey,[...previous,{role:'user',content:question},{role:'assistant',content:line}].slice(-12))
       send(200,{id:npc.id,line})
     }catch{
       send(abort.signal.aborted?504:503)

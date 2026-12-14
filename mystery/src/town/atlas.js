@@ -25,9 +25,10 @@ export class Atlas{
     this.art=a
     this.image=miniature(a)
   }
-  draw(hero){
+  draw(hero,person){
     return '<div class="atlas"><div class="terrain" role="img" aria-label="青苔镇鸟瞰图，黄箭头是你的位置">'+
       '<img src="'+this.image+'" draggable="false" alt=""><span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
+      (person?'<span class="guest-pin" style="'+coords(point(this.art,person))+'">'+icon('star')+'</span>':'')+
       '<span class="pin" hidden>'+icon('pin')+'</span></div><div class="destination"></div></div>'
   }
   link(root,places){

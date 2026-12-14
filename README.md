@@ -9,9 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.26.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.27.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
+
+点时钟下的「特别的人」或按 P，给一位虚拟街坊取名，选关系、年龄、脾气、职业和喜好。头像会跟着选择变化，也能从 96 套造型里挑一套再调整。可以补写两人之间的事，或选聊天截图，在本机校对一侧的原话、提炼说话习惯。点「采用并编辑」后再保存。金色星星标出这个人的位置，点专属头像就能查看日程，去找这位街坊。
 
 点下方的「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
@@ -125,9 +127,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.26.0** · [Full changelog](CHANGELOG.md)
+Current version **0.27.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
+
+Press P or select 特别的人 under the clock to create a personal resident. Choose a relationship, age, personality, job and interests. The portrait changes as you go. You can also start from any of 96 looks and customize the details. Add a shared backstory or review one side of a chat screenshot on your device to describe the speech style. A gold star marks your resident. Tap the portrait to see the day’s plans and meet up.
 
 Open 生活 with L to sit by the river, invite someone for a walk or a boat ride, or have tea at home. Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
 

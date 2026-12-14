@@ -30,7 +30,7 @@ const profiles={
   周圆:{height:1.11,build:1.16,lean:.12,stride:1.24,stance:.28,skin:0xe09660,hair:0x3b2724,cut:'pony',hat:'band',hatColor:0xffefd1,coat:'sport',trim:0xffdf67,prop:'ball',shoes:0xf3eee0}
 }
 const traveller={height:1,build:1,lean:.035,stride:1,stance:.21,skin:0xffbe80,hair:0x502b22,cut:'crop',hat:'visor',hatColor:0xffbd25,coat:'pack',trim:0x347773,prop:'pack',shoes:0xffefd3}
-export const look=p=>profiles[p.name]||traveller
+export const look=p=>p.style||profiles[p.name]||traveller
 
 for(const profile of [...Object.values(profiles),traveller]){
   profile.locks=mix(profile.hair,0x27192b,.42)
@@ -39,7 +39,7 @@ for(const profile of [...Object.values(profiles),traveller]){
   profile.fabric=mix(profile.trim,0x2a1c33,.34)
 }
 
-const faces=new Map()
+const faces=new WeakMap()
 export function face(p){
   const style=look(p)
   if(!faces.has(style))faces.set(style,portrait(style,p.color))
