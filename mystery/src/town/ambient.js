@@ -4,7 +4,7 @@ import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
-import {TREE} from './raster.js'
+import {TREE,blendPixel} from './raster.js'
 
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -73,19 +73,20 @@ export class GardenWind{
       leaf.pixels.push(x,y,E.bakedZ[i]+.001,E.bakedPix[i])
     }
   }
-  // One prevailing wind crosses the town. Nearby crowns bend together,
-  // with a small delay, twist and spring-back unique to each tree.
+  // Inverse warp the whole crown around the fixed trunk. Continuous
+  // coordinates avoid the horizontal seams of integer scanline offsets.
   bend(view,t,sky){
-    const {tag,art,cache,scale}=view,{W,H}=E
-    const runs=this.sways
+    const {tag,art,cache,scale}=view
+    const {W,H,bakedPix,bakedZ,pix,zb}=E
+    const moves=this.sways
     if(this.map!==cache||this.tick!==t){
-      this.map=cache;this.tick=t;runs.length=0
+      this.map=cache;this.tick=t;moves.length=0
       const strength=scale*Math.min(1.55,.45+.58*gust(t,sky)),direction=.13+.16*sin(t*.71)
-      for(let i=0;i<tag.length;){
+      const step=cache.step
+      for(let i=0;i<tag.length;i++){
         const id=tag[i]
-        if(id<TREE){i++;continue}
-        const tree=art.crowns[id-TREE],row=i/W|0,end=(row+1)*W,start=i
-        do i++;while(i<end&&tag[i]===id)
+        if(id<TREE)continue
+        const tree=art.crowns[id-TREE]
         if(tree.frame!==cache||tree.tick!==t){
           const wave=t*1.61-tree.delay,local=sin(t*2.41+tree.phase)
           const push=.18+.78*sin(wave)+.23*sin(wave*.54+.7)
@@ -94,31 +95,38 @@ export class GardenWind{
           tree.dy=power*(push*(direction+tree.tilt)+.14*local)
           tree.tick=t;tree.frame=cache
         }
-        // The wind acts on the projected height above the root. Neighbouring
-        // rows share a displacement, preserving the original pixel clusters.
-        const h=clamp((tree.v-(cache.y+row)*cache.step)/tree.height,0,1)
-        const reach=h*(.24+.76*h)
-        const dx=Math.round(tree.dx*reach),dy=Math.round(tree.dy*reach)
-        const pad=Math.abs(dx),rise=Math.abs(dy)
-        if((dx||dy)&&row>=rise&&row<H-rise)
-          runs.push(Math.max(start,row*W+pad),Math.min(i,end-pad),dx+dy*W,dy*E.GRADIENT_Y)
+        const y=i/W|0,x=i-y*W
+        const h=clamp((tree.v-(cache.y+y)*step)/tree.height,0,1.28)
+        const side=((x+cache.x)*step-tree.u)/tree.height
+        // A slight rotation lifts the windward edge and lowers the other.
+        const dx=tree.dx*h*(.48+.52*h)+tree.dy*side*h*.35
+        const dy=(tree.dy*h+tree.dx*side*.75)*h
+        if(Math.abs(dx)+Math.abs(dy)<.055)continue
+        if(x<Math.abs(dx)+1||x>=W-Math.abs(dx)-1||y<Math.abs(dy)+1||y>=H-Math.abs(dy)-1)continue
+        const ix=Math.round(dx),iy=Math.round(dy),src=i-ix-iy*W,dst=i+ix+iy*W
+        if(tag[src]===id||(!tag[src]&&bakedZ[src]<bakedZ[i]&&bakedZ[src]>-1e8)){
+          const u=Math.floor(-dx),v=Math.floor(-dy),a=i+u+v*W,b=a+W
+          const fx=-dx-u,fy=-dy-v
+          let c=bakedPix[src],z=bakedZ[src]+iy*E.GRADIENT_Y
+          // Keep the silhouette crisp against walls and other trees. Only
+          // interpolate texture and depth within this crown's own surface.
+          if(tag[a]===id&&tag[a+1]===id&&tag[b]===id&&tag[b+1]===id){
+            const wx=Math.round(fx*256)
+            c=blendPixel(blendPixel(bakedPix[a],bakedPix[a+1],wx),
+              blendPixel(bakedPix[b],bakedPix[b+1],wx),Math.round(fy*256))
+            const lo=bakedZ[a]*(1-fx)+bakedZ[a+1]*fx
+            const hi=bakedZ[b]*(1-fx)+bakedZ[b+1]*fx
+            z=lo*(1-fy)+hi*fy+dy*E.GRADIENT_Y
+          }
+          moves.push(i,c,z)
+        }
+        if(tag[dst]!==id&&!view.air.inside[dst]&&bakedZ[i]+iy*E.GRADIENT_Y>bakedZ[dst])
+          moves.push(dst,bakedPix[i],bakedZ[i]+iy*E.GRADIENT_Y)
       }
     }
-    const {bakedPix,bakedZ,pix,zb}=E
-    for(let n=0;n<runs.length;n+=4){
-      const start=runs[n],end=runs[n+1],move=runs[n+2],dz=runs[n+3]
-      const id=tag[start]
-      for(let i=start;i<end;i++){
-        const src=i-move,dst=i+move
-        // Read from the unbent map every frame. Pull the trailing edge clear
-        // while leaving trunks, foreground roofs and room contents in place.
-        if(zb[i]===bakedZ[i]&&(tag[src]===id||(!tag[src]&&bakedZ[src]<bakedZ[i]&&bakedZ[src]>-1e8))){
-          pix[i]=bakedPix[src];zb[i]=bakedZ[src]+dz
-        }
-        if(tag[dst]!==id&&!view.air.inside[dst]&&bakedZ[i]+dz>zb[dst]){
-          pix[dst]=bakedPix[i];zb[dst]=bakedZ[i]+dz
-        }
-      }
+    for(let n=0;n<moves.length;n+=3){
+      const i=moves[n],z=moves[n+2]
+      if(zb[i]===bakedZ[i]||z>zb[i]){pix[i]=moves[n+1];zb[i]=z}
     }
   }
   draw(t,sky,view){

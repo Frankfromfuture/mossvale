@@ -6,16 +6,51 @@ export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
 export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:0,y:2},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,speed:1,sound:true})
-const blank=()=>({path:[],yaw:1,walking:false,step:0})
-export const pathTo=(a,b)=>{a.path=route(a,b);a.walking=!!a.path.length}
+const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
+// A flight is part of the walking route. Re-routing on a step first finishes
+// the current flight, so the walker always rejoins the grid at a landing.
+export function pathTo(a,b,level=b.level||0){
+  const path=[]
+  let here=a,at=a.level||0
+  if(a.flight){
+    for(const node of a.path){
+      path.push(node)
+      if(node.end){here=node;at=node.flight.to;break}
+    }
+  }
+  const origin=roomAt(here),dest=roomAt(b.door||b)
+  const climb=(room,dir)=>{
+    const up=dir>0,low=up?at:at-1
+    const start=closest(room.landings[up?0:1]),end=closest(room.landings[up?1:0])
+    path.push(...route(here,start))
+    const flight={to:at+dir,start,from:at}
+    for(let i=0;i<=10;i++){
+      const f=up?i/10:1-i/10
+      const x=room.floors.length===3?(low===1?5.66:4.66):5.18
+      path.push({...room.world({x,y:2.14-f*4.28}),flight,rise:(low+f)*room.pitch,level:low})
+    }
+    at+=dir;here=end
+    path.push({...end,flight,level:at,rise:at*room.pitch,end:true})
+  }
+  if(origin)while(at>(origin===dest?level:0))climb(origin,-1)
+  if(dest)while(at<level)climb(dest,1)
+  path.push(...route(here,b))
+  a.path=path;a.walking=!!path.length
+}
 export function walk(a,amount){
   a.walking=!!a.path.length
   while(a.path.length&&amount>0){
-    const p=a.path[0],d=dist(a,p)
+    const p=a.path[0],dz=p.flight?p.rise-a.rise:0
+    const d=Math.hypot(p.x-a.x,p.y-a.y,dz)
     if(d<.0001){a.path.shift();continue}
     const step=Math.min(d,amount)
     a.yaw=Math.atan2(p.y-a.y,p.x-a.x)
     a.x+=(p.x-a.x)*step/d;a.y+=(p.y-a.y)*step/d;a.step+=step;amount-=step
+    if(p.flight){
+      a.flight=p.end&&step>=d?null:p.flight
+      a.level=p.level;a.rise+=dz*step/d
+      if(step>=d)a.rise=p.rise
+    }
     if(step>=d)a.path.shift()
   }
 }
@@ -66,6 +101,9 @@ export class Life {
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
+    if(room&&roomAt(this.hero)===room&&Number.isInteger(saved.level)&&room.floors[saved.level]){
+      this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z
+    }
     this.locate()
     this.people=residents.map(p=>{
       const goal=plan(s,p)[2],target=goal.door||goal
@@ -73,9 +111,19 @@ export class Life {
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1})),...blank(),wait:0,social:0,inside:false}
     })
+    const occupied=new Map()
+    for(const p of this.people){
+      const room=rooms[byId[p.home].i],n=occupied.get(room)||0
+      p.bedroom=room.floors.length>1?1+n%(room.floors.length-1):0
+      occupied.set(room,n+1)
+    }
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
-    for(const p of this.people)if(p.phase==='home'){Object.assign(p,closest(p.destination));p.path=[];p.inside=true;p.walking=false}
+    for(const p of this.people)if(p.phase==='home'){
+      Object.assign(p,closest(p.destination))
+      p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
+      p.path=[];p.inside=true;p.walking=false
+    }
   }
   record(msg){
     const s=this.s
@@ -165,22 +213,22 @@ export class Life {
       const used=new Set(this.people.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
       p.destination=slots.find(v=>!used.has(v))||slots[p.i%slots.length]
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
-    p.inside=false;pathTo(p,p.destination)
+    p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0)
   }
   visit(dest){
     this.target=dest
-    let goal=dest
+    let goal=dest.landing||dest
     if(dest.type==='house')goal=rooms[dest.i].entry
     if(dest.type==='person'){
       const d=dist(this.hero,dest)
       const indoor=roomAt(dest)
       if(indoor&&roomAt(this.hero)!==indoor)goal={x:dest.x,y:dest.y+.79}
-      if(roomAt(this.hero)===indoor){
+      if(roomAt(this.hero)===indoor&&this.hero.level===dest.level&&!this.hero.flight){
         if(d<1.55){this.hero.path=[];return}
         if(d>1.7)goal={x:dest.x+(this.hero.x-dest.x)/d,y:dest.y+(this.hero.y-dest.y)/d}
       }
     }
-    pathTo(this.hero,goal)
+    pathTo(this.hero,goal,dest.landing?.level??dest.level??0)
     if(dest.type==='person'&&roomAt(this.hero.path.at(-1)||this.hero)!==roomAt(dest))pathTo(this.hero,dest)
   }
   locate(){
@@ -198,16 +246,17 @@ export class Life {
     const t=door?clamp((door.y+door.d/2+.67-hero.y)/1.67,0,1):0
     this.indoorPace=t*t*(3-2*t)
     s.hero={x:hero.x,y:hero.y}
-    if(this.room)s.interior={id:this.room.house.id,...this.room.local(hero)}
+    if(this.room)s.interior={id:this.room.house.id,level:hero.flight?.from??hero.level,...this.room.local(hero.flight?.start||hero)}
     else if(s.interior)delete s.interior
   }
   manual(dx,dy,dt){
     const speed=6.6-3.45*this.indoorPace,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
     this.target=null;p.path=[]
+    const allowed=(x,y)=>canWalk(x,y)&&(!p.level||roomAt({x,y})===this.room)
     const x=p.x,y=p.y,steps=Math.ceil(dt*25)||1
     for(let j=0;j<steps;j++){
-      if(canWalk(p.x+dx*k/steps,p.y))p.x+=dx*k/steps
-      if(canWalk(p.x,p.y+dy*k/steps))p.y+=dy*k/steps
+      if(allowed(p.x+dx*k/steps,p.y))p.x+=dx*k/steps
+      if(allowed(p.x,p.y+dy*k/steps))p.y+=dy*k/steps
     }
     const distance=Math.hypot(p.x-x,p.y-y)
     p.step+=distance
@@ -238,7 +287,7 @@ export class Life {
         }
         if(!p.wait){
           p.wait=3+this.r()*10
-          const other=this.people.find(q=>q!==p&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
+          const other=this.people.find(q=>q!==p&&q.level===p.level&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
           if(other){
             p.yaw=Math.atan2(other.y-p.y,other.x-p.x);other.yaw=p.yaw+Math.PI
             p.social=other.social=2.6;p.friend=other.name;other.friend=p.name
@@ -255,12 +304,13 @@ export class Life {
   }
   update(dt,dx=0,dy=0){
     this.stepTown(dt)
-    if(dx||dy)this.manual(dx,dy,dt)
+    if((dx||dy)&&!this.hero.flight)this.manual(dx,dy,dt)
     else walk(this.hero,dt*(7.6-3.65*this.indoorPace))
     this.locate()
     if(this.target&&!this.hero.path.length){
       const dest=this.target;this.target=null
       this.hero.walking=false
+      if(dest.steps)return dest
       const b=dest.type==='house'?rooms[dest.i].entry:dest
       if(dist(this.hero,closest(b.door||b))>(dest.type==='person'?2.25:.95))return {type:'blocked'}
       if(dest.type==='person')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)

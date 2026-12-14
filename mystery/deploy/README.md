@@ -1,5 +1,11 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.25.0
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 上线半透明屋顶、多层卧室、树冠连续摆动与村民悬停放大。静态站 `mossvale-town` 使用 `/srv/mossvale-town/releases/20261214-0.25.0`。对话容器继续使用 0.23.1 的配置与挂载目录。
+
+回退前核对 `/srv/mossvale-town/backups/before-20261214-0.25.0.json`。停止并改名保留新版静态站，将 `mossvale-town-0.24.3` 改回 `mossvale-town` 并启动，把 `current` 切回 `releases/20261214-0.24.3`，核对首页和脚本校验值。
+
 ## 2026-12-14 像素小镇 · 0.24.3
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 更新房屋进出、人物比例和树冠随风摆动。静态站 `mossvale-town` 使用 `/srv/mossvale-town/releases/20261214-0.24.3`。对话容器继续使用 0.23.1 的配置与挂载目录。

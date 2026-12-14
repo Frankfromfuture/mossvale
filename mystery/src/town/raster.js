@@ -57,6 +57,13 @@ export function farTexture(art,step){
 // The upper half of the tag range identifies a tree, including its original
 // interaction id. This lets the wind follow whole crowns without a second atlas.
 export const TREE=0x8000
+// Blend packed opaque canvas pixels, with an integer weight from 0 to 256.
+export function blendPixel(base,c,alpha){
+  const other=256-alpha
+  const rb=((base&0xff00ff)*other+(c&0xff00ff)*alpha)>>>8&0xff00ff
+  const g=((base&0xff00)*other+(c&0xff00)*alpha)>>>8&0xff00
+  return 0xff000000|rb|g
+}
 const L=9,LX=1.3,LY=-.12
 const dot=(x,y,size)=>((x*L+size/2)|0)+size*((y*L+size/2)|0)
 const noon=.41

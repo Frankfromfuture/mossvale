@@ -72,6 +72,19 @@ export class TownUI extends Panels{
   }
   furniture(room,spot){
     const b=room.house,id=b.id
+    if(spot.level){
+      const label=b.name+' · '+(spot.level+1)+' 层'
+      if(spot.kind==='bed'){
+        const rest=n=>{this.life.time(n);this.close();this.app.toast('醒来时是 '+clock(this.s.minutes))}
+        this.at(spot,()=>({title:'窗边的床',detail:label,html:para('枕边留着一盏小灯。想睡多久？')+
+          actions(this.btn('小睡半小时',()=>rest(30))+this.btn('睡到早上七点',()=>rest(mod(420-this.s.minutes,1440)||1440),'strong'))}))
+      }else{
+        const game=games.find(g=>g.id===venues[id])
+        this.at(spot,()=>({title:'窗边札记',detail:label,html:para(room.story)+
+          actions(this.btn('翻日记',()=>this.log())+(game?this.btn(id==='inn'?'上屋顶':'去'+game.name,()=>this.challenge(game),'strong'):this.btn('看看街坊的心愿',()=>this.jobs())))}))
+      }
+      return
+    }
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])

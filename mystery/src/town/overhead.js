@@ -75,15 +75,20 @@ export class Overhead{
     if(this.ui.anchor){this.clear();this.anchor(scene);return}
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
-      const p=this.point(b),half=kind==='prop'?52:19
-      const foot=view.project(b.x,b.y,b.roof?11:view.height(b))
+      const p=this.point(b),half=kind==='prop'?(b.name.length===2?38:52):19
+      const foot=view.project(b.x,b.y,b.roof?11:b.type==='furniture'?view.plane.z:view.height(b))
       if(!inFrame(foot.sx,foot.sy))return
       const compact=innerWidth<=635,short=innerHeight<=620
       if(p.x<half||p.x>innerWidth-half||p.y<(short?86:compact&&view.room?151:107)||p.y>innerHeight-(short?60:compact?152:110))return
-      if(occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35))return
+      const crowded=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35)
+      if(view.level&&b.kind==='bed'&&crowded())p.y-=22
+      if(crowded())return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
     }
-    if(view.room)for(const o of view.room.fixtures)add(o,'prop',o.name)
+    if(view.room&&!scene.hero.flight){
+      const items=view.plane.fixtures
+      for(const o of items)add(o,'prop',o.name)
+    }
     const nearby=scene.people.filter(p=>view.visible(p)&&view.heads.has(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
       .sort((a,b)=>dist(a,scene.hero)-dist(b,scene.hero))
     const count=view.room?3:2

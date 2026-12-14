@@ -37,7 +37,7 @@ function tree(A,{x,y,h=3.9,kind}){
   // the same identity without consuming any of the layout random sequence.
   const [u,v]=A.at(x,y),tag=A.id
   A.id=TREE+A.crowns.length
-  A.crowns.push({tag,v,height:h*Z,phase:hash(u,v)*Math.PI*2,
+  A.crowns.push({tag,u,v,height:h*Z,phase:hash(u,v)*Math.PI*2,
     delay:.22*Math.sin(u*.021)+.16*hash(v,u),tilt:hash(u+31,v)*.54-.27,
     flex:(.64+.38*hash(v-19,u))*h*(fir?.17:slim?.18:.21)})
   const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='blossom'?0xe98981:kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])

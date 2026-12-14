@@ -3,19 +3,16 @@ import {DENSITY,resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {drawActor} from './actors.js'
+import {Silhouette} from './silhouette.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
-import {X,TREE,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
+import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
-// Reveal the entrance first. A narrow dithered band travels up the facade
-// in atlas coordinates, so it stays attached to the roof as the camera moves.
-const fringe=17
-const reveal=(room,cut)=>room.bottom-(room.bottom-room.top+fringe)*cut
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
 export function edges(sun=1,scale=1,material){
@@ -53,6 +50,7 @@ export class View{
     this.cut=0
     this.closeup=0
     this.prepared=[]
+    this.outline=new Silhouette()
     this.wind=new GardenWind()
     this.ambient=new Ambient()
     this.mapZoom=1
@@ -66,6 +64,7 @@ export class View{
       this.tag=new Uint16Array(W*H)
       this.heights=new Float32Array(W*H)
       this.material=new Uint8Array(W*H)
+      this.shell=null
       this.cache=null
     }
     // Keep the playable lanes inside the screen on narrow phones.
@@ -79,32 +78,34 @@ export class View{
     const east=gate.x>0
     this.cx=east?51.5:-45.25;this.cy=east?-9.5:-4.95;this.follow=false
   }
-  height(p){return Math.max(0,ground(p.x,p.y))}
+  height(p){return p.rise||Math.max(0,ground(p.x,p.y))}
   visible(p){
     const r=roomAt(p)
-    return r?r===this.room:!p.inside
+    return r?r===this.room&&p.level===this.level:!p.inside
   }
-  prepare(room){
-    if(room.art)return
+  prepare(room,level=0){
+    const plane=room.floors[level]
+    if(plane.art)return
     const b=room.house,roof=this.art.roofs[b.i]
-    const deck=room.art=makeRoom(b)
-    room.center=this.art.at(b.x,b.y)
-    const [u,v]=room.center
+    const deck=plane.art=makeRoom(room,level)
+    const [u,v]=room.center=this.art.at(b.x,b.y)
     room.left=Math.min(roof.left,u-deck.ox*b.scale)
     room.right=Math.max(roof.right,u+(deck.w-deck.ox)*b.scale)
-    room.top=Math.min(roof.top,v-deck.oy*b.scale)
+    room.top=Math.min(roof.top,v-deck.oy*b.scale-room.floors.at(-1).z*Z)
     room.bottom=Math.max(roof.bottom,v+(deck.h-deck.oy)*b.scale)
-    // Keep only nearby floors, even on a long walk around town.
-    this.prepared.push(room)
-    if(this.prepared.length>3)this.prepared.shift().art=null
+    this.prepared.push(plane)
+    if(this.prepared.length>4){
+      const i=this.prepared.findIndex(q=>q!==this.plane)
+      this.prepared.splice(i,1)[0].art=null
+    }
   }
-  approach(p){
-    const next=rooms.find(({house:b})=>Math.abs(b.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25)
+  warm(room,level=0){
+    const next=room?.floors[level]
     if(!next||next.art||next.pending)return
     next.pending=true
     const warm=()=>{
       next.pending=false
-      if(!this.openRoom)this.prepare(next)
+      if(!this.openRoom||this.openRoom===room)this.prepare(room,level)
     }
     if(window.requestIdleCallback)window.requestIdleCallback(warm,{timeout:90})
     else setTimeout(warm,0)
@@ -112,23 +113,32 @@ export class View{
   track(life,dt){
     const p=life.hero,near=this.game?.game.roof?null:life.threshold
     this.room=life.room
-    if(!near&&(!this.cache||p.walking))this.approach(p)
+    if(!near&&(!this.cache||p.walking))
+      this.warm(rooms.find(({house:b})=>Math.abs(b.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25))
+    if(near&&p.flight)this.warm(near,p.flight.to)
     if(near&&near!==this.openRoom){
       this.openRoom=near;this.cut=0
-      this.prepare(near)
     }
     const rate=E.STILL||!dt?1:dt
     this.cut=clamp(this.cut+(near?1:-1)*rate*5.25,0,1)
     if(!this.cut)this.openRoom=null
+    this.level=near?p.level:0
+    this.plane=this.openRoom?.floors[this.level]
+    if(this.plane&&!this.plane.art)this.prepare(this.openRoom,this.level)
+    if(this.preview){
+      const {person,dx,dy}=this.preview
+      this.cx=person.x+dx;this.cy=person.y+dy
+      return
+    }
     // Move with the walker, then gently frame the floor as the roof clears.
     if(this.follow){
       const b=this.openRoom?.house
       const focus=near?life.indoorPace:0
       this.closeup+=(focus-this.closeup)*Math.min(1,rate*7)
       if(Math.abs(this.closeup-focus)<.002)this.closeup=focus
-      const t=this.closeup
-      this.cx+=(E.lerp(p.x-1.5,(b?.x??p.x)-.84,t)-this.cx)*Math.min(1,rate*13)
-      this.cy+=(E.lerp(p.y-1.5,(b?.y??p.y)-.84,t)-this.cy)*Math.min(1,rate*13)
+      const t=this.closeup,lift=p.rise*Z/(2*Y)
+      this.cx+=(E.lerp(p.x-1.5,(b?.x??p.x)-.84,t)-lift-this.cx)*Math.min(1,rate*13)
+      this.cy+=(E.lerp(p.y-1.5,(b?.y??p.y)-.84,t)-lift-this.cy)*Math.min(1,rate*13)
     }else this.closeup=0
   }
   // Tween a single orthographic camera. For a moving boat the target follows
@@ -162,6 +172,20 @@ export class View{
     const p=E.unproject(sx,sy)
     return {x:p.x/this.scale+this.cx,y:p.y/this.scale+this.cy}
   }
+  inspect(person,{sx,sy}){
+    const p=E.unproject(sx,sy)
+    const factor=1/this.scale-1/(2*DENSITY)
+    const {cx,cy,mapZoom}=this
+    // Keep the point under the mouse fixed when switching to 2×.
+    this.preview={person,cx,cy,mapZoom,dx:cx-person.x+p.x*factor,dy:cy-person.y+p.y*factor}
+    this.mapZoom=2
+  }
+  restore(){
+    if(!this.preview)return
+    const {cx,cy,mapZoom}=this.preview
+    this.preview=null
+    this.cx=cx;this.cy=cy;this.mapZoom=mapZoom
+  }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
     this.cx=clamp(this.cx-p.x/this.scale,-74,74)
@@ -174,8 +198,8 @@ export class View{
   }
   sample(s){
     const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
-    const room=this.openRoom,deck=room?.art,b=room?.house
-    const cut=this.cut,front=room?reveal(room,cut):0
+    const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
+    if(room)this.shell??=new Uint32Array(W*H)
     const step=factor/k
     // Snap the map to a world pixel grid. A one-pixel pan now changes only
     // the incoming edge instead of resampling every roof and cobblestone.
@@ -188,7 +212,7 @@ export class View{
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
-    const changing=prev?.cut!==cut||prev?.room!==room
+    const changing=prev?.plane!==plane
     if(reusable&&!changing&&!dx&&!dy){
       pix.set(bakedPix);zb.set(bakedZ)
       return
@@ -197,11 +221,11 @@ export class View{
     // filtered albedo separately so lighting changes can reuse the same map.
     const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
     if(wide)this.far??=farTexture(a,step)
-    this.cache={key,x:phaseX,y:phaseY,room,cut,step}
+    this.cache={key,x:phaseX,y:phaseY,room,plane,step}
     const fresh=[]
     let retained
     const shade=streetLight(this.pal,sky,night,hour<12)
-    const {heights,material,tag,air}=this
+    const {heights,material,tag,air,shell}=this
     const strip=(left,top,right,bottom)=>{
       fresh.push([left,top,right,bottom])
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
@@ -215,10 +239,18 @@ export class View{
           const g=this.game.game,h=houses[a.tag[j]-1]
           if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
         }
-        if(room&&v>=front+dither*fringe){
-          if(a.tag[j]===1+b.i)surface=a.behind
+        if(room){
+          // Store the exterior colour separately. Only the floor below it
+          // contributes depth, furniture ids and indoor weather masking.
+          shell[i]=0
+          if(a.tag[j]===1+b.i&&a.z[j]>=lift-.04){
+            const stamp=a.sun[j],shadow=E.lerp(stamp&7,stamp>>3,noon)*.25
+            const c=shade(a.color[j],a.mat[j],dither,shadow,a.tag[j])
+            shell[i]=((a.z[j]>=b.h-.12?68:21)<<24)|(c&0xffffff)
+            surface=a.behind
+          }
           const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
-          const rv=Math.floor(deck.oy+(v+.5-room.center[1])/b.scale)
+          const rv=Math.floor(deck.oy+(v+.5+lift*Z-room.center[1])/b.scale)
           const cell=ru+rv*deck.w
           if(ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03){
             surface=deck;idx=cell
@@ -243,8 +275,8 @@ export class View{
           bakedPix[i]=shade(c,moving?4:0,.5,0,0)
           continue
         }
-        const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
-        const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
+        const interior=surface===deck,z=interior?surface.z[idx]*b.scale+lift:surface.z[idx]
+        const mat=interior?6:surface.mat[idx],g=interior?z-lift<.12:z<.12||mat===1
         heights[i]=z;tag[i]=surface.tag[idx]
         floor[i]=+g
         const stamp=surface===a?a.sun[idx]:0
@@ -275,16 +307,15 @@ export class View{
       const offset=dy*W+dx
       const left=dx<0?guard-dx:0,right=dx>0?W-dx-guard:W
       const top=dy<0?guard-dy:0,bottom=dy>0?H-dy-guard:H
-      // Clip the sweep to the retained area. Newly exposed camera strips
-      // are sampled once below, even when they intersect the moving roof.
+      // Resample just this building on entry, exit or changing floors.
+      // Opacity changes never invalidate the underlying map.
       let patch
       if(changing){
         const roof=room||prev.room
-        const from=reveal(roof,prev.cut),to=reveal(roof,cut)
         const x0=Math.max(left,Math.floor(roof.left/step)-phaseX-guard)
         const x1=Math.min(right,Math.ceil(roof.right/step)-phaseX+guard)
-        const y0=Math.max(top,Math.floor(Math.min(from,to)/step)-phaseY-guard)
-        const y1=Math.min(bottom,Math.ceil((Math.max(from,to)+fringe)/step)-phaseY+guard)
+        const y0=Math.max(top,Math.floor(roof.top/step)-phaseY-guard)
+        const y1=Math.min(bottom,Math.ceil(roof.bottom/step)-phaseY+guard)
         if(x0<x1&&y0<y1)patch=[x0,y0,x1,y1]
       }
       const keep=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&
@@ -293,6 +324,7 @@ export class View{
       if(offset)for(const buffer of [bakedPix,tag,heights,material,floor,air.inside,E.kinds,E.staticShadow]){
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
+      if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       air.retain(...retained)
       if(patch)strip(...patch)
       if(top)strip(0,0,W,top)
@@ -327,6 +359,20 @@ export class View{
       E.shadeEdges(rimLimit(k),material,rect)
     }
     bakedPix.set(pix)
+  }
+  translucentRoof(){
+    const room=this.openRoom
+    if(!room)return
+    const {x,y,step}=this.cache
+    const roof=this.art.roofs[room.house.i]
+    const l=Math.max(0,Math.floor(roof.left/step)-x),r=Math.min(W,Math.ceil(roof.right/step)-x)
+    const top=Math.max(0,Math.floor(roof.top/step)-y),bottom=Math.min(H,Math.ceil(roof.bottom/step)-y)
+    const fade=this.cut*this.cut*(3-2*this.cut)
+    for(let row=top;row<bottom;row++)for(let i=row*W+l,end=row*W+r;i<end;i++){
+      const c=this.shell[i]
+      if(!c)continue
+      pix[i]=blendPixel(pix[i],c,256-Math.round((256-(c>>>24))*fade))
+    }
   }
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
@@ -365,6 +411,7 @@ export class View{
   people(life,time,dt,sky){
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
+    this.outline.clear()
     // The same scale on both sides of every door. Individual heights still
     // come from the skeleton; the wide view keeps a readable minimum.
     const sz=Math.max(.49*DENSITY,.68*k)
@@ -375,7 +422,9 @@ export class View{
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
       const rain=wet&&p.walking&&!roomAt(p)
+      if(this.preview?.person===p)this.outline.begin(foot,sz)
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
+      if(this.preview?.person===p)this.outline.trace()
       this.heads.set(p,{...head,foot,sz})
     }
   }
@@ -393,8 +442,8 @@ export class View{
     }
     if(near)return near
     if(id>=401)return games[id-401]
-    if(id>=301)return this.openRoom?.fixtures[id-301]
-    if(this.air.inside[j])return this.unproject(sx,sy)
+    if(id>=301)return this.plane?.fixtures[id-301]
+    if(this.air.inside[j])return {...this.unproject(sx,sy+this.plane.z*COS*S*k),level:this.level}
     if(id>100)return objects[id-101]
     if(id>0)return houses[id-1]
     const p=this.unproject(sx,sy)
@@ -419,6 +468,7 @@ export class View{
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     this.air.flow(tick,sky,night)
     const beat=this.wind.draw(tick,sky,this)
+    this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
     const to=life.target
     if(to){
@@ -466,6 +516,7 @@ export class View{
     }
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
+    this.outline.draw()
     if(court)court.overlay(session.age);else this.marker(p)
     present()
   }

@@ -26,7 +26,7 @@ try{
   if(save&&Number.isFinite(save.minutes)&&save.hero&&Number.isFinite(save.hero.x)&&Number.isFinite(save.hero.y))loaded=save
 }catch{}
 const life=new Life(loaded),s=life.s
-let view,room=null,mini=null,clockKey='',lastFrame=0,lastSave=0,elapsed=0
+let view,room=null,storey=-1,mini=null,clockKey='',lastFrame=0,lastSave=0,elapsed=0
 const keys=new Set(),pointers=new Map()
 function toast(msg){
   clearTimeout(toastId);$('toast').textContent=msg
@@ -101,48 +101,84 @@ function refresh(){
   $('sound').setAttribute('aria-label',s.sound?'关闭音效':'开启音效')
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
+let hoverTimer,waiting,waitingPoint
+function syncZoom(){
+  for(const [id,k] of Object.entries(zoomStops))$(id).setAttribute('aria-pressed',String(k===view.mapZoom))
+}
+function endPreview(){
+  clearTimeout(hoverTimer);waiting=null
+  if(view?.preview){view.restore();syncZoom()}
+  $('hover').hidden=true
+}
+function preview(person,pos){
+  if(person&&person===view.preview?.person)return
+  if(person&&person===waiting){waitingPoint=pos;return}
+  endPreview()
+  if(!person||ui.anchor||life.hero.flight)return
+  waiting=person;waitingPoint=pos
+  // Passing the pointer across a busy street should not churn the camera.
+  hoverTimer=setTimeout(()=>{
+    waiting=null
+    if(pointers.size||ui.open||ui.anchor||mini||view.hit(life,waitingPoint)!==person)return
+    view.inspect(person,waitingPoint)
+    syncZoom()
+  },85)
+}
 function release(){
+  endPreview()
   keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
   canvas.style.cursor='grab';toast('')
 }
 const zoomStops={wide:.5,normal:1,detail:2}
 function zoom(mode){
+  endPreview()
   const k=zoomStops[mode]
   if(!k||view.mapZoom===k)return
   view.mapZoom=k
   // Redraw the depth and hit buffers with the camera. The viewport stays put.
   view.draw(life,elapsed,0,mini)
-  for(const id of Object.keys(zoomStops))$(id).setAttribute('aria-pressed',String(id===mode))
+  syncZoom()
   $('hover').hidden=true
   if(!mini)heads.update(view,life)
 }
 function stepZoom(direction){
+  endPreview()
   const modes=Object.keys(zoomStops)
   const next=modes.findIndex(id=>zoomStops[id]===view.mapZoom)+direction
   if(modes[next])zoom(modes[next])
 }
-function focus(){view.focus(life.hero)}
+function focus(){endPreview();view.focus(life.hero)}
 function address(){
-  if(room===life.room)return
-  room=life.room
+  if(room===life.room&&storey===life.hero.level)return
+  room=life.room;storey=life.hero.level
   $('indoors').hidden=!room
   $('address').textContent=room?.house.name||''
-  $('hint').textContent=room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
+  const count=room?.floors.length||0
+  $('storey').hidden=count<2
+  $('storey').textContent=(storey+1)+' 层'
+  $('upstairs').hidden=storey+1>=count
+  $('downstairs').hidden=!storey
+  $('hint').textContent=storey?'点床休息 · 点木梯下楼':room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
   save()
+}
+function stairs(dir){
+  const step=room?.floors[storey].fixtures.find(o=>o.steps===dir)
+  if(step&&!life.hero.flight)go(step)
 }
 function exitRoom(){
   if(room)go(room.house.door)
 }
 function go(b){
+  endPreview()
   if(ui.open||ui.anchor)ui.close()
   if(b.type)view.follow=true
   life.visit(b)
-  if(b.type&&life.hero.path.length>8)toast('前往 '+b.name)
+  if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
 }
 function travel(b){
   const p=closest(b.door||b)
-  Object.assign(life.hero,p,{path:[],walking:false});life.target=null
+  Object.assign(life.hero,p,{path:[],walking:false,level:0,rise:0,flight:null});life.target=null
   life.locate();address()
   ui.close();focus();toast('到达'+b.name)
 }
@@ -156,7 +192,10 @@ function arrive(o){
       }
       ui.talk(o);break
     case 'house':save();break
-    case 'furniture':if(o.i!==3&&room)ui.furniture(room,o);break
+    case 'furniture':
+      if(o.steps)save()
+      else if(o.i!==3&&room)ui.furniture(room,o)
+      break
     case 'object':
       if(o.kind==='beach'){
         view.beach()
@@ -194,7 +233,8 @@ function matchUI(){
 function play(g){
   if(ui.open||ui.anchor)ui.close()
   release();heads.clear()
-  life.hero.path=[];life.hero.walking=false;life.target=null
+  if(!life.hero.flight)life.hero.path=[]
+  life.hero.walking=false;life.target=null
   mini=new Arcade(g,life,beep)
   document.querySelectorAll('.town').forEach(el=>el.hidden=true)
   $('mini').append($('scales'))
@@ -207,7 +247,7 @@ const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,li
 const heads=new Overhead(ui,go)
 const acts={
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
-  outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
+  upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
@@ -239,6 +279,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
+  endPreview()
   if(!e.repeat)unlock()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
@@ -267,7 +308,7 @@ window.addEventListener('keydown',e=>{
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
-    const entries=room?[...room.fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...places,...games.slice(0,8)]
+    const entries=room?[...room.floors[storey].fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...places,...games.slice(0,8)]
     const score=a=>dist(a.door||a,life.hero)
     const a=entries.sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')
@@ -296,6 +337,7 @@ canvas.addEventListener('pointerdown',e=>{
   if(ui.anchor)ui.close()
   e.currentTarget.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
+  clearTimeout(hoverTimer);waiting=null
   pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:false,pan:true})
   $('hover').hidden=true
   if(pointers.size===2){
@@ -322,6 +364,7 @@ canvas.addEventListener('pointermove',e=>{
   if(!p){
     if(e.pointerType!=='mouse')return
     const hit=view.hit(life,pos)
+    preview(hit?.type==='person'?hit:null,pos)
     canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
     const t=$('hover')
     t.hidden=!hit?.type
@@ -336,6 +379,7 @@ canvas.addEventListener('pointermove',e=>{
   p.x=e.clientX;p.y=e.clientY
   if(Math.hypot(p.x-p.startX,p.y-p.startY)>5)p.moved=true
   if(p.moved&&p.pan){
+    endPreview()
     const scale=canvas.getBoundingClientRect().width/W
     view.pan(dx/scale,dy/scale);canvas.style.cursor='grabbing'
   }
@@ -352,10 +396,11 @@ canvas.addEventListener('pointerup',e=>{
   canvas.style.cursor='grab'
   if(!p.moved){
     const hit=view.hit(life,canvasXY(e),e.pointerType!=='mouse')
+    endPreview()
     if(hit){beep(465,.05);go(hit)}
   }
 })
-canvas.addEventListener('pointerleave',()=>$('hover').hidden=true)
+canvas.addEventListener('pointerleave',endPreview)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
@@ -384,15 +429,20 @@ function animate(now){
   }
   if(ui.open){heads.clear();return}
   ambience(mini?.weather??climate(s))
+  if(view.preview&&!view.visible(view.preview.person))endPreview()
   view.hideMarker=!!ui.anchor
   view.draw(life,elapsed,dt,mini)
   if(!mini)heads.update(view,life)
+  if(view.preview){
+    const head=view.head(view.preview.person),r=heads.rect
+    $('hover').style.top=Math.max(58,r.top+head.sy*r.width/W-42)+'px'
+  }
   refresh()
   if(now-lastSave>6000){lastSave=now;save()}
 }
 window.addEventListener('resize',()=>{
   if(!view)return
-  view.layout()
+  endPreview();view.layout()
   view.draw(life,elapsed,0,mini)
   if(!mini)heads.update(view,life)
 })

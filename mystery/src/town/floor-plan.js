@@ -43,6 +43,29 @@ export function floorPlan(b){
     if(Math.abs(u)>6.14||v< -4.08)return false
     return !blocks.some(a=>Math.abs(u-a.x)<a.w*.5+.32&&Math.abs(v-a.y)<a.d*.5+.32)
   }
-  const props=fixtures.map(o=>({...o,...world(o),z:o.z*scale,w:o.w*scale,d:o.d*scale,door:o.i===3?b.door:world(o.door),house:b}))
-  return {house:b,fixtures:props,story,passable,entry,world,local,seats}
+  const count=Math.max(1,Math.round(b.h/2.7)),pitch=b.h/count
+  // Both ends open into the clear aisle beside the counter. Upstairs the
+  // desk, bed and stairwell share the downstairs collision footprints.
+  const landings=[2.54,-2.54].map(y=>world({x:3.36,y}))
+  const floors=Array.from({length:count},(_,level)=>{
+    const z=level*pitch
+    const props=fixtures.map(o=>({...o,...world(o),id:b.id+'-'+level+'-'+o.i,level,
+      z:z+o.z*scale,w:o.w*scale,d:o.d*scale,door:o.i===3?b.door:world(o.door),house:b}))
+    const stair=(i,dir)=>{
+      const up=dir>0,paired=count===3&&level===1
+      props[i]={...props[2],i,id:b.id+'-'+level+'-stair'+dir,kind:'stairs',
+        ...world({x:paired?(up?5.7:4.64):5.18,y:up?.65:-.88}),
+        z:z+(up?1.74:.52)*scale,steps:dir,name:up?'上楼':'下楼',
+        door:landings[up?0:1],landing:{...landings[up?1:0],level:level+dir}}
+    }
+    if(level){
+      props[0].name='书桌';props[0].kind='paper'
+      props[1].name='休息';props[1].kind='bed'
+      props.pop()
+      stair(2,level<count-1?1:-1)
+      if(level<count-1)stair(3,-1)
+    }else if(count>1)stair(2,1)
+    return {level,z,fixtures:props}
+  })
+  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,story,passable,entry,world,local,seats}
 }

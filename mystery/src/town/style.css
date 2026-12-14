@@ -90,6 +90,11 @@ nav .px{width:38px;height:38px;filter:drop-shadow(0 2px 0 #9b552c65)}
 .scales button[aria-pressed=true]{color:#ffeb90}
 #indoors{position:fixed;z-index:3;top:var(--top);left:50%;transform:translateX(-50%);padding:3px 5px;gap:10px;white-space:nowrap}
 #indoors .px{width:30px;height:30px}
+#storey{font-weight:bold;color:#ffdb80;text-shadow:0 2px var(--bark)}
+#indoors #upstairs,#indoors #downstairs{background:#2f6861;color:#fff2bc;text-shadow:0 2px #163d3d;border-color:#232e30;box-shadow:inset 0 2px #629782,inset 0 -3px #1c4a45}
+#indoors:has(#storey:not([hidden])){gap:6px;max-width:calc(100vw - 12px)}
+#address{overflow:hidden;text-overflow:ellipsis}
+#indoors>*:not(#address){flex-shrink:0}
 #indoors button{min-height:34px;padding:3px 9px}
 #indoors:not([hidden])~header #brand{visibility:hidden}
 .controls>.square{width:52px;height:60px}
@@ -313,6 +318,8 @@ small,.meta{color:var(--muted);font-size:14px}
   header.town{grid-template-columns:1fr auto}
   #brand{display:none}
   #indoors{top:calc(var(--top) + 58px)}
+  #indoors:has(#storey:not([hidden])){gap:4px;font-size:14px}
+  #indoors:has(#storey:not([hidden])) [data-icon]{display:none}
   #indoors button{min-height:33px;padding:4px 9px 6px}
   footer.town{flex-direction:column-reverse;gap:6px;align-items:center}
   nav.wood{width:min(100%,400px)}
