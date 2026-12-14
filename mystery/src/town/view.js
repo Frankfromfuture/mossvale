@@ -6,7 +6,7 @@ import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
 import {townArt} from './scenery.js'
-import {X,farTexture,textureGrain} from './raster.js'
+import {X,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
@@ -23,7 +23,7 @@ export function figure(i,c,x,y,z,yaw,k,swing=0,arm=0,bend=0){
     E.sphere(x+Math.cos(yaw)*.25*k,y+Math.sin(yaw)*.25*k,z+(2.75-.5*bend)*k,k*.162,cap,'solid')
   }
 }
-export function edges(sun=1){
+export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
   if(sun!==1)for(let j=0;j<E.pendingShadows.length;j+=2){
@@ -31,7 +31,10 @@ export function edges(sun=1){
     E.pendingShadows[j]=[x,y,z*sun]
   }
   E.flushShadows();E.pendingShadows.length=0
-  E.applyShadows(bakedZ);E.shadeEdges()
+  E.applyShadows(bakedZ)
+  // An enlarged atlas texel spans several columns. Test the change in world
+  // height, in the same depth units used by sample(), only beyond walking zoom.
+  E.shadeEdges(scale>DENSITY?SURFACE_STEP*scale/SIN:undefined,material)
 }
 function evening(s){
   const h=mod(s.minutes,1440)/60
@@ -396,7 +399,7 @@ export class View{
     this.streetPlay(life,tick);this.people(life)
     const court=session&&new Court(this,session.game,E)
     if(court)session.draw(court)
-    edges(this.shadowScale)
+    edges(this.shadowScale,k,this.material)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor

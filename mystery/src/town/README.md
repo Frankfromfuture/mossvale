@@ -12,11 +12,11 @@
 
 ## 画面
 
-[engine.js](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/engine.js) 与 [MIT 许可](vendor/LICENSE) 来自 Amir Mushich 的 Pixel Plays。上游 Git blob 为 `0d485d59d6dfc5b49ca264b6a52b50c35992b124`。构建时在内存中把引擎的画布宽高改成参数，保留上游原文件。许可随脚本和单文件版分发。
+[engine.js](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/engine.js) 与 [MIT 许可](vendor/LICENSE) 来自 Amir Mushich 的 Pixel Plays。上游 Git blob 为 `0d485d59d6dfc5b49ca264b6a52b50c35992b124`。构建时在内存中给引擎传入画布宽高和近景描边阈值，保留上游原文件。许可随脚本和单文件版分发。
 
 [十条视觉规则](https://github.com/amirmushichge/pixel-plays/blob/b2202ba144cf013ddef0f7f310034197961996b0/README.md#visual-rules) 中的投影、色阶、光影和草木动画沿用原版做法。画布随浏览器窗口变化，横竖屏都铺到四边，地图外的海面继续延伸。在 1440 × 900 的窗口里，三档共用 960 × 600 的绘制网格。设备像素比为 2 时，每个游戏像素占 3 × 3 个屏幕像素。窗口大小变化时，横纵两边分别沿用原有的地图范围，每个旧格子细分为四格。
 
-- **近看 2×** 放大人物、店面和家具，点击位置随镜头调整。
+- **近看 2×** 放大人物、店面和家具，点击位置随镜头调整。放大后，静态场景与树叶按地图高度判断轮廓，沿用纹理采样的 0.22 高差容差，避免在连续斜面上反复画亮边。
 - **漫游 1×** 是默认镜头，适合逛街、进屋和找人聊天。
 - **远景 0.5×** 保持同一个中心，横向和纵向的可见范围都翻倍。房屋、街道和人物仍能直接点击。
 

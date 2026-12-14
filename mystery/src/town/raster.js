@@ -2,6 +2,8 @@
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
 import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark} from './world.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
+// Height tolerance shared by texture sampling and close-up contours.
+export const SURFACE_STEP=.22
 // Local material variation only. Keep broad planes quiet between seams.
 export const grain=delta=>.38*delta
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
@@ -13,7 +15,7 @@ export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=
 // (window frames, trim and awning stripes) at the full grid resolution.
 export function textureGrain(art,i,c,x,y,step){
   const j=Math.floor(x*step)+Math.floor(y*step)*art.w
-  if(art.tag[j]!==art.tag[i]||art.mat[j]!==art.mat[i]||Math.abs(art.z[j]-art.z[i])>.22)return c
+  if(art.tag[j]!==art.tag[i]||art.mat[j]!==art.mat[i]||Math.abs(art.z[j]-art.z[i])>SURFACE_STEP)return c
   const old=art.color[j]
   if(old===c)return c
   const r=c>>16,g=c>>8&255,b=c&255
@@ -40,7 +42,7 @@ export function farTexture(art,step){
       const dy=Math.min(row+1,bottom)-Math.max(row,top)
       for(let col=Math.floor(left);col<right;col++){
         const j=row*w+col
-        if(tag[j]!==tag[i]||mat[j]!==mat[i]||Math.abs(z[j]-z[i])>.22)continue
+        if(tag[j]!==tag[i]||mat[j]!==mat[i]||Math.abs(z[j]-z[i])>SURFACE_STEP)continue
         const weight=dy*(Math.min(col+1,right)-Math.max(col,left)),c=color[j]
         r+=(c>>16)*weight;g+=(c>>8&255)*weight;b+=(c&255)*weight
         total+=weight

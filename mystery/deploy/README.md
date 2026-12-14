@@ -1,5 +1,9 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.21.1
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 修正近景斜面和树冠的竖向亮线。新版目录为 `/srv/mossvale-town/releases/20261214-0.21.1`，沿用原静态站点配置与浏览器存档。旧容器保留为 `mossvale-town-0.21.0`，切换记录为 `/srv/mossvale-town/backups/before-20261214-0.21.1.json`。按下文的回退流程恢复时，将容器与 `current` 一同切回 `20261214-0.21.0` 并核对网页和脚本校验值。
+
 ## 2026-12-14 像素小镇 · 0.21.0
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 使用新版像素界面，包含 0.20.7 至 0.20.9 的三档镜头、黄昏与夜景、高清网格与纹理调整。玩家进度沿用 `mossvale.pixel-town.v1`。点阵字形与许可随脚本加载。

@@ -2,7 +2,7 @@ import {build} from 'esbuild'
 import {readFile,writeFile,mkdir} from 'node:fs/promises'
 import path from 'node:path'
 
-// Keep the vendored classic script intact. Parameterise only its fixed grid
+// Keep the vendored classic script intact. Adapt its grid and contour threshold
 // in esbuild's in-memory module. Each frame size gets the engine's own depth,
 // colour, shadow and grass buffers, all pointing at the same DOM canvas.
 const dir=import.meta.dirname
@@ -13,10 +13,19 @@ haloDots,drawArrow,figure,dynamicAdd,flushShadows,pendingShadows,tufts,leaves,
 shadowMask,staticShadow,kinds,growGrass,growTree,bakeOcclusion,drawLeaves,drawTufts,plot,noise`
 function engineModule(source){
   const dimensions='W = 360, H = 280'
-  if(!source.includes(dimensions))throw new Error('Pixel Plays canvas declaration has changed')
+  const outline='function shadeEdges() {'
+  const visible='if (d < -1e8 || d === groundZ[i]) continue;'
+  if(![dimensions,outline,visible].every(part=>source.includes(part))||source.match(/> EDGE/g)?.length!==4)
+    throw new Error('Pixel Plays frame or contour pass has changed')
+  // Keep the original comparison for actors and props. Wind can move leaf
+  // samples off their baked depth, so include the foliage material explicitly.
+  const engine=source.replace(dimensions,'W = width, H = height')
+    .replace(outline,'function shadeEdges(mapEdge = EDGE, material) {')
+    .replaceAll('> EDGE','> rimLimit')
+    .replace(visible,visible+'\n    const rimLimit = d === bakedZ[i] || material?.[i] === 3 ? mapEdge : EDGE;')
   return `
     function createFrame(width,height){
-      ${source.replace(dimensions,'W = width, H = height')}
+      ${engine}
       return {${engineApi}}
     }
     export let {${engineApi}}=createFrame(360,280)
