@@ -37,6 +37,7 @@
     <button data-act="map" aria-label="地图"><span data-icon="map"></span>地图</button>
     <button data-act="people" aria-label="居民"><span data-icon="people"></span>居民</button>
     <button data-act="jobs" aria-label="委托"><span data-icon="jobs"></span>委托<i id="dot" hidden></i></button>
+    <button data-act="slow" aria-label="生活"><span data-icon="tea"></span>生活<i id="maildot" hidden></i></button>
     <button data-act="park" aria-label="公园"><span data-icon="park"></span>公园</button>
     <button data-act="beach" aria-label="沙滩"><span data-icon="beach"></span>沙滩</button>
     <button data-act="games" aria-label="游乐场"><span data-icon="games"></span>游乐场</button>
@@ -58,6 +59,12 @@
     <button class="wood leave" data-act="exit"><span data-icon="back"></span>离场</button>
   </header>
   <footer><div class="prompt-box wood"><progress id="power" max="1" hidden aria-label="蓄力"></progress><div id="prompt" aria-live="polite"></div></div><button class="wood" id="again" data-act="again" hidden>再来一局</button></footer>
+</div>
+<div class="wood" id="camera-bar" hidden>
+  <button data-act="cancelPhoto" aria-label="收起相机"><span data-icon="close"></span></button>
+  <button data-act="minus" aria-label="拉远">−</button>
+  <button data-act="shutter" aria-label="拍照"><span data-icon="camera"></span>拍照</button>
+  <button data-act="plus" aria-label="拉近">＋</button>
 </div>
 <div id="toast" role="status"></div>
 <div id="layer" hidden></div>

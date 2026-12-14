@@ -1,6 +1,7 @@
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
+import {remember,greeting} from './company.js'
 import {attachTalk} from './conversation.js'
 import {Atlas} from './atlas.js'
 import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
@@ -8,7 +9,7 @@ import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const costText=cost=>Object.entries(cost).map(([k,n])=>title(k)+(n>1?' × '+n:'')).join('、')
-const where=p=>p.to?.event?(p.path.length?'去'+p.to.name:p.friend?'和'+p.friend+p.to.event.activity:p.task):p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+(p.level?' · '+(p.level+1)+' 层卧室':'内'):p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
+const where=p=>p.to?.name==='你身边'?(p.path.length?'在来找你的路上':'在你身边'):p.to?.event?(p.path.length?'去'+p.to.name:p.friend?'和'+p.friend+p.to.event.activity:p.task):p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+(p.level?' · '+(p.level+1)+' 层卧室':'内'):p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
 const purse=n=>'<span class="money">'+icon('coin')+n+'</span>'
 const meta=t=>'<div class="meta">'+t+'</div>'
 const para=t=>'<p>'+t+'</p>'
@@ -166,7 +167,8 @@ export class Panels{
   talk(subject){
     const {s,life}=this,p=subject.person||subject,w=p.want
     const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
-    let line=previous(),page='hello',giftPage=0,resume=true
+    const hello=greeting(life,p)
+    let line=hello.endsWith('，')?hello+previous():hello||previous(),page='hello',giftPage=0,resume=true
     const say=(value,state='hello',note='')=>{resume=false;line=value;page=state;this.app.save();this.show(note)}
     const offline=location.protocol==='file:'
     const ask=()=>{
@@ -189,7 +191,7 @@ export class Panels{
       }
       return this.btn('约去广场',()=>{
         if(shelter(climate(s))){say('咱们等天晴了再去吧。');return}
-        life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
+        life.stand(true);life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
         this.app.go(objects[0])
       })
     }
@@ -198,7 +200,7 @@ export class Panels{
       const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(icon(k)+title(k)+' × '+Number(s.bag[k]),()=>{
         if(!life.once('gift'+p.id))return
         life.add(k,-1);life.bond(p,k===w?3:1)
-        life.record('送给'+p.name+'一份'+title(k)+'。')
+        remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
         say(k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello','好感 +'+(k===w?3:1))
       })).join('')
       return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
@@ -225,7 +227,7 @@ export class Panels{
       if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
       const question=this.btn('聊聊近况',news)
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
-      return ask()+question+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+      return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
     }
     this.at(subject,()=>({title:p.name,detail:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
   }
@@ -244,7 +246,7 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
+      head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+

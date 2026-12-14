@@ -1,3 +1,5 @@
+import {SlowLife} from './slow.js'
+import {Soundscape} from './soundscape.js'
 import {icon,skyline,gameArt} from './sprites.js'
 import font from './vendor/town.woff2'
 import fontNotice from './vendor/font-license.txt'
@@ -7,7 +9,7 @@ import license from './vendor/LICENSE'
 import {View} from './view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
-import {Life,day,clock,weather,climate,raining} from './life.js'
+import {Life,day,clock,weather,climate} from './life.js'
 import {dist,mod,places,games,closest,objects,seaside,windPark} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
@@ -33,12 +35,12 @@ function toast(msg){
   if(msg)toastId=setTimeout(()=>$('toast').textContent='',2300)
 }
 function save(){
-  try{localStorage.setItem(slot,JSON.stringify(s))}
+  try{localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
   catch{if(!mutedStore){mutedStore=true;toast('此窗口只保留本次游玩进度。')}}
 }
 function unlock(){
   if(!s.sound)return
-  try{audio??=new AudioContext();if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
+  try{audio??=new AudioContext();soundscape??=new Soundscape(audio);if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
 }
 function beep(hz,duration=.095){
   if(!s.sound||!audio||document.hidden)return
@@ -48,40 +50,14 @@ function beep(hz,duration=.095){
   g.gain.exponentialRampToValueAtTime(.0001,at+duration)
   o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+duration+.01)
 }
-// Short filtered noise envelopes for breakers, rain and distant thunder.
-// Each envelope ends on its own when a menu opens or the page pauses.
-let bed,nextSound=0,lastThunder=-1
-function ambience(sky){
-  if(!audio||!s.sound||!s.speed||document.hidden||audio.state!=='running')return
-  const t=audio.currentTime
-  if(t<nextSound)return
-  nextSound=t+.38
-  const wet=raining(sky),waves=life.hero.y>39
-  if(!wet&&!waves)return
-  if(!bed){
-    bed=audio.createBuffer(1,audio.sampleRate*3,audio.sampleRate)
-    const signal=bed.getChannelData(0)
-    for(let j=0;j<signal.length;j++)signal[j]=Math.random()*2-1
-  }
-  const wash=(hz,peak,span)=>{
-    const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),volume=audio.createGain()
-    source.buffer=bed;filter.frequency.value=hz;filter.Q.value=.44
-    volume.gain.setValueAtTime(.00001,t)
-    volume.gain.linearRampToValueAtTime(peak,t+span*.27)
-    volume.gain.linearRampToValueAtTime(.00001,t+span)
-    source.connect(filter);filter.connect(volume);volume.connect(audio.destination)
-    source.start(t,Math.random()*(2.9-span),span)
-  }
-  const outside=room ? .24 : 1
-  if(wet)wash(sky===4?3400:2600,(sky===4?.033:.021)*outside,.85)
-  if(waves)wash(762,.035+.029*Math.sin(elapsed*1.71),1.15)
-  const thunder=Math.floor((elapsed+5.1)/10.75)
-  if(sky===4&&thunder>lastThunder&&mod(elapsed+5.1,10.75)<.61)wash(131,.19*outside,2.42)
-  lastThunder=thunder
+let soundscape
+function listen(){
+  unlock()
+  soundscape?.update(life,climate(s))
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
-  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,Object.values(s.favours).join()].join('|')
+  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,!!s.note,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
@@ -99,6 +75,7 @@ function refresh(){
   $('sound').innerHTML=icon(s.sound?'on':'off')
   $('sound').setAttribute('aria-pressed',String(s.sound))
   $('sound').setAttribute('aria-label',s.sound?'关闭音效':'开启音效')
+  $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
 let hoverTimer,waiting,waitingPoint
@@ -139,7 +116,7 @@ function zoom(mode){
   view.draw(life,elapsed,0,mini)
   syncZoom()
   $('hover').hidden=true
-  if(!mini)heads.update(view,life)
+  if(!mini&&!slow.mode)heads.update(view,life)
 }
 function stepZoom(direction){
   endPreview()
@@ -171,12 +148,16 @@ function exitRoom(){
 function go(b){
   endPreview()
   if(ui.open||ui.anchor)ui.close()
+  if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
+    ui.talk(b);return
+  }
   if(b.type)view.follow=true
   life.visit(b)
   if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
 }
 function travel(b){
+  life.stand(true)
   const p=closest(b.door||b)
   Object.assign(life.hero,p,{path:[],walking:false,level:0,rise:0,flight:null});life.target=null
   life.locate();address()
@@ -184,6 +165,7 @@ function travel(b){
 }
 function arrive(o){
   toast('')
+  if(slow.arrive(o))return
   switch(o.type){
     case 'person':
       if(!room){
@@ -232,6 +214,7 @@ function matchUI(){
 }
 function play(g){
   if(ui.open||ui.anchor)ui.close()
+  life.stand(true)
   release();heads.clear()
   if(!life.hero.flight)life.hero.path=[]
   life.hero.walking=false;life.target=null
@@ -243,20 +226,24 @@ function play(g){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{go,travel,zoom,play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heads=new Overhead(ui,go)
+const slow=ui.app.slow=new SlowLife(ui,()=>view)
 const acts={
+  slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
+  minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
   upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
   speed:()=>{s.speed=({1:4,4:12,12:0,0:1})[s.speed]??1;refresh();save()},
-  sound:()=>{s.sound=!s.sound;unlock();beep(688);refresh();save()}
+  sound:()=>{s.sound=!s.sound;listen();beep(688);refresh();save()}
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
+  if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if(view&&action&&acts[action]&&!ui.open){
     if(ui.anchor&&!zoomStops[action]&&!['sound','speed'].includes(action))ui.close()
     if(action!=='sound')beep(587,.064)
@@ -268,6 +255,13 @@ const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'
 window.addEventListener('keydown',e=>{
   if(!view||e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
+  if(slow.mode){
+    if(e.repeat)return
+    if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
+    else if((c==='Enter'||c==='Space'||c==='KeyC')&&!e.target.closest('button')){e.preventDefault();slow.shoot()}
+    else if(c==='Equal'||c==='Minus'){e.preventDefault();stepZoom(c==='Equal'?1:-1)}
+    return
+  }
   if(ui.open){
     if(c==='Escape')ui.back()
     if(c==='Tab'){
@@ -296,6 +290,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(c==='Escape'&&ui.anchor){ui.close();return}
+  if(c==='Escape'&&(life.company||life.hero.rest||life.hero.lantern||life.appointment)){life.stand(true);life.target=null;life.hero.path=[];return}
   if(c==='Escape'&&room&&!mini){exitRoom();return}
   if([...left,...right,...up,...down].includes(c)){
     if(ui.anchor)ui.close()
@@ -304,7 +299,8 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
-  const action={KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
+  if(c==='KeyC'){slow.camera();return}
+  const action={KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
@@ -320,11 +316,11 @@ window.addEventListener('keyup',e=>{
 })
 window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
-document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden)save()})
+document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden){soundscape?.volume(0);save()}})
 window.addEventListener('pointerdown',unlock,{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||ui.open||!e.deltaY)return
+  if(!view||ui.open||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -334,6 +330,7 @@ let spread=0
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
 canvas.addEventListener('pointerdown',e=>{
   if(!view||ui.open||e.button!==0)return
+  if(slow.mode==='quiet'){slow.exitMode();return}
   if(ui.anchor)ui.close()
   e.currentTarget.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
@@ -362,7 +359,7 @@ canvas.addEventListener('pointermove',e=>{
     return
   }
   if(!p){
-    if(e.pointerType!=='mouse')return
+    if(slow.mode||e.pointerType!=='mouse')return
     const hit=view.hit(life,pos)
     preview(hit?.type==='person'?hit:null,pos)
     canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
@@ -394,7 +391,7 @@ canvas.addEventListener('pointerup',e=>{
   }
   if(!p||ui.open)return
   canvas.style.cursor='grab'
-  if(!p.moved){
+  if(!p.moved&&!slow.mode){
     const hit=view.hit(life,canvasXY(e),e.pointerType!=='mouse')
     endPreview()
     if(hit){beep(465,.05);go(hit)}
@@ -428,11 +425,18 @@ function animate(now){
     if(ui.anchor?.event&&ui.groupState!==ui.outingLabel(ui.anchor))ui.show()
   }
   if(ui.open){heads.clear();return}
-  ambience(mini?.weather??climate(s))
+  if(life.notice&&!slow.mode&&!ui.anchor&&!mini){toast(life.notice);life.notice=null;save()}
+  slow.plant()
+  if(view.drift)view.drift.time+=dt
+  soundscape?.update(life,mini?.weather??climate(s))
   if(view.preview&&!view.visible(view.preview.person))endPreview()
-  view.hideMarker=!!ui.anchor
+  view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)
-  if(!mini)heads.update(view,life)
+  if(!mini&&!slow.mode)heads.update(view,life)
+  if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
+    toast(life.company.murmur);life.company.murmur=null
+  }
+  if(slow.mode)heads.clear()
   if(view.preview){
     const head=view.head(view.preview.person),r=heads.rect
     $('hover').style.top=Math.max(58,r.top+head.sy*r.width/W-42)+'px'
@@ -444,7 +448,7 @@ window.addEventListener('resize',()=>{
   if(!view)return
   endPreview();view.layout()
   view.draw(life,elapsed,0,mini)
-  if(!mini)heads.update(view,life)
+  if(!mini&&!slow.mode)heads.update(view,life)
 })
 refresh()
 requestAnimationFrame(async()=>{

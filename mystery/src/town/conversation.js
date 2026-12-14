@@ -1,3 +1,4 @@
+import {chatFacts} from './company.js'
 import {climate} from './life.js'
 
 // The last exchange and unsent drafts belong to this tab only. Neither is
@@ -99,7 +100,7 @@ export function attachTalk(box,p,life,app,resume,onTopic){
     const controller=request=new AbortController()
     const timer=setTimeout(()=>controller.abort(),25000)
     const {s}=life
-    const state={minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
+    const state={...chatFacts(life,p),minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
     const old=[...history.childNodes]
     showQuestion(text)
     const waiting=node('p','talk-wait',p.name+'在想')

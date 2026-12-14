@@ -1,0 +1,133 @@
+import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
+import {day,climate,pathTo,walk} from './life.js'
+import {pastimes,corners,keepsakes} from '../../shared/town-residents.mjs'
+
+export function corner(life){
+  const {x,y}=life.hero,b=life.room?.house.id
+  if(b)return ({home:6,cafe:7,books:8,bath:9})[b]||10
+  return inPark(x,y)?3:eastPark(x,y)?4:sand(x,y)?2:y< -34?5:bank(x,y)<4?1:Math.hypot(x,y)<8?11:0
+}
+export const homeDetail=s=>s.cottage.frame?'photo':s.cottage.shelf.find(Boolean)||''
+export const memories=(s,p)=>s.friends[p.id]?.events||[]
+export function remember(life,p,act,detail=''){
+  const {s}=life,d=day(s)
+  const book=s.friends[p.id]??={events:[]}
+  const place=corner(life),last=book.events[0]
+  if(last?.day===d&&last.act===act&&last.place===place)return
+  const entry={who:p.id,act,day:d,place,sky:climate(s),detail}
+  book.events.unshift(entry);book.events.length=Math.min(12,book.events.length)
+  if(!['gift','wish','mail','party'].includes(act)){
+    if(life.once('together'+p.id))life.bond(p,1)
+    life.record(p.name+'和我 · '+corners[place]+' · '+pastimes[act])
+    if(!book.present)book.present=d+1
+  }
+}
+export function greeting(life,p){
+  const {s}=life,book=s.friends[p.id],m=book?.events[0]
+  const nick=s.hearts[p.id]>=4?['老朋友','搭档','小邻居','知己'][p.i%4]+'，':''
+  if(life.company?.person===p&&life.company.joined&&corner(life)===6){
+    const detail=homeDetail(s)
+    return nick+(detail==='photo'?'刚进门就看见墙上那张照片了。是你拍的吧？':detail?'你家这件'+keepsakes[detail]+'摆得正合适。':'你家这扇窗正好能看见河。')
+  }
+  if(m){
+    const then=day(s)-m.day>=3?'好几天没见啦。':''
+    const line={mail:'你寄来的那张明信片，我收在抽屉里了。',gift:'你上回送我的礼物，我一直记着呢。',wish:'多亏你上回帮忙。',home:'上次去你家，那扇窗我还记得。',photo:'那张合照洗出来了吗？',party:'上回在'+corners[m.place]+'碰见你，真巧。'}[m.act]
+    return nick+then+(line||'上次咱们在'+corners[m.place]+pastimes[m.act]+'。今天想去哪儿？')
+  }
+  return nick
+}
+export function chatFacts(life,p){
+  const {s,company:c}=life
+  return {shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
+    ...(corner(life)===6?{here:'home',decor:homeDetail(s)}:{})}
+}
+
+export const invitations=[
+  ['coffee','去桥头咖啡馆喝一杯',byId.cafe],
+  ['paint','去北山画山影',objects.find(o=>o.kind==='sketch')],
+  ['picnic','去榉树公园野餐',objects.find(o=>o.kind==='picnic')],
+  ['sit','去河边坐坐',objects.find(o=>o.kind==='bench')],
+  ['home','去你家喝茶',byId.home]
+]
+export function letters(life){
+  const {s}=life,d=day(s)
+  if(s.note||s.lastNote===d||s.minutes<s.postAt||life.company||life.hero.flight)return
+  const people=life.people.filter(p=>s.hearts[p.id]||s.friends[p.id])
+  if(!people.length)people.push([...life.people].sort((a,b)=>dist(a,life.hero)-dist(b,life.hero))[0])
+  const p=people.sort((a,b)=>(s.friends[a.id]?.asked||0)-(s.friends[b.id]?.asked||0)||
+    (s.hearts[b.id]||0)-(s.hearts[a.id]||0))[0]
+  const book=s.friends[p.id]??={events:[]}
+  const present=book.present&&d>=book.present&&!book.given
+  const visit=life.room?.house===byId.home&&!!memories(s,p).length
+  const plan=visit?4:book.asked?(book.plan+1)%5:({七月:1,乔木:0,小满:3,南星:3,果果:2})[p.name]??p.i%4
+  s.lastNote=book.asked=d;book.plan=plan
+  s.note={who:p.i,plan,day:d,gift:present?['flower','shell','book','teaLeaf','apple'][p.i%5]:null}
+  life.notice=p.name+(visit?'想过来做客':'捎来一张字条')+' · 打开「生活」看看'
+}
+export function releaseFriend(life){
+  const c=life.company
+  if(c){
+    const p=c.person
+    p.lantern=false;p.rest=null;p.phase=null;p.social=0;p.walking=false
+    life.company=null
+    life.routeNPCs()
+  }
+}
+function nearby(hero){
+  let best=null,score=Infinity
+  for(let i=0;i<12;i++){
+    const t=i*Math.PI/6,q=closest({x:hero.x+1.32*Math.cos(t),y:hero.y+1.32*Math.sin(t)})
+    if(roomAt(q)!==roomAt(hero)||dist(q,hero)<.86)continue
+    const value=Math.abs(dist(q,hero)-1.32)+.47*Math.abs(q.x-hero.x+q.y-hero.y)
+    if(value<score){score=value;best=q}
+  }
+  return best||closest(hero)
+}
+export function partner(life,p,act){
+  releaseFriend(life)
+  life.company={person:p,act,retarget:0,joined:false}
+  if(life.invite===p.id)life.invite=null
+  p.outing=null;p.social=0;p.inside=false;p.friend=''
+  p.to=p.goal={name:'你身边'};p.phase='walk';p.task='和你一起散步'
+}
+export function rest(life,act,seat){
+  const h=life.hero
+  if(h.flight)return
+  life.target=null;h.path=[];h.walking=false;h.performing=null;delete life.s.playing
+  h.rest={act,seat}
+  h.yaw=seat||act==='fish'||act==='skip'?Math.PI/2:Math.PI*.32
+}
+export function together(life,dt){
+  const c=life.company
+  if(!c)return
+  const p=c.person,h=life.hero,following=c.act==='walk'||c.act==='lantern'
+  if(p===life.speaker||p===life.target||h.flight)return
+  if(c.act==='lantern')p.lantern=true
+  c.retarget-=dt
+  if(!c.goal||c.level!==h.level||c.retarget<=0&&dist(c.origin,h)>.78){
+    c.retarget=.47;c.origin={x:h.x,y:h.y};c.level=h.level
+    c.goal=nearby(h)
+    p.rest=null
+    pathTo(p,c.goal,h.level)
+  }
+  if(p.path.length)walk(p,dt*(following?8.2:6.6))
+  if(p.path.length)return
+  p.walking=false
+  if(dist(p,h)>2.25||roomAt(p)!==life.room||p.level!==h.level)return
+  if(!following&&!p.rest){
+    p.rest={act:c.act==='home'?'tea':c.act,seat:h.rest?.seat,guest:true}
+    p.yaw=h.yaw
+  }else if(following)p.yaw=Math.atan2(h.y-p.y,h.x-p.x)
+  if(c.joined){
+    c.wait+=dt
+    if(c.wait>16&&!c.spoke){
+      c.spoke=true
+      c.murmur=p.name+' · '+(climate(life.s)===2?'雨落在树叶上，听着比瓦上轻。':p.name==='乔木'?'你慢慢坐，我不赶时间。':p.name==='七月'?'刚才那片云的边上有一点橙。':life.room?'在这儿坐着，连钟都走得慢。':'再待一会儿吧。')
+    }
+    return
+  }
+  c.joined=true;c.wait=0
+  const detail=corner(life)===6?homeDetail(life.s):''
+  remember(life,p,c.act,detail)
+  life.notice=p.name+' · '+(detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.name==='南星'?'听，船靠岸了。':'我来啦。')
+}

@@ -14,8 +14,12 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   const style=look(p)
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(m.yaw),fy=sin(m.yaw),fine=k>=1.1
-  const shape=tailor(x,y,z,k,height,fx,fy)
-  const P=(f,s,h)=>[x+(fx*f-fy*s)*k,y+(fy*f+fx*s)*k,z+h*k*height]
+  const act=p.rest?.act,lying=act==='nap',seated=act&&!lying
+  const shape=tailor(x,y,z,k,height,fx,fy,lying)
+  const P=(f,s,h)=>{
+    const forward=lying?1.45-h*height:f
+    return [x+(fx*forward-fy*s)*k,y+(fy*forward+fx*s)*k,z+(lying?f+.44:h*height)*k]
+  }
   const dot=(f,s,h,r,c)=>E.sphere(...P(f,s,h),r*k,color(c),'solid')
   const bone=(a,b,r,t,c)=>E.dynamicAdd(P(...a),P(...b),r*k,t*k,()=>color(c))
   // A single band of small overlapping samples is enough for a buckle or strap.
@@ -39,12 +43,20 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   const shift=sin(cycle)*(.052-.022*run)*walk
   const sway=shift+.019*breath+.13*dance
   const dip=.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
-  const hip=1.23-dip,back=skate?-.11:0
+  const hip=seated?(p.rest.seat?1.06:.31):1.23-dip,back=seated?0:skate?-.11:0
   const lean=style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const jaw=chest+.045+sin(lean)*.33,head=sh+.46+.038*chat*beat+(prop==='scope'?.06*pause:0)
   const pants=coat==='bib'||coat==='belt'||coat==='vest'?0x483634:navy
   for(const side of [-1,1]){
+    if(seated){
+      const leg=side*stance,bench=!!p.rest.seat
+      const knee=[.48,leg,bench?hip:hip+.31],ankle=[bench?.52:1,leg*1.1,.16+(bench?.06*(1+sin(t*2+side)):.0)]
+      bone([back,leg,hip],knee,.16,.128,pants)
+      bone(knee,ankle,.128,.1,pants)
+      bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
+      continue
+    }
     const {forward:f,heel,toe}=footfall(m,side,scale,skate?.32:.075)
     const s=side*stance,foot=[f,s,.12+heel]
     // Find a forward-facing knee between the hip and planted heel. The
@@ -149,7 +161,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     return [chest+sin(swingBy)*.86,sway+side*(reach+.035),sh-cos(swingBy)*(.89-run*.168)]
   }
   let right=swing(-1),left=swing(1)
-  const item=rain||play>.5?null:prop
+  const item=p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:prop
   switch(item){
     case 'book':case 'scope':case 'watch':case 'cup':case 'letter':
       right=[body+.067,-.23,handle+.17+pause*(item==='book'?.29:.56)]
@@ -187,9 +199,18 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     gesture(left,chest+.46,reach+.19,sh+.13+.34*pulse,1)
     gesture(right,chest+.53,-reach-.11,sh+.11-.34*pulse,1)
   }else if(event==='chess'||event==='sketch'||event==='teaTable'||event==='bonfire'){
-    const turn=.5+.5*sin(time*2+(p.x<p.to.x?0:Math.PI))
+    const turn=.5+.5*sin(time*2+(p.x<(p.to?.x??p.x)?0:Math.PI))
     const up=event==='sketch'||event==='teaTable'
     gesture(left,chest+.31+turn*.49,reach*.71,sh-.57+(up?.65:-.18)*turn,1)
+  }
+  if(seated&&!item){
+    right=[.48,-.27,hip+.36];left=[.48,.27,hip+.36]
+    if(act==='skip')right=[.43+.35*sin(t*3),-.46,hip+.55+.42*cos(t*3)]
+  }
+  if(act==='fish'){
+    line(right,[2.7,-.3,hip+1.72+.16*sin(t*2)],.048,wood)
+    line([2.7,-.3,hip+1.72+.16*sin(t*2)],[3.6,-.3,0],.02,cream)
+    dot(3.6,-.3,.04,.107,0xf05637)
   }
   if(rain)right=[chest+.25,-reach,sh-.38]
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'

@@ -1,8 +1,12 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.25.1** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.26.0** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
+
+点下方的「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
+
+在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「发呆模式」，听一阵雨，轻点画面回来。
 
 点左上角的小窗看天气，点右上角的背包查看物品。下方木质工具栏能打开地图、找居民、接委托，或直接去公园、沙滩和游乐场。黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
@@ -28,9 +32,13 @@
 
 ## English
 
-Current version **0.25.1** · [Full changelog](../CHANGELOG.md)
+Current version **0.26.0** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
+
+Open 生活 with L to sit by the river, invite someone for a walk or a boat ride, or have tea at home. Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
+
+Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
 Check the weather in the top left and your backpack in the top right. The wooden toolbar opens the map, resident directory and requests, with shortcuts to the park, beach and games. A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
 

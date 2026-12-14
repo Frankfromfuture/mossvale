@@ -1,3 +1,4 @@
+import {remember,letters,together,releaseFriend} from './company.js'
 import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {weather,items,title,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
@@ -5,7 +6,7 @@ export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
-export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:0,y:2},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,speed:1,sound:true})
+export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:0,y:2},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
 // the current flight, so the walker always rejoins the grid at a landing.
@@ -89,13 +90,14 @@ export function plan(s,p,slot=programme(s)){
   if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread'][p.i%4]]]
   if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',workLines[p.i],byId[p.work]]
   if(h<17.5)return ['visit','串门',byId[p.visit]]
-  if(h<19)return ['dinner','吃晚饭',byId[['fish','home','inn','cafe'][p.i%4]]]
+  if(h<19)return ['dinner','吃晚饭',byId[['fish','bread','inn','cafe'][p.i%4]]]
   return ['walk','散步',stops[p.i%stops.length]]
 }
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
     this.r=random(309+day(s))
+    s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
     const outside=data?.hero&&!data.mapScale?districtPoint(s.hero.x,s.hero.y):s.hero
     s.mapScale=landScale
@@ -146,7 +148,7 @@ export class Life {
   bond(p,n){const h=this.s.hearts;h[p.id]=Math.min(10,(h[p.id]||0)+n)}
   deliver(p){
     if(this.s.favours[p.id]!==1||!this.change({[p.want]:1},{},12))return false
-    this.s.favours[p.id]=2;this.bond(p,3)
+    remember(this,p,'wish');this.s.favours[p.id]=2;this.bond(p,3)
     const n=jobsDone(this.s)
     this.record('帮'+p.name+'找到了'+title(p.want)+'，收到 12 枚铜币。')
     if(n===6){this.s.festival=true;this.record('河灯会筹备好了。晴朗的傍晚六点，大家在喷泉边碰头。')}
@@ -170,7 +172,7 @@ export class Life {
   invitePair(spot){
     const {s}=this
     if(programme(s)<0||this.guests(spot).length)return []
-    const pair=this.people.filter(p=>!p.to?.event&&this.invite!==p.id&&p!==this.speaker&&p!==this.target)
+    const pair=this.people.filter(p=>p!==this.company?.person&&!p.to?.event&&this.invite!==p.id&&p!==this.speaker&&p!==this.target)
       .sort((a,b)=>dist(a,spot)-dist(b,spot)).slice(0,2)
     if(pair.length!==2)return []
     pair.forEach((p,index)=>{p.outing={spot,index,slot:programme(s),until:s.minutes+120}})
@@ -187,7 +189,7 @@ export class Life {
   routeNPCs(reset=false){
     const slot=programme(this.s)
     for(const p of this.people){
-      if(this.target===p||this.speaker===p)continue
+      if(p===this.company?.person||this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue
         this.invite=null;p.phase=null
@@ -215,7 +217,14 @@ export class Life {
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
     p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0)
   }
+  stand(all=false){
+    this.appointment=null
+    this.hero.rest=null
+    if(all||!['walk','lantern'].includes(this.company?.act))releaseFriend(this)
+    if(all)this.hero.lantern=false
+  }
   visit(dest){
+    this.stand(dest===this.company?.person)
     this.target=dest
     let goal=dest.landing||dest
     if(dest.type==='house')goal=rooms[dest.i].entry
@@ -269,6 +278,7 @@ export class Life {
       this.time(sim*1.6)
       this.routeNPCs()
       for(const p of this.people){
+        if(p===this.company?.person)continue
         if(this.target===p||this.speaker===p){p.walking=false;continue}
         if(p.inside){
           p.walking=false
@@ -287,7 +297,7 @@ export class Life {
         }
         if(!p.wait){
           p.wait=3+this.r()*10
-          const other=this.people.find(q=>q!==p&&q.level===p.level&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
+          const other=this.people.find(q=>q!==this.company?.person&&q!==p&&q.level===p.level&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
           if(other){
             p.yaw=Math.atan2(other.y-p.y,other.x-p.x);other.yaw=p.yaw+Math.PI
             p.social=other.social=2.6;p.friend=other.name;other.friend=p.name
@@ -303,10 +313,13 @@ export class Life {
     }
   }
   update(dt,dx=0,dy=0){
+    if(dx||dy)this.stand()
     this.stepTown(dt)
     if((dx||dy)&&!this.hero.flight)this.manual(dx,dy,dt)
     else walk(this.hero,dt*(7.6-3.65*this.indoorPace))
     this.locate()
+    together(this,dt)
+    if(!this.speaker&&!this.target)letters(this)
     if(this.target&&!this.hero.path.length){
       const dest=this.target;this.target=null
       this.hero.walking=false

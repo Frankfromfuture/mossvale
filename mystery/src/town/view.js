@@ -4,6 +4,8 @@ import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from
 import {Court,color} from './court.js'
 import {drawActor} from './actors.js'
 import {Silhouette} from './silhouette.js'
+import {riversideRest,cottageWeather} from './riverside-rest.js'
+import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
@@ -131,6 +133,12 @@ export class View{
       return
     }
     // Move with the walker, then gently frame the floor as the roof clears.
+    if(this.drift){
+      const t=this.drift.time
+      this.cx=this.drift.x+Math.sin(t*.13)*1.13
+      this.cy=this.drift.y+Math.sin(t*.09)*.88
+      return
+    }
     if(this.follow){
       const b=this.openRoom?.house
       const focus=near?life.indoorPace:0
@@ -415,13 +423,24 @@ export class View{
     // The same scale on both sides of every door. Individual heights still
     // come from the skeleton; the wide view keeps a readable minimum.
     const sz=Math.max(.49*DENSITY,.68*k)
+    const skiff=this.game?null:riversideRest(this,life,time)
+    cottageWeather(this,life,time,raining(sky))
     for(const p of [...life.people,life.hero]){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
-      const x=(p.x-this.cx)*k,y=(p.y-this.cy)*k,z=this.height(p)*k
+      // Keep the walker on its legal approach cell while sitting on a fixture.
+      const seat=p.rest?.seat,pool=p.rest?.act==='bath'&&this.room?.house.id==='bath'
+      const side=p.rest?.guest?1:-1
+      const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
+      const origin=atTable?this.room.world({x:side*1.22,y:1.58}):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?{x:seat.x+side*.43,y:seat.y+.035}:pool?this.room.world({x:side*.95,y:-.5}):p
+      const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
-      const rain=wet&&p.walking&&!roomAt(p)
+      if(['nap','picnic'].includes(p.rest?.act)){
+        for(let j=-3;j<=3;j++)for(let i=-1;i<=1;i++)
+          E.sphere(x+(j*.27-i*.27)*sz,y+(j*.27+i*.27)*sz,z-.23*sz,.34*sz,color((i+j)%2?0xffde9b:0xc3694d),'solid')
+      }
+      const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       if(this.preview?.person===p)this.outline.begin(foot,sz)
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
       if(this.preview?.person===p)this.outline.trace()
@@ -471,7 +490,7 @@ export class View{
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
     const to=life.target
-    if(to){
+    if(to&&!this.hideMarker){
       for(let j=0;j<p.path.length;j+=3){
         const step=p.path[j],q=this.project(step.x,step.y,this.height(step))
         if(q.sx>=0&&q.sx<W&&q.sy>=0&&q.sy<H)flat((q.sx|0)+(q.sy|0)*W,E.SIGNAL)
@@ -513,6 +532,24 @@ export class View{
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
       const y=OY+(v-this.art.oy-(this.cx+this.cy)*X*.5)*k/factor
       glow(Math.round(x),Math.round(y),Math.ceil(k*10),night*.68)
+    }
+    if(this.room?.cottage&&!s.cottage.dark){
+      for(const [i,item] of s.cottage.shelf.entries())if(item==='lamp'){
+        const [x,y,z]=shelfAt[i],pos=this.room.world({x,y}),lamp=this.project(pos.x,pos.y,(z+.86)*this.room.house.scale)
+        glow(Math.round(lamp.sx),Math.round(lamp.sy),Math.ceil(20*k),.52+night*.41)
+      }
+    }
+    if(!session&&p.lantern){
+      const hand=this.project(p.x+.32,p.y-.29,this.height(p)+.82)
+      glow(Math.round(hand.sx),Math.round(hand.sy),Math.round(17*k),.78)
+    }
+    if(!session&&night>.12&&!this.room&&!shelter(sky)){
+      for(let i=0;i<13;i++){
+        const x=p.x+5*Math.sin(i*11.7)+.48*Math.sin(tick*.6+i),y=p.y+4*Math.cos(i*9.3)+.37*Math.sin(tick+i)
+        if(bank(x,y)>4&&y> -32&&Math.abs(x)<37)continue
+        const q=this.project(x,y,.79+.3*Math.sin(i+tick))
+        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*2),.72+.4*Math.cos(i+tick*2))
+      }
     }
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)

@@ -1,3 +1,4 @@
+import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
 import {byId,objects,games,mod} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
@@ -25,6 +26,14 @@ export class TownUI extends Panels{
       const id=b.id,recipe=recipes[id]
       let html=''
       let a=''
+      const slow=this.app.slow
+      if(id==='home')a+=this.btn('布置小屋',()=>slow.decorate(),'strong')+this.btn('请朋友做客',()=>slow.choose('home'))+this.btn('煮杯茶',()=>slow.start('tea'))
+      if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
+      if(id==='wood')a+=this.btn('给小屋挑张桌子',()=>slow.decorate('table'))
+      if(id==='post')a+=this.btn('寄照片',()=>slow.album())
+      if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'))
+      if(id==='books')a+=this.btn('坐下看书',()=>slow.start('read'))
+      if(id==='bath')a+=this.btn('慢慢泡一会儿',()=>slow.start('bath'))
       if(b.job){
         html+=para(b.desc)
         a+=this.once('work-'+id,icon(b.reward)+b.job,()=>{
@@ -94,7 +103,7 @@ export class TownUI extends Panels{
       const act=side?this.btn('去'+room.fixtures[0].name,()=>this.app.go(room.fixtures[0]),'strong')+
           this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))}):
         (game?this.go(game,'去'+game.name):this.btn('看看街坊的心愿',()=>this.jobs()))
-      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act)}
+      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act+(id==='home'?this.btn('布置小屋',()=>this.app.slow.decorate()):'')+(id==='cafe'?this.btn('坐下喝咖啡',()=>this.app.slow.start('coffee')):''))}
     })
   }
   gathering(o){
@@ -108,7 +117,7 @@ export class TownUI extends Panels{
         const friends=life.guests(o).filter(p=>!p.path.length)
         if(!friends.length)return
         life.once(o.id)
-        for(const p of friends)life.bond(p,1)
+        for(const p of friends){life.bond(p,1);remember(life,p,'party')}
         const names=friends.map(p=>p.name).join('和')
         life.record('在'+o.name+'和'+names+e.activity+'。')
         life.s.playing={id:o.id,until:life.s.minutes+35}
@@ -183,7 +192,7 @@ export class TownUI extends Panels{
           break
         case 'parasol':
           description='遮阳伞下有两把空椅子，正好能看清海上的浮标。'
-          a+=this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')})+this.go(games[5],'去打沙滩板球')
+          a+=this.btn('躺着看云',()=>this.app.slow.start('nap'))+this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')})+this.go(games[5],'去打沙滩板球')
           break
         case 'apple':harvest('apple','摘苹果',2);nearGame('orchard');break
         case 'rack':harvest('wood','拾边角料',2);break
@@ -200,13 +209,14 @@ export class TownUI extends Panels{
           a+=this.once(o.id,'检查水压',()=>{for(const crop of Object.values(s.plots))crop.watered??=s.minutes;s.wallet+=3;return '水压正常，三块菜圃都浇过了。巡检收入 3 枚铜币。'});break
         case 'box':
           description='挑一位街坊寄张明信片。每个邮筒每天收一次信。'
-          a+=this.btn('选收件人',()=>this.send(o),'strong',life.today(o.id))+this.go(byId.post,'去买明信片');break
+          a+=this.btn('寄照片',()=>this.app.slow.album())+this.btn('选收件人',()=>this.send(o),'strong',life.today(o.id))+this.go(byId.post,'去买明信片');break
         case 'board':description='告示栏上钉着街坊们的字条。';a+=this.btn('街坊的心愿',()=>this.jobs(),'strong')+this.btn('查看天气',()=>this.weather())+this.btn('比赛场地',()=>this.games());break
         case 'spring':
           description=s.festival?'沿河的灯笼都扎好了，傍晚来看看吧。':'水底亮闪闪的，躺着一层许愿币。'
           a+=this.once(o.id,'许个愿',()=>{life.add('shell');return '喷泉边有一枚带着水珠的贝壳。'})+this.btn('看看大家的心愿',()=>this.jobs())+this.btn('等到黄昏',()=>{life.time(mod(1130-s.minutes,1440));this.close()});break
         case 'bench':
           description='现在是 '+clock(s.minutes)+'。坐下歇一会儿？'
+          a+=this.btn('在长椅上坐坐',()=>this.app.slow.start('sit',null,o),'strong')+this.btn('约人来坐',()=>this.app.slow.choose('sit',o))
           a+=[30,90,180].map(t=>this.btn('休息 '+t+' 分钟',()=>{life.time(t);this.close();this.app.toast('休息到了 '+clock(s.minutes))})).join('');break
         case 'lamp':
           description='天黑后会自动亮起。也可以单独控制这盏灯。'
@@ -236,7 +246,7 @@ export class TownUI extends Panels{
           description='阿团在路边伸了个懒腰，蹭了蹭你的裤腿。'
           a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return '阿团钻进花丛，又叼着一枝花跑回来。'})
           a+=this.deal('喂一条鱼',{fish:1},{shell:2});break
-        case 'pier':nearGame('angle');break
+        case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame('angle');break
         case 'bell':nearGame('chime');break
         case 'ferry':nearGame('slalom');a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
@@ -249,7 +259,7 @@ export class TownUI extends Panels{
     this.push(()=>({title:'寄一张明信片',badge:'paper',html:meta('送达后好感 +2')+grid(this.life.people.map(p=>this.row(p.name,p.job,'寄出',()=>{
       if(!this.s.bag.paper){this.item('paper');return}
       if(!this.life.once(o.id))return
-      this.life.add('paper',-1);this.life.bond(p,2);this.stack.pop();this.done('明信片寄给了'+p.name+'。')
+      remember(this.life,p,'mail');this.life.add('paper',-1);this.life.bond(p,2);this.stack.pop();this.done('明信片寄给了'+p.name+'。')
     },face(p))).join(''))}))
   }
 }

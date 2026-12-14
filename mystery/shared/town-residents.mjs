@@ -28,11 +28,28 @@ export const residents=[
  ['鱼伯','厨师','fish','boat','fish','小鱼先煎再下锅，汤就白了。','今天客人多，厨房还缺一条河鱼。',0x458e96],
  ['温棠','浴场掌柜','bath','clinic','herb','靠窗那个池子水浅，傍晚能看见燕子喝水。','想试一池薄荷浴，帮我摘一把嫩叶吧。',0x8665a1],
  ['阿汀','船工','boat','wood','toy','风从东边来时，贴着北岸划最省力。','妹妹过生日，想送她一条巴掌大的木船。',0x336067],
- ['果果','果农','home','bee','jam','苹果转半圈再摘，明年枝头还会结果。','想尝尝今年头一锅苹果酱，家里有吗？',0xb8433a],
+ ['果果','果农','shop','bee','jam','苹果转半圈再摘，明年枝头还会结果。','想尝尝今年头一锅苹果酱，家里有吗？',0xb8433a],
  ['冬仔','滑手','school','station','shell','半管边上那道白印是我练了两周才滑出来的。','打算拿贝壳给滑板做个挂件。',0x47733a],
  ['七月','画师','inn','books','tea','老桥一到傍晚就变成粉红色，你留意过吗？','再画十分钟就收笔，来杯咖啡刚刚好。',0xdd9c42],
  ['莫笛','乐手','hall','cafe','bread','码头那四口钟，敲得好能跟汽笛和声。','排练赶不上吃饭，给我留个面包吧。',0x8a3740],
  ['周圆','球场看守','station','school','apple','刮风时把球打低一点，过网就好。','跟孩子们跑了一下午，嘴里干得能冒火，来个苹果吧。',0x2d84a2]
 ].map(([name,job,work,visit,want,line,request,color],i)=>({i,name,job,work,visit,want,line,request,color,type:'person',id:'p'+i,
-  home:['inn','home','bath','bee','inn','home','books','station','clinic','bee','flower','cafe','books','shop','station','beacon','fish','bath','boat','home','inn','home','inn','shop'][i]}))
+  home:['inn','school','bath','bee','inn','bread','books','station','clinic','bee','flower','cafe','books','shop','station','beacon','fish','bath','boat','shop','inn','lodge','inn','shop'][i]}))
 export const workLines=['筛麦子','备课','换床单','擦镜片','修椅子','揉面','校钟','分信','整理药柜','照看蜂箱','剪花枝','煮咖啡','给书贴签','理货','查时刻表','擦灯罩','洗菜','叠毛巾','补船缝','挑果子','练滑板','画速写','排练','捡球']
+
+// Stored events use fixed vocabulary shared by the diary and the model prompt.
+export const pastimes={
+ sit:'并肩坐了一会儿',tea:'一起喝了杯茶',coffee:'一起喝了咖啡',read:'一起看书',
+ nap:'躺着看云',paint:'一起写生',bath:'一起泡了温泉',picnic:'一起野餐',
+ walk:'一起散步',lantern:'提灯散步',fish:'在岸边钓鱼',boat:'一起坐船看风景',skip:'在河边打水漂',
+ home:'到河畔小屋做客',photo:'一起拍了张照片',mail:'收到一张明信片',
+ party:'参加了街坊小聚',wish:'一起办完了心愿',gift:'收到一份礼物'
+}
+export const corners=['街角','河边','椰湾沙滩','榉树公园','风铃公园','北山','河畔小屋','桥头咖啡馆','旧河图书馆','暖泉浴场','窗边','广场']
+export const keepsakes={lamp:'暖灯',herb:'薄荷盆栽',flower:'花瓶',shell:'贝壳风铃',toy:'木船',book:'故事书',apple:'果篮',star:'星图',tea:'茶壶',photo:'墙上的照片'}
+export function memoryText(m){
+  if(!m||!Object.hasOwn(pastimes,m.act)||!Number.isInteger(m.place)||!corners[m.place]||
+    !Number.isInteger(m.sky)||!weather[m.sky]||!Number.isInteger(m.day)||m.day<1||m.day>999999)return ''
+  const detail=Object.hasOwn(keepsakes,m.detail)?keepsakes[m.detail]:''
+  return '第 '+m.day+' 天 · '+weather[m.sky]+' · '+corners[m.place]+' · '+pastimes[m.act]+(detail?'（'+detail+'）':'')
+}

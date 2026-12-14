@@ -1,3 +1,4 @@
+import {cottageWalls,ornaments,fabric} from './cottage.js'
 import {Art,brass,cream,deep,timber,iron,stone,tint,mix} from './raster.js'
 import {pot,crate,seat} from './scenery.js'
 
@@ -21,8 +22,8 @@ function bed(a,x,y,c){
   for(let j=0;j<3;j++)a.box(x,y+1.24+j*.26,1.13,2.06,.09,.02,cream)
   a.box(x,y-1.4,.93,1.73,.8,.19,0xfff7d9)
 }
-function detailsAtLeft(a,b){
-  const {roof:c}=b,id=b.style||b.id,x=-5.07,y=.05
+function detailsAtLeft(a,b,c=b.roof){
+  const id=b.style||b.id,x=-5.07,y=.05
   if(bedIds.includes(id))return bed(a,x,y,id==='clinic'?0x8fb6ad:c)
   if(['cafe','school','station'].includes(id)){
     seat(a,x,-1.42);seat(a,x,1.84)
@@ -128,7 +129,9 @@ function bedroom(a,room,level){
 
 export function makeRoom(room,level=0){
   const b=room.house
-  const a=new Art(380,248,147,b.i+1041),{roof:c}=b,id=b.style||b.id
+  const home=room.cottage
+  const a=new Art(380,248,147,b.i+1041),c=home?fabric[home.rug]:b.roof,id=b.style||b.id
+  const wall=home?mix(fabric[home.wall],cream,.63):b.wall
   const stocks=[c,b.wall,0x56806b,0xb05839,0xe1a249,cream]
   a.box(0,0,-.45,13.5,10.84,.45,timber)
   for(let i=0;i<24;i++){
@@ -136,7 +139,7 @@ export function makeRoom(room,level=0){
     a.box(0,y,-.01,13.46,.43,.023,tint(id==='bath'?0x967f72:0xb9895e,.9+.22*a.r()))
     for(let j=-2;j<=2;j++)a.box(j*3.1+i%2*1.4-.8,y,.014,.036,.41,.013,timber)
   }
-  a.box(-6.6,0,0,.31,10.73,4.06,b.wall);a.box(0,-5.24,0,13.37,.31,4.06,b.wall)
+  a.box(-6.6,0,0,.31,10.73,4.06,wall);a.box(0,-5.24,0,13.37,.31,4.06,wall)
   for(const h of [.06,3.94]){
     a.box(-6.58,0,h,.38,10.78,.25,timber);a.box(0,-5.23,h,13.41,.36,.25,timber)
   }
@@ -156,12 +159,13 @@ export function makeRoom(room,level=0){
     a.box(0,5.24,.99,13.45,.16,.12,0xb68456)
     return a.finish()
   }
-  for(let j=-2;j<=2;j++)shelves(a,j*2.54,-5,.19,stocks)
+  for(let j=-2;j<=2;j++)if(!home||Math.abs(j)===2)shelves(a,j*2.54,-5,.19,stocks)
   a.box(.14,1.1,.03,6.85,5.6,.02,c);a.box(.14,1.1,.05,6.45,5.2,.013,mix(c,cream,.54))
   a.box(.14,1.1,.07,6.13,4.87,.014,mix(c,cream,.17))
   for(let i=-3;i<=3;i++)a.box(i*.81,3.14,.09,.35,.16,.01,cream)
   a.id=301
-  if(id==='bath'){
+  if(home)cottageWalls(a,home)
+  else if(id==='bath'){
     for(let j=0;j<3;j++)a.round(0,-.5,.12+.24*j,2.16-.12*j,.24,stone,14)
     a.round(0,-.5,.86,1.78,.029,0x70c2b7,14)
   }else{
@@ -177,9 +181,10 @@ export function makeRoom(room,level=0){
       else a.box(u,-.54,1.35,.71,.83,.06+a.r()*.29,a.pick(stocks))
     }
   }
-  a.id=302;detailsAtLeft(a,b)
+  a.id=302;detailsAtLeft(a,b,home?fabric[home.bedding]:b.roof)
   a.id=303
-  if(room.floors.length>1)staircase(a,room,0)
+  if(home)ornaments(a,home)
+  else if(room.floors.length>1)staircase(a,room,0)
   else{
     a.box(5.18,.24,0,1.65,2.82,.94,timber)
     a.box(5.18,.24,.94,1.85,2.99,.17,0xd1a572)
