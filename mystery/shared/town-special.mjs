@@ -1,5 +1,5 @@
-// Question choices double as the vocabulary for the simulation and chat.
-// Text typed by a player is kept out of the town's HTML and system messages.
+// The simulation uses known places and actions. Keep the player's own words
+// separately for the editor, display and the user message in a conversation.
 import {residents,title} from './town-residents.mjs'
 
 export const genders=['女','男','不设定']
@@ -37,7 +37,8 @@ export const careers={
   木匠:['wood','打磨椅背','wood','belt'],运动员:['station','准备下午的训练','ball','sport','band'],
   邮差:['post','整理寄往山里的信','letter','strap','visor'],店主:['shop','核对铺里的账目','purse','vest'],
   护林员:['ranger','记录树林里的鸟鸣','scope','belt','flat'],自由职业:['tea','带着笔记本做事','book','scarf'],
-  退休:['go','摆棋等老朋友','watch','long'],暂时休息:['inn','在窗边休息','cup','hood']
+  退休:['go','摆棋等老朋友','watch','long'],暂时休息:['inn','在窗边休息','cup','hood'],
+  镇民:['hall','忙自己的事','book','vest']
 }
 // A favourite hangout, reason for visiting, and a corresponding wish.
 export const interests={
@@ -46,7 +47,7 @@ export const interests={
   花草:['seedhouse','照料花苗','flower'],美食:['fish','尝新菜','soup'],烘焙:['bread','试做点心','flour'],
   星空:['stars','看星图','star'],看海:['shellshop','听潮声','shell'],钓鱼:['boat','去船坞看鱼','fish'],
   运动:['school','在操场跑步','water'],手作:['kiln','给陶杯上釉','toy'],喝茶:['tea','坐下喝杯茶','teaLeaf'],
-  下棋:['go','下盘慢棋','apple']
+  下棋:['go','下盘慢棋','apple'],闲逛:['beacon','沿着河岸走走','apple']
 }
 export const clocks=['早起','随小镇作息','晚睡']
 export const placesOfStay=['山雀旅店','松烟山舍','雪线书屋']
@@ -56,13 +57,54 @@ const clean=(v,n)=>typeof v==='string'?Array.from(v.normalize('NFC').replace(/[\
 const pick=(v,list)=>typeof v==='string'&&list.includes(v)?v:list[0]
 const choose=(v,dict)=>[...new Set(Array.isArray(v)?v:[])].filter(k=>typeof k==='string'&&Object.hasOwn(dict,k)).slice(0,3)
 export const validName=v=>typeof v==='string'&&/^[\p{L}\p{M}\p{N}·. •_-]{1,12}$/u.test(v)&&!!v.trim()
+export const detailLimits={tie:30,features:120,traits:100,likes:100,job:40,clock:60,home:50}
+const aliases={
+  母亲:/妈妈|老妈|养母/,父亲:/爸爸|老爸|养父/,祖辈:/爷爷|奶奶|外公|外婆/,兄弟姐妹:/哥哥|姐姐|弟弟|妹妹/,
+  好朋友:/好友|挚友|发小|闺蜜|死党/,伴侣:/爱人|丈夫|妻子|男友|女友|恋人/,仇人:/死对头|宿敌/,暗恋的人:/暗恋|单恋/,
+  寡言:/话少|不爱说话|沉默/,外向:/活泼|健谈|开朗|热情/,慢热:/害羞|内向|腼腆/,幽默:/搞笑|风趣|爱开玩笑/,细心:/细致|体贴/,
+  阅读:/看书|读书|小说|图书/,音乐:/弹琴|吉他|唱歌|听歌|钢琴/,摄影:/拍照|拍摄|拍片|相机|胶片/,
+  画画:/绘画|素描|水彩|速写/,花草:/种花|养花|花园|园艺/,烘焙:/做蛋糕|烤面包/,手作:/手工|陶艺|陶瓷|编织/,
+  运动:/跑步|游泳|打球|健身|骑行/,星空:/观星|星星|天文/,散步:/散心|漫步|遛狗/,喝茶:/品茶|泡茶/,下棋:/围棋|象棋/,
+  医生:/医师|护士|护理|大夫|医院|诊所/,老师:/教师|教授|任教|教书/,学生:/在读|读研|研究生/,画师:/画家|插画|绘师/,
+  乐手:/音乐人|琴师|歌手|乐队/,作家:/作者|写作|编辑|写手/,花艺师:/花匠|园丁|花店/,面包师:/甜点师|烘焙师/,
+  摄影师:/摄像师|摄影工作/,木匠:/木工/,店主:/开店|店长|店员/,咖啡师:/咖啡店|咖啡馆/,邮差:/邮递员/,
+  早起:/早睡|晨型|清晨|[四五六456]点起/,晚睡:/熬夜|夜猫|晚起|夜班|凌晨|夜里|睡得晚/,
+  松烟山舍:/山舍|山里|山上|山脚|山间|木屋/,雪线书屋:/书屋|书店|雪线|图书馆/,山雀旅店:/旅店|旅馆|客栈/
+}
+function match(text,keys){
+  if(keys.includes(text))return [text]
+  const hits=[]
+  for(const key of keys){
+    const i=text.indexOf(key),j=aliases[key]?text.search(aliases[key]):-1
+    const at=i<0?j:j<0?i:Math.min(i,j)
+    if(at>=0&&!/(?:不爱|不喜欢|讨厌|不是|不再|不|没)$/.test(text.slice(0,at)))hits.push([key,at])
+  }
+  return hits.sort((a,b)=>a[1]-b[1]).map(([key])=>key)
+}
+export function interpret(details){
+  const likes=match(details.likes,Object.keys(interests))
+  return {tie:match(details.tie,Object.keys(ties))[0]||'',job:match(details.job,Object.keys(careers))[0]||'镇民',
+    traits:match(details.traits,Object.keys(traits)),likes:likes.length?likes:['闲逛'],
+    clock:match(details.clock,clocks)[0]||'随小镇作息',home:match(details.home,placesOfStay)[0]||placesOfStay[0]}
+}
+export function editDetails(p){
+  if(p?.details)return {...p.details}
+  return Object.fromEntries(Object.keys(detailLimits).map(k=>[k,Array.isArray(p?.[k])?p[k].join('、'):p?.[k]||'']))
+}
 export function profile(raw){
   if(!raw||typeof raw.id!=='string'||!specialId.test(raw.id)||!validName(raw.name)||!Number.isInteger(raw.age)||raw.age<1||raw.age>110)return null
-  const name=clean(raw.name,12),likes=choose(raw.likes,interests),traitsList=choose(raw.traits,traits)
-  if(!name||residents.some(p=>p.name===name)||!likes.length||!traitsList.length)return null
-  return {id:raw.id,name,age:raw.age,gender:pick(raw.gender,genders),tie:pick(raw.tie,Object.keys(ties)),
-    job:pick(raw.job,Object.keys(careers)),traits:traitsList,likes,clock:pick(raw.clock,clocks),home:pick(raw.home,placesOfStay),
+  const name=clean(raw.name,12)
+  if(!name||residents.some(p=>p.name===name))return null
+  const base={id:raw.id,name,age:raw.age,gender:pick(raw.gender,genders),
     call:clean(raw.call,12),notes:clean(raw.notes,280),voice:clean(raw.voice,200)}
+  if(raw.details&&typeof raw.details==='object'&&!Array.isArray(raw.details)){
+    const details=Object.fromEntries(Object.entries(detailLimits).map(([k,n])=>[k,clean(raw.details[k],n)]))
+    return {...base,details,...interpret(details)}
+  }
+  const likes=choose(raw.likes,interests),traitsList=choose(raw.traits,traits)
+  if(!likes.length||!traitsList.length)return null
+  return {...base,tie:pick(raw.tie,Object.keys(ties)),job:pick(raw.job,Object.keys(careers)),traits:traitsList,
+    likes,clock:pick(raw.clock,clocks),home:pick(raw.home,placesOfStay)}
 }
 export function townPerson(info){
   const [work,task]=careers[info.job],[visit,,want]=interests[info.likes[0]]
@@ -70,7 +112,7 @@ export function townPerson(info){
   const lead=validName(info.call)?info.call+'，':''
   const line=reserved?'有事就说吧。':info.traits.includes('寡言')?'嗯，来了。':info.traits.includes('外向')?'来得正好！一起去转转？':
     info.tie==='母亲'||info.tie==='父亲'?'今天忙完了？坐下歇会儿。':'今天过得怎么样？'
-  return {id:info.id,i:24,type:'person',special:info,name:info.name,job:info.job,work,task,visit,want,
+  return {id:info.id,i:24,type:'person',special:info,name:info.name,job:info.details?.job||info.job,work,task,visit,want,
     home:lodgings[placesOfStay.indexOf(info.home)],line:lead+line,
     request:(reserved?'我自己也能去找。正好缺点':'下次过来，能帮我带点')+title(want)+(reserved?'。':'吗？')}
 }

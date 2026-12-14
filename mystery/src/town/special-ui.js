@@ -1,4 +1,4 @@
-import {careers,clocks,genders,interests,placesOfStay,profile,routine,ties,traits,validName} from '../../shared/town-special.mjs'
+import {detailLimits,editDetails,genders,interpret,profile,routine,validName} from '../../shared/town-special.mjs'
 import {memoryText,residents} from '../../shared/town-residents.mjs'
 import {byId,roomAt,mod} from './world.js'
 import {clock,day} from './life.js'
@@ -14,20 +14,19 @@ const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const names=['相识','日常','模样','口吻']
 const fresh=()=>({
   id:'guest-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join(''),
-  name:'',age:26,gender:'女',tie:'暗恋的人',call:'',traits:['温柔'],likes:['阅读'],job:'画师',clock:'随小镇作息',
-  home:placesOfStay[0],notes:'',voice:'',look:{}
+  name:'',age:26,gender:'女',call:'',notes:'',voice:'',look:{}
 })
 const field=(title,id,value,length,placeholder='',multi=false)=>{
   const attr=' data-field="'+id+'" maxlength="'+length+'" placeholder="'+escape(placeholder)+'" autocomplete="off"'
   return '<label class="guest-field">'+title+(multi?'<textarea rows="3"'+attr+'>'+escape(value)+'</textarea>':
     '<input type="text"'+attr+' value="'+escape(value)+'">')+'</label>'
 }
-const select=(title,id,list,value,look=false)=>'<label class="guest-field">'+title+'<select data-'+(look?'look':'field')+'="'+id+'">'+
-  list.map((v,i)=>'<option'+((look?i:v)===value?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
-function chips(title,id,list,value){
-  const isMany=Array.isArray(value)
-  return '<fieldset class="guest-options" data-choices="'+id+'"><legend>'+title+(isMany?'<small>最多 3 项</small>':'')+'</legend>'+
-    list.map(v=>'<button type="button" aria-pressed="'+(isMany?value.includes(v):v===value)+'">'+v+'</button>').join('')+'</fieldset>'
+const detail=(d,key,label,hint,multi=false)=>field(label,key,d.details[key],detailLimits[key],hint,multi)
+const select=(title,id,list,value)=>'<label class="guest-field">'+title+'<select data-look="'+id+'">'+
+  list.map((v,i)=>'<option'+(i===value?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
+function genderOptions(gender){
+  return '<fieldset class="guest-options"><legend>性别</legend>'+genders.map(v=>
+    '<button type="button" aria-pressed="'+(gender===v)+'">'+v+'</button>').join('')+'</fieldset>'
 }
 function where(life,p){
   if(life.company?.person===p)return life.company.joined?'和你在一起':'正往你这边来'
@@ -35,22 +34,33 @@ function where(life,p){
   const room=roomAt(p)
   return (room?room.house.name+(p.level?' '+(p.level+1)+' 层':''):p.to.name+'附近')+' · '+(p.social>0?'和'+p.friend+'聊天':p.task)
 }
-function banner(info,build){
-  const d=info
+function banner(d,build){
+  const t=editDetails(d)
+  const bio=[t.tie,Number.isFinite(d.age)?d.age+' 岁':'',t.job].filter(Boolean).join(' · ')
+  const about=[t.traits,t.likes].filter(Boolean).join(' · ')||t.features
   return '<div class="guest-banner"><div class="guest-face">'+face(build)+'</div><div><b data-name>'+escape(d.name||'特别的人')+'</b>'+
-    '<small data-bio>'+escape(d.tie)+' · '+escape(d.age)+' 岁 · '+escape(d.job)+'</small><small data-traits>'+escape(d.traits.join('、'))+'　喜欢'+escape(d.likes.join('、'))+'</small></div></div>'
+    '<small data-bio>'+escape(bio)+'</small>'+(about?'<small data-traits>'+escape(about)+'</small>':'')+'</div></div>'
 }
 function identity(d){
   return '<div class="guest-fields">'+field('怎么称呼这个人','name',d.name,12,'填个名字或昵称')+
     field('这个人怎么叫你','call',d.call,12,'比如“小林”')+'</div>'+
-    '<div class="guest-pair">'+chips('性别','gender',genders,d.gender)+
+    '<div class="guest-pair">'+genderOptions(d.gender)+
     '<label class="guest-field">年龄<input type="number" inputmode="numeric" min="1" max="110" data-field="age" value="'+escape(d.age)+'"></label></div>'+
-    chips('和你的关系','tie',Object.keys(ties),d.tie)+field('你们之间的事','notes',d.notes,280,'比如，我们高中同桌。每次我紧张，阿澈都会先讲个冷笑话。',true)
+    detail(d,'tie','和你的关系','比如，暗恋的人、外婆、曾经的室友')+
+    detail(d,'features','长什么样 · 边写边看头像','比如，栗色长发，戴圆框眼镜，爱穿浅蓝色卫衣，笑起来很温柔。',true)+
+    field('你们之间的事','notes',d.notes,280,'比如，我们高中同桌。每次我紧张，阿澈都会先讲个冷笑话。',true)
 }
-function daily(d){
-  return chips('性格','traits',Object.keys(traits),d.traits)+chips('喜好','likes',Object.keys(interests),d.likes)+
-    '<div class="guest-fields">'+select('职业','job',Object.keys(careers),d.job)+select('住处','home',placesOfStay,d.home)+'</div>'+
-    chips('作息','clock',clocks,d.clock)
+function dayHint(d,today){
+  const rows=routine(d,today)
+  return [clock(rows[0][0])+' 吃早饭',byId[rows[1][2]].name,byId[rows[3][2]].name,'住在'+d.home].join(' · ')
+}
+function daily(d,today){
+  return detail(d,'traits','性格','比如，刚认识时话少，熟了以后爱开玩笑。',true)+
+    detail(d,'likes','喜好','比如，喜欢拍照、养花，雨天会窝在窗边看小说。',true)+
+    detail(d,'job','职业','比如，儿科护士、独立插画师')+
+    '<div class="guest-fields">'+detail(d,'clock','作息','比如，早起，午后小睡')+
+    detail(d,'home','住处','比如，山脚下的小木屋')+'</div>'+
+    '<div class="guest-day"><b>在镇上的一天</b><span data-plan>'+dayHint(d,today)+'</span></div>'
 }
 function voicePage(d,sample){
   return field('说话习惯','voice',d.voice,200,'可以自己写，也可以用下面的聊天记录提炼。比如，回话很短，习惯先说“嗯嗯”，很少用句号。',true)+
@@ -152,6 +162,8 @@ export class SpecialUI{
   edit(){
     const {ui,life}=this,existing=life.special
     const d=existing?structuredClone(life.s.special):fresh()
+    d.details=editDetails(existing?d:null)
+    Object.assign(d,interpret(d.details))
     const sample={sides:['','',''],text:'',side:0}
     let tab=0,page=0
     const notice=t=>{const el=ui.layer.querySelector('.guest-warning');el.textContent=t;el.hidden=!t}
@@ -159,6 +171,8 @@ export class SpecialUI{
     const paint=()=>{
       const frame=ui.layer.querySelector('.guest-banner')
       frame.outerHTML=banner(d,display())
+      const hint=ui.layer.querySelector('[data-plan]')
+      if(hint)hint.textContent=dayHint(d,day(life.s))
     }
     const go=i=>{tab=i;ui.show()}
     const save=()=>{
@@ -179,55 +193,65 @@ export class SpecialUI{
       if(!stored)ui.show('浏览器存储已满，这次设置暂时保留在本页。')
       else ui.show(person.name+(existing?'的设定更新了。':'搬到了'+info.home+'。'))
     }
+    const isAuto=()=>!Object.keys(d.look).length
+    const selected=look=>Object.keys(options).every(k=>d.look[k]===look[k])
     const wardrobe=()=>{
-      const a=display().choices
+      const auto=appearance(d),a=display().choices
+      const summary=['hair','cut','specs','color','coat'].filter(k=>k!=='specs'||auto.choices.specs)
+        .map(k=>options[k][auto.choices[k]+1]).join(' · ')
       const variants=Array.from({length:12},(_,n)=>{
         const i=page*12+n,look=preset(i)
-        return '<button type="button" data-variant="'+i+'" aria-label="造型 '+(i+1)+'">'+face(appearance(d,look))+'</button>'
+        return '<button type="button" data-variant="'+i+'" aria-pressed="'+selected(look)+'" aria-label="造型 '+(i+1)+'">'+face(appearance(d,look))+'</button>'
       }).join('')
-      return '<div class="guest-pages">'+ui.btn('上一组',()=>{page=(page+7)%8;ui.show()})+'<b>造型 '+(page+1)+' / 8</b>'+ui.btn('下一组',()=>{page=(page+1)%8;ui.show()})+'</div>'+
-        '<div class="guest-faces">'+variants+'</div>'+actions(ui.btn('按问卷搭配',()=>{d.look={};ui.show()}))+meta('换一套造型后，还可以单独调发型、神情和衣着。')+
-        '<div class="guest-fields">'+Object.entries(options).map(([id,[label,...list]])=>select(label,id,list,a[id],true)).join('')+'</div>'
+      return '<button type="button" data-auto class="guest-auto" aria-pressed="'+isAuto()+'">'+face(auto)+
+        '<span><b>按描述搭配</b><small>'+summary+'</small></span><em>'+(isAuto()?'已选用':'重新选用')+'</em></button>'+
+        '<div class="guest-pages">'+ui.btn('上一组',()=>{page=(page+7)%8;ui.show()})+'<b>造型 '+(page+1)+' / 8</b>'+ui.btn('下一组',()=>{page=(page+1)%8;ui.show()})+'</div>'+
+        '<div class="guest-faces">'+variants+'</div>'+head('微调模样')+
+        '<div class="guest-fields">'+Object.entries(options).map(([id,[label,...list]])=>select(label,id,list,a[id])).join('')+'</div>'
     }
     const ready=root=>{
       for(const el of root.querySelectorAll('[data-field]'))el.oninput=()=>{
         const k=el.dataset.field
-        d[k]=k==='age'?el.valueAsNumber:el.value
+        if(Object.hasOwn(detailLimits,k)){
+          d.details[k]=el.value
+          Object.assign(d,interpret(d.details))
+          if(k==='features')d.look={}
+        }else d[k]=k==='age'?el.valueAsNumber:el.value
         if(['notes','voice','call'].includes(k))return
         if(k==='name')root.querySelector('[data-name]').textContent=d.name||'特别的人'
         else paint()
         notice('')
       }
-      for(const group of root.querySelectorAll('[data-choices]'))group.onclick=e=>{
-        const b=e.target.closest('button')
-        if(!b)return
-        const k=group.dataset.choices,v=b.textContent
-        notice('')
-        if(Array.isArray(d[k])){
-          if(d[k].includes(v)){
-            if(d[k].length===1){notice('请先选另一项，再取消这一项。');return}
-            d[k]=d[k].filter(x=>x!==v)
-          }else if(d[k].length<3)d[k].push(v)
-          else{notice('最多选 3 项。点已选项可以取消。');return}
-        }else d[k]=v
-        for(const option of group.querySelectorAll('button'))
-          option.setAttribute('aria-pressed',String(Array.isArray(d[k])?d[k].includes(option.textContent):d[k]===option.textContent))
+      for(const b of root.querySelectorAll('.guest-options button'))b.onclick=()=>{
+        d.gender=b.textContent
+        for(const option of root.querySelectorAll('.guest-options button'))
+          option.setAttribute('aria-pressed',String(option===b))
         paint()
       }
-      for(const el of root.querySelectorAll('[data-look]'))el.onchange=()=>{
-        d.look[el.dataset.look]=el.selectedIndex;paint()
-      }
-      for(const el of root.querySelectorAll('[data-variant]'))el.onclick=()=>{
-        d.look=preset(Number(el.dataset.variant))
-        for(const b of root.querySelectorAll('[data-variant]'))b.setAttribute('aria-pressed',String(el===b))
-        for(const v of root.querySelectorAll('[data-look]'))v.selectedIndex=d.look[v.dataset.look]
-        paint()
+      if(tab===2){
+        const auto=root.querySelector('[data-auto]')
+        const refresh=()=>{
+          auto.setAttribute('aria-pressed',String(isAuto()))
+          auto.querySelector('em').textContent=isAuto()?'已选用':'重新选用'
+          for(const b of root.querySelectorAll('[data-variant]'))
+            b.setAttribute('aria-pressed',String(selected(preset(Number(b.dataset.variant)))))
+          const choices=display().choices
+          for(const el of root.querySelectorAll('[data-look]'))el.selectedIndex=choices[el.dataset.look]
+          paint()
+        }
+        auto.onclick=()=>{d.look={};refresh()}
+        for(const el of root.querySelectorAll('[data-look]'))el.onchange=()=>{
+          d.look[el.dataset.look]=el.selectedIndex;refresh()
+        }
+        for(const el of root.querySelectorAll('[data-variant]'))el.onclick=()=>{
+          d.look=preset(Number(el.dataset.variant));refresh()
+        }
       }
       if(tab===3)return connectReader(root,sample,d)
     }
     ui.push(()=>({title:existing?'编辑人物':'特别的人',badge:'star',kind:'guest-editor',ready,
       html:banner(d,display())+'<div class="guest-tabs">'+names.map((name,i)=>ui.btn(name,()=>go(i),tab===i?'chosen':'')).join('')+'</div>'+
-        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
+        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d,day(life.s)),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
         '<div class="guest-warning" role="alert" hidden></div><div class="actions guest-steps">'+
           (tab?ui.btn('上一步',()=>go(tab-1)):'')+
           (existing||tab===3?ui.btn(existing?'保存修改':'搬进青苔镇',save,'strong'):'')+

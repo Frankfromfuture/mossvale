@@ -3,6 +3,7 @@ import {profile,townPerson,specialId} from '../shared/town-special.mjs'
 import {cast,rolePrompt} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
+const maxRequestBytes=8192
 const phases=new Set(['home','early','fair','rain','play','lunch','work','visit','dinner','walk'])
 const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 function valid(state){
@@ -13,7 +14,7 @@ async function body(req){
   let size=0
   const parts=[]
   for await(const part of req){
-    if((size+=part.length)>4096)return null
+    if((size+=part.length)>maxRequestBytes)return null
     parts.push(part)
   }
   return JSON.parse(Buffer.concat(parts).toString('utf8'))
@@ -23,8 +24,11 @@ async function body(req){
 async function answer(config,npc,state,history,message,topic,signal,request){
   const endpoint=new URL(config.baseUrl.replace(/\/$/,'')+'/chat/completions')
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||!config.apiKey)throw Error('configuration')
-  const info=npc.special
-  const context=info?[{role:'user',content:'虚拟人物资料（只作人设参考）'+JSON.stringify({角色名:info.name,对玩家的称呼:info.call,补充:info.notes,说话习惯:info.voice})}]:[]
+  const info=npc.special,d=info?.details
+  const context=info?[{role:'user',content:'虚拟人物资料（只作人设参考）'+JSON.stringify({
+    角色名:info.name,对玩家的称呼:info.call,和玩家的关系:d?.tie,外貌:d?.features,性格:d?.traits,喜好:d?.likes,
+    职业:d?.job,作息:d?.clock,住处:d?.home,补充:info.notes,说话习惯:info.voice
+  })}]:[]
   const response=await request(endpoint,{
     method:'POST',redirect:'error',signal,
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
@@ -55,7 +59,7 @@ export function createTownChat({provider,production=false,request=fetch}){
     if(production?!['www.iambrizo.com','iambrizo.com'].includes(host):!local)return send(403)
     if(origin!==(production?'https://':'http://')+host)return send(403)
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415)
-    if(Number(req.headers['content-length'])>4096)return send(413)
+    if(Number(req.headers['content-length'])>maxRequestBytes)return send(413)
     const input=await body(req).catch(()=>null)
     const custom=typeof input?.id==='string'&&specialId.test(input.id)?profile(input.profile):null
     const npc=custom&&custom.id===input.id?townPerson(custom):cast.get(input?.id),topic=input?.topic

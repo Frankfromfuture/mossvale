@@ -40,7 +40,7 @@ export class Panels{
     return '<button'+this.bind(fn)+' class="'+style+'"'+(disabled?' disabled':'')+'>'+label+'</button>'
   }
   row(label,sub,side,fn,front=''){
-    return this.btn(front+'<span><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span><em>'+side+'</em>',fn,'row')
+    return this.btn(front+'<span><b>'+label+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><em>'+side+'</em>',fn,'row')
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
@@ -73,7 +73,7 @@ export class Panels{
       this.dialogue?.dispose();this.dialogue=null
       this.speech.classList.toggle('town-talk',!!this.life.speaker)
       const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
-      const caption=portrait+'<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
+      const caption=portrait+'<b>'+title+(detail?'<small>'+esc(detail)+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
       if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.resume,screen.onTopic)
       this.speech.hidden=false
@@ -231,7 +231,8 @@ export class Panels{
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
       return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
     }
-    this.at(subject,()=>({title:p.name,detail:p.special?p.special.tie+' · '+p.job:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
+    const relation=p.special?.details?.tie??p.special?.tie
+    this.at(subject,()=>({title:p.name,detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
   }
   weather(){
     const {s,life}=this

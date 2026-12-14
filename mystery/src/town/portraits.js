@@ -230,6 +230,12 @@ export function portrait(style,shirt){
     r(glint,x-radius+1,y-2,Math.max(2,radius-1),1)
   }
   // Hair behind the shoulders, then neck, clothing and ears.
+  if(cut==='long'){
+    p(locks,5,14,13,7,28,8,33,15,36,39,29,43,7,43,2,38)
+    p(hair,6,16,12,13,10,36,4,38,5,27)
+    p(hair,29,12,32,16,35,38,30,35)
+    r(glint,6,20,2,11);r(glint,31,20,1,12)
+  }
   if(bob){
     o(locks,18,21,14,15)
     p(hair,5,18,13,22,12,35,4,33,2,30,5,29)
@@ -335,6 +341,11 @@ export function portrait(style,shirt){
       if(part)p(locks,15,16,21,11,22,8,23,12,19,15)
       else p(hair,13,13,18,10,26,11,25,17,22,15,20,17,18,15,15,17)
     }
+  }
+  if(cut==='long'){
+    p(locks,6,16,11,15,10,30,13,40,8,38,6,32)
+    p(hair,7,15,10,14,9,30,11,37,8,34)
+    r(glint,8,17,1,11)
   }
   if(cut==='braid'){
     for(let j=0;j<7;j++)lock(7+j%2,22+j*3,j<3?3:2)

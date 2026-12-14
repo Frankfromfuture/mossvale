@@ -246,7 +246,7 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
   const {cut,hair,locks,glint,beard,skin,specs,hat,hatColor:c,trim}=style
   const r=.273+(style.build-1)*.063
   const band=hat==='band'||hat==='wrap',covered=hat&&!band
-  const bob=cut==='bob'||cut==='flower'
+  const long=cut==='long',bob=cut==='bob'||cut==='flower'||long
   // Cheek, brow and jaw have different widths. Hair wraps around the ear
   // and stops at the temples, with room underneath a close-fitting cap.
   shape(f,s,h,[
@@ -255,7 +255,7 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
     [.293,0,0,skin,-.025]])
   const back=front=>front<.38?locks:null
   shape(f,s,h,[
-    [bob?-.307:-.182,bob?.257:.18,bob?r+.061:r*.77,null,-.085],
+    [long?-.55:bob?-.307:-.182,bob?.257:.18,bob?r+.061:r*.77,null,long?-.17:-.085],
     [-.052,.299,bob?r+.073:r+.022,back,-.049],
     [.115,.315,r+.045,front=>front<(cut==='receding'?.23:bob?.58:.44)?hair:null,-.041],
     [covered?.209:.257,.297,r+.018,front=>cut==='receding'&&front>.39?null:hair,-.035],
@@ -283,7 +283,7 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
   }
   if(bob){
     for(const side of [-1,1]){
-      line([f+.063,s+side*r,h+.137],[f-.023,s+side*(r+.012),h-.235],.101,hair,.077)
+      line([f+.063,s+side*r,h+.137],[f-(long?.092:.023),s+side*(r+.012),h-(long?.486:.235)],.101,hair,.077)
       if(fine)line([f+.01,s+side*(r+.082),h+.095],[f-.035,s+side*(r+.089),h-.106],.022,glint)
     }
     if(cut==='flower'){

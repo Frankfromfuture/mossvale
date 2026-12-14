@@ -79,7 +79,7 @@ nav.wood{background-color:#7a422f;gap:3px;padding:2px}
 /* Follow the two 2px steps of --notch. Each corner joins both straight
    edges with an L, painted inside the button without changing its hit area. */
 :where(nav button,.actions button,#indoors button,.guest-tag,.guest-tabs button,.guest-options button,
-       .guest-pages button,.guest-faces button,.moments button,.print,.talk-ink button,
+       .guest-pages button,.guest-faces button,.guest-auto,.moments button,.print,.talk-ink button,
        .back,.cross,#pace,#camera-bar [data-act=shutter])::before{
   content:"";position:absolute;inset:var(--rim-inset,0);pointer-events:none;
   color:var(--rim,var(--bark));border:2px solid;
@@ -532,6 +532,11 @@ nav [data-act=slow]{background-color:#ffe09b}
 .guest-face .face{width:60px;height:72px}
 .guest-banner b{display:block;font-size:21px;color:#ffdf8c;line-height:1.35;overflow-wrap:anywhere}
 .guest-banner small{display:block;font-size:14px;color:#fff0c5;margin-top:4px;line-height:1.45}
+.guest-banner>div:last-child{min-width:0}
+.guest-banner small,.row small{overflow-wrap:anywhere}
+.town-talk .caption small{white-space:normal;overflow-wrap:anywhere}
+.guest-editor .guest-banner small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.guest-card .guest-face{align-self:center}
 .guest-card .guest-banner+ .meta{margin:10px 0 5px}
 .guest-agenda>div{display:grid;grid-template-columns:55px 1fr 1.2fr;gap:5px;align-items:center;font-size:14px;line-height:1.55;padding:7px 6px;border-bottom:1px dashed #c99759}
 .guest-agenda time{color:#924931;font-variant-numeric:tabular-nums}
@@ -554,7 +559,6 @@ nav [data-act=slow]{background-color:#ffe09b}
 .guest-editor :is(input,textarea)::placeholder{color:#976e54}
 .guest-options{display:flex;flex-wrap:wrap;gap:6px;padding:0;border:0}
 .guest-options legend{font-size:15px;color:#723824;margin-bottom:6px;padding:0}
-.guest-options small{font-size:12px;margin-left:10px;color:#79492e}
 .guest-options button{min-width:55px;padding:7px 10px}
 .guest-steps{margin:0;padding-top:10px;border-top:2px solid #d7a76b;justify-content:flex-end}
 .guest-steps button{min-width:86px}
@@ -563,6 +567,15 @@ nav [data-act=slow]{background-color:#ffe09b}
 .guest-status:empty{display:none}
 .guest-pages{display:flex;justify-content:space-between;align-items:center}
 .guest-pages button{min-width:78px;padding:5px}
+.guest-questions textarea:is([data-field=features],[data-field=traits],[data-field=likes]){height:68px;min-height:68px}
+.guest-day{display:grid;gap:4px;font-size:14px;padding:9px 12px;background:#f8d79a;color:#754127;border-left:4px solid #b46f37}
+.guest-day b{color:#28514a;font-size:15px}
+.guest-auto{--rim:#a26137;clip-path:var(--notch);text-align:left;background:#ffdc97;color:#5f3525;gap:12px;padding:9px 14px;box-shadow:inset 0 4px #fff0c3,inset 0 -5px #cf8c53}
+.guest-auto[aria-pressed=true]{--rim:var(--pine);background:var(--moss);color:var(--light);box-shadow:inset 0 4px #749577,inset 0 -5px #224e47}
+.guest-auto span{flex:1;min-width:0}
+.guest-auto small{color:inherit;display:block;font-size:13px;line-height:1.55;margin-top:3px}
+.guest-auto em{font-style:normal;font-size:14px}
+.guest-auto[aria-pressed=true] em{color:var(--gold)}
 .guest-faces{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .guest-faces button{--rim:#ae7142;padding:5px 0;background-color:#ffd995;box-shadow:inset 0 4px #fff1c0,inset 0 -5px #cf8f54;clip-path:var(--notch)}
 .guest-faces button:nth-child(3n+2){background-color:#c2d7b3}
@@ -589,6 +602,8 @@ nav [data-act=slow]{background-color:#ffe09b}
   .guest-options button{font-size:14px;min-height:40px;padding-inline:8px}
   .guest-pair{grid-template-columns:1fr 72px}
   .guest-fields{gap:8px}
+  .guest-auto{padding:9px 10px;gap:7px}
+  .guest-auto .face{width:35px;height:42px}
   .guest-tabs button{min-height:40px}
   .guest-faces{grid-template-columns:repeat(4,minmax(0,1fr))}
   .guest-agenda>div{grid-template-columns:46px 1fr 1.12fr;font-size:13px}
@@ -599,6 +614,10 @@ nav [data-act=slow]{background-color:#ffe09b}
 }
 @media(max-height:590px){
   .guest-editor .guest-banner{display:none}
+  .guest-editor:has([data-field=features]:focus) .guest-banner{display:flex;padding:2px 8px}
+  .guest-editor .guest-banner .guest-face{width:36px;min-height:40px}
+  .guest-editor .guest-face .face{width:32px;height:38px}
+  .guest-editor .guest-banner small{display:none}
   .guest-tabs{padding-top:0}
   .guest-tabs button{min-height:31px}
   .guest-steps{padding-top:5px}
