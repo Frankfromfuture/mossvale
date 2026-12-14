@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -17,7 +17,7 @@
 
 点街坊头顶的气泡，在羽毛笔旁写一句话，点「说出」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
 
-从网球场往北能看见雪峰，南边的沙滩连着东西两条小河。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
+从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
 40 栋可进出的房子和 12 项小游戏都在同一张地图上。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
@@ -121,7 +121,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.0** · [Full changelog](CHANGELOG.md)
+Current version **0.24.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -129,7 +129,7 @@ Check the weather in the top left and your backpack in the top right. The wooden
 
 Tap a resident’s speech bubble, type by the quill and press 说出. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
 
-Look north from the tennis court for snowy ridges. To the south, the beach stretches between two streams. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
+Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
 The expanded map has 40 walk-in buildings and 12 minigames. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 

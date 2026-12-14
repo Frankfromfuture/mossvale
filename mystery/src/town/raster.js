@@ -1,6 +1,7 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
-import {hash,clamp,random,noise,street,edge,bank,garden,plaza,shore,sand,ocean,pond,inPark,eastPark,koiPool} from './world.js'
+import {hash,clamp,random,noise,street,bank,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
+import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 // Height tolerance shared by texture sampling and close-up contours.
 export const SURFACE_STEP=.22
@@ -190,28 +191,67 @@ export class Art{
   terrain(first=0,end=this.w){
     const {w,h,ox,oy}=this
     for(let u=first;u<end;u++){
-      const ledge=5+Math.floor(9*noise(u*.1,2))
-      let last=-1,drop=0
+      let last=-1
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
-        if(Math.abs(x)>76||y< -63||y>64)continue
-        const i=v*w+u,margin=edge(x,y),river=bank(x,y)
+        const ax=Math.abs(x)
+        if(ax>87||y< -73||y>65)continue
+        const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
+        if(north<0||coast>7.1)continue
+        const i=v*w+u,river=bank(x,y)
         let c=0
         const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
-        if(margin>(speck-.5)*.95&&river>0){
-          if(y>29&&ocean(x,y)){
-            const depth=y-shore(x)
-            const c=depth<1?0x79d8c3:depth<2.1?0x36c1bc:depth<4.5?0x1babb5:depth<7.3?0x1487a1:0x216e8c
-            this.put(i,-.06,tint(c,.91+n*.17+(speck-.5)*.048),4)
-            last=v;drop=0
+        if(ax>61&&coast<=0){
+          const side=lip(x,y),rise=2.65+.74*noise(x*.73,y*.68)
+          // Ease the quay down at both river mouths. Project the water edge
+          // at its real depth and interpolate the exposed slope back up to
+          // the grass. This also handles the bank facing away from the sun.
+          const rim=Math.min(side,river),upper=rim-rise*ease((ax-61)/7)
+          if(upper<0){
+            const level=waterLevel(y),offset=level*Z/(2*Y),px=x+offset,py=y+offset
+            const inner=lip(px,py),outer=span(px,py)+inner
+            const wet=Math.min(inner,bank(px,py))+.47*(n-.49)+.09*(speck-.5)
+            const beach=ease((coast+10)*.16)
+            if(outer<0)continue
+            if(wet<=0){
+              const depth=Math.min(-wet,outer),islet=shoal(px,py,inner)
+              const gravel=n*.8+speck*.2
+              if(islet>.17+gravel*.22){
+                const c=islet>.76?0x7d9142:islet>.54?0xa09968:0xc1ae88
+                this.put(i,level+.04+islet*.24,tint(c,.81+gravel*.37))
+              }else{
+                const shallows=depth-3.6*islet+.32*(n-.4)
+                const water=shallows<.33?0x86b79e:shallows<.85?0x56a99a:shallows<1.89?0x328f88:0x20767b
+                const c=mix(water,0x32bcba,beach*.68)
+                this.put(i,level,tint(c,.91+.18*gravel+(gravel>.76?.14:0)),1)
+              }
+            }else{
+              const t=clamp(wet/(wet-upper),0,1)
+              const grit=t+.36*(n-.5)+.12*(speck-.5)
+              const c=grit<.11?0x70674f:grit<.26?0xb09d76:grit<.39?0xaea368:grit<.64?0x859340:n>.44?0x9cb458:0x7d9b4c
+              const sandTone=grit<.17?0xb89168:grit<.44?0xd4b17e:0xefd198
+              const albedo=mix(c,sandTone,beach)
+              this.put(i,level*(1-t),tint(albedo,.94+n*.12+(x>0?-.055:.036)*(1-t)),t>.6&&beach<.4?8:0)
+            }
+            last=-1
+            continue
+          }
+        }
+        if(river>0){
+          if(coast>0){
+            const depth=coast
+            const water=depth<1?0x79d8c3:depth<2.1?0x36c1bc:depth<4.5?0x1babb5:0x1487a1
+            const sea=mix(water,0x2ba6a5,outlet(x,y)*(1-ease(depth/3.6)))
+            this.put(i,-.06,tint(sea,.91+n*.17+(speck-.5)*.048),4)
+            last=v
             continue
           }
           if(sand(x,y)){
-            const tide=shore(x)-y
+            const tideDepth=-coast
             const sun=n>.6?0xf5ddab:n>.31?0xf0d298:0xeac686
-            const base=tide<.38?0xb1926d:tide<1.57?0xd5b17c:tide<2.2?0xe6c38a:sun
+            const base=tideDepth<.38?0xb1926d:tideDepth<1.57?0xd5b17c:tideDepth<2.2?0xe6c38a:sun
             this.put(i,0,tint(base,1.007+grain((speck-.5)*.094-(speck<.02?.13:0))),5)
-            last=v;drop=5
+            last=v
             continue
           }
           const east=eastPark(x,y),park=east||x< -34&&inPark(x,y)
@@ -220,7 +260,7 @@ export class Art{
             if(rim<.065){
               const base=rim>-.01?0x9aa679:rim>-.115?0x86c7a1:rim>-.33?0x4bb5a1:rim>-.61?0x318984:0x246f79
               this.put(i,rim<-.01?-.08:.022,tint(base,.84+n*.25+speck*.09),rim<-.01?9:0)
-              last=v;drop=4
+              last=v
               continue
             }
           }
@@ -248,20 +288,19 @@ export class Art{
             const f=n+grain((speck-.5)*.22)
             c=f<.24?0x668445:f<.36?0x829b4a:f<.47?0x95ac52:f<.57?0x9eb557:f<.7?0xb3c461:0xc1cc71
             if(speck<.065)c=tint(c,1-grain(.18))
-            if(margin<.76)c=tint(c,.82)
+            if(north<7)c=mix(c,n>.52?0x708e43:0x526f3c,.72*ease(1-north/7))
           }
-          this.put(i,0,c,mat);last=v;drop=ledge+Math.floor(3*speck)
+          this.put(i,0,c,mat);last=v
           if(river<.25)this.shadow[dot(x,y)]=0
-        }else if(last>0&&(v-last<drop||river<0&&v-last<Z*1.15)){
+        }else if(last>0&&v-last<Z*1.15){
           const l=v-last
-          c=l<3?0x687535:l<5?0x624d35:l>13?0x495960:0x937658
-          if(river<0)c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
+          c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
           this.put(i,-l/Z,tint(c,.79+.24*hash((u/5|0)+(l>>2),l>>2)))
         }
         if(this.z[i]>=-1.15)continue
         const wx=x-1.15*Z/(2*Y),wy=y-1.15*Z/(2*Y)
         const b=bank(wx,wy)
-        if(b<.02&&edge(wx,wy)>(speck-.52)*.8){
+        if(b<.02){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
           c=b>-.32?0x92cfb9:b>-.89?0x4caaa0:b>-1.6?0x268d8b:0x1d757b
           if(r>.79)c=mix(c,0xb7ebe1,.23)

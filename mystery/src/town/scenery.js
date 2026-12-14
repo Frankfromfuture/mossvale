@@ -4,7 +4,8 @@ import {house,awning} from './architecture.js'
 import {parkArt,parkObject} from './park.js'
 import {horizon} from './horizon.js'
 import {valleyDetails,eventArt} from './promenade.js'
-import {inPark,eastPark,sand,ocean,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {bankX,lip,span,waterLevel,mountainFoot,tide,ease} from './watershed.js'
+import {inPark,eastPark,sand,ocean,noise,shore,random,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -238,6 +239,72 @@ export function pennants(A,x,y,u,v){
     A.line(a,b,deep);A.tri(a,p((k+.63)/12),m,[red,cream,0x3f8696,brass][k%4])
   }
 }
+// Clumps follow the actual waterline. The seeded stream is local so moving
+// one reed bed doesn't regenerate the town's window shutters and rooftops.
+function riverGarden(A){
+  const rng=A.r
+  A.r=random(57018)
+  const rock=(x,y,z,r)=>{
+    A.tuft(x,y,z,r,A.pick([0x9b9478,0x807a69,0xa79578,0x777c6c]),.22,.58)
+    if(r>.39)A.tuft(x-.12,y-.06,z+r*.21,r*.57,0x758342,.47,.45)
+  }
+  const rushes=(x,y,z,r)=>{
+    for(let k=0;k<12;k++){
+      const u=x+(A.r()-.5)*r,v=y+(A.r()-.5)*r,h=.26+.71*A.r()
+      const sway=.19*A.r()
+      A.line([u,v,z],[u+sway,v+.07,z+h],A.pick([0x657034,0x8c9b40,0x617d3e,0xa5a552]),2)
+      if(k%5===0)A.line([u+sway,v+.07,z+h],[u+sway+.03,v+.07,z+h+.2],0x8d5527,2)
+    }
+  }
+  for(const sign of [-1,1]){
+    for(let j=0;j<253;j++){
+      const y=-53+A.r()*101,x=bankX(sign,y)
+      if(bank(x,y)<2.9||y>tide(x)-1.5||noise(y*.113,sign*12)<.35)continue
+      const level=waterLevel(y),sunny=y>40
+      const u=x+sign*(A.r()*.88-.52)
+      if(sunny||A.r()<.49)rock(u,y,level+.15,.18+A.r()*.56)
+      else rushes(u,y,level-.11,.41+A.r()*.54)
+      if(j%3===0&&!sunny){
+        const t=x-sign*(2.92+A.r()*1.44)
+        if(edge(t,y)<.45)A.tuft(t,y,.2,.42+.39*A.r(),A.pick([0x617e34,0x728d31,0x446738]),.93,.79)
+      }
+    }
+    for(let j=0;j<32;j++){
+      const y=(sign<0?-11:-25)+(A.r()-.5)*7
+      const x=bankX(sign,y)+sign*(span(sign,y)*.49+.27*(y+(sign<0?11:25))+(A.r()-.5)*2)
+      const z=waterLevel(y)+.24
+      if(j%4===0)rock(x,y,z,.19+A.r()*.38)
+      else if(j%2)rushes(x,y,z,.57)
+      else A.tuft(x,y,z+.13,.28+A.r()*.44,0x80973e,1,.7)
+    }
+    for(let j=0;j<97;j++){
+      const y=A.r()*90-54,x=bankX(sign,y)-sign*(3.33+A.r()*.92)
+      if(bank(x,y)<2.4||edge(x,y)>.39||noise(y*.126,sign*9)<.43)continue
+      tree(A,{x,y,kind:y<-26?'fir':j%4?'oak':'amber',h:1.55+A.r()*2.8})
+    }
+  }
+  // Granite spurs break up the treeline, with young firs in the gullies.
+  for(let i=0;i<615;i++){
+    const x=A.r()*124-62,y=mountainFoot(x)+.63+A.r()*8
+    if(edge(x,y)>.27||lip(x,y)<3.4||x-y>134)continue
+    const patch=noise(x*.11,y*.13)
+    if(patch<.35)rock(x,y,.12,.26+1.03*A.r())
+    else if(patch>.54&&i%3===0)tree(A,{x,y,kind:'fir',h:1.5+4.2*A.r()})
+    else A.tuft(x,y,.08,.21+.34*A.r(),A.pick([0x557943,0x748743,0x8b983d]),.95,.66)
+  }
+  // Tidal rock pools, low dunes and a few broken chains of offshore rocks.
+  for(const [u,dy,r] of [[-68,1,2.6],[-55,4.4,1.5],[-21,.1,1.25],[31,3,1.17],[42,1.9,1.6],[64,4.1,2.1],[69,-1,2.3]]){
+    const v=tide(u)+dy
+    for(let j=0;j<23;j++){
+      const x=u+(A.r()-.5)*r*2.28,y=v+(A.r()-.5)*r+.24*(x-u)
+      if(y<=shore(x)+.18||lip(x,y)<.24)continue
+      const size=.13+A.r()**2*r*.32
+      rock(x,y,.02+size*.12,size)
+    }
+  }
+  A.r=rng
+}
+
 // Return the main thread to the loading screen between batches. Keep the
 // seeded drawing order, and publish a single complete, pickable map.
 export async function townArt(){
@@ -260,7 +327,8 @@ export async function townArt(){
       for(let j=0;j<5;j++){const u=x+A.r()*.26;A.line([u,y,0],[u+.09,y,.23+A.r()*.51],c,2)}
     }else if(e<.22||r<.17){
       const radius=.17+A.r()*.55
-      A.tuft(x,y,-.09,radius,A.pick([0x969477,0xa89f88,0x676b5c,0x686951,0x9a8e79]),.19,.72)
+      const scatter=A.pick([0x969477,0xa89f88,0x676b5c,0x686951,0x9a8e79])
+      A.tuft(x,y,-.09,radius,r>.25&&noise(x*.18,y*.24)>.35?0x768b42:scatter,.19,.72)
     }else if(e<3.5||r<.96||A.r()<.08){
       if(places.some(o=>o.type==='object'&&inside(o,x,y,.35)))continue
       A.tuft(x,y,.17,.23+A.r()*.53,A.pick([leaf,0x779431,0x557a3b,0x859535]),1.16,.73)
@@ -270,6 +338,8 @@ export async function townArt(){
       if(A.r()<.22)A.tuft(x,y,.22,.088,A.pick([cream,0xffcf42,0xe9895e]),.24)
     }
   }
+  riverGarden(A)
+  if(performance.now()>=deadline)await resume()
   bridges.forEach((x,i)=>bridge(A,x,i))
   details(A);grounds(A);parkArt(A);valleyDetails(A,{pennants,skiff,fence,pot,crate})
   for(const t of trees){
@@ -297,14 +367,39 @@ export async function townArt(){
   }
   await resume()
   A.horizon=await horizon(async()=>{if(performance.now()>=deadline)await resume()})
-  // Fade the last few metres of the shallow shelf into the defocused sea.
-  // Do this once, before the miniature and the far-zoom texture sample it.
+  // Resolve the seam at bake time, sharing colour and the light transition
+  // with the guide map. Preserve plants, buildings and all pickable pixels.
   for(let v=0;v<A.h;v++){
-    if(!(v%96)&&performance.now()>=deadline)await resume()
-    for(let u=0,j=v*A.w;u<A.w;u++,j++)if(A.mat[j]===4){
-      const {x,y}=A.world(u+.5,v+.5,-.06)
-      const blend=Math.max(0,Math.min(1,1-edge(x,y)/3))
-      if(blend)A.color[j]=mix(A.color[j],A.horizon(u-A.ox,v-A.oy),blend)
+    if(!(v%72)&&performance.now()>=deadline)await resume()
+    for(let u=0,j=v*A.w;u<A.w;u++,j++){
+      const z=A.z[j]
+      if(z< -90||A.tag[j])continue
+      const {x,y}=A.world(u+.5,v+.5,z)
+      if(y> -55&&y<40&&Math.abs(x)<61)continue
+      // Break up the long fir shadows on moving water. Smear across the
+      // current, keeping solid rocks and land out of the sample.
+      if(A.mat[j]===1&&Math.abs(x)>63){
+        const f=noise(u*.12,v*.65),j2=j+Math.round((f-.5)*31)
+        const stamp=A.sun[j],refl=A.mat[j2]===1?A.sun[j2]:stamp
+        const low=(stamp&7)+(refl&7),high=(stamp>>3)+(refl>>3)
+        const a=.22+.15*f
+        A.sun[j]=Math.round(low*a)+8*Math.round(high*a)
+        const depth=lip(x,y)
+        if(depth<1.5)A.color[j]=tint(A.color[j],.94+f*.11-.16*ease(1-Math.abs(depth)*.76))
+      }
+      let fade=0
+      if(A.mat[j]===4)fade=ease((y-tide(x)-3.5)/3.2)
+      if(Math.abs(x)>67){
+        const far=span(x,y)+lip(x,y)
+        fade=Math.max(fade,ease(1-far/4),ease((Math.abs(x)-82)/4.7))
+      }
+      if(y< -55)fade=Math.max(fade,ease(1-(y-mountainFoot(x))/4.5))
+      fade=Math.max(fade,ease(1-Math.min(u,A.w-u,A.h-v)/48))
+      if(fade){
+        A.color[j]=mix(A.color[j],A.horizon(u+.5-A.ox,v+.5-A.oy),fade)
+        const stamp=A.sun[j]
+        A.sun[j]=Math.round((stamp&7)*(1-fade))+8*Math.round((stamp>>3)*(1-fade))
+      }
     }
   }
   return A

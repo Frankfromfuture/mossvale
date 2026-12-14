@@ -1,5 +1,11 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.24.1
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 更新河岸、山脚和沙滩的远近过渡。静态站 `mossvale-town` 使用 `/srv/mossvale-town/releases/20261214-0.24.1`。对话容器继续使用 0.23.1 的配置与挂载目录。
+
+回退前核对 `/srv/mossvale-town/backups/before-20261214-0.24.1.json`。停止并改名保留新版静态站，将 `mossvale-town-0.24.0` 改回 `mossvale-town` 并启动，把 `current` 切回 `releases/20261214-0.24.0`，核对首页和脚本校验值。
+
 ## 2026-12-14 像素小镇 · 0.24.0
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 新增风铃公园、六处聚会点和二十栋房屋。网页版本目录为 `/srv/mossvale-town/releases/20261214-0.24.0`。本次只替换静态站 `mossvale-town`。对话容器沿用 0.23.1 的只读目录和回环端口 8797，保留这个目录供现有服务使用。
