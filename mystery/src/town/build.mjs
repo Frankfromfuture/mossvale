@@ -17,12 +17,24 @@ function engineModule(source){
   const visible='if (d < -1e8 || d === groundZ[i]) continue;'
   if(![dimensions,outline,visible].every(part=>source.includes(part))||source.match(/> EDGE/g)?.length!==4)
     throw new Error('Pixel Plays frame or contour pass has changed')
-  // Keep the original comparison for actors and props. Wind can move leaf
-  // samples off their baked depth, so include the foliage material explicitly.
-  const engine=source.replace(dimensions,'W = width, H = height')
-    .replace(outline,'function shadeEdges(mapEdge = EDGE, material) {')
+  // Run the vendor's existing pixel passes on newly exposed rectangles.
+  // Their one- and four-pixel neighbourhoods still read the complete frame.
+  const region=(source,guard)=>{
+    const loop='for (let iy = '+guard+'; iy < H - '+guard+'; iy++) for (let ix = '+guard+'; ix < W - '+guard+'; ix++) {'
+    if(!source.includes(loop))throw new Error('Pixel Plays raster loop has changed')
+    return source.replace(loop, 'const pad='+guard+';'+
+      'const x0=Math.max(pad,rect?.[0]??0), x1=Math.min(W-pad,rect?.[2]??W);'+
+      'const y0=Math.max(pad,rect?.[1]??0), y1=Math.min(H-pad,rect?.[3]??H);'+
+      'for(let iy=y0;iy<y1;iy++)for(let ix=x0;ix<x1;ix++){')
+  }
+  // The map keeps static rim colours. Moving leaves and raised geometry
+  // get a separate pass each frame, without applying the static tint twice.
+  const engine=region(region(source,1),4).replace(dimensions,'W = width, H = height')
+    .replace('function bakeOcclusion() {','function bakeOcclusion(rect) {')
+    .replace(outline,'function shadeEdges(mapEdge = EDGE, material, rect) {')
     .replaceAll('> EDGE','> rimLimit')
-    .replace(visible,visible+'\n    const rimLimit = d === bakedZ[i] || material?.[i] === 3 ? mapEdge : EDGE;')
+    .replace(visible,visible+'\n    if (rect ? material[i] === 3 : d === bakedZ[i] && material?.[i] !== 3) continue;'+
+      '\n    const rimLimit = rect || material?.[i] === 3 ? mapEdge : EDGE;')
   return `
     function createFrame(width,height){
       ${engine}

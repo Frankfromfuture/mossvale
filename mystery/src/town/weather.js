@@ -21,13 +21,27 @@ export class Weather{
     const size=W*H
     this.opacity=new Uint8Array(7)
     this.inside=new Uint8Array(size)
-    this.cells=new Uint32Array(size)
-    this.colors=new Uint32Array(size)
-    this.x=new Float32Array(size)
-    this.band=new Float32Array(size)
-    this.grain=new Float32Array(size)
-    this.type=new Uint8Array(size)
+    this.reserve(Math.ceil(size/8))
     this.reset()
+  }
+  // Most streets have very little moving water. Grow to a full screen only
+  // when the beach or open sea actually needs the space.
+  reserve(n){
+    const grow=(Type,old)=>{
+      const next=new Type(n)
+      if(old)next.set(old)
+      return next
+    }
+    this.cells=grow(Uint32Array,this.cells)
+    this.colors=grow(Uint32Array,this.colors)
+    this.x=grow(Float32Array,this.x)
+    this.band=grow(Float32Array,this.band)
+    this.grain=grow(Float32Array,this.grain)
+    this.type=grow(Uint8Array,this.type)
+  }
+  allocate(){
+    if(this.count===this.cells.length)this.reserve(Math.min(W*H,this.count*2))
+    return this.count++
   }
   reset(){
     this.count=this.cached=0
@@ -54,7 +68,7 @@ export class Weather{
     const swell=noise(u*.075,v*.21),grain=hash(x*6,y*6)
     const depth=-edge(x,y)+1.8*swell+.44*grain
     if(grain<.13){
-      const j=this.count++
+      const j=this.allocate()
       this.cells[j]=i;this.x[j]=u;this.band[j]=v;this.type[j]=10
       this.grain[j]=grain
     }
@@ -77,7 +91,7 @@ export class Weather{
       if(noise(x*1.57,y*2.43)<.76)return
       mat=7;d=y
     }
-    const n=this.count++
+    const n=this.allocate()
     this.cells[n]=i;this.x[n]=x;this.band[n]=d;this.type[n]=mat
     this.grain[n]=hash(x*9,y*13)
   }

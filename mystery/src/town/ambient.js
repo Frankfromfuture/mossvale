@@ -24,6 +24,33 @@ export class GardenWind{
     E.kinds.fill(1)
     E.tufts.length=E.leaves.length=0
   }
+  // Retain the existing wind phase and the pixels belonging to each leaf
+  // cluster when the camera pans. Only seed the incoming strips.
+  retain(dx,dy,left,top,right,bottom){
+    let n=0
+    for(const tuft of E.tufts){
+      const x=tuft.ix-dx,y=tuft.iy-dy
+      if(x<left||x>=right||y<top||y>=bottom||y<3)continue
+      tuft.ix=x;tuft.iy=y;tuft.i=x+y*E.W
+      E.tufts[n++]=tuft
+    }
+    E.tufts.length=n
+    n=0
+    for(const leaf of E.leaves){
+      const pixels=leaf.pixels
+      let j=0
+      for(let i=0;i<pixels.length;i+=4){
+        const x=pixels[i]-dx,y=pixels[i+1]-dy
+        if(x<left||x>=right||y<top||y>=bottom)continue
+        pixels[j++]=x;pixels[j++]=y
+        pixels[j++]=E.bakedZ[x+y*E.W]+.001;pixels[j++]=pixels[i+3]
+      }
+      pixels.length=j
+      if(j)E.leaves[n++]=leaf
+      else this.patches.delete(leaf.key)
+    }
+    E.leaves.length=n
+  }
   seed(i,x,y,u,v,z,k,mat,shadow,night,sky){
     if(mat===8&&k>=.6*DENSITY){
       E.kinds[i]=E.KIND_GRASS
@@ -38,7 +65,7 @@ export class GardenWind{
       if(hash(a,b)>.25)return
       let leaf=this.patches.get(key)
       if(!leaf){
-        leaf={x:a*.48,y:b*.51,z,k:1+2*(key%61),pixels:[]}
+        leaf={key,x:a*.48,y:b*.51,z,k:1+2*(key%61),pixels:[]}
         this.patches.set(key,leaf);E.leaves.push(leaf)
       }
       leaf.pixels.push(x,y,E.bakedZ[i]+.001,E.bakedPix[i])

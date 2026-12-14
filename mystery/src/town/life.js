@@ -180,12 +180,15 @@ export class Life {
   manual(dx,dy,dt){
     const speed=this.room?3.15:6.6,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
     this.target=null;p.path=[]
-    const steps=Math.ceil(dt*25)||1
+    const x=p.x,y=p.y,steps=Math.ceil(dt*25)||1
     for(let j=0;j<steps;j++){
       if(canWalk(p.x+dx*k/steps,p.y))p.x+=dx*k/steps
       if(canWalk(p.x,p.y+dy*k/steps))p.y+=dy*k/steps
     }
-    p.step+=dt*speed;p.yaw=Math.atan2(dy,dx);p.walking=true
+    const distance=Math.hypot(p.x-x,p.y-y)
+    p.step+=distance
+    p.walking=distance>.0001
+    p.yaw=p.walking?Math.atan2(p.y-y,p.x-x):Math.atan2(dy,dx)
   }
   stepTown(dt){
     const s=this.s,sim=dt*s.speed

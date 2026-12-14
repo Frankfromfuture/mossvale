@@ -235,10 +235,21 @@ export function pennants(A,x,y,u,v){
     A.line(a,b,deep);A.tri(a,p((k+.63)/12),m,[red,cream,0x3f8696,brass][k%4])
   }
 }
-export function townArt(){
+// Return the main thread to the loading screen between batches. Keep the
+// seeded drawing order, and publish a single complete, pickable map.
+export async function townArt(){
+  let deadline=performance.now()+14
+  const resume=async()=>{
+    await (globalThis.scheduler?.yield?.()??new Promise(done=>setTimeout(done,0)))
+    deadline=performance.now()+14
+  }
   const A=new Art(2024,1168,608)
-  A.terrain()
+  for(let u=0;u<A.w;u+=32){
+    if(performance.now()>=deadline)await resume()
+    A.terrain(u,Math.min(u+32,A.w))
+  }
   for(let i=0;i<18460;i++){
+    if(!(i%256)&&performance.now()>=deadline)await resume()
     const x=A.r()*108-54,y=A.r()*102-51,e=edge(x,y),r=bank(x,y)
     if(inPark(x,y)||y>34&&x>=-2&&coast(x,y)>0||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
@@ -258,13 +269,17 @@ export function townArt(){
   }
   bridges.forEach((x,i)=>bridge(A,x,i))
   details(A);grounds(A);parkArt(A)
-  for(const t of trees)tree(A,t)
+  for(const t of trees){
+    if(performance.now()>=deadline)await resume()
+    tree(A,t)
+  }
   // Keep the plaza post clear of the starting silhouette in projection.
   pennants(A,-7,3.4,-.4,3.4)
   pennants(A,7,-5,16,-5)
   for(const o of objects)fixture(A,o)
   A.keepStreet()
   for(const b of houses){
+    if(performance.now()>=deadline)await resume()
     house(A,b)
     if(b.id==='inn'){
       A.id=1+b.i
@@ -272,5 +287,11 @@ export function townArt(){
       A.id=0
     }
   }
-  return A.finish()
+  const block=A.w*48
+  for(let i=0;i<A.z.length;i+=block){
+    if(performance.now()>=deadline)await resume()
+    A.finish(i,Math.min(i+block,A.z.length))
+  }
+  await resume()
+  return A
 }

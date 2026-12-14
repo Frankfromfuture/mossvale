@@ -5,6 +5,7 @@ import {Overhead} from './overhead.js'
 import {canvas,W} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View} from './view.js'
+import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate,raining} from './life.js'
 import {dist,mod,places,games,closest,objects,seaside,parkGate} from './world.js'
@@ -354,13 +355,18 @@ canvas.addEventListener('pointerup',e=>{
   }
 })
 canvas.addEventListener('pointerleave',()=>$('hover').hidden=true)
-let nextFrame=0
+let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
   if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
-  // Keep a 60 Hz cadence without skipping every other 16.67 ms refresh.
+  // Keep input, camera settling and conversations responsive. At rest,
+  // residents still move at 30 Hz, with weather and water on their own clock.
+  if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor||view.origin)
+    activeUntil=now+400
+  const interval=1000/(now<activeUntil?60:s.speed?30:8)
+  if(period!==interval){period=interval;nextFrame=0}
   if(now+.8<nextFrame)return
-  nextFrame=(Math.abs(nextFrame-now)<8?nextFrame:now)+1000/60
+  nextFrame=(Math.abs(nextFrame-now)<interval*.5?nextFrame:now)+interval
   const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):.016
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)
@@ -389,8 +395,8 @@ window.addEventListener('resize',()=>{
   if(!mini)heads.update(view,life)
 })
 refresh()
-requestAnimationFrame(()=>{
-  view=new View()
+requestAnimationFrame(async()=>{
+  view=new View(await townArt())
   address()
   view.focus(life.hero)
   $('loading').hidden=true

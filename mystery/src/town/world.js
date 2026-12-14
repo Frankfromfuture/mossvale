@@ -139,10 +139,26 @@ for(const b of houses){
   const lane=lot(b.y< -19?-17:b.y< -6?-5:b.y<10?5:27)
   roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27])
 }
+// The terrain asks for the nearest kerb at each pixel. Index the same
+// expanded road rectangles used below in eight-metre squares.
+const roadCells=new Map()
+const cell=(x,y)=>Math.floor(x/8)+32*Math.floor(y/8)
+for(const road of roads){
+  const [x1,y1,x2,y2,r]=road
+  for(let j=Math.floor((y1-r-1)/8);j<=Math.floor((y2+r+1)/8);j++){
+    for(let i=Math.floor((x1-r-1)/8);i<=Math.floor((x2+r+1)/8);i++){
+      const key=i+j*32
+      if(!roadCells.has(key))roadCells.set(key,[])
+      roadCells.get(key).push(road)
+    }
+  }
+}
 export function street(x,y) {
   let m=x< -34?gardenWalk(x,y):5
-  for(let i=0;i<roads.length;i++){
-    const [x1,y1,x2,y2,r]=roads[i]
+  const nearby=roadCells.get(cell(x,y))
+  if(!nearby)return m
+  for(let i=0;i<nearby.length;i++){
+    const [x1,y1,x2,y2,r]=nearby[i]
     if(x<x1-r-1||x>x2+r+1||y<y1-r-1||y>y2+r+1)continue
     m=Math.min(m,Math.max(x1-x,x-x2,y1-y,y-y2)-r)
   }
@@ -262,16 +278,19 @@ export function walkingGrid(limit,resolution,weight){
     return point(nearest)
   }
   const prev=new Int32Array(count),price=new Float32Array(count),visited=new Uint8Array(count)
+  // Update an A* priority only when the cost changes. Preserve the original
+  // open-list order so matching scores take the same route through a doorway.
+  const scores=new Float64Array(count)
   function route(a,b) {
     const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
     if(!cost[start]||start===end)return []
     const open=[start]
     price.fill(Infinity);visited.fill(0);price[start]=0
-    const score=i=>price[i]+Math.hypot(nx(i)-to.x,ny(i)-to.y)*resolution
+    scores[start]=0
     while(open.length){
-      let n=0,low=score(open[0])
+      let n=0,low=scores[open[0]]
       for(let k=1;k<open.length;k++){
-        const val=score(open[k]);if(val<low){low=val;n=k}
+        const val=scores[open[k]];if(val<low){low=val;n=k}
       }
       const here=open[n];open[n]=open.at(-1);open.pop()
       if(here===end){
@@ -288,6 +307,7 @@ export function walkingGrid(limit,resolution,weight){
         if(v>=price[j])continue
         if(price[j]===Infinity)open.push(j)
         price[j]=v;prev[j]=here
+        scores[j]=price[j]+Math.hypot(nx(j)-to.x,ny(j)-to.y)*resolution
       }
     }
     return []

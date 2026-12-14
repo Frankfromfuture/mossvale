@@ -6,7 +6,6 @@ import {drawActor} from './actors.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
-import {townArt} from './scenery.js'
 import {X,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,objects,ground,games,bank,entrance,roomAt} from './world.js'
@@ -14,6 +13,7 @@ import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
+const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
 export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
@@ -25,7 +25,7 @@ export function edges(sun=1,scale=1,material){
   E.applyShadows(bakedZ)
   // An enlarged atlas texel spans several columns. Test the change in world
   // height, in the same depth units used by sample(), at walking zoom and closer.
-  E.shadeEdges(scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined,material)
+  E.shadeEdges(rimLimit(scale),material)
 }
 function evening(s){
   const h=mod(s.minutes,1440)/60
@@ -44,8 +44,8 @@ function glow(x,y,r,strength=1){
   }
 }
 export class View{
-  constructor(){
-    this.art=townArt()
+  constructor(art){
+    this.art=art
     this.cut=0
     this.closeup=0
     this.wind=new GardenWind()
@@ -61,7 +61,6 @@ export class View{
       this.tag=new Uint16Array(W*H)
       this.heights=new Float32Array(W*H)
       this.material=new Uint8Array(W*H)
-      this.groundMask=new Uint8Array(W*H)
       this.cache=null
     }
     // Keep the playable lanes inside the screen on narrow phones.
@@ -169,11 +168,12 @@ export class View{
     const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
     if(wide)this.far??=farTexture(a,step)
     this.cache={key,x:phaseX,y:phaseY}
-    this.wind.reset()
-    floor.fill(0)
+    const fresh=[]
+    let retained
     const shade=streetLight(this.pal,sky,night,hour<12)
-    const {heights,material,tag,groundMask,air}=this
+    const {heights,material,tag,air}=this
     const strip=(left,top,right,bottom)=>{
+      fresh.push([left,top,right,bottom])
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         const u=Math.floor((x+phaseX)*step),v=Math.floor((y+phaseY)*step)
         const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
@@ -194,9 +194,13 @@ export class View{
             surface=deck;idx=cell
           }
         }
+        if(surface===a.behind){
+          surface=a.behind[j>>7]
+          idx=j&127
+        }
         air.inside[i]=0
         if(j===-1||surface.z[idx]<-90){
-          heights[i]=-99;tag[i]=0;material[i]=4;groundMask[i]=0
+          heights[i]=-99;tag[i]=0;material[i]=4;floor[i]=0
           // Keep the depth sentinel. Open water beyond the shore is scenery,
           // never a path target or a place for a character to cast a shadow.
           const at=a.world(u+.5,v+.5,-1.15)
@@ -206,7 +210,7 @@ export class View{
         const interior=surface===deck,z=surface.z[idx]*(interior?b.scale:1)
         const mat=interior?6:surface.mat[idx],g=z<.12||mat===1
         heights[i]=z;tag[i]=surface.tag[idx]
-        floor[i]=groundMask[i]=+g
+        floor[i]=+g
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
@@ -235,7 +239,8 @@ export class View{
       const offset=dy*W+dx
       const left=dx<0?guard-dx:0,right=dx>0?W-dx-guard:W
       const top=dy<0?guard-dy:0,bottom=dy>0?H-dy-guard:H
-      for(const buffer of [bakedPix,tag,heights,material,groundMask,air.inside]){
+      retained=[dx,dy,left,top,right,bottom]
+      for(const buffer of [bakedPix,tag,heights,material,floor,air.inside,E.kinds,E.staticShadow]){
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       air.retain(dx,dy,left,top,right,bottom)
@@ -244,26 +249,33 @@ export class View{
       if(left)strip(0,top,left,bottom)
       if(right<W)strip(right,top,W,bottom)
     }else{
-      air.reset()
+      air.reset();this.wind.reset()
       strip(0,0,W,H)
     }
-    // Reconstruct view-dependent depth from world height, avoiding drift
-    // during long walks. The engine's moving grass/leaf lists use screen cells.
+    // The camera changes the depth origin. Compute it from the original
+    // height, never by adding frame-to-frame deltas to a rounded depth.
     for(let y=0,i=0;y<H;y++){
       const base=(y+.5-OY)*E.GRADIENT_Y
       for(let x=0;x<W;x++,i++){
-        const z=heights[i],m=material[i],mat=m&127
-        const depth=z< -90?-1e9:base+z*k/SIN
-        bakedZ[i]=depth;groundZ[i]=groundMask[i]?depth:-1e9
-        if(mat===3||mat===8){
-          this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),z,k,mat,m&SHADED,night,sky)
-        }
+        const z=heights[i],depth=z< -90?-1e9:base+z*k/SIN
+        bakedZ[i]=depth;groundZ[i]=floor[i]?depth:-1e9
       }
     }
+    if(retained)this.wind.retain(...retained)
     pix.set(bakedPix);zb.set(bakedZ)
-    E.bakeOcclusion()
+    for(const rect of fresh){
+      const [left,top,right,bottom]=rect
+      for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
+        E.kinds[i]=1
+        const m=material[i],mat=m&127
+        if(mat===3||mat===8){
+          this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,night,sky)
+        }
+      }
+      E.bakeOcclusion(rect)
+      E.shadeEdges(rimLimit(k),material,rect)
+    }
     bakedPix.set(pix)
-    floor.set(groundMask)
   }
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
@@ -299,7 +311,7 @@ export class View{
       E.sphere(x,y,z,.22*k,color(g.i===7?0xf9ffff:0xffce38),'gloss')
     }
   }
-  people(life,tick,sky){
+  people(life,time,dt,sky){
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
     for(const p of [...life.people,life.hero]){
@@ -309,7 +321,7 @@ export class View{
       const foot=E.project(x,y,z),sz=this.size(p,p===life.hero)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
       const rain=wet&&p.walking&&!roomAt(p)
-      const head=drawActor(p,x,y,z,sz,tick,life.speaker===p,rain)
+      const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
       this.heads.set(p,{...head,foot,sz})
     }
   }
@@ -385,7 +397,7 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
       }
     }
-    this.streetPlay(life,tick);this.people(life,tick,sky)
+    this.streetPlay(life,tick);this.people(life,E.STILL?0:time,dt,sky)
     const court=session&&new Court(this,session.game,E)
     if(court)session.draw(court)
     edges(this.shadowScale,k,this.material)

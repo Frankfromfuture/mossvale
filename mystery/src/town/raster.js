@@ -85,14 +85,15 @@ export class Art{
   // The ground layer behind the facades is kept at the same projection.
   // Removing a roof reveals the actual street behind it, even when two roofs overlap.
   keepStreet(){
-    const n=this.z.length
-    this.behind={z:new Float32Array(n),color:new Uint32Array(n),tag:new Uint16Array(n),mat:new Uint8Array(n)}
+    // Only the parts hidden by buildings need a second layer.
+    this.behind=new Array(Math.ceil(this.z.length/128))
   }
   put(i,z,c,fx=this.fx){
     if(z<this.z[i]-.0008)return
     if(this.behind&&(this.tag[i]===0||this.tag[i]>=101)){
-      const a=this.behind
-      a.z[i]=this.z[i];a.color[i]=this.color[i];a.tag[i]=this.tag[i];a.mat[i]=this.mat[i]
+      const a=this.behind[i>>7]??={z:new Float32Array(128),color:new Uint32Array(128),tag:new Uint16Array(128),mat:new Uint8Array(128)}
+      const j=i&127
+      a.z[j]=this.z[i];a.color[j]=tint(this.color[i],.94);a.tag[j]=this.tag[i];a.mat[j]=this.mat[i]
     }
     this.z[i]=z;this.color[i]=c;this.tag[i]=this.id;this.mat[i]=fx
   }
@@ -186,9 +187,10 @@ export class Art{
       this.put(hi*this.w+lo,z-j/19+Math.sqrt(Math.max(0,1-d))*.55*r,col,rough>.3?3:this.fx)
     }
   }
-  terrain(){
+  terrain(first=0,end=this.w){
     const {w,h,ox,oy}=this
-    for(let u=0;u<w;u++){
+    for(let u=first;u<end;u++){
+      const ledge=5+Math.floor(9*noise(u*.1,2))
       let last=-1,drop=0
       for(let v=0;v<h;v++){
         const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
@@ -244,7 +246,7 @@ export class Art{
             if(speck<.065)c=tint(c,1-grain(.18))
             if(margin<.76)c=tint(c,.82)
           }
-          this.put(i,0,c,mat);last=v;drop=5+Math.floor(9*noise(u*.1,2))+Math.floor(3*speck)
+          this.put(i,0,c,mat);last=v;drop=ledge+Math.floor(3*speck)
           if(river<.25)this.shadow[dot(x,y)]=0
         }else if(last>0&&(v-last<drop||river<0&&v-last<Z*1.15)){
           const l=v-last
@@ -252,9 +254,10 @@ export class Art{
           if(river<0)c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
           this.put(i,-l/Z,tint(c,.79+.24*hash((u/5|0)+(l>>2),l>>2)))
         }
+        if(this.z[i]>=-1.15)continue
         const wx=x-1.15*Z/(2*Y),wy=y-1.15*Z/(2*Y)
         const b=bank(wx,wy)
-        if(b<.02&&edge(wx,wy)>(speck-.52)*.8&&this.z[i]<-1.15){
+        if(b<.02&&edge(wx,wy)>(speck-.52)*.8){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
           c=b>-.32?0x92cfb9:b>-.89?0x4caaa0:b>-1.6?0x268d8b:0x1d757b
           if(r>.79)c=mix(c,0xb7ebe1,.23)
@@ -264,12 +267,13 @@ export class Art{
       }
     }
   }
-  finish(){
+  finish(first=0,end=this.z.length){
     // Pack the low and high sun visibility separately. The clock interpolates
     // those samples, while contact shade and mineral grain stay in the albedo.
     const {z,w,color,shadow,mat}=this
-    let x0=w,x1=0,y0=this.h,y1=0
-    for(let i=0;i<z.length;i++)if(z[i]>-90){
+    let {x0=w,x1=0,y0=this.h,y1=0}=this.bounds||{}
+    const offsets=[1,-1,w,-w,3,-3,3*w,-3*w]
+    for(let i=first;i<end;i++)if(z[i]>-90){
       const u=i%w,v=i/w|0,h=z[i],{x,y}=this.world(u+.5,v+.5,h)
       x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
       const p=dot(x+h*LX,y+h*LY),cut=h+(mat[i]===3?.36:.14)
@@ -280,17 +284,13 @@ export class Art{
       }
       let c=color[i]
       let ao=0
-      for(const k of [1,-1,w,-w,3,-3,3*w,-3*w]){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
+      for(const k of offsets){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
       c=tint(c,1-ao*(h>.12?1:.35))
       if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
-      if(this.behind&&this.behind.color[i]){
-        const b=this.behind
-        b.color[i]=tint(b.color[i],.94)
-      }
     }
     this.bounds={x0,y0,x1,y1}
-    this.shadow=this.high=null
+    if(end===z.length)this.shadow=this.high=null
     return this
   }
 }
