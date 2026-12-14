@@ -20,7 +20,7 @@ async function body(req){
 
 // Only a line of dialogue and bounded game facts come from the browser. The
 // cast, message roles, history, model and endpoint stay on this side of the API.
-async function answer(config,npc,state,history,message,signal,request){
+async function answer(config,npc,state,history,message,topic,signal,request){
   const endpoint=new URL(config.baseUrl.replace(/\/$/,'')+'/chat/completions')
   if(endpoint.protocol!=='https:'||endpoint.username||endpoint.password||!config.apiKey)throw Error('configuration')
   const response=await request(endpoint,{
@@ -28,7 +28,7 @@ async function answer(config,npc,state,history,message,signal,request){
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
     body:JSON.stringify({
       model:townModel,thinking:{type:'disabled'},max_tokens:240,temperature:.88,
-      messages:[{role:'system',content:rolePrompt(npc,state)},...history,{role:'user',content:message}]
+      messages:[{role:'system',content:rolePrompt(npc,state,topic)},...history,{role:'user',content:message}]
     })
   })
   if(!response.ok){await response.body?.cancel();throw Error('upstream')}
@@ -55,8 +55,12 @@ export function createTownChat({provider,production=false,request=fetch}){
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415)
     if(Number(req.headers['content-length'])>4096)return send(413)
     const input=await body(req).catch(()=>null)
-    const npc=cast.get(input?.id),text=typeof input?.text==='string'?input.text.trim():''
-    if(!npc||!text||text.length>160||!valid(input.state))return send(400)
+    const npc=cast.get(input?.id),topic=input?.topic
+    if(!npc||!valid(input.state))return send(400)
+    if(topic!==undefined&&topic!=='wish'&&topic!=='news')return send(400)
+    if(topic==='wish'&&input.state.favour!==0)return send(409)
+    const text=typeof input.text==='string'?input.text.trim():''
+    if(topic?input.text!==undefined:!text||text.length>160)return send(400)
 
     const now=Date.now()
     for(const [id,s] of sessions){
@@ -88,9 +92,14 @@ export function createTownChat({provider,production=false,request=fetch}){
     const timer=setTimeout(cancel,22000)
     try{
       const previous=session.turns.get(npc.id)||[]
-      const line=await answer(await provider(),npc,input.state,previous,text,abort.signal,request)
+      // A topic is an action, not the player's unsent draft. Store only the
+      // question in the same history as ordinary speech, never the direction.
+      const news='这两天过得怎么样？',more='后来呢？我还想听。'
+      const question=topic==='wish'?'最近有什么事想让我帮忙吗？'
+        :topic==='news'?([news,more].includes(previous.at(-2)?.content)?more:news):text
+      const line=await answer(await provider(),npc,input.state,previous,question,topic,abort.signal,request)
       if(abort.signal.aborted)return send(504)
-      session.turns.set(npc.id,[...previous,{role:'user',content:text},{role:'assistant',content:line}].slice(-12))
+      session.turns.set(npc.id,[...previous,{role:'user',content:question},{role:'assistant',content:line}].slice(-12))
       send(200,{id:npc.id,line})
     }catch{
       send(abort.signal.aborted?504:503)

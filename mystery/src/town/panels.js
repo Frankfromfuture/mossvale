@@ -42,7 +42,7 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
-    this.detachTalk?.();this.detachTalk=null
+    this.dialogue?.dispose();this.dialogue=null
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null
@@ -67,12 +67,12 @@ export class Panels{
     const screen=this.stack.at(-1)()
     const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
     if(this.anchor){
-      this.detachTalk?.();this.detachTalk=null
+      this.dialogue?.dispose();this.dialogue=null
       this.speech.classList.toggle('town-talk',!!this.life.speaker)
       const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
       const caption=portrait+'<b>'+title+(detail?'<small>'+detail+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'>'+icon('close')+'</button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
-      if(screen.chat)this.detachTalk=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.resume)
+      if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.resume,screen.onTopic)
       this.speech.hidden=false
       this.app.refresh()
       return
@@ -155,10 +155,11 @@ export class Panels{
     const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
     let line=previous(),page='hello',giftPage=0,resume=true
     const say=(value,state='hello',note='')=>{resume=false;line=value;page=state;this.app.save();this.show(note)}
+    const offline=location.protocol==='file:'
     const ask=()=>{
       if(!s.favours[p.id]){
-        if(page!=='wish')return this.btn('问心愿',()=>say(p.request,'wish'),'strong')
-        return this.btn('答应帮忙',()=>{
+        if(page!=='wish')return this.btn('问心愿',()=>offline?say(p.request,'wish'):this.dialogue.ask('wish'),'strong')
+        return this.btn(icon(w)+'答应帮忙 · '+title(w),()=>{
           s.favours[p.id]=1
           life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
           say('多谢！我常去'+byId[p.work].name+'。到时候来找我就好。','hello','心愿已记下')
@@ -189,21 +190,31 @@ export class Panels{
       })).join('')
       return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
     }
-    this.at(subject,()=>{
-      const question=this.btn('聊聊近况',()=>{
-        const first=life.once('chat'+p.id)
-        if(first)life.bond(p,1)
-        const visits=byId[p.visit].name
-        const news=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
-        say(page==='news'?p.line:news,page==='news'?'hello':'news',first?'好感 +1':'')
-      })
-      let options=''
-      if(page==='gift')options=gift()
-      else if(page==='news')options=this.go(byId[p.visit])+question+this.btn('返回',()=>say(previous()))
-      else if(page==='wish'||page==='need')options=ask()+this.btn('再想想',()=>say(previous()))
-      else options=ask()+question+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
-      return {title:p.name,detail:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,html:para(line)+actions(options)}
-    })
+    // Change only the action row. Keep the speaker, typewriter, current
+    // answer and any unsent draft in place while the player follows up.
+    const onTopic=next=>{
+      page=next
+      const row=this.speech.querySelector('.actions')
+      for(const el of row.querySelectorAll('[data-ui]'))this.handlers.delete(+el.dataset.ui)
+      row.innerHTML=choices()
+    }
+    const back=()=>offline||page==='need'?say(previous()):onTopic('hello')
+    const news=()=>{
+      if(!offline)return this.dialogue.ask('news')
+      const first=life.once('chat'+p.id)
+      if(first)life.bond(p,1)
+      const visits=byId[p.visit].name
+      const info=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
+      say(page==='news'?p.line:info,page==='news'?'hello':'news',first?'好感 +1':'')
+    }
+    const choices=()=>{
+      if(page==='gift')return gift()
+      if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
+      const question=this.btn('聊聊近况',news)
+      if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
+      return ask()+question+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+    }
+    this.at(subject,()=>({title:p.name,detail:p.job,heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
   }
   weather(){
     const {s,life}=this
@@ -226,7 +237,7 @@ export class Panels{
       head('榉树公园')+para('点下方的公园，沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点下方的沙滩，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
-      meta('Mossvale · v0.23.0　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
+      meta('Mossvale · v0.23.1　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','Fusion Pixel · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }

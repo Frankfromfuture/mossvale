@@ -26,10 +26,10 @@ async function setup(t){
   const state={minute:479,phase:'work',sky:2,hearts:4,favour:1}
   const send=async(id,text,cookie='',origin=root)=>{
     const res=await fetch(root+'/api/town-chat',{method:'POST',headers:{'content-type':'application/json',origin,cookie},
-      body:JSON.stringify({id,text,state,model:'fake',messages:[{role:'system',content:'fixture'}]})})
+      body:JSON.stringify({id,state,...(typeof text==='object'?text:{text}),model:'fake',messages:[{role:'system',content:'fixture'}]})})
     return {status:res.status,cookie:res.headers.get('set-cookie')?.split(';')[0],reply:await res.json()}
   }
-  return {requests,send}
+  return {requests,send,state}
 }
 
 test('24 位居民采用各自的设定和游戏事实，固定使用 Flash 非思考模式',async t=>{
@@ -47,6 +47,7 @@ test('24 位居民采用各自的设定和游戏事实，固定使用 Flash 非�
     assert.equal(messages.length,2)
     for(const value of [p.name,p.job,npc.mbti,npc.traits,npc.habit,npc.speech,npc.workplace,'7点59分','阵雨','已经接下'])
       assert.ok(value&&messages[0].content.includes(value))
+    assert.ok(!messages[0].content.includes('undefined'))
   }
   assert.equal(new Set(requests.map(r=>r.messages[0].content)).size,24)
 })
@@ -68,5 +69,33 @@ test('对话按访客和人物隔离，失败不写入，未知人物和跨站�
   assert.equal((await send('p24','未知')).status,400)
   assert.equal((await send('p7','你好','','https://example.invalid')).status,403)
   assert.equal((await send('p7','字'.repeat(161))).status,400)
+  assert.equal(requests.length,n)
+})
+
+test('问心愿和聊近况沿用同一位街坊的上下文，保留物品与进度',async t=>{
+  const {requests,send,state}=await setup(t)
+  const {cookie}=await send('p7',{text:'今天北坡风很大。',state:{...state,favour:0}})
+  const wish=await send('p7',{topic:'wish',state:{...state,favour:0}},cookie)
+  assert.equal(wish.status,200)
+  const asked=requests.at(-1).messages
+  assert.match(asked[0].content,/小满.*邮差/)
+  assert.match(asked[0].content,/酸脆/)
+  assert.match(asked[0].content,/物品名/)
+  assert.ok(asked[0].content.includes('苹果'))
+  assert.ok(!asked[0].content.includes(cast.get('p7').request))
+  assert.deepEqual(asked.slice(1,3).map(m=>m.content),['今天北坡风很大。','听见啦。'])
+  assert.equal((await send('p7',{topic:'news'},cookie)).status,200)
+  const news=requests.at(-1).messages
+  assert.match(news[0].content,/已经接下/)
+  assert.match(news[0].content,/具体细节/)
+  assert.deepEqual(news.slice(1,4),asked.slice(1))
+  assert.equal((await send('p7',{topic:'news'},cookie)).status,200)
+  const more=requests.at(-1).messages
+  assert.notEqual(more.at(-1).content,news.at(-1).content)
+  assert.deepEqual(more.slice(1,-2),news.slice(1))
+  const n=requests.length
+  assert.equal((await send('p7',{topic:'wish'},cookie)).status,409)
+  assert.equal((await send('p7',{topic:'news',text:'草稿'},cookie)).status,400)
+  assert.equal((await send('p7',{topic:'other'},cookie)).status,400)
   assert.equal(requests.length,n)
 })

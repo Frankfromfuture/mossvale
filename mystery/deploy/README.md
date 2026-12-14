@@ -1,5 +1,11 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-14 像素小镇 · 0.23.1
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 的「问心愿」「聊聊近况」与自由交谈共用 `/api/town-chat` 和每位街坊的最近六轮对话。版本目录为 `/srv/mossvale-town/releases/20261214-0.23.1`。静态站沿用回环端口 8796，`town-nginx.conf` 把对话转到新版 `mossvale-town-chat` 的回环端口 8797，启动时传入 `PORT=8797`。
+
+回退前核对 `/srv/mossvale-town/backups/before-20261214-0.23.1.json`。停止并改名保留新版的两个小镇容器，将 `mossvale-town-chat-0.23.0` 和 `mossvale-town-0.23.0` 改回原名，先启动对话服务，再启动静态站。把 `current` 切回 `releases/20261214-0.23.0`，核对网页、脚本和对话接口。
+
 ## 2026-12-14 像素小镇 · 0.23.0
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 的 24 位街坊支持自由交谈。版本目录 `/srv/mossvale-town/releases/20261214-0.23.0`。静态站仍由 `mossvale-town` 在回环地址 8796 提供。`town-nginx.conf` 只新增 `/api/town-chat` 到本机 8795 的转发，并允许同源请求。外层网关保持原配置。

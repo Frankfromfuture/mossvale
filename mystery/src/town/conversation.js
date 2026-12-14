@@ -11,7 +11,7 @@ const node=(name,style,text='')=>{
   return el
 }
 
-export function attachTalk(box,p,life,app,resume){
+export function attachTalk(box,p,life,app,resume,onTopic){
   const words=box.querySelector('.words'),greeting=words.querySelector('p')
   const history=node('div','talk-lines'),status=node('div','talk-notice')
   greeting.replaceWith(history)
@@ -92,10 +92,9 @@ export function attachTalk(box,p,life,app,resume){
     frame=requestAnimationFrame(step)
   }
   history.addEventListener('click',()=>complete?.())
-  form.addEventListener('submit',async e=>{
-    e.preventDefault()
-    const text=input.value.trim()
-    if(composing||request||!text)return
+  async function speak(topic){
+    const text=topic==='wish'?'问心愿':topic==='news'?'聊聊近况':input.value.trim()
+    if(request||composing||!text)return
     complete?.()
     const controller=request=new AbortController()
     const timer=setTimeout(()=>controller.abort(),25000)
@@ -106,20 +105,23 @@ export function attachTalk(box,p,life,app,resume){
     const waiting=node('p','talk-wait',p.name+'在想')
     waiting.append(node('i',''),node('i',''),node('i',''))
     history.append(waiting);history.scrollTop=0
-    status.hidden=true;input.value='';locked(true);app.beep(508,.045)
+    status.hidden=true
+    if(!topic){input.value='';app.beep(508,.045)}
+    locked(true)
     try{
       const response=await fetch('./api/town-chat',{method:'POST',credentials:'same-origin',signal:controller.signal,
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,text,state})})
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,...(topic?{topic}:{text})})})
       if(!response.ok)throw Error(String(response.status))
       const data=await response.json()
       if(request!==controller)return
       if(data.id!==p.id||typeof data.line!=='string'||!data.line.trim())throw Error('empty')
-      drafts.delete(p.id)
+      if(!topic)drafts.delete(p.id)
       last.set(p.id,{text,line:data.line,at:Date.now()})
       const reply=node('p','town-answer')
       waiting.replaceWith(reply)
       reveal(reply,data.line)
-      if(life.once('chat'+p.id)){
+      if(topic)onTopic(topic)
+      if(topic!=='wish'&&life.once('chat'+p.id)){
         life.bond(p,1);app.save()
         const heart=box.querySelector('.caption em')
         if(heart)heart.lastChild.textContent=String(s.hearts[p.id])
@@ -127,16 +129,21 @@ export function attachTalk(box,p,life,app,resume){
       app.beep(714,.052)
     }catch(error){
       if(request!==controller)return
-      history.replaceChildren(...old);input.value=text
-      status.textContent=error.message==='429'?'歇一会儿，再说这句话吧。':'没听清，再说一次吧。'
+      history.replaceChildren(...old)
+      if(!topic)input.value=text
+      status.textContent=error.message==='429'?'歇一会儿再聊吧。':topic?'没听清，点「'+text+'」再问一次吧。':'没听清，再说一次吧。'
       status.hidden=false
     }finally{
       clearTimeout(timer)
       if(request===controller){request=null;locked(false)}
     }
-  })
-  return ()=>{
-    const pending=request;request=null;pending?.abort()
-    cancelAnimationFrame(frame)
+  }
+  form.addEventListener('submit',e=>{e.preventDefault();speak()})
+  return {
+    ask:speak,
+    dispose(){
+      const pending=request;request=null;pending?.abort()
+      cancelAnimationFrame(frame)
+    }
   }
 }
