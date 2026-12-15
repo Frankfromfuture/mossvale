@@ -1,12 +1,12 @@
 import * as E from './vendor/engine.js'
 import {color} from './court.js'
-import {sites,site,fieldCount} from './highland.js'
+import {sites,site,fieldCount,marketFlags} from './highland.js'
 import {crops,harvestable,activeField,dateOf,farmDay} from './farm.js'
 
 const straw=0xf5b940,beam=0x984f2b,slate=0x265969,white=0xffefc1,inky=0x392634,red=0xcb4424
 export function farmScene(view,s,t,night){
   const festival=s.farm.gifts[2]||dateOf(farmDay(s)).date===10
-  if(view.game||view.cy> -17&&!festival)return
+  if(view.game||view.cy> -17)return
   const k=view.scale,f=s.farm,season=dateOf(farmDay(s)).season
   const point=(x,y,z)=>[(x-view.cx)*k,(y-view.cy)*k,z*k]
   const paint=c=>night>.52&&c!==straw?color(((c&0xfefefe)>>1)+0x090d20):color(c)
@@ -124,8 +124,8 @@ export function farmScene(view,s,t,night){
     }
   }
   if(festival&&seen(site.trade)){
-    for(const [x,y,width] of [[-14.82,-12.33,10.26],[2.39,-13.77,8.08]]){
-      for(let j=0;j<=7;j++)dot(x+j*width/7,y,3.42-.93*Math.sin(Math.PI*j/7),.17+.04*Math.sin(t*2+j),j%2?straw:red)
+    for(const [x,y,end] of marketFlags){
+      for(let j=0;j<=12;j++)dot(x+j*(end-x)/12,y,3.42-.93*Math.sin(Math.PI*j/12),.17+.04*Math.sin(t*2+j),j%2?straw:red)
     }
   }
 }

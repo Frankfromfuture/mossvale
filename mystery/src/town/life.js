@@ -150,16 +150,22 @@ export class Life {
         if(Math.hypot(outside.x-x,outside.y-y)<1.6)outside=site[id].door
       }
     }
-    if(data?.hero&&!(data.townPlan>=4)&&!room){
-      if(data.townPlan===3){
-        const previous={parade:[-10,-5.5],bistro:[-6.5,-6.5],seedbar:[-1.5,-6.5],trade:[2.5,-6.5]}
+    if(data?.hero&&!room){
+      // Only move players who stopped at a counter, the market stop or the hall door.
+      if(data.townPlan===3||data.townPlan===4){
+        const previous=data.townPlan===3
+          ?{parade:[-10,-5.5],bistro:[-6.5,-6.5],seedbar:[-1.5,-6.5],trade:[2.5,-6.5],stop:[-11.88,-5.61]}
+          :{parade:[-12.96,-8.42],bistro:[-6.61,-9.04],seedbar:[3.91,-9.19],trade:[8.11,-10.27],stop:[-12,-6.27]}
+        previous.fairhall=[-9,-40.09]
         for(const [id,[x,y]] of Object.entries(previous)){
-          if(Math.hypot(x-outside.x,y-outside.y)<.75){outside=site[id].door;break}
+          if(Math.hypot(x-outside.x,y-outside.y)>=.75)continue
+          outside=id==='stop'?objects.find(o=>o.name==='风谷集站'):(site[id]||byId[id]).door
+          break
         }
       }
-      outside=oldFrontage(outside)
+      if(!(data.townPlan>=4))outside=oldFrontage(outside)
     }
-    s.townPlan=4
+    s.townPlan=5
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}

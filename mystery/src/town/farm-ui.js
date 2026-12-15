@@ -200,7 +200,7 @@ export class FarmUI {
     const collection=[...Object.keys(crops),...Object.values(products)].map(k=>'<span class="'+(f.album[k]?'found':'')+'">'+icon(k)+'<small>'+title(k)+' '+(f.album[k]||0)+'</small></span>').join('')
     return head('第 '+year+' 年 · '+season+'季')+meta('一季 12 天。换季后，过季幼苗做成肥料，成熟作物留在田里。')+
       '<div class="farmdays">'+Array.from({length:12},(_,i)=>'<span class="'+(date===i+1?'now':i===9?'showday':'')+'">'+(i+1)+(i===9?icon('lantern'):'')+'</span>').join('')+'</div>'+
-      para('初十 · '+fairs[index]+'。带一份'+title(show)+'来钟楼前的风谷集。')+
+      para('初十 · '+fairs[index]+'。带一份'+title(show)+'来农庄东边的风谷集。')+
       actions(this.ride(site.parade,'去看花车')+this.btn('小镇共建',()=>this.hall())+this.btn('去找'+escapetext(person.name),()=>this.ui.app.go(person)))+
       meta((game.d%2?'今天':'昨天')+'是'+escapetext(person.name)+'的生日，生日当天送礼多加 2 点好感。')+
       head('农场账本')+para('累计收款 '+f.income+' 币，交付 '+f.orders+' 单，参展 '+f.medals.length+' / 4 季。矿洞最深 '+f.depth+' / 15 层。')+

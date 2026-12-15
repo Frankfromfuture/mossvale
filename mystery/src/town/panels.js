@@ -129,7 +129,7 @@ export class Panels{
     this.push(()=>{
       const tabs=['建筑','街边','交通','聚会','北坡','集市']
       const transport=b=>b.kind==='stop'||b.kind==='ferry'
-      const north=o=>!o.market&&(o.kind!=='soil'||o.i%halfBeds===5)
+      const north=o=>o.kind!=='soil'||o.i%halfBeds===5
       const list=[
         ()=>houses,()=>objects.filter(b=>!transport(b)),()=>objects.filter(transport),
         ()=>[parkGate,windPark,...gatherings,koi],
@@ -144,7 +144,7 @@ export class Panels{
       if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
       const stops=sorted.map(o=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const sub=o.type==='junction'?o.street:tab===5?(o.market?'钟楼广场':'北山 · 节庆与共建'):
+        const sub=o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
           tab===4?districtName(o):tab===3?this.outingLabel(o):
           tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):nearest(o)+'附近'
         const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
@@ -276,7 +276,7 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。点村民头顶的气泡开始聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。风谷集在镇中心的钟楼前，那里能买种子、卖收成。每季 12 天，初十有花车。')+actions(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
+      head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。从农庄南门往东走就到风谷集，可以买种子、卖收成。每季 12 天，初十有花车。')+actions(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+

@@ -1,5 +1,5 @@
 import {roof} from './architecture.js'
-import {rails,sites,beds,ridgeTag} from './highland.js'
+import {rails,sites,beds,marketFlags,ridgeTag} from './highland.js'
 import {tint} from './raster.js'
 import {hash,street,edge,inside,houses,onField} from './world.js'
 
@@ -88,12 +88,6 @@ function pasture(A){
     A.tuft(x,y,.06,.125+bloom*.091,i%4?0x8eb14d:0xadbe5e,.74,.69)
     if(bloom>.81)A.tuft(x,y,.235,.086,[0xf5dc77,0xfff5ce,0xe4b4cb][i%3],.23)
   }
-  // Two herb gardens occupy the old fairground between the workshops.
-  for(const x of [32.7,39.9])for(let k=0;k<4;k++)for(let i=0;i<14;i++){
-    const u=x+k*.87,v=-74.35+i*.36
-    A.tuft(u,v,.21,.37,k%2?0x708743:0x607844,.48)
-    A.tuft(u,v,.5,.25,[0x9978b9,0xbaa3ce,0xffda7c,0xdf9367][k],.46)
-  }
 }
 function cave(A,x,y){
   for(let k=0;k<32;k++){
@@ -126,7 +120,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
   // Mown paths, granite edging and drifts of geraniums along the sunny fence.
   for(const [x,y,n,dy] of [[-15.3,-64.85,16,0],[-6.4,-64.87,6,0],[.2,-64.87,7,0],[5,-64.89,16,0],
      [-15.62,-90,12,1],[15.2,-89.8,19,1],[-8.7,-89.68,29,0],[-8.7,-105.43,29,0],[-15.5,-115.6,32,0],[14.9,-113.8,19,1],[4.83,-75.3,18,0],
-     [-15.8,-75.45,11,1],[5.16,-105.9,18,1],[-15.6,-89.7,16,1]]){
+     [-15.8,-75.45,11,1],[5.16,-105.9,18,1],[-15.6,-89.7,16,1],[29.2,-73.7,16,1],[45.64,-73.6,15,1]]){
     for(let j=0;j<n;j++){
       const u=x+(dy?0:j*.32),v=y+(dy?j*.32:0)
       A.tuft(u,v,.06,.226,0xb8ae8b,.31,.53)
@@ -154,7 +148,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
   A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
-  for(const [u,v,x,y] of [[-14.82,-12.33,-4.56,-12.33],[2.39,-13.77,10.47,-13.77],[-14.6,-39.8,-3.7,-39.8],[-4.34,-63.8,2.49,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
+  for(const [x,y,end] of [...marketFlags,[-4.34,-63.8,2.49],[-49,-63.8,-35]])pennants(A,x,y,end,y)
   for(let i=0;i<3400;i++){
     const x=hash(i,32)*120-60,y=-61-hash(i,33)*55
     if(edge(x,y)<.4||street(x,y)<.31||onField(x,y,1.16)||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue

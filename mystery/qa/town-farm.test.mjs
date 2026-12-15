@@ -25,9 +25,13 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   const trail=route(upperEntry,snow)
   assert.ok(trail.length>0&&trail.length<40&&trail.every(p=>p.y< -90))
   assert.equal(market.length,4)
-  const crossing={x:-1,y:-9}
-  assert.ok(market.every(b=>dist(b,crossing)<13&&dist(closest(b.door),b.door)<.4))
-  assert.equal(market.filter(b=>b.x<crossing.x).length,2)
+  const fair={x:37,y:-70}
+  assert.ok(market.every(b=>b.x>farmBounds.east&&dist(b,fair)<7.5&&dist(closest(b.door),b.door)<.4))
+  assert.ok(dist(objects.find(o=>o.name==='风谷集站'),fair)<10)
+  assert.ok(dist(houses.find(b=>b.id==='fairhall'),fair)<14)
+  const fromTown=new Life({minutes:570,hero:{x:8.11,y:-10.27},townPlan:4,mode:0})
+  assert.ok(dist(fromTown.hero,site.trade.door)<.4)
+  assert.deepEqual(new Life(structuredClone(fromTown.s)).s.hero,fromTown.s.hero)
   const paths=[...sites,snow,upperEntry,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&(o.y<-55||o.name==='风谷集站')),{x:0,y:2}].map(o=>{
    const dest=closest(o.door||o),path=route(s0.hero,dest)
    return [o.name||o.x,path.length,dist(dest,o.door||o),dist(path.at(-1)||s0.hero,dest)]
