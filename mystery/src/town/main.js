@@ -1,6 +1,6 @@
 import {ResidentUI} from './resident-ui.js'
 import {SlowLife} from './slow.js'
-import {Soundscape} from './soundscape.js'
+import {TownAudio} from './town-audio.js'
 import {icon,skyline,gameArt} from './sprites.js'
 import font from './vendor/town.woff2'
 import fontNotice from './vendor/font-license.txt'
@@ -23,7 +23,7 @@ if(window.FontFace){
   face.load().catch(()=>document.fonts.delete(face))
 }
 const slot='mossvale.pixel-town.v1'
-let loaded,toastId,audio,mutedStore=false
+let loaded,toastId,mutedStore=false
 try{
   const save=JSON.parse(localStorage.getItem(slot))
   if(save&&Number.isFinite(save.minutes)&&save.hero&&Number.isFinite(save.hero.x)&&Number.isFinite(save.hero.y))loaded=save
@@ -39,22 +39,12 @@ function save(){
   try{localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
   catch{if(!mutedStore){mutedStore=true;toast('此窗口只保留本次游玩进度。')}}
 }
-function unlock(){
-  if(!s.sound)return
-  try{audio??=new AudioContext();soundscape??=new Soundscape(audio);if(audio.state==='suspended')audio.resume().catch(()=>{})}catch{}
-}
-function beep(hz,duration=.095){
-  if(!s.sound||!audio||document.hidden)return
-  const at=audio.currentTime,o=audio.createOscillator(),g=audio.createGain()
-  o.type='triangle';o.frequency.value=hz;g.gain.setValueAtTime(.001,at)
-  g.gain.exponentialRampToValueAtTime(.062,at+.009)
-  g.gain.exponentialRampToValueAtTime(.0001,at+duration)
-  o.connect(g);g.connect(audio.destination);o.start(at);o.stop(at+duration+.01)
-}
-let soundscape
+const audio=new TownAudio(s,toast)
+const beep=(hz,duration)=>audio.beep(hz,duration)
 function listen(){
-  unlock()
-  soundscape?.update(life,climate(s))
+  audio.unlock()
+  audio.apply()
+  audio.ambience?.update(life,mini?.weather??climate(s))
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
@@ -75,7 +65,7 @@ function refresh(){
   $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
   $('sound').innerHTML=icon(s.sound?'on':'off')
   $('sound').setAttribute('aria-pressed',String(s.sound))
-  $('sound').setAttribute('aria-label',s.sound?'关闭音效':'开启音效')
+  $('sound').setAttribute('aria-label',s.sound?'全部静音':'恢复声音')
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
@@ -240,6 +230,7 @@ const acts={
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
   speed:()=>{s.speed=({1:4,4:12,12:0,0:1})[s.speed]??1;refresh();save()},
+  settings:()=>slow.sound(),
   sound:()=>{s.sound=!s.sound;listen();beep(688);refresh();save()}
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
@@ -257,6 +248,7 @@ const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'
 window.addEventListener('keydown',e=>{
   if(!view||e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
+  if(!e.repeat)audio.unlock()
   if(slow.mode){
     if(e.repeat)return
     if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
@@ -276,7 +268,6 @@ window.addEventListener('keydown',e=>{
   }
   if(c==='Enter'&&e.target.closest('button,a'))return
   endPreview()
-  if(!e.repeat)unlock()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
   if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
@@ -318,8 +309,8 @@ window.addEventListener('keyup',e=>{
 })
 window.addEventListener('blur',release)
 window.addEventListener('pagehide',save)
-document.addEventListener('visibilitychange',()=>{lastFrame=0;release();if(document.hidden){soundscape?.volume(0);save()}})
-window.addEventListener('pointerdown',unlock,{passive:true})
+document.addEventListener('visibilitychange',()=>{lastFrame=0;release();audio.visibility();if(document.hidden)save()})
+for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
   if(!view||ui.open||slow.mode==='quiet'||!e.deltaY)return
@@ -430,7 +421,7 @@ function animate(now){
   if(life.notice&&!slow.mode&&!ui.anchor&&!mini){toast(life.notice);life.notice=null;save()}
   slow.plant()
   if(view.drift)view.drift.time+=dt
-  soundscape?.update(life,mini?.weather??climate(s))
+  audio.ambience?.update(life,mini?.weather??climate(s))
   if(view.preview&&!view.visible(view.preview.person))endPreview()
   view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)

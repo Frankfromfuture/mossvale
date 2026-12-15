@@ -2,7 +2,8 @@ import {byId,rooms,objects,dist,seaside} from './world.js'
 import {day,title,climate,weather} from './life.js'
 import {face} from './wardrobe.js'
 import {icon} from './sprites.js'
-import {$,meta,actions,para,head,grid} from './panels.js'
+import {defaults} from './town-audio.js'
+import {$,meta,actions,para,grid} from './panels.js'
 import {rest,partner,corner,invitations} from './company.js'
 import {keepsakes,corners} from '../../shared/town-residents.mjs'
 import {arrange,showInterior,surfaces,tones} from './cottage.js'
@@ -164,18 +165,52 @@ export class SlowLife{
         b('发呆模式','moon',()=>this.quiet())+b('拿起相机','camera',()=>this.camera())+
         b('回忆册','book',()=>this.album())+b('布置小屋','house',()=>this.decorate())+
         b('回家','lamp',()=>this.backHome())+b('请客喝茶','teaLeaf',()=>this.choose('home'))+
-        b('环境音','on',()=>this.sound())
+        b('声音设置','settings',()=>this.sound(true))
       return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }
-  sound(){
+  sound(fromLife=false){
     const {ui,s}=this
-    ui.push(()=>({title:'听听小镇',badge:'on',html:para('在桥边听水，在林间听鸟鸣。风雨声会随着你进屋、出门渐渐变化。')+
-      head('环境音量')+actions([0,.25,.5,.75,1].map(n=>ui.btn(n?n*100+'%':'静音',()=>{
-        s.nature=n;if(n)s.sound=true
-        ui.app.listen();ui.app.save();ui.show()
-      },(s.sound?(s.nature??.75):0)===n?'strong':'')).join(''))+
-      meta('右下角的扬声器控制全部声音。')+actions(ui.btn('安静看风景',()=>this.quiet()))}))
+    const tracks=[['volume','总音量','on'],['music','背景音乐','music'],['nature','环境音','leaf'],['effects','游戏音效','lamp']]
+    ui.push(()=>({
+      title:'声音设置',badge:'settings',kind:'sound-settings',
+      html:tracks.map(([key,label,badge])=>'<div class="mix-row"><label for="mix-'+key+'">'+icon(badge)+label+'</label>'+
+        '<input id="mix-'+key+'" type="range" min="0" max="100" data-level="'+key+'"><output for="mix-'+key+'"></output></div>').join('')+
+        actions('<button data-mute></button><button data-reset>恢复默认</button>')+
+        (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):''),
+      ready:root=>{
+        const mute=root.querySelector('[data-mute]'),sliders=root.querySelectorAll('[data-level]')
+        function paint(input){
+          const value=Math.round(s[input.dataset.level]*100)
+          input.value=value
+          input.style.setProperty('--level',value+'%')
+          input.setAttribute('aria-valuetext',value+'%')
+          input.nextElementSibling.value=value+'%'
+        }
+        function sync(){
+          sliders.forEach(paint)
+          mute.setAttribute('aria-pressed',String(!s.sound))
+          mute.innerHTML=s.sound?'全部静音':icon('off')+'恢复声音'
+        }
+        function commit(){
+          sync();ui.app.listen();ui.app.refresh();ui.app.save()
+          if(s.sound)ui.app.beep(688)
+        }
+        for(const input of sliders){
+          input.oninput=()=>{
+            s[input.dataset.level]=input.valueAsNumber/100
+            paint(input);ui.app.listen()
+          }
+          input.onchange=()=>{
+            ui.app.save()
+            if(input.dataset.level==='effects')ui.app.beep(587)
+          }
+        }
+        mute.onclick=()=>{s.sound=!s.sound;commit()}
+        root.querySelector('[data-reset]').onclick=()=>{Object.assign(s,defaults);commit()}
+        sync()
+      }
+    }))
   }
   camera(){
     this.ui.close();this.ui.app.release()

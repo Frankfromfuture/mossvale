@@ -9,9 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.28.1** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.28.2** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
+
+第一次点击小镇或按键时，背景音乐会响起。点右下角的齿轮，分别调节总音量、背景音乐、环境音和游戏音效。旁边的扬声器可以一键静音，再点一次就恢复原来的音量。
 
 点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
@@ -129,9 +131,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.28.1** · [Full changelog](CHANGELOG.md)
+Current version **0.28.2** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
+
+The soundtrack starts on your first tap or keypress. Use the gear in the lower right to adjust the master volume, music, ambience and game effects. Tap the speaker to mute everything, then tap it again to restore your mix.
 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 

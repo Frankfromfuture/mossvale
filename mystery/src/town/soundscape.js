@@ -4,10 +4,10 @@ import {raining} from './life.js'
 // Continuous beds crossfade at the door and shoreline. Accent sounds are short
 // envelopes on the same bus, so muting also catches the tail of a chime.
 export class Soundscape{
-  constructor(context){
+  constructor(context,output=context.destination){
     const a=this.a=context
     const master=this.master=a.createGain()
-    master.gain.value=0;master.connect(a.destination)
+    master.gain.value=0;master.connect(output)
     this.next=0;this.soon=0;this.thunder=0
     const noise=a.createBuffer(2,Math.round(a.sampleRate*5.4),a.sampleRate)
     for(let i=0;i<2;i++){

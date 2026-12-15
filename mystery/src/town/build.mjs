@@ -63,6 +63,7 @@ async function readerSource(){
 export async function buildTown(dist){
   const reader=await readerSource()
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
+  const theme=await readFile(path.join(dir,'town-theme.m4a'))
   const page=html.replace('/*TOWN_STYLE*/',()=>css)
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
@@ -77,9 +78,10 @@ export async function buildTown(dist){
   const js=result.outputFiles[0].text
   const out=path.resolve(dir,'../../../output')
   await mkdir(out,{recursive:true})
-  const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-reader" type="text/plain">'+reader.replace(/<\/script/gi,'<\\/script')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
+  const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script id="local-reader" type="text/plain">'+reader.replace(/<\/script/gi,'<\\/script')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
   await Promise.all([
     writeFile(path.join(dist,'town-ocr.js'),reader),
+    writeFile(path.join(dist,'town-theme.m4a'),theme),
     writeFile(path.join(dist,'town.html'),page),writeFile(path.join(dist,'town.js'),js),
     writeFile(path.join(out,'Mossvale-Town.html'),standalone)
   ])
