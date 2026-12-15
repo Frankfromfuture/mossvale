@@ -1,9 +1,9 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Life,day} from '../src/town/life.js'
-import {site,sites,beds} from '../src/town/highland.js'
-import {houses,rooms,closest,route,dist,objects} from '../src/town/world.js'
-import {Homestead,harvestable,capacity,projects,seam,dig,chamber} from '../src/town/farm.js'
+import {site,sites,beds,farmBounds,market,upperEntry,fieldCount} from '../src/town/highland.js'
+import {houses,rooms,closest,route,dist,objects,fields} from '../src/town/world.js'
+import {Homestead,harvestable,activeField,unlocked,capacity,projects,seam,dig,chamber} from '../src/town/farm.js'
 import {raiseBuildings} from '../src/town/farm-buildings.js'
 import {Art} from '../src/town/raster.js'
 test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
@@ -15,7 +15,18 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   const again=new Life(structuredClone(moved.s))
   assert.deepEqual(again.s.hero,moved.s.hero)
   assert.deepEqual(again.s.farm.soil,moved.s.farm.soil)
-  const paths=[...sites,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&o.y<-55),{x:0,y:2}].map(o=>{
+  const {west,east,south,north}=farmBounds
+  assert.ok(Math.abs((south-north)/(south+90.3)-2)<1e-6)
+  assert.equal(beds.length,24)
+  assert.ok(beds.every(b=>b.x>west&&b.x<east&&b.y>north&&b.y<south))
+  assert.ok(beds.slice(12).every(b=>b.y< -90.3))
+  const snow=fields[7],gap=west-(snow.x+snow.rx)
+  assert.ok(gap>0&&gap<2&&snow.y>north&&snow.y< -90)
+  const trail=route(upperEntry,snow)
+  assert.ok(trail.length>0&&trail.length<40&&trail.every(p=>p.y< -90))
+  assert.equal(market.length,4)
+  assert.ok(market.every(b=>dist(b,objects[0])<12&&dist(closest(b.door),b.door)<.4))
+  const paths=[...sites,snow,upperEntry,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&(o.y<-55||o.name==='风谷集站')),{x:0,y:2}].map(o=>{
    const dest=closest(o.door||o),path=route(s0.hero,dest)
    return [o.name||o.x,path.length,dist(dest,o.door||o),dist(path.at(-1)||s0.hero,dest)]
   })
@@ -55,10 +66,26 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
    for(const [k,v] of Object.entries(cost))restored.add(k,v)
    ok(g.build(id))
   }
-  ok(g.tend(12,'plant','wheat'));ok(g.cook('mayo'));restored.time(100);ok(g.collect(0))
+  assert.equal(unlocked(g.f),24)
+  assert.ok(beds.every(b=>activeField(g.f,b.i)))
+  ok(g.tend(fieldCount,'plant','wheat'));ok(g.cook('mayo'));restored.time(100);ok(g.collect(0))
   const art=new Art(890,720,365);art.ox-=79*12;art.oy+=79*6;art.sun=new Uint8Array(art.z.length)
   assert.equal(raiseBuildings(art,g.f),true)
   assert.equal(art.additions.size,6)
+  const old=structuredClone(g.s)
+  old.townPlan=2;old.hero={x:39.5,y:-70};old.mode=0
+  old.farm.soil.splice(12,12)
+  const glass=structuredClone(old.farm.soil.slice(12))
+  const migrated=new Life(old),next=new Homestead(migrated)
+  assert.ok(dist(migrated.hero,site.trade.door)<.4)
+  assert.deepEqual(next.f.soil.slice(24),glass)
+  assert.ok(next.f.soil.slice(12,24).every(b=>!b.key))
+  migrated.add('seed',1);ok(next.tend(23,'plant','wheat'))
+  assert.equal(next.f.soil[23].wet,true)
+  ok(next.forage('hayloft'));assert.equal(next.forage('hayloft').ok,false)
+  const reload=new Life(structuredClone(migrated.s))
+  assert.deepEqual(reload.s.farm.soil,next.f.soil)
+  console.log(paths.length,'destinations,',trail.length,'steps to snow,',beds.length,'plots')
   const legacy=new Life({hero:{x:0,y:2},minutes:13000,mapScale:1.3,bag:{book:2},wallet:100,hearts:{p4:6},plots:{o3:{watered:400}},log:[]})
   assert.equal(legacy.s.bag.book,2);assert.equal(legacy.s.wallet,100);assert.equal(legacy.s.hearts.p4,6)
   assert.equal(legacy.hero.y,2);assert.equal(legacy.s.plots.o3.watered,400)

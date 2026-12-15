@@ -22,10 +22,10 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   assert.ok(route(hero,windPark).length>0)
   assert.equal(bridges.length,5)
   assert.equal(canWalk(64,-12),false)
-  for(const [x,y] of [[-84,5],[84,5],[10,-99],[23,61]])assert.equal(canWalk(x,y),false)
+  for(const [x,y] of [[-84,5],[84,5],[10,-129],[23,61]])assert.equal(canWalk(x,y),false)
   let cells=0
-  for(let y=-100;y<=60;y+=.5)for(let x=-84;x<=84;x+=.5)if(canWalk(x,y))cells++
-  assert.ok(cells/4>17300&&cells/4<17800)
+  for(let y=-128;y<=60;y+=.5)for(let x=-84;x<=84;x+=.5)if(canWalk(x,y))cells++
+  assert.ok(cells/4>18900&&cells/4<19300)
   console.log('Playable square metres',cells/4)
   assert.ok(closest(koi).x<62)
   for(const spot of gatherings){

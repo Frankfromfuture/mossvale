@@ -1,5 +1,5 @@
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
-import {sites,posts} from './highland.js'
+import {sites,posts,upperRoads,farmBounds,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
@@ -100,7 +100,11 @@ export const sand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
   ((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86))
 export const ocean=(x,y)=>y>43&&y>shore(x)
 const oldRidge=x=>-66+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
-export const foothill=x=>oldRidge(x)-29*clamp((72-Math.abs(x))/18,0,1)
+export function foothill(x){
+  // Round off the two shoulders of the northern pasture below the ridgeline.
+  const side=Math.abs(x+2),t=clamp((39-side)/18,0,1)
+  return oldRidge(x)-29*clamp((72-Math.abs(x))/18,0,1)-27*t*t*(3-2*t)
+}
 export function riverside(x,y){
   const t=x<0?1:-1
   return 79+1.73*Math.sin(y*.21+t*1.35)+.68*Math.cos(y*.53-t*.34)
@@ -191,6 +195,7 @@ for(const b of houses){
   roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27])
 }
 for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
+roads.push(...upperRoads)
 // The terrain asks for the nearest kerb at each pixel. Index the same
 // expanded road rectangles used below in eight-metre squares.
 const roadCells=new Map()
@@ -218,7 +223,7 @@ export function street(x,y,original=false) {
   return m
 }
 const fixtures=[
- ['spring','许愿喷泉',0,-1,1.77],['board','广场告示栏',-4,-3,.7],['box','蓝色邮筒',7,-7,.43],
+ ['spring','许愿喷泉',0,-1,1.77],['board','广场告示栏',-4,-3,.7],['box','蓝色邮筒',9,-7.5,.43],
  ['bench','河畔长椅',-6,7,.65],['bench','杉树长椅',12,-18.6,.65],['bench','南岸长椅',8.8,18.7,.65],
  ['well','石井',-13,-14.7, .85],['hydrant','消防栓',18,3.92,.35],['bin','回收箱',25.5,3.7,.4],
  ['apple','苹果树',-26,4.1,.8],['apple','苹果树',-17,21,.8],['apple','苹果树',-12.8,-19.6,.8],
@@ -268,14 +273,14 @@ export const games=[
  ['mini-ramp','半管滑板',-6,35,'限时 60 秒。下坡时按住加速，上坡时松开，腾空后按住抓板。'],
  ['frescobol','沙滩板球',12,36,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
  ['cricket','街巷板球',-29,-21,'用方向键瞄准空隙，按空格挥棒。五轮内追上对手，留意三次出局的限制。'],
- ['snowball-fight','雪地双打',-7,-35,'一局 60 秒，两人一队。用 WASD 移动，鼠标或空格蓄力投球。二号玩家用方向键和回车键。'],
+ ['snowball-fight','雪地双打',snowfield.x,snowfield.y,'一局 60 秒，两人一队。用 WASD 移动，鼠标或空格蓄力投球。二号玩家用方向键和回车键。'],
  ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
  ['orchard','果园接苹果',-26,4.1,'左右移动篮子，接住红苹果，避开青果。'],
  ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的红黄浮标。'],
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>{
-  const pt=i===0?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
-  const spot=i===1||roof?pt:survey(pt.x,pt.y)
+  const pt=i===0||id==='snowball-fight'?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
+  const spot=i===1||roof||id==='snowball-fight'?pt:survey(pt.x,pt.y)
   return {id,name,x:spot.x,y:spot.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
 })
 // Half extents, open approach and the street that leads to the playing surface.
@@ -448,6 +453,26 @@ for(let i=0;i<1450;i++){
   if(sites.some(o=>dist(o,{x,y})<3.2)||trees.some(o=>dist(o,{x,y})<1.95))continue
   trees.push({x,y,r:.38,h:3.2+ridgeRandom()*2.75,kind:x< -20||y< -81?'fir':['blossom','oak','amber'][i%3]})
 }
+// Keep tree trunks and crowns off the new gate, crop beds and stands.
+for(let i=trees.length-1;i>=0;i--){
+  const t=trees[i]
+  const pasture=t.y< -89.5&&t.x>farmBounds.west-2&&t.x<farmBounds.east+2
+  if(pasture||t.y< -89&&onField(t.x,t.y,2.2)||market.some(s=>dist(t,s)<3.35))trees.splice(i,1)
+}
+for(const [x,y,h,kind='fir'] of [
+  [-14,-112,4.9],[-11,-114,5.3],[-6.8,-113.9,4.7],[-1,-114,4.4],[3.1,-113.5,5.3],[13.4,-114,5.6],
+  [-14.6,-104,3.7,'blossom'],[-14.6,-100.4,3.8,'cypress'],[1.39,-105.47,3.5,'cypress'],
+  [13.74,-107.9,3.6,'blossom'],[14.1,-94.6,4.5],[5,-91.2,3.5,'blossom'],
+  [-19.8,-102.42,5.1],[-24.2,-102.5,4.5],[-31.9,-94.4,4.97],
+  [-18.6,-90.1,3.95],[-26.2,-90.35,3.34],[-15.97,-97.8,3.8]
+])trees.push({x,y,h,r:.36,kind})
+const belt=random(973)
+for(let i=0;i<510;i++){
+  const x=belt()*65-34,y=-94-belt()*30
+  if(edge(x,y)<.71||Math.abs(x)<17.8&&y>farmBounds.north-1.3||onField(x,y,2.7)||
+     street(x,y)<.94||trees.some(t=>dist(t,{x,y})<2.12))continue
+  trees.push({x,y,r:.38,h:3.2+belt()*2.75,kind:'fir'})
+}
 const solids=new Map()
 for(const b of [...objects,...sites.filter(o=>o.r),...posts,...trees,...beachObstacles,...palms]){
   const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
@@ -458,7 +483,7 @@ for(const b of [...objects,...sites.filter(o=>o.r),...posts,...trees,...beachObs
       solids.get(key).push({x:b.x,y:b.y,rr:r*r})
     }
 }
-export const {canWalk,closest,route}=walkingGrid(100,2,(x,y)=>{
+export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0

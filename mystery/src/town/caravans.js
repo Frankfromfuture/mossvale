@@ -1,3 +1,4 @@
+import {site} from './highland.js'
 import {survey} from './survey.js'
 import {closest,route} from './world.js'
 import {look} from './wardrobe.js'
@@ -7,14 +8,17 @@ import {farmDay,dateOf} from './farm.js'
 // These are day visitors, outside the permanent roster and its photo slots.
 // Each loop has multiple stops on actual streets, shared with the player.
 const rounds=[
-  [[28,-68],[32,-64],[35,-64],[39,-68],[39,-59],[33,-58],[28,-61]],
-  [[21,-70],[28,-72],[34,-70],[42,-70],[40,-63],[34,-63],[33,-68]],
+  ['parade','bistro','seedbar','trade',[7,-4],[3,-4],[-3,-5]],
+  [[-10,-6],[-4,-9],[1,-10],[6,-10],[7,-6],'trade','seedbar','bistro','parade'],
   [[-45,-70],[-36,-70],[-32,-63],[-30,-57],[-23,-58],[-17,-70],[-30,-70]],
-  [[-15,-57],[-8,-57],[5,-57],[16,-60],[16,-70],[7,-70],[-7,-70],[-16,-68]],
+  [[-8,-57],[3,-70],[3,-83.6],[-10.4,-83.6],[-10.4,-70],[-16,-68]],
   [[-7,-5],[4,-5],[7,1],[1,5],[-7,4],[-10,-4]],
   [[-20,32],[-13,35],[-5,34],[4,35],[14,34],[22,32]],
   [[39,-5],[46,-5],[52,-6],[51,5],[41,5],[35,3]]
-].map(loop=>loop.map(([x,y])=>{const p=survey(x,y);return [p.x,p.y]}))
+].map(loop=>loop.map(stop=>{
+  const p=typeof stop==='string'?site[stop].door:survey(...stop)
+  return [p.x,p.y]
+}))
 const names='麦芽 云婶 陶青 松露 芋头 阿绿 小檀 银禾 叶婆婆 荞子 贝安 蓝溪 乔风 陆岩 南星 满枝 初九 文杏 阿槐 桃夭 兰姨 七巧 乌米 季川 飞絮 远山 竹芽 米糕 栗伯 莲生 石榴 星子'.split(' ')
 const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0xe8806b,0x876498,0x80a850,0x614764]
 export const anecdotes=[
@@ -22,7 +26,7 @@ export const anecdotes=[
  ['换种人','种子晒足太阳才好收。每季初十来赶集，记得给自己留一份当季展品。','wheat'],
  ['采石客','矿道正中常有铜，沿着那条矿脉往上凿，最北一排有下层的路。','rock'],
  ['赶车人','昨晚的货我天没亮就拉走了，账写在信箱里。还想搭车去哪里？','apple'],
- ['远足客','我从广场绕到风谷集，正好把早餐走饿了。','turnip'],
+ ['远足客','市场就在喷泉后头，我每天经过都想买块麦饼。','turnip'],
  ['海边的客人','钓上来的鱼加几片薄荷，正好够煮一锅汤。','fish'],
  ['爱听歌的游客','听完公园里的合奏再回去吧。我要给家里的小孩带束花。','flower']
 ]

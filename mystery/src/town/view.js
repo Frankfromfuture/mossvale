@@ -236,7 +236,7 @@ export class View{
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
     this.cx=clamp(this.cx-p.x/this.scale,-81,81)
-    this.cy=clamp(this.cy-p.y/this.scale,-95,55)
+    this.cy=clamp(this.cy-p.y/this.scale,-122,55)
     this.follow=false
   }
   seeTerrace(){

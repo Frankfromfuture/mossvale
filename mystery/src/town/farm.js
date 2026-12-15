@@ -1,3 +1,4 @@
+import {fieldCount,halfBeds} from './highland.js'
 import {items as basics} from '../../shared/town-residents.mjs'
 
 export const seasons='春夏秋冬'
@@ -19,7 +20,7 @@ const variety=[
 export const crops=Object.fromEntries(variety.map(([key,name,value,seed,cost,season,days,again,tint])=>[key,{key,name,value,seed,cost,season,days,again,tint}]))
 export const items={...basics,
  ore:['铜矿',5,'萤石洞、溪铁铺'],rock:['石料',3,'萤石洞'],crystal:['萤晶',14,'萤石洞深处'],bar:['铜锭',13,'工坊熔炼'],
- morel:['羊肚菌',6,'林下菌丛'],hay:['干草',2,'白绒牧社、松林、割麦'],egg:['鸡蛋',6,'蛋鸡小舍'],fleece:['羊毛',11,'绵羊棚'],
+ morel:['羊肚菌',6,'林下菌丛'],hay:['干草',2,'山麓草棚、白绒牧社、松林、割麦'],egg:['鸡蛋',6,'蛋鸡小舍'],fleece:['羊毛',11,'绵羊棚'],
  cloth:['风纹布',24,'工坊织机'],mayo:['蛋黄酱',14,'工坊搅拌器'],juice:['果露',19,'工坊榨汁机'],compost:['腐叶肥',3,'林下菌丛、堆肥'],
  pie:['蜂蜜麦饼',16,'农舍厨房'],omelet:['菌菇煎蛋',20,'农舍厨房'],stew:['丰收炖菜',28,'农舍厨房'],prize:['金穗章',12,'优等收成与节庆']
 }
@@ -30,14 +31,14 @@ for(const c of Object.values(crops)){
 export const title=k=>items[k]?.[0]||k
 export const energy={apple:5,bread:10,teaLeaf:6,soup:16,berry:6,melon:14,turnip:4,tomato:6,pie:20,omelet:24,stew:36,juice:16}
 export const projects={
-  furrows:['开北垄',12,{wood:2},'菜畦从 6 块增至 9 块'],
+  furrows:['开北垄',12,{wood:2},'两片田各开 3 块，共 18 块菜畦'],
   coop:['蛋鸡小舍',18,{wood:3},'带两只小母鸡回家，喂食后隔天收蛋'],
   press:['酿造台',25,{wood:3,rock:2},'同时做两批果露、酱料或布匹'],
   can:['长嘴壶',14,{bar:1},'一次浇完所有菜畦，只费 2 点体力'],
   hive:['蜂箱',20,{wood:3,flower:2},'每两天收蜜，花期产量翻倍'],
   fold:['绵羊棚',32,{wood:4,rock:3},'领养小羊，连续喂两天剪毛'],
   orchard:['果园',26,{wood:2,compost:2},'每两天结苹果，秋季多结两颗'],
-  terrace:['开南垄',24,{rock:4,wood:3},'解锁全部 12 块菜畦','furrows'],
+  terrace:['开南垄',24,{rock:4,wood:3},'两片田共开满 24 块菜畦','furrows'],
   pick:['铜镐',24,{bar:2,wood:1},'凿石更省力，每次多得一份石料'],
   sprinkler:['引泉水车',40,{bar:2,rock:5},'每天清晨自动浇灌，播种后立即补水','can'],
   glass:['玻璃暖房',56,{wood:5,bar:2,crystal:1},'增添两块全年保温的苗床，自动浇水','terrace']
@@ -59,7 +60,9 @@ const rand=(a,b)=>{
   return ((n^(n>>>13))>>>0)/4294967296
 }
 export const harvestable=b=>!!b?.key&&b.growth>=crops[b.key].days
-export const unlocked=f=>f.built.terrace?12:f.built.furrows?9:6
+// Both terraces open together. The last two slots belong to the greenhouse.
+export const unlocked=f=>f.built.terrace?fieldCount:f.built.furrows?18:12
+export const activeField=(f,i)=>i<fieldCount?i%halfBeds<unlocked(f)/2:!!f.built.glass
 export const level=x=>Math.min(5,Math.floor(Math.sqrt(x/4)))
 export const capacity=f=>36+level(f.xp.farm)*4+(f.gifts[1]?8:0)
 export const countDay=t=>Math.floor(t/1440)+1
@@ -71,9 +74,14 @@ export const offers=day=>{
 }
 export const calendarName=d=>dateOf(d).season+' '+dateOf(d).date+' 日'
 export function startFarm(s){
-  if(s.farm)return
+  if(s.farm){
+    // v0.32 put its two greenhouse seedlings immediately after the first 12 plots.
+    const {soil}=s.farm
+    if(soil.length===halfBeds+2)s.farm.soil=[...soil.slice(0,halfBeds),...Array.from({length:halfBeds},()=>({})),...soil.slice(halfBeds)]
+    return
+  }
   const {season}=dateOf(countDay(s.minutes)),first=suggested(season)[0]
-  s.farm={energy:36,soil:[allotment('wheat',1),allotment(first.key,1),allotment('wheat',0,true),...Array.from({length:11},()=>({}))],
+  s.farm={energy:36,soil:[allotment('wheat',1),allotment(first.key,1),allotment('wheat',0,true),...Array.from({length:fieldCount+2-3},()=>({}))],
     built:{},xp:{farm:0,mine:0,forest:0,care:0},gifts:{},stock:{},care:{},orders:0,album:{},shipping:{},crates:[],income:0,depth:0,medals:[],choice:'wheat'}
   for(const [k,n] of Object.entries({[first.seed]:3,seed:4,compost:2,hay:2}))s.bag[k]=(s.bag[k]||0)+n
 }
@@ -89,8 +97,8 @@ function settle(life,d){
     if(!b.key)continue
     if(!harvestable(b)&&b.wet)b.growth++
     if(harvestable(b))ready++
-    else if(i<12&&!crops[b.key].season.includes(season)){f.soil[i]={};lost++;life.add('compost');continue}
-    b.wet=i>=12||!!f.built.sprinkler
+    else if(i<fieldCount&&!crops[b.key].season.includes(season)){f.soil[i]={};lost++;life.add('compost');continue}
+    b.wet=i>=fieldCount||!!f.built.sprinkler
   }
   const put=(id,n)=>{f.stock[id]=Math.min(24,(f.stock[id]||0)+n)}
   for(const id of ['coop','fold']){
@@ -140,16 +148,16 @@ export class Homestead{
   }
   tend(i,act,key,wet=false){
     const {f,life}=this,b=f.soil[i]
-    if(!b||(i<12?i>=unlocked(f):!f.built.glass))return fail('先把这片地开出来吧。')
+    if(!b||!activeField(f,i))return fail('先把这片地开出来吧。')
     const fee=act==='all'?2:1
     if(f.energy<fee)return fail('歇一会儿，吃点东西再来。')
     let msg
     if(act==='plant'){
       const c=crops[key]
       if(!c||b.key)return fail('这块地已有作物。')
-      if(i<12&&!c.season.includes(this.today.season))return fail('暖房里可以种过季作物。')
+      if(i<fieldCount&&!c.season.includes(this.today.season))return fail('暖房里可以种过季作物。')
       if(!life.change({[c.seed]:1},{}))return fail('种匣空了，去集市买一包吧。')
-      Object.assign(b,allotment(key,0,i>=12||wet||!!f.built.sprinkler))
+      Object.assign(b,allotment(key,0,i>=fieldCount||wet||!!f.built.sprinkler))
       f.choice=key;msg='种下了'+c.name+'。'+(b.wet?'水分正好。':'再浇一次水吧。')
     }else if(act==='water'||act==='all'){
       const rows=act==='all'&&f.built.can?f.soil:[b]
@@ -165,7 +173,7 @@ export class Homestead{
       life.add(b.key,n);if(b.key==='wheat')life.add('hay')
       if(special)life.add('prize')
       f.album[b.key]=(f.album[b.key]||0)+n
-      if(c.again&&(i>=12||c.season.includes(this.today.season))){b.growth=c.days-c.again;b.rich=false}
+      if(c.again&&(i>=fieldCount||c.season.includes(this.today.season))){b.growth=c.days-c.again;b.rich=false}
       else f.soil[i]={}
       msg=c.name+' × '+n+(c.key==='wheat'?'，干草 × 1':'')+(special?'，优等品获金穗章。':'，收进背包了。')
     }else if(act==='clear'&&b.key){life.add('compost');f.soil[i]={};msg='旧苗做成了腐叶肥。'}
@@ -243,6 +251,10 @@ export class Homestead{
     if(f.energy<fee)return fail('先补充体力。')
     if(!life.once('gather-'+id))return fail('明天再来看看。')
     const bonus=level(f.xp.forest)>=2?1:0
+    if(id==='hayloft'){
+      life.add('hay',2);this.work(fee,15,'farm')
+      return ok('从草棚捆了两束干草。')
+    }
     const gain=wood?{wood:3+bonus+(f.gifts[0]?1:0),hay:2}:{morel:1+bonus,herb:1,compost:1,[['flower','berry','apple','crocus'][seasons.indexOf(this.today.season)]]:1}
     life.change({},gain);this.work(fee,25,'forest')
     return ok(Object.entries(gain).map(([k,n])=>title(k)+' × '+n).join('，'))

@@ -140,8 +140,17 @@ export class Life {
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
-    const outside=!data?.hero||data.townPlan===2?s.hero:resurvey(data.mapScale?s.hero:districtPoint(s.hero.x,s.hero.y))
-    s.townPlan=2
+    let outside=s.hero
+    if(data?.hero&&!(data.townPlan>=2))outside=resurvey(data.mapScale?s.hero:districtPoint(s.hero.x,s.hero.y))
+    if(data?.hero&&!(data.townPlan>=3)){
+      // Stay at the same activity if the player saved on the former court
+      // or right at a market counter. Interior coordinates still take priority.
+      if(Math.abs(outside.x+8.8)<6.45&&Math.abs(outside.y+44)<4.7)outside=fields[7].door
+      for(const [id,x,y] of [['seedbar',34.1,-71.19],['trade',39.325,-70.2],['parade',34.1,-64.51],['bistro',40.7,-64.56]]){
+        if(Math.hypot(outside.x-x,outside.y-y)<1.6)outside=site[id].door
+      }
+    }
+    s.townPlan=3
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}

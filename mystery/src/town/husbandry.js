@@ -1,11 +1,12 @@
 import * as E from './vendor/engine.js'
 import {color} from './court.js'
-import {sites,site} from './highland.js'
-import {crops,harvestable,unlocked,dateOf,farmDay} from './farm.js'
+import {sites,site,fieldCount} from './highland.js'
+import {crops,harvestable,activeField,dateOf,farmDay} from './farm.js'
 
 const straw=0xf5b940,beam=0x984f2b,slate=0x265969,white=0xffefc1,inky=0x392634,red=0xcb4424
 export function farmScene(view,s,t,night){
-  if(view.cy> -17||view.game)return
+  const festival=s.farm.gifts[2]||dateOf(farmDay(s)).date===10
+  if(view.game||view.cy> -17&&!festival)return
   const k=view.scale,f=s.farm,season=dateOf(farmDay(s)).season
   const point=(x,y,z)=>[(x-view.cx)*k,(y-view.cy)*k,z*k]
   const paint=c=>night>.52&&c!==straw?color(((c&0xfefefe)>>1)+0x090d20):color(c)
@@ -65,12 +66,16 @@ export function farmScene(view,s,t,night){
       dot(u+.24*dir,y,h-.09,.134,0xd98d76)
     }
   }
+  if(f.built.fold&&seen(site.hayloft,15)){
+    pet(9.1,-99.6,false,2)
+    pet(12.7,-103.4,false,5)
+  }
   for(const o of sites){
     if(!seen(o))continue
     const {x,y,id,i}=o
     if(o.kind==='soil'){
       const b=f.soil[i]
-      if(i>=unlocked(f)){
+      if(!activeField(f,i)){
         for(let n=0;n<12;n++){
           const u=x+.29*(n%4*2-3),v=y+.72*(Math.floor(n/4)-1)
           dot(u,v,.22,.33,season==='冬'?0xc9dcce:n%3?0x749438:0x96ae3c,'rough')
@@ -95,7 +100,7 @@ export function farmScene(view,s,t,night){
       pet(x-.5,y+2.8,id==='coop',1)
       if(id==='coop')pet(x+1,y+2.51,true,3)
     }else if(id==='glass'){
-      for(const j of [0,1])if(f.soil[12+j].key)plant(x+j*1.97-1,y+1.9,f.soil[12+j],j)
+      for(const j of [0,1])if(f.soil[fieldCount+j].key)plant(x+j*1.97-1,y+1.9,f.soil[fieldCount+j],j)
     }else if(id==='hive'){
       for(let j=0;j<4;j++){
         const u=x+Math.cos(j+2*t),v=y+Math.sin(1.7*t+j),h=1.4+.41*Math.sin(j*6+t)
@@ -118,7 +123,7 @@ export function farmScene(view,s,t,night){
       for(let n=1;n<=5;n++)dot(x+1.3,y+.22*n*Math.cos(a),1.39+.22*n*Math.sin(a),.13,n===5?0x69bcda:beam)
     }
   }
-  if((f.gifts[2]||dateOf(farmDay(s)).date===10)&&seen(site.trade)){
-    for(let j=0;j<15;j++)dot(28.5+j*1.18,-68.2,3.6-Math.sin(j*.21),.17+.04*Math.sin(t*2+j),j%2?straw:red)
+  if(festival&&seen(site.trade)){
+    for(let j=0;j<15;j++)dot(-10.95+j*1.5,-10,3.42-.93*Math.sin(Math.PI*(j%7)/7),.17+.04*Math.sin(t*2+j),j%2?straw:red)
   }
 }

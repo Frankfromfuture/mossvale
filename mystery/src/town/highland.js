@@ -11,10 +11,10 @@ export const ridgeHouses=[
  ['dairy','白绒牧社',34,-76,5.4,0xffdfa7,0xaa443e,'bee','牧场柜台','草料箱','门后挂着小小的黄铜铃，每只铃铛上都刻着名字。','裹一捆草','hay','带回了一捆晒透的草料。'],
  ['loom','风纹织坊',46,-76,4.5,0xf0b698,0x4c586e,'flower','织布机','线轴','窗边的羊毛线染成了山影的颜色。','绞一束丝线','flower','染坊送来一小束蓝花。'],
  ['oven','麦浪烘焙房',22,-63,3.7,0xf7c186,0xa34d31,'bread','烤炉','发酵台','炉口还亮着火，第一盘小圆面包已经排在窗台上。','揉面团','bread','分到一枚热面包。'],
- ['fairhall','风谷会馆',46,-63,5.8,0xfce4b4,0x28666c,'school','认捐簿','长椅','梁上挂满旧集市的彩旗，最短的那面是孩子们缝的。','印集市请帖','paper','留了一张，请朋友来赶集吧。']
+ ['fairhall','风谷会馆',-8,-40.5,5.8,0xfce4b4,0x28666c,'school','认捐簿','长椅','梁上挂满旧集市的彩旗，最短的那面是孩子们缝的。','印集市请帖','paper','留了一张，请朋友来赶集吧。']
 ]
 export const ridgeRoads=[
- [-49,-57,50,-57,1.2],[-49,-70,50,-70,1.06],[-16,-78,-16,-57],[16,-78,16,-57],
+ [-24,-36,-8,-36,.89],[-49,-57,50,-57,1.2],[-49,-70,50,-70,1.06],[-16,-78,-16,-57],[16,-78,16,-57],
  [-50,-70,-50,-49,.9],[-30,-70,-30,-57,.85],[-24,-57,-24,-46],[9,-57,9,-46],
  [28,-70,28,-57],[40,-70,40,-57],[25,-57,25,-46],[39,-57,39,-39],[51,-70,51,-39],
  [-8,-61,-8,-57,.8],[-2,-70,-2,-57,.79],[3,-81,3,-57,.85],[34,-70,34,-57,.86],
@@ -23,26 +23,45 @@ export const ridgeRoads=[
 // Farm plots have stable IDs. Keep their addresses in the new survey,
 // including the walk between the grain rows and the farmhouse.
 export const farmEntry={x:-4,y:-78.5,name:'露珠农庄',id:'farm'}
-export const beds=Array.from({length:12},(_,i)=>({
-  id:'soil'+i,name:'菜畦 '+(i+1),kind:'soil',type:'acre',i,x:-8.6+i%4*3,y:-87.5+Math.floor(i/4)*3.5,r:0
+// The south gate stays on the old street. A second strip of equal depth
+// continues up the valley, with a gate directly onto the snowfield.
+export const farmBounds={west:-16.1,east:15.6,south:-64.45,north:-116.15}
+export const snowfield={x:-24,y:-96}
+export const upperEntry={x:-4,y:-94.5,name:'山脚田',id:'farm'}
+export const halfBeds=12,fieldCount=2*halfBeds
+export const beds=Array.from({length:fieldCount},(_,i)=>({
+  id:'soil'+i,name:'菜畦 '+(i+1),kind:'soil',type:'acre',i,x:-8.6+i%4*3,
+  y:(i<halfBeds?-87.5:-103.5)+Math.floor(i%halfBeds/4)*3.5,r:0
 }))
+export const upperRoads=[
+  [-17.5,-92,11.5,-92,.83],[-17.5,-94,-17.5,-92,.86],[-20,-94,-17.5,-94,.86],
+  [-11.5,-106,-11.5,-89,.65],[3.5,-109,3.5,-89,.84],[9.5,-93,9.5,-89,.71],
+  [-11.5,-106,3.5,-106,.64],[3.5,-109,9,-109,.85]
+]
+const marketIds=['seedbar','trade','parade','bistro']
 const markers=[
  ['well','石砌水井',-14,-81.8,1],['ship','出货车',-3.8,-66,1.1],['porch','农场信箱',-6.1,-65.8,.32],
  ['coop','蛋鸡小舍',12.8,-86,1.6],['fold','绵羊棚',6,-87,1.65],['hive','蜂箱',13.5,-73,.85],
  ['press','酿造台',6.5,-73,1],['glass','玻璃暖房',-14,-87.5,1.85],['orchard','果园',11,-68,1],
  ['lode','萤石洞',-46,-76,2.55],['grove','松林伐木场',-36,-65,1.1],['glen','林下菌丛',-33,-60,.86],
- ['seedbar','四季种子摊',31,-66.5,1.32],['trade','风谷收货摊',35.75,-65.6,1.32],['parade','节庆花车',31,-60.5,1.4],['bistro','野餐小铺',37,-60.5,1.35]
+ ['hayloft','山麓草棚',9,-111.7,1.96],
+ ['seedbar','四季种子摊',-1.38,-8.35,1.32],['trade','风谷收货摊',2.49,-8.35,1.32],
+ ['parade','节庆花车',-9.92,-7.42,1.4],['bistro','野餐小铺',-6.26,-8.46,1.35]
 ].map(([id,name,u,v,r])=>{
   const {x,y}=Math.abs(u)>18?survey(u,v):{x:u,y:v}
-  return {id,name,kind:id,type:'acre',x,y,r,z:x>25?3.6:1.9,door:{x,y:y+r+.64}}
+  const market=marketIds.includes(id)
+  return {id,name,kind:id,type:'acre',x,y,r,market,z:market||id==='hayloft'?3.6:1.9,door:{x,y:y+r+.64}}
 })
 export const sites=[...beds,...markers]
 export const site=Object.fromEntries(sites.map(o=>[o.id,o]))
+export const market=marketIds.map(id=>site[id])
 export const ridgeTag=600
-export const districtName=o=>o.x<-16?'萤石谷':o.x>16?'风谷集':'露珠农庄'
+export const districtName=o=>o.id==='snowball-fight'?'农庄西门':o.x<-16?'萤石谷':o.x>16?'东山工坊':o.y< -91?'山脚田':'露珠农庄'
+const {west,east,north}=farmBounds
 export const rails=[[-15.5,-64.45,10],[-6.6,-64.45,6],[.2,-64.45,5],[5,-64.45,19],
-  [-16.1,-90.3,28],[.7,-90.3,26],[-16.1,-90.3,21,true],[15.6,-90.3,22,true],
-  [15.6,-75.1,19,true],[-44,-67.1,6]]
+  [west,north,57],[west,north,40,true],[west,-90.3,21,true],[east,north,68,true],
+  [5.6,-106.5,18],[5.6,-106.5,18,true],[5.6,-93.45,18],[5.6,-94.8,3,true],
+  [west,-75.1,19,true],[east,-75.1,19,true],[-44,-67.1,6]]
 export const posts=rails.flatMap(([x,y,n,along])=>Array.from({length:n},(_,j)=>({x:x+(along?0:j*.56),y:y+(along?j*.56:0),r:.16})))
 
 // Previous outdoor saves use the old land survey. The farmhouse and plots

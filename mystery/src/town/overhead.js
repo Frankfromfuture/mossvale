@@ -103,8 +103,8 @@ export class Overhead{
       add(p,favour===1&&scene.s.bag[p.want]?'wish':'talk','和'+p.name+'聊天')
     }
     if(!view.room){
-      if(view.cy< -46)for(const o of sites){
-        if(o.kind==='soil'||dist(o,scene.hero)>(o.x>25?2.8:7))continue
+      for(const o of sites){
+        if(o.kind==='soil'||dist(o,scene.hero)>(o.market?2.8:7))continue
         if(!scene.s.farm.built[o.id]&&['hive','fold','coop','press','glass','orchard'].includes(o.id)&&dist(o,scene.hero)>3.8)continue
         add(o,'prop',o.name)
       }

@@ -12,7 +12,7 @@ export const grain=delta=>.29*delta
 // shoreline profiles for all rows sharing that x, including the sunken bed.
 const terrainTone=(x,y)=>noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
 const riverStep=1.15*Z/(2*Y)
-const worldShadowSize=1836
+const worldShadowSize=2430
 const bend=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24))
 const bed=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24-riverStep))
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
@@ -210,12 +210,12 @@ export class Art{
     for(let u=first;u<end;u++){
       let last=-1
       const diff=(u+.5-ox)/X
-      const start=Math.max(0,Math.floor(oy+Y*Math.max(-190-diff,-216+diff)))
+      const start=Math.max(0,Math.floor(oy+Y*Math.max(-190-diff,-272+diff)))
       const stop=Math.min(h,Math.ceil(oy+Y*Math.min(190-diff,130+diff)))
       for(let v=start;v<stop;v++){
         const sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
         const ax=Math.abs(x)
-        if(ax>95||y< -108||y>65)continue
+        if(ax>95||y< -136||y>65)continue
         const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
         if(north<0||coast>7.1)continue
         const i=v*w+u-origin,section=2305+2*(v-oy)+u-ox

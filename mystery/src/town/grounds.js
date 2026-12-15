@@ -237,7 +237,20 @@ function wicket(A,x,y){
   }
 }
 function snowPark(A,x,y){
+  // Uneven drifts run into the fir belt, clear of the lane at the east gate.
+  for(let i=0;i<74;i++){
+    const a=i*Math.PI/37,c=Math.cos(a),s=Math.sin(a)
+    const u=x+Math.sign(c)*Math.sqrt(Math.abs(c))*6.07,v=y+Math.sign(s)*Math.sqrt(Math.abs(s))*4.21
+    A.tuft(u,v,.06,.44+.65*(.5+.5*Math.sin(i*2.03)),i%4?snow:0xc1d9eb,.26,.32)
+  }
   A.box(x,y,0,12.21,8.43,.135,0xd3e3ee)
+  for(const side of [-1,1]){
+    const u=x+6.88,v=y+side*2.7
+    A.box(u,v,0,.135,.135,3.48,timber)
+    A.round(u,v,3.46,.114,.16,brass)
+    A.tri([u,v,3.38],[u,v,2.54],[u+.96,v,3.14],side>0?red:teal)
+    A.tuft(u,v,.1,.43,snow,.29,.54)
+  }
   for(const k of [-1,1]){
     snowPine(A,x+5.56*k,y-3.63)
     for(let j=-6;j<=6;j++){

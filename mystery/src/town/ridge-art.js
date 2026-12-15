@@ -1,6 +1,7 @@
+import {roof} from './architecture.js'
 import {rails,sites,beds,ridgeTag} from './highland.js'
 import {tint} from './raster.js'
-import {hash,street,edge,inside,houses} from './world.js'
+import {hash,street,edge,inside,houses,onField} from './world.js'
 
 const wood=0x96532e,dark=0x572e28,gold=0xf0ab37,linen=0xffebb1,iron=0x43505a,green=0x34756a
 function canopy(A,x,y,z,w,d,c){
@@ -50,6 +51,50 @@ function stand(A,o,pot,crate){
     A.tuft(x,y+.08,3.96,.37,0x87392a,.14)
   }else {crate(A,x+1.9,y-.5,0,.72);pot(A,x+1.9,y-.5,.66,c)}
 }
+// The hay rack is open on the front, with a tiled gable and a loft door.
+function hayloft(A,x,y,pot){
+  A.box(x,y,0,4.14,3.14,.32,0xa9a28b)
+  A.box(x,y-1.39,.32,3.91,.16,2.7,dark)
+  for(let k=-1;k<=1;k+=2){
+    for(let n=0;n<8;n++)A.box(x+k*1.89,y-1.23+n*.34,.32,.15,.328,2.59,n%2?wood:0xa4653b)
+    A.box(x+k*1.86,y+1.34,.2,.23,.22,2.84,dark)
+    A.line([x+k*1.84,y+1.32,1.82],[x+k*1.02,y+1.32,2.72],wood,3)
+    A.box(x+k*1.84,y+1.53,1.61,.13,.1,.3,0xffcc6b)
+    pot(A,x+k*1.85,y+1.72,.1,k<0?0xdf5741:linen)
+  }
+  for(let k=0;k<3;k++)for(let j=0;j<3-k%2;j++){
+    const u=x+(j-1+(k%2)*.5)*1.07,v=y+(k===2?.53:.74),z=.34+k*.62
+    A.box(u,v,z,1.04,1.11,.59,k===1?0xe1a347:0xefbc55)
+    for(const t of [-1,1])A.box(u+t*.33,v,z,.065,1.14,.613,0x9d5827)
+    for(let i=0;i<8;i++)A.line([u-.47,v+.57,z+.06*i],[u+.48,v+.57,z+.06*i+.07],i%2?0xffde88:0xcb8731)
+  }
+  A.box(x,y,2.7,4.14,3.1,.32,wood)
+  A.tri([x-2.1,y+1.55,3],[x+2.1,y+1.55,3],[x,y+1.55,4.54],wood)
+  roof(A,x,y,3.02,4.93,3.96,1.76,0xad4933,true)
+  A.box(x,y+1.61,2.95,1.15,.11,1,linen)
+  A.box(x,y+1.71,3,.93,.1,.81,dark)
+  for(const s of [-1,1])A.line([x+s*.43,y+1.78,3.05],[x-s*.43,y+1.78,3.8],0xe9a856,2)
+}
+function pasture(A){
+  // Low fieldstone walls and bands of wildflowers along the hay meadow.
+  for(let i=0;i<63;i++){
+    const x=-14.85+i*.247,y=-109.18+.59*Math.sin(i*.14)
+    A.tuft(x,y,.22,.246+A.r()*.15,i%3?0x989483:0xb9b6a0,.39,.77)
+    if(i%5<2)A.tuft(x,y-.25,.4,.31,0x668035,.53)
+  }
+  for(let i=0;i<560;i++){
+    const x=6.08+8.86*hash(i,902),y=-105.86+11.94*hash(i,77)
+    const bloom=hash(i,80)
+    A.tuft(x,y,.06,.125+bloom*.091,i%4?0x8eb14d:0xadbe5e,.74,.69)
+    if(bloom>.81)A.tuft(x,y,.235,.086,[0xf5dc77,0xfff5ce,0xe4b4cb][i%3],.23)
+  }
+  // Two herb gardens occupy the old fairground between the workshops.
+  for(const x of [32.7,39.9])for(let k=0;k<4;k++)for(let i=0;i<14;i++){
+    const u=x+k*.87,v=-74.35+i*.36
+    A.tuft(u,v,.21,.37,k%2?0x708743:0x607844,.48)
+    A.tuft(u,v,.5,.25,[0x9978b9,0xbaa3ce,0xffda7c,0xdf9367][k],.46)
+  }
+}
 function cave(A,x,y){
   for(let k=0;k<32;k++){
     const a=k*2.4,r=.74+hash(51,k)*.79
@@ -77,10 +122,11 @@ function cave(A,x,y){
 export function ridgeArt(A,{fence,pot,pennants,crate}){
   const farm=houses.find(b=>b.id==='farmstead')
   for(const row of rails)fence(A,...row)
+  pasture(A)
   // Mown paths, granite edging and drifts of geraniums along the sunny fence.
   for(const [x,y,n,dy] of [[-15.3,-64.85,16,0],[-6.4,-64.87,6,0],[.2,-64.87,7,0],[5,-64.89,16,0],
-     [-15.62,-90,12,1],[15.2,-89.8,19,1],[-8.7,-89.68,29,0],[4.83,-75.3,18,0],
-     [-15.8,-75.45,11,1],[29.2,-73.7,16,1],[45.64,-73.6,15,1]]){
+     [-15.62,-90,12,1],[15.2,-89.8,19,1],[-8.7,-89.68,29,0],[-8.7,-105.43,29,0],[-15.5,-115.6,32,0],[14.9,-113.8,19,1],[4.83,-75.3,18,0],
+     [-15.8,-75.45,11,1],[5.16,-105.9,18,1],[-15.6,-89.7,16,1]]){
     for(let j=0;j<n;j++){
       const u=x+(dy?0:j*.32),v=y+(dy?j*.32:0)
       A.tuft(u,v,.06,.226,0xb8ae8b,.31,.53)
@@ -89,7 +135,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
       for(let k=0;k<4;k++)A.tuft(u+A.r()*.37-.19,v+A.r()*.33-.16,.48+A.r()*.19,.103,col,.51)
     }
   }
-  for(const [x,y,n] of [...[0,4,8].map(i=>[beds[i].x-.94,beds[i].y+1.75,24]),[-14.6,-84,6],[4.7,-80.7,11]]){
+  for(const [x,y,n] of [...[0,4,8,12,16,20].map(i=>[beds[i].x-.94,beds[i].y+1.75,24]),[-14.6,-84,6],[4.7,-80.7,11]]){
     for(let j=0;j<n;j++){
       const u=x+j*.48,v=y+.07*Math.sin(j*3.45)
       A.round(u,v,.01,.25+A.r()*.05,.045,j%3?0xd2b993:0xe4cc9e,6)
@@ -108,10 +154,10 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
   A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
-  for(const [u,v,x,y] of [[28.5,-74.8,45,-74.8],[28.5,-68.2,45,-68.2],[18.7,-61.6,29.7,-61.6],[-5,-63.8,4,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
-  for(let i=0;i<2300;i++){
-    const x=hash(i,32)*120-60,y=-61-hash(i,33)*31
-    if(edge(x,y)<.4||street(x,y)<.31||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue
+  for(const [u,v,x,y] of [[-10.95,-10,-.45,-10],[-.45,-10,10.05,-10],[-14.6,-39.8,-3.7,-39.8],[-5,-63.8,4,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
+  for(let i=0;i<3400;i++){
+    const x=hash(i,32)*120-60,y=-61-hash(i,33)*55
+    if(edge(x,y)<.4||street(x,y)<.31||onField(x,y,1.16)||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue
     const bright=hash(i,37),h=.16+bright*.13
     for(const j of [-1,1])A.line([x,y,0],[x+.11*j,y+.08*j,h],bright>.4?0x739139:0x547a41,2)
     if(bright>.67)A.tuft(x+.11,y+.07,h+.04,.105,[0xffdc53,0xfff0c6,0xdf7166,0xe2aeeb][i%4],.23)
@@ -130,7 +176,8 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
         }
       }
     }else if(id==='lode')cave(A,x,y)
-    else if(x>25)stand(A,o,pot,crate)
+    else if(o.market)stand(A,o,pot,crate)
+    else if(id==='hayloft')hayloft(A,x,y,pot)
     else if(id==='well'){
       A.round(x,y,0,1.09,.89,0xa59379,12)
       A.round(x,y,.9,.86,.03,0x387281,12)
