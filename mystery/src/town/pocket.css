@@ -162,11 +162,10 @@
 .dialog .body{background:none;box-shadow:none;scrollbar-color:#b8c4d3 transparent}
 .dialog .body::-webkit-scrollbar{background:none}
 .dialog .body::-webkit-scrollbar-thumb{background:#b8c4d3;border:0;border-radius:6px}
-.dialog :is(.row,.moments button,.print),:is(.dialog,.words) .actions button:not(:disabled){
+.dialog :is(.row,.moments button,.print){
   clip-path:none;box-shadow:none;text-shadow:none;border-radius:14px;background:#fffdf8;color:var(--deep);border:1px solid #d8dfe9
 }
-.dialog :is(.moments button,.print):before,:is(.dialog,.words) .actions button:before{display:none}
-:is(.dialog,.words) .actions button:is(.strong,[aria-pressed=true]):not(:disabled){background:var(--blue);border-color:var(--blue);color:white}
+.dialog :is(.moments button,.print):before{display:none}
 .dialog .row.target{background:#e1eeff}
 .arcade .venue{display:flex;align-items:center;background:#fffdf8;border:1px solid #d8dfe9;border-radius:14px}
 .arcade .venue .row{flex:1;min-width:0;border:0;gap:7px}
@@ -179,7 +178,7 @@
 .dialog .moments button{font-size:15px;padding-block:9px}
 .dialog h3,.dialog .resident-entry{color:var(--deep);text-shadow:none}
 @media(hover:hover){
-  .dialog :is(.row,.moments button,.print):hover,:is(.dialog,.words) .actions button:not(.strong,[aria-pressed=true],:disabled):hover{background:#e2eeff;box-shadow:none}
+  .dialog :is(.row,.moments button,.print):hover{background:#e2eeff;box-shadow:none}
 }
 @media(max-width:420px){
   .dialog .heading{padding:6px 9px 2px 13px;gap:6px}
@@ -257,19 +256,98 @@
 #speech:after,#speech.below:after{background:var(--cream)}
 #speech .cross{background:none;box-shadow:none;clip-path:none;border-radius:50%}
 #speech .cross:before{display:none}
-#speech .talk-ink{background:#dfe7f0;clip-path:none;border-radius:15px;box-shadow:none}
-#speech .talk-ink label{border-radius:11px;box-shadow:none;background:white}
-
-#speech .talk-ink button{background:var(--blue);color:white;text-shadow:none;box-shadow:none;border-radius:11px;clip-path:none}
-#speech .talk-ink button:before{display:none}
+#speech.town-talk .words{padding:7px 12px 11px}
+#speech .talk-lines{min-height:0;padding-bottom:1px}
+#speech .talk-ink{margin-top:10px;gap:7px;padding:0;background:none;clip-path:none;box-shadow:none}
+#speech .talk-ink label{background:white;border:1px solid #acbace;border-radius:10px;box-shadow:inset 0 2px 2px #16386712}
+#speech .talk-ink label:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #3688fa30}
+#speech .talk-ink input{height:35px;color:var(--deep);caret-color:var(--blue)}
+#speech .talk-ink input::placeholder{color:#70809a}
+#speech .talk-ink button{min-width:60px;align-self:center}
 #speech .cross{color:var(--deep)}
+
+/* Small enamel buttons. The raised face and its foot move together on press. */
+:is(.dialog,.words) .actions{gap:8px 6px;margin-block:8px 4px}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button{
+  --top:#fffefa;--bottom:#f3f5f9;--edge:#97a9c0;--foot:#bcc9da;--letter:var(--deep);
+  --rise:3px;--shine:#ffffffdc;
+  min-height:33px;padding:4px 10px;gap:4px;max-width:100%;
+  color:var(--letter);font:650 14.5px/1.3 var(--ui);text-shadow:none;
+  background:linear-gradient(var(--top),var(--bottom));
+  border:1.25px solid var(--edge);border-radius:10px;clip-path:none;
+  box-shadow:inset 0 2px var(--shine),inset 0 -1px #1027510b,
+    0 calc(var(--rise) - 1px) var(--foot),0 var(--rise) var(--edge),0 var(--rise) 3px #172f5017;
+  transition:translate 90ms ease-out,box-shadow 90ms ease-out,filter 90ms ease-out
+}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:before{display:none}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:is(.strong,.chosen,[aria-pressed=true]),
+#speech .talk-ink button:enabled{
+  --top:#3689f5;--bottom:#125dce;--edge:#0648a8;--foot:#0d53b5;
+  --shine:#ffffff54;--letter:white;text-shadow:0 1px #084398
+}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:disabled{
+  --top:#f2f2ed;--bottom:#e5e7e8;--edge:#b7c0cc;--foot:#d6dce3;--letter:#718096;
+  --rise:2px;filter:none;opacity:1;text-shadow:none
+}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:focus-visible{
+  outline:2px solid #174fa1;outline-offset:2px
+}
+@media(hover:hover){
+  :is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:enabled:hover{
+    translate:0 -1px;--rise:4px;filter:brightness(1.03) saturate(1.12)
+  }
+}
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:enabled:active{
+  translate:0 2px;--rise:1px;filter:brightness(.96)
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button{transition:none}
+}
+:is(.dialog,.words) .actions .px{width:18px;height:18px}
+.dialog.weather .actions button{padding-inline:2px}
+.dialog .guest-steps{padding-bottom:5px}
+.dialog .guest-tabs{border:0;padding-bottom:3px}
+
+/* Keep the five resident actions on one line, shortening the visible labels
+   before removing icons. Screen readers always get the complete action. */
+.guest-card .body{container-type:inline-size}
+.dialog .resident-profile-tools.actions{align-items:center;margin-block:9px 6px;flex-wrap:nowrap}
+.dialog .resident-profile-tools.actions button{padding-inline:8px;white-space:nowrap;flex:none}
+.dialog .resident-profile-tools.actions .strong{min-width:0;flex:0 1 auto}
+.resident-profile-tools .strong span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.dialog .resident-profile-tools.actions button.resident-star{
+  --top:#fff9e6;--bottom:#ffebae;--foot:#eeb956;--edge:#c48636;
+  min-width:34px;padding-inline:5px
+}
+.dialog .resident-profile-tools button.resident-star[aria-pressed=true]{
+  --top:#ffdf64;--bottom:#ffb630;--foot:#ea8b22;--edge:#ac591b;--shine:#ffef9a
+}
+.resident-profile-tools .resident-star:not([aria-pressed=true]) .px{opacity:.8;filter:grayscale(.75) sepia(.55)}
+@container (max-width:425px){
+  .resident-profile-tools .extra{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .dialog .resident-profile-tools.actions button{padding-inline:6px}
+}
+@container (max-width:325px){
+  .resident-profile-tools button:not(.resident-star) .px{display:none}
+  .dialog .resident-profile-tools.actions{column-gap:5px}
+}
+#speech .words .actions{margin:7px 0 3px}
+#speech.town-talk .actions button{flex:1 1 auto;padding-inline:6px}
+#speech.town-talk .actions .more{flex:0 0 23%}
+#speech.town-talk .actions:has(:nth-child(5)) button{padding-inline:4px;font-size:14px}
 
 /* Keep the small controls easy to tap and prevent focus zoom on phone keyboards. */
 @media(max-width:767px),(pointer:coarse){
   .dialog .heading :is(.back,.cross),.mix-actions button,#camera-bar button{
     min-width:calc(44px / var(--ui-scale));min-height:calc(44px / var(--ui-scale))
   }
-  #speech .words button{min-height:calc(40px / var(--ui-scale))}
+  #speech .talk-ink input{height:calc(40px / var(--ui-scale))}
+  :is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button{
+    min-height:37px;min-width:38px
+  }
+  :is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:after{
+    content:"";position:absolute;inset:-4px -2px
+  }
   #speech input,.dialog :is(input:not([type=range]),textarea,select){font-size:calc(16px / var(--ui-scale))}
 }
 

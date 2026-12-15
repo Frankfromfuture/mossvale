@@ -214,7 +214,6 @@ small,.meta{color:var(--muted);font-size:14px}
 #again{font-size:17px;padding:9px 12px;white-space:nowrap}
 #mini>.scales{position:fixed;z-index:2;right:var(--right);bottom:var(--base)}
 @media(hover:hover){
-  .actions button:is(:hover,:focus-visible):not(.strong,[aria-pressed=true],:disabled){background-color:#ffdf8a;box-shadow:inset 0 5px #fff5be,inset 0 -5px #d58a37}
   .slot:hover:not(.blank),.row:hover,.row:focus-visible,.slot:focus-visible{background-color:#ffdf8a;box-shadow:inset 0 0 0 2px #9a5526,inset 0 5px #fff5be,inset 0 -4px #d58a37}
   .overhead:hover svg{transform:translateY(-3px)}
   .wood:is(button):hover,.strong:hover,.cross:hover,.back:hover,#indoors button:hover,.scales button:hover{filter:brightness(1.16)}
@@ -290,7 +289,6 @@ small,.meta{color:var(--muted);font-size:14px}
   .arcade .row{min-height:88px;display:grid;grid-template-columns:36px 1fr;align-content:center;padding:8px 5px;gap:4px}
   .arcade .row>.px{width:36px;height:36px;align-self:center}
   .arcade .row em{grid-column:2;font-size:12px}
-  #speech .words button{min-height:40px}
   .overhead[data-kind=prop]{font-size:12px;padding:3px 7px}
 }
 @media(max-height:620px){
@@ -355,8 +353,6 @@ small,.meta{color:var(--muted);font-size:14px}
 .talk-wait i:nth-child(3){animation-delay:.28s}
 @keyframes thinkingDot{25%{translate:0 -4px;background:#44725a}50%,100%{translate:0 0}}
 @media(prefers-reduced-motion:no-preference){.talk-wait i{animation:thinkingDot 1s steps(3) infinite}}
-.town-talk .words .actions{margin:7px 0 0;gap:6px}
-.town-talk .words .actions button{flex:auto;min-height:39px}
 .town-talk .actions[inert]{opacity:.62}
 .talk-notice{color:#9a3823;padding-top:7px;font-size:14px}
 .talk-offline{display:block;margin-top:8px;font-size:14px}
@@ -374,15 +370,12 @@ small,.meta{color:var(--muted);font-size:14px}
   padding:0 2px;font:inherit;font-size:16px;color:#402a32;caret-color:#a24928;touch-action:manipulation;user-select:text
 }
 .talk-ink input::placeholder{color:#83583f;opacity:1}
-.talk-ink svg{display:block;width:21px;height:21px;flex:none}
 .talk-ink button{
   color:#4e2d25;font-size:16px;gap:3px;padding:0 7px;clip-path:var(--notch);background:#f8ba4c;
   box-shadow:inset 4px 5px #ffea8b,inset -4px -6px #ba662d;text-shadow:0 1px #ffe4a0;min-width:72px
 }
 .talk-ink button:disabled{filter:none;opacity:.8;background:#dca561}
-.talk-ink button:enabled:hover{background:#ffd45f}
 .talk-ink button:focus-visible{outline:2px solid #fff5c1;outline-offset:-5px}
-.talk-ink.waiting .quill{opacity:.5}
 #speech.town-talk.writing{max-height:calc(var(--visible) - 18px);z-index:7}
 #speech.writing .caption{min-height:43px;padding-block:2px}
 #speech.writing .caption .face{width:30px;height:36px}
@@ -395,8 +388,6 @@ small,.meta{color:var(--muted);font-size:14px}
   .town-talk .caption small{font-size:13px}
   .town-talk .caption{gap:5px;padding-inline:6px}
   .town-talk .words{padding-inline:8px}
-  .town-talk .words .actions button{padding-inline:6px}
-  .talk-ink .quill{display:none}
 }
 
 /* Quiet view and viewfinder leave the game canvas untouched. */
@@ -444,8 +435,6 @@ body[data-mode=quiet] #c{cursor:none!important}
 .portrait-name{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .resident-entry:focus-visible{outline:2px dashed var(--moss);outline-offset:2px}
 .resident-entry:focus-visible .portrait-name{color:var(--pine);text-decoration:underline}
-.resident-profile-tools{display:flex;align-items:center;gap:4px;padding:0 7px 2px 0}
-.resident-profile-tools .actions{margin:0}
 .resident-bond{display:inline-flex;align-items:center;gap:3px;font-size:14px;margin-left:10px;vertical-align:middle}
 .resident-bond .px{width:16px;height:16px}
 .resident-star{clip-path:var(--notch);min-height:42px;min-width:44px;font-size:14px}
@@ -453,7 +442,6 @@ body[data-mode=quiet] #c{cursor:none!important}
 .resident-star .px{width:22px;height:22px;filter:grayscale(1) sepia(.6);opacity:.6}
 .resident-star[aria-pressed=true]{--rim:#803c26;background:#99512c;box-shadow:inset 0 4px #d0833b,inset 0 -5px #703625}
 .resident-star[aria-pressed=true] .px{filter:drop-shadow(0 1px #6d2d20);opacity:1}
-.resident-profile-tools .resident-star{margin-right:4px}
 .resident-pin{position:absolute;transform:translate(-50%,-95%);filter:drop-shadow(1px 2px #452536)}
 .resident-pin .px{width:22px;height:22px}
 .overhead[data-kind=star]{align-items:end;padding-bottom:2px}

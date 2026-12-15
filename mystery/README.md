@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.30.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.30.5** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -22,7 +22,7 @@
 
 黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
-点街坊头顶的气泡，在羽毛笔旁写一句话，点「说出」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
+点街坊头顶的气泡，写一句话，点「发送」。想送礼、陪坐、散步或看资料，点「更多」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
@@ -44,7 +44,7 @@
 
 ## English
 
-Current version **0.30.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.30.5** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -66,7 +66,7 @@ Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick so
 
 A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
 
-Tap a resident’s speech bubble, type by the quill and press 说出. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
+Tap a resident’s speech bubble, type a message and press 发送. Open 更多 to give a gift, sit together, take a walk or view their profile. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 

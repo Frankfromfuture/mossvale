@@ -215,8 +215,10 @@ export class Panels{
     const onTopic=next=>{
       page=next
       const row=this.speech.querySelector('.actions')
+      const refocus=row.contains(document.activeElement)
       for(const el of row.querySelectorAll('[data-ui]'))this.handlers.delete(+el.dataset.ui)
       row.innerHTML=choices()
+      if(refocus)row.querySelector(next==='hello'?'.more':'button:enabled')?.focus({preventScroll:true})
     }
     const back=()=>offline||page==='need'?say(previous()):onTopic('hello')
     const news=()=>{
@@ -230,9 +232,12 @@ export class Panels{
     const choices=()=>{
       if(page==='gift')return gift()
       if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
+      if(page==='more')return this.btn('送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))+
+        this.btn('陪坐',()=>this.app.slow.start('sit',p))+this.btn('散步',()=>this.app.slow.start('walk',p))+
+        this.btn('资料',()=>this.app.residents.open(p))+this.btn('返回',()=>onTopic('hello'))
       const question=this.btn('聊聊近况',news)
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
-      return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn('居民资料',()=>this.app.residents.open(p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+      return ask()+question+this.btn('更多',()=>onTopic('more'),'more')
     }
     const relation=p.profile?.details?.tie??p.profile?.tie
     this.at(subject,()=>({title:p.name,detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(esc(line))+actions(choices())}))

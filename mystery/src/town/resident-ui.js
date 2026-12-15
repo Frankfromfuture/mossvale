@@ -8,7 +8,7 @@ import {analyse,readShots} from './speech-style.js'
 import {forgetTalk} from './conversation.js'
 import {memories} from './company.js'
 import {icon} from './sprites.js'
-import {actions,head,meta} from './panels.js'
+import {head,meta} from './panels.js'
 
 const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const names=['相识','日常','模样','口吻']
@@ -186,8 +186,11 @@ export class ResidentUI{
       const bond='<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
       return {title:'居民资料',badge:'people',kind:'guest-card',
         html:banner(d,p,bond)+meta('住处　'+byId[p.home].name+'　·　'+where(life,p))+
-        '<div class="resident-profile-tools">'+this.star(p)+actions(ui.btn('编辑人物',()=>this.edit(p))+ui.btn('去找'+p.name,()=>ui.app.go(p),'strong'))+'</div>'+
-        actions(ui.btn('一起散步',()=>ui.app.slow.start('walk',p))+ui.btn('请来喝茶',()=>ui.app.slow.trip('home',p,byId.home)))+
+        '<div class="actions resident-profile-tools">'+this.star(p)+
+          ui.btn(icon('pencil')+'<span>编辑<span class="extra">人物</span></span>',()=>this.edit(p))+
+          ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+
+          ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.slow.trip('home',p,byId.home))+
+          ui.btn('<span>去找'+escape(p.name)+'</span>',()=>ui.app.go(p),'strong')+'</div>'+
         head('今天的打算')+'<div class="guest-agenda">'+agenda.map(r=>'<div class="'+(r===active?'now':'')+'"><time>'+clock(r.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>').join('')+'</div>'+
         (recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
     })
