@@ -266,7 +266,7 @@ export class Panels{
       head('沿着南堤逛逛')+para('点「沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
       meta('Mossvale · v0.25.1　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
-      actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','Fusion Pixel · OFL',this.app.fontNotice]].map(([label,title,notice])=>
+      actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','秋叶圆体 16 · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }
   games(){

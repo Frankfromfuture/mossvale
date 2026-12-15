@@ -5,7 +5,8 @@
   --notch:polygon(0 4px,2px 4px,2px 2px,4px 2px,4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,calc(100% - 2px) 2px,calc(100% - 2px) 4px,100% 4px,100% calc(100% - 4px),calc(100% - 2px) calc(100% - 4px),calc(100% - 2px) calc(100% - 2px),calc(100% - 4px) calc(100% - 2px),calc(100% - 4px) 100%,4px 100%,4px calc(100% - 2px),2px calc(100% - 2px),2px calc(100% - 4px),0 calc(100% - 4px));
   /* Nine-sliced cedar frame. The brass pin heads and mitres stay on their pixel grid. */
   --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%2331202b' d='M2 0H22V1H23V2H24V22H23V23H22V24H2V23H1V22H0V2H1V1H2Z'/%3E%3Cpath fill='%2383412e' d='M2 1H22V2H23V22H22V23H2V22H1V2H2Z'/%3E%3Cpath fill='%23dc8d49' d='M2 1H22V2H23V20H22V22H2V21H1V2H2Z'/%3E%3Cpath fill='%23ffcf77' d='M2 1H22V2H2ZM1 2H2V20H1ZM4 20H20V21H4Z'/%3E%3Cpath fill='%23ad552e' d='M3 3H21V21H20V20H3V21H2V4H3Z'/%3E%3Cpath fill='%23753c31' d='M4 3H20V21H4Z'/%3E%3Cpath fill='%2343282b' d='M4 4H20V20H4Z'/%3E%3Cpath fill='%23ffdb73' d='M2 2H4V4H2ZM20 2H22V4H20ZM2 20H4V22H2ZM20 20H22V22H20Z'/%3E%3Cpath fill='%23fff4a4' d='M2 2H3V3H2ZM20 2H21V3H20ZM2 20H3V21H2ZM20 20H21V21H20Z'/%3E%3C/svg%3E");
-  color:var(--ink);background:var(--sea);font:16px/1.5 "Mossvale Pixel","PingFang SC","Microsoft YaHei",sans-serif;font-synthesis:none;-webkit-text-size-adjust:100%;
+  --ui:"Mossvale Autumn","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  color:var(--ink);background:var(--sea);font:16px/1.5 var(--ui);font-synthesis:none;-webkit-text-size-adjust:100%;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;width:100%;height:100dvh;background:#267985;overflow:hidden;overscroll-behavior:none;user-select:none}
@@ -122,7 +123,7 @@ small,.meta{color:var(--muted);font-size:14px}
 .row.target{background:#ffda82;box-shadow:inset 0 0 0 2px #aa5e31,inset 0 -4px #de9850}
 .note{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#1a5a46;font-size:15px}
 .note:before{content:"";flex:none;width:9px;height:9px;background:var(--moss);box-shadow:2px 2px #93bb68}
-.credits{white-space:pre-line;overflow-wrap:anywhere;font:14px/1.65 ui-monospace,monospace;user-select:text}
+.credits{white-space:pre-line;overflow-wrap:anywhere;font:16px/1.65 var(--ui);user-select:text}
 .handbook .meta{margin-top:15px}
 .diary .meta{margin-bottom:0}
 .diary p{padding-bottom:12px;border-bottom:2px dotted #dba36a}

@@ -46,7 +46,7 @@
 
 `sprites.js` 绘制道具、天气和比赛的像素图标。街景快捷入口使用 `town-stickers.webp` 的九枚剪纸图标和 `vendor/phosphor.css` 中的 Phosphor 图标，后者按 MIT 许可分发。地图打开时，`atlas.js` 用场景的地形、建筑与光照生成缩略图。黄箭头标记当前位置，红图钉标记目的地。点图上地点或旁边的名称都能出发。背包显示物品数量，委托页用六盏河灯记录进度。天气、时钟、时间流速、背包和铜币共用左上角的状态栏。手机上，设置与右侧的公园、沙滩、游乐场和玩法沿同一列排列。电脑上，八枚剪纸图标排在底部。左下角分两行显示当前版本和可点击的 GitHub 地址。
 
-界面字体使用 [Fusion Pixel Font 12px 简体中文比例版](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10) 的字形子集，命名为 Mossvale Pixel。字形来自游戏脚本和页面使用的字符。[字体许可](vendor/font-license.txt) 和字体文件一同嵌入脚本与离线版，可以从「玩法」查看。
+小镇的菜单、对白、地图、小游戏和小屋编号统一使用[秋叶圆体 16](https://github.com/yzdnn/QiuYeYuanTi-16)（1.0.1）。完整字库压缩为 WOFF2，游戏内命名为 Mossvale Autumn。网页和离线版都内嵌了字体与[许可说明](vendor/font-license.txt)，可在「玩法」中查看。
 
 ## 画面
 

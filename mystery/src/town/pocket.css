@@ -2,7 +2,6 @@
 :root{
   --ui-scale:.9;
   --blue:#075bc7;--deep:#112447;--cream:#fff7e6;--orange:#ff6716;--faint:#e7eef6;
-  --ui:ui-rounded,"Arial Rounded MT Bold","Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --lift:0 3px 0 #12204030,0 6px 17px #10203925
 }
 [data-symbol]{
@@ -46,7 +45,7 @@
 #sky{gap:8px;padding-inline:7px 10px}
 #clock,#forecast{display:block;text-align:left;white-space:nowrap}
 #clock{font-size:21px;font-weight:800;line-height:1.04;letter-spacing:.35px}
-#forecast{font-size:11px;font-weight:600;color:#43536b}
+#forecast{font-size:14px;font-weight:600;color:#43536b}
 #vista{width:31px;height:31px;color:var(--blue)}
 #vista[data-symbol=sun]{color:var(--orange)}
 #vista[data-symbol=moon]{color:#6156ad}
@@ -74,7 +73,7 @@
 }
 .shortcuts [data-sticker]{width:var(--cell);filter:none}
 .shortcuts b{
-  z-index:1;white-space:nowrap;font-size:clamp(12px,1vw,14px);font-weight:800;
+  z-index:1;white-space:nowrap;font-size:16px;line-height:1;font-weight:400;
   margin-top:calc(var(--cell) * -.15);padding:2px 7px 3px;border-radius:14px;
   background:#fffcf3;box-shadow:0 -2px #fffcf3
 }
@@ -95,7 +94,7 @@
   #town-hud>div button{min-width:calc(44px / var(--ui-scale))}
   .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:calc(var(--cell) * .85 + 19px + var(--gap))}
   .shortcuts>div{flex-direction:column}
-  .shortcuts b{font-size:12px;padding:1px 5px 2px}
+  .shortcuts b{font-size:clamp(13px,4.2vw,16px);padding:1px 4px 2px}
   #settings{position:absolute;top:0;right:0}
   .hud-tools{display:none}
   .side-help{display:inline-flex}
@@ -130,14 +129,14 @@
   .purse [data-sticker]{width:38px}
   #sky{gap:3px;padding-inline:4px 2px}
   #vista{width:23px;height:23px}
-  #forecast{font-size:10px}
+  #forecast{font-size:12px}
   #town-hud #zoom-toggle{width:46px;font-size:13px;gap:2px}
   #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 132px)}
 }
 @media(max-height:540px) and (max-width:960px){
   #town-hud{--cell:clamp(32px,9.6dvh,43px);--gap:3px}
   .shortcuts{padding-top:max(53px,calc(var(--cell) + 13px))}
-  .shortcuts b{font-size:11px;margin-top:-8px;padding:1px 5px 2px}
+  .shortcuts b{font-size:12px;margin-top:-8px;padding:1px 5px 2px}
   .controls #scales{right:54px}
   #indoors{max-width:calc(100vw - 140px)}
 }
@@ -258,6 +257,7 @@
 #speech .cross:before{display:none}
 #speech.town-talk .words{padding:7px 12px 11px}
 #speech .talk-lines{min-height:0;padding-bottom:1px}
+#speech .talk-lines p{font-size:calc(16px / var(--ui-scale))}
 #speech .talk-ink{margin-top:10px;gap:7px;padding:0;background:none;clip-path:none;box-shadow:none}
 #speech .talk-ink label{background:white;border:1px solid #acbace;border-radius:10px;box-shadow:inset 0 2px 2px #16386712}
 #speech .talk-ink label:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #3688fa30}
@@ -354,7 +354,7 @@
 /* The version and repository stay independent of game controls. */
 #town-version{
   position:fixed;z-index:9;left:max(12px,var(--left));bottom:var(--base);
-  color:#fffdf5;font:600 11px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
+  color:#fffdf5;font:400 12px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
   text-shadow:0 1px 2px #07172c,0 0 4px #07172c,0 0 2px #07172c
 }
 #town-version a{

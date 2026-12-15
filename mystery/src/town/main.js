@@ -16,9 +16,9 @@ import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
 
-// Load the same local subset in the standalone file and under the site's CSP.
+// Both builds embed the complete typeface, including glyphs for custom names.
 if(window.FontFace){
-  const face=new FontFace('Mossvale Pixel',font)
+  const face=new FontFace('Mossvale Autumn',font)
   document.fonts.add(face)
   face.load().catch(()=>document.fonts.delete(face))
 }
