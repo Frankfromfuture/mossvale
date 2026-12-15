@@ -9,6 +9,7 @@ import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {washing} from './laundry.js'
+import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
@@ -58,6 +59,7 @@ export class View{
     this.outline=new Silhouette()
     this.wind=new GardenWind()
     this.ambient=new Ambient()
+    this.birds=new TownBirds(art.perches,E.STILL)
     this.mapZoom=1
     this.pal=new Map()
     this.roofPalette=new Map()
@@ -604,6 +606,10 @@ export class View{
       state.breeze=.67+.34*gust(windTime,sky)
       washing.draw(state,court||new Court(this,games[2],E))
     }else if(court&&!session.game.roof)session.draw(court)
+    if(!session){
+      this.birds.update(life,dt)
+      this.birds.draw(this,E,night)
+    }
     edges(this.shadowScale,k,this.material)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue

@@ -1,7 +1,7 @@
 // One high-resolution roof surface on the inn, in street and play views.
 // Local cloth coordinates are measured in the terrace model, not town metres.
 import {Art,X,Y,Z,tint,mix,deep,timber,iron,brass} from './raster.js'
-import {clamp,hash,byId,terraceSize} from './world.js'
+import {clamp,hash,noise,byId,terraceSize} from './world.js'
 import {lerp} from './court.js'
 
 const inn=byId.inn
@@ -61,7 +61,9 @@ function buildRoof(){
     const x=-half+(i+.5+(j%2)*.5)*1.4
     const l=Math.max(-half,x-.685),r=Math.min(half,x+.685)
     if(r<=l)continue
-    a.box((l+r)/2,-side+(j+.5)*.9,-.01,r-l,.86,.01,a.pick([0xbd6442,0xb75b3b,0xc86e46,0xd0794e,0xc96841]))
+    const tile=a.pick([0xbd6442,0xb75b3b,0xc86e46,0xd0794e,0xc96841])
+    const moss=clamp((noise(7+i*.37,4+j*.32)-.58)*1.6,0,.45)
+    a.box((l+r)/2,-side+(j+.5)*.9,-.01,r-l,.86,.01,mix(tile,0x636638,moss))
   }
   for(const d of [-1,1]){
     a.box(d*(half-.19),0,0,.38,roof.depth,.44,0xe4b984)

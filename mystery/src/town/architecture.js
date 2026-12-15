@@ -1,5 +1,5 @@
 import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
-import {hash} from './world.js'
+import {hash,noise} from './world.js'
 
 const glass=0x364952,red=0xbf4e32,green=0x376454
 // Paint flush details on the two visible faces before installing windows.
@@ -43,6 +43,14 @@ function masonry(A,b,wood){
     }
   }
 }
+// A low-frequency stain crosses tile seams. The finer chips are anchored to
+// the roof, not the camera or the shared town decoration random stream.
+function weathered(tile,x,y,wear){
+  const damp=noise(x*.36,y*.44)*.78+wear*.22
+  if(damp>.66)return mix(tile,0x536336,Math.min(.54,(damp-.66)*2.15))
+  if(damp<.33)return mix(tile,0xf2c089,Math.min(.38,(.33-damp)*1.36))
+  return tile
+}
 export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
   if(turned)[d,w]=[w,d]
   const pos=(u,v,h)=>turned?[x+v,y+u,z+h]:[x+u,y+v,z+h]
@@ -60,8 +68,13 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
       for(let i=0;i<cols+offset;i++){
         const u=Math.max(-1,2*(i-offset)/cols-1),v=Math.min(1,2*(i+1-offset)/cols-1)
         const wear=hash(i+x,j+y)
-        const slate=tint(col,.935+wear*.13)
+        const slate=weathered(tint(col,.935+wear*.13),i+x*9,j*s+y*7,wear)
         A.quad(p(u,a),p(v,a),p(v,b),p(u,b),slate)
+        if(wear>.81||wear<.09){
+          const t=a+(b-a)*(.29+.41*hash(i+y,j-x))
+          const chip=wear>.81?mix(slate,0xffdeb0,.32):tint(slate,.7)
+          A.line(p(u+(v-u)*.16,t),p(u+(v-u)*.53,t),chip)
+        }
         if(wear>.68)A.line(p(u,b),p(v,b),mix(slate,0xffdfaa,.21))
         if(wear<.16)A.line(p(u,a),p(u,b),tint(slate,.81))
       }
@@ -72,7 +85,12 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
       for(let j=0;j<rows;j++){
         const a=j/rows,b=(j+1)/rows
         const shade=tint(c,(turned?1.16:.72)*(j%2?.95:1.04))
-        A.quad(ridge(-1,a),ridge(-1,b),ridge(1,b),ridge(1,a),shade)
+        const parts=Math.max(1,Math.ceil(2*D*b/.51))
+        for(let i=0;i<parts;i++){
+          const l=2*i/parts-1,r=2*(i+1)/parts-1
+          const patch=weathered(shade,x*9+s*j,y*7+i-parts*.5,hash(x+i,y+j))
+          A.quad(ridge(l,a),ridge(l,b),ridge(r,b),ridge(r,a),patch)
+        }
         if(j%2)A.line(ridge(-1,b),ridge(1,b),tint(shade,.81))
       }
       for(const i of [-1,1])A.line(pos(W*s,D*i,0),pos((W-hip)*s,0,rise),tint(c,1.32),2)
@@ -94,17 +112,35 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
 function frame(A,x,y,z,w,h,c,side=false,shutter=true){
   const panel=(u,s,b,width,d,h,t)=>side?A.box(x+s,y+u,z+b,d,width,h,t):A.box(x+u,y+s,z+b,width,d,h,t)
   panel(0,.035,0,w+.22,.1,h+.18,timber)
-  const id=A.id
-  A.windows.push({id,x:x+(side?.1:0),y:y+(side?0:.1),z:z+.09+h*.5,w,h,side,
-    level:Math.min(2,Math.floor(z/2.6)),seed:hash(x*43+y*51,z*53)})
-  A.fx=2;panel(0,.09,.09,w,.04,h,glass);A.fx=0
-  panel(0,.137,.09,.055,.07,h,cream)
-  panel(0,.15,h*.65,w,.06,.065,cream)
+  const id=A.id,level=Math.min(2,Math.floor(z/2.6)),seed=hash(x*43+y*51,z*53)
+  A.windows.push({id,x:x+(side?.1:0),y:y+(side?0:.1),z:z+.09+h*.5,w,h,side,level,seed})
+  // The joinery repeats across a storey. Curtains, sky reflections and
+  // shutter paint vary inside each opening, leaving the sill line intact.
+  const style=hash(id*31,level+5),cloth=hash(id,level+53)
+  const fabric=cloth<.34?0xf8dfae:cloth<.67?0xd88363:0x83b2ac
+  const split=style<.33?.56:.68,panes=w>1.6?3:style>.73?3:2
+  A.fx=2
+  panel(0,.09,.09,w,.04,h,mix(glass,0x71a9bb,.13+seed*.42))
+  panel(0,.119,h*split,w,.018,h*(1-split)+.08,mix(0x41687d,0xafd4ce,.15+.45*seed))
+  A.fx=0
+  if(seed<.29){
+    const drop=h*(seed<.14?.36:.22)
+    panel(0,.13,h+.09-drop,w,.024,drop,fabric)
+    panel(0,.148,h+.09-drop,w,.018,.055,tint(fabric,.73))
+  }else if(seed<.74){
+    for(const k of [-1,1]){
+      panel(k*w*.41,.13,.09,w*.18,.024,h,fabric)
+      panel(k*w*.355,.146,.09,w*.045,.018,h,tint(fabric,.72))
+    }
+  }
+  for(let i=1;i<panes;i++)panel(w*(i/panes-.5),.157,.09,.057,.06,h,cream)
+  panel(0,.16,h*split,w,.06,.061,cream)
   panel(0,.08,-.09,w+.37,.39,.13,0xdabe9d)
   panel(0,.08,h+.13,w+.29,.22,.1,0xdabe9d)
   if(shutter)for(const k of [-1,1]){
-    panel((w/2+.23)*k,.086,.03,.31,.115,h+.07,c)
-    for(let j=0;j<3;j++)panel((w/2+.23)*k,.151,.2+j*.38,.29,.03,.055,tint(c,.62))
+    const paint=tint(c,.91+seed*.25)
+    panel((w/2+.23)*k,.086,.03,.31,.115,h+.07,paint)
+    for(let j=0;j<3;j++)panel((w/2+.23)*k,.151,.2+j*.38,.29,.03,.055,tint(paint,.62))
   }
   if(!side&&A.r()<.4){
     panel(0,.21,-.12,w+.12,.29,.3,0xaa5b3b)
@@ -223,6 +259,12 @@ export function house(A,b){
     A.box(x,y,h+.19,w,d,.1,0xe9bf84)
     A.box(x,y,h+.29,w,d,.05,0xc06842)
   }else roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
+  // Perches share the actual pitch of the visible slope, just above the eaves.
+  if(id!=='inn'){
+    const perch=turned?[x+(w+.73)*.415,y+d*.21]:[x+w*.21,y+(d+.74)*.415]
+    A.perches??=[]
+    A.perches.push({house:id,x:perch[0],y:perch[1],z:h+rise*.17+.035})
+  }
   if(!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
   if(shop){
     // A folded valance stays at the wall when the shop closes.
