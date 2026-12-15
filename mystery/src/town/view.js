@@ -1,3 +1,5 @@
+import {Outskirts,softnessAt} from './outskirts.js'
+import {gateTag,townGates,gateRoad} from './avenues.js'
 import {parkShift} from './survey.js'
 import {raiseBuildings} from './farm-buildings.js'
 import {farmScene} from './husbandry.js'
@@ -87,6 +89,7 @@ export class View{
     if(resizeViewport(wide)||!this.air){
       this.air=new Weather()
       this.tag=new Uint16Array(W*H)
+      this.outskirts=new Outskirts(W,H)
       this.heights=new Float32Array(W*H)
       this.material=new Uint8Array(W*H)
       this.shell=null
@@ -235,7 +238,7 @@ export class View{
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
-    this.cx=clamp(this.cx-p.x/this.scale,-81,81)
+    this.cx=clamp(this.cx-p.x/this.scale,townGates[0].outside.x-2,townGates[1].outside.x+2)
     this.cy=clamp(this.cy-p.y/this.scale,-122,55)
     this.follow=false
   }
@@ -285,6 +288,7 @@ export class View{
     let retained
     const shade=streetLight(this.pal,sky,night,hour<12,wet)
     const {heights,material,tag,air,shell}=this
+    const focus=this.outskirts.amount
     const strip=(left,top,right,bottom)=>{
       fresh.push([left,top,right,bottom])
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
@@ -325,12 +329,11 @@ export class View{
           // Keep the depth sentinel. Open water beyond the shore is scenery,
           // never a path target or a place for a character to cast a shadow.
           const c=a.horizon(u+.5-a.ox,v+.5-a.oy)
+          const at=a.world(u+.5,v+.5)
+          focus[i]=softnessAt(at.x,at.y)
           const water=(c&255)>(c>>16)+20&&(c>>8&255)>(c>>16)+18
           let moving=false
-          if(water){
-            const at=a.world(u+.5,v+.5)
-            moving=air.offshore(i,at.x,at.y)
-          }
+          if(water)moving=air.offshore(i,at.x,at.y)
           bakedPix[i]=shade(c,moving?4:0,.5,0,0)
           continue
         }
@@ -352,10 +355,14 @@ export class View{
           tone=wide?.5+(dither-.5)*.44:E.bayerAt(u,v)
         }
         bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
+        focus[i]=0
         if(interior)air.inside[i]=1
-        else if(mat===1||mat===4||mat===5||mat===9||wet&&g&&mat===0){
+        else{
           const world=a.world(u+.5,v+.5,z)
-          air.surface(i,world.x,world.y,mat,j,occlusion)
+          if(tag[i]>=TREE)focus[i]=a.crowns[tag[i]-TREE].softness
+          else if(!tag[i])focus[i]=softnessAt(world.x,world.y)
+          if(mat===1||mat===4||mat===5||mat===9||wet&&g&&mat===0)
+            air.surface(i,world.x,world.y,mat,j,occlusion)
         }
       }
     }
@@ -388,7 +395,7 @@ export class View{
       const keep=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&
         (!patch||x<patch[0]||y<patch[1]||x>=patch[2]||y>=patch[3])
       retained=[dx,dy,keep]
-      if(offset)for(const buffer of [bakedPix,tag,heights,material,floor,air.inside,E.kinds,E.staticShadow]){
+      if(offset)for(const buffer of [bakedPix,tag,heights,material,focus,floor,air.inside,E.kinds,E.staticShadow]){
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
@@ -415,6 +422,7 @@ export class View{
         bakedZ[i]=depth;groundZ[i]=floor[i]?depth:-1e9
       }
     }
+    this.outskirts.measure()
     if(retained)this.wind.retain(...retained,changing||relight)
     pix.set(bakedPix);zb.set(bakedZ)
     for(const rect of fresh){
@@ -550,6 +558,7 @@ export class View{
     if(this.roofAt?.(sx,sy))return games[2]
     if(near)return near
     if(id>=ridgeTag)return sites[id-ridgeTag]
+    if(id>=gateTag)return townGates[id-gateTag]
     if(id>=401)return games[id-401]
     if(id>=301)return this.plane?.fixtures[id-301]
     if(this.air.inside[j])return {...this.unproject(sx,sy+this.plane.z*COS*S*k),level:this.level}
@@ -561,7 +570,12 @@ export class View{
       const bridge=this.unproject(sx,sy+Math.max(0,ground(p.x,p.y))*COS*S*k)
       if(ground(bridge.x,bridge.y)>0)return bridge
     }
-    if(bakedZ[j]<-1e8||edge(p.x,p.y)<1.25||ocean(p.x,p.y))return null
+    if(bakedZ[j]<-1e8)return null
+    if(Math.abs(p.x)>68&&this.heights[j]>=0){
+      const deck=this.unproject(sx,sy+this.heights[j]*COS*S*k)
+      if(gateRoad(deck.x,deck.y))return deck
+    }
+    if(edge(p.x,p.y)<1.25||ocean(p.x,p.y))return null
     let obj=null;best=(touch?5:2.5)*DENSITY
     for(const o of objects){
       const q=this.project(o.x,o.y,.51),d=Math.hypot(q.sx-sx,q.sy-sy)
@@ -642,6 +656,7 @@ export class View{
       this.birds.draw(this,E,night)
     }
     edges(this.shadowScale,k,this.material)
+    if(!session)this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor

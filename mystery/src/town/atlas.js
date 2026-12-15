@@ -30,7 +30,9 @@ function roadGuide(a){
   const routes=line(0,'#cb6930')+line(2,'#146358')
   return '<svg aria-hidden="true" viewBox="0 0 408 236" style="position:absolute;inset:0;width:100%;pointer-events:none" stroke-linecap="round">'+
     '<g stroke="#fff4cc" stroke-width="5.8"><path d="M'+points[0]+' L'+points[1]+' M'+points[2]+' L'+points[3]+'"/></g>'+
-    routes+points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.7" fill="#fff4cc" stroke="#633e29" stroke-width="1.65"/>').join('')+'</svg>'
+    routes+points.map(([x,y],i)=>junctions[i].kind==='gate'?
+      '<g transform="translate('+x+' '+y+')" stroke="#633e29" stroke-width="1.35"><path d="M-5 4V-2L0-6L5-2V4Z" fill="#fff4cc"/><path d="M-2 4V0A2 2 0 0 1 2 0V4" fill="#b34a30"/></g>':
+      '<circle cx="'+x+'" cy="'+y+'" r="3.7" fill="#fff4cc" stroke="#633e29" stroke-width="1.65"/>').join('')+'</svg>'
 }
 export class Atlas{
   constructor(a){

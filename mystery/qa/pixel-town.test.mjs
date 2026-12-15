@@ -1,12 +1,50 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
-import {hill,quay,junctions,onAvenue} from '../src/town/avenues.js'
+import {Outskirts,softnessAt} from '../src/town/outskirts.js'
+import {bankX,mountainFoot,tide} from '../src/town/watershed.js'
+import {hill,quay,junctions,onAvenue,townGates} from '../src/town/avenues.js'
 import {Arcade} from '../src/town/arcade.js'
 import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
 import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+
+test('Town gates connect both banks and the outskirts soften beyond the streets',()=>{
+  assert.equal(townGates.length,2)
+  for(const gate of townGates){
+    assert.ok(gate.side*gate.outside.x>gate.side*bankX(gate.side,gate.y))
+    assert.equal(gate.kind,'gate')
+    for(const [from,to] of [[gate.outside,junctions[4]],[junctions[4],gate.outside]]){
+      const path=route(from,to)
+      assert.equal(path.length,dist(from,to)*2)
+      assert.ok(path.some(p=>dist(p,gate)===0))
+      assert.ok(path.every(p=>p.y===quay.y&&canWalk(p.x,p.y)&&ground(p.x,p.y)>=0&&softnessAt(p.x,p.y)===0))
+    }
+    assert.ok(gate.pillars.every(p=>!canWalk(p.x,p.y)))
+    const mid=gate.side*(gate.start+gate.end)/2
+    assert.ok(ground(mid,gate.y)>.7&&!canWalk(mid,gate.y+2))
+    assert.ok(!canWalk(gate.outside.x+gate.side*.5,gate.y))
+  }
+  for(const sample of [d=>softnessAt(0,mountainFoot(0)-d),d=>softnessAt(0,tide(0)+d),
+    ...[-1,1].map(s=>d=>softnessAt(bankX(s,-18)+s*d,-18))]){
+    const weights=Array.from({length:45},(_,i)=>sample(i-16))
+    assert.equal(weights[0],0)
+    assert.equal(weights.at(-1),255)
+    assert.ok(weights.slice(1).every((v,i)=>v>=weights[i]&&v-weights[i]<=16))
+  }
+  const band=new Outskirts(64,5),pixels=new Uint32Array(320)
+  for(let i=0;i<pixels.length;i++){
+    pixels[i]=(i&1)?0xffffffff:0xff000000
+    band.amount[i]=Math.min(255,(i%64)*5)
+  }
+  const depth=new Float32Array(320),base=depth.slice()
+  depth[181]=1
+  band.measure();band.draw(pixels,depth,base)
+  assert.equal(pixels[128],0xff000000)
+  assert.ok((pixels[136]&255)>0&&(pixels[136]&255)<(pixels[172]&255))
+  assert.equal(pixels[181],0xffffffff)
+})
 
 test('The original engine drives a connected town, errands, rain and crops',()=>{
   const data=readFileSync(new URL('../src/town/vendor/engine.js',import.meta.url))
@@ -39,9 +77,10 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   assert.ok(route(hero,windPark).length>0)
   assert.equal(bridges.length,5)
   assert.equal(canWalk(64,-12),false)
-  for(const [x,y] of [[-84,5],[84,5],[10,-129],[23,61]])assert.equal(canWalk(x,y),false)
+  for(const x of [-84,84])assert.ok(canWalk(x,5))
+  for(const [x,y] of [[-84,2],[84,2],[10,-129],[23,61]])assert.equal(canWalk(x,y),false)
   let cells=0
-  for(let y=-128;y<=60;y+=.5)for(let x=-84;x<=84;x+=.5)if(canWalk(x,y))cells++
+  for(let y=-128;y<=60;y+=.5)for(let x=townGates[0].outside.x;x<=townGates[1].outside.x;x+=.5)if(canWalk(x,y))cells++
   assert.ok(cells/4>18900&&cells/4<19300)
   console.log('Playable square metres',cells/4)
   assert.ok(closest(koi).x<62)

@@ -104,7 +104,7 @@ const symbols={
   sugar:'honey',print:'paper',cloth:'shirt',kiln:'fire',herbal:'herb',chimes:'shell',nets:'fish',sails:'toy',jamhouse:'jam',
   ranger:'wood',tea:'tea',luthier:'wood',studio:'paper',go:'games',seedhouse:'seed',lens:'star',ice:'tea',shellshop:'shell',almanac:'book',
   home:'house',mill:'wheat',school:'book',inn:'house',stars:'star',hall:'house',post:'paper',clinic:'herb',bee:'honey',cafe:'tea',books:'book',shop:'bag',station:'pin',beacon:'lantern',bath:'water',boat:'toy',
-  spring:'water',box:'paper',bench:'wood',well:'water',hydrant:'fire',bin:'leaf',pier:'fish',plot:'wheat',stall:'apple',stop:'pin',bell:'lamp',rack:'wood',wild:'flower',pump:'water',ferry:'toy',shells:'shell',castle:'house',parasol:'beach',duck:'park',picnic:'bread',kite:'games'
+  spring:'water',box:'paper',bench:'wood',well:'water',hydrant:'fire',bin:'leaf',pier:'fish',plot:'wheat',stall:'apple',stop:'pin',gate:'pin',bell:'lamp',rack:'wood',wild:'flower',pump:'water',ferry:'toy',shells:'shell',castle:'house',parasol:'beach',duck:'park',picnic:'bread',kite:'games'
 }
 export const placeArt=b=>b.kind==='board'?'jobs':symbols[b.kind||b.id]||b.kind||b.id
 export const icon=key=>svg(tile[key]||tile.house)

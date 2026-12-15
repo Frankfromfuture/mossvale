@@ -12,12 +12,40 @@ export function onAvenue(x,y,margin=0){
     Math.abs(x-hill.x)<=hill.half+margin&&y>=hill.north-margin&&y<=hill.south+margin
 }
 export const junctions=[
-  ['滨河大道西口','西堤 · 听风小屋',quay.west,quay.y],
-  ['滨河大道东口','东堤 · 风铃公园',quay.east,quay.y],
+  ['滨河大道西口','西门 · 进出小镇',quay.west,quay.y],
+  ['滨河大道东口','东门 · 进出小镇',quay.east,quay.y],
   ['农庄南门','北坡路北端 · 露珠农庄',hill.x,hill.north],
   ['南岸街口','北坡路南端 · 通往海滩',hill.x,hill.south],
   ['钟楼广场路口','滨河大道与北坡路',hill.x,quay.y]
 ].map(([name,street,x,y],i)=>({type:'junction',kind:'walk',id:'junction'+i,name,street,x,y}))
+
+// The original junction is the town threshold. A traveller can use the
+// ordinary walking grid between outside, the gate and any street address.
+export const gateTag=500
+export const townGates=junctions.slice(0,2).map((point,i)=>{
+  const side=i?1:-1,start=i?76:80,end=i?92:97
+  return Object.assign(point,{kind:'gate',side,start,end,tag:gateTag+i,
+    outside:{x:side*(end+2),y:point.y},
+    pillars:[-1,1].map(d=>({kind:'lamp',id:point.id+'-'+d,x:point.x,y:point.y+d*2.72,r:.63}))})
+})
+export const gatePillars=townGates.flatMap(g=>g.pillars)
+export const bridgeHalf=2.06
+export function gateRoad(x,y){
+  if(Math.abs(y-quay.y)>bridgeHalf||x>quay.west&&x<quay.east)return null
+  const gate=townGates[x<0?0:1]
+  return Math.abs(x)<=Math.abs(gate.outside.x)?gate:null
+}
+export function deckRise(gate,x){
+  const t=(Math.abs(x)-gate.start)/(gate.end-gate.start)
+  return t<=0||t>=1?0:.78*Math.sin(t*Math.PI)**2
+}
+// Continue the paving as a gravel lane beyond the playable landing.
+export function laneOffset(x,y){
+  const g=townGates[x<0?0:1],d=Math.abs(x)-g.end
+  if(d<0)return Infinity
+  const bend=Math.max(0,d-2)
+  return Math.abs(y-g.y+g.side*(bend*.23-1.4*Math.sin(bend*.16)))
+}
 
 // Only the two frontages move. The rest of the cadastral plan, house
 // identities, room dimensions and the outer limits of the town are retained.
@@ -39,7 +67,7 @@ const verges={
   49:[17.6,-10.8],50:[33.17,-6.52],53:[-4.3,-23.2],54:[-34.2,1.64],55:[33.86,9.27],
   58:[7.9,-20.1],65:[-41.9,1.22],67:[-53.3,.21],68:[-46.3,1.4],73:[-47.6,1.67],74:[-40.62,1.71],77:[46.5,.21],
   89:[49,1.55],90:[59,1.05],96:[44.95,1.47],97:[5.5,-60.5],102:[-5.54,-50.6],
-  108:[11.38,-55.6],117:[-68.3,-7.38],120:[-56,1.25],121:[56.8,9.6],123:[-59.4,-4.5],122:[-48,9.66],125:[62,1.55],
+  108:[11.38,-55.6],115:[70.2,1.4],117:[-68.3,-7.38],120:[-56,1.25],121:[56.8,9.6],123:[-59.4,-4.5],122:[-48,9.66],125:[62,1.55],
   154:[-64.75,-6.39],155:[-62.5,1.77],164:[55,1.7]
 }
 export function verge(i,point){

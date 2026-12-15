@@ -1,4 +1,6 @@
-import {onAvenue,standards} from './avenues.js'
+import {softnessAt} from './outskirts.js'
+import {drawGates} from './town-gates.js'
+import {onAvenue,standards,quay,bridgeHalf,gateRoad} from './avenues.js'
 import {blockX,blockY} from './survey.js'
 import {gallery} from './farm-buildings.js'
 import {ridgeArt} from './ridge-art.js'
@@ -41,7 +43,7 @@ function tree(A,{x,y,h=3.9,kind}){
   // the same identity without consuming any of the layout random sequence.
   const [u,v]=A.at(x,y),tag=A.id
   A.id=TREE+A.crowns.length
-  A.crowns.push({tag,u,v,height:h*Z,phase:hash(u,v)*Math.PI*2,
+  A.crowns.push({tag,u,v,softness:tag?0:softnessAt(x,y),height:h*Z,phase:hash(u,v)*Math.PI*2,
     delay:.22*Math.sin(u*.021)+.16*hash(v,u),tilt:hash(u+31,v)*.54-.27,
     flex:(.64+.38*hash(v-19,u))*h*(fir?.17:slim?.18:.21)})
   const c=slim?0x376344:fir?A.pick([0x275843,0x326653,0x325e50,0x425f40]):kind==='blossom'?0xf39088:kind==='amber'?0xbf8431:A.pick([0x698834,0x447539,0x567f34,0x7a9d3a,0x39763b])
@@ -306,7 +308,7 @@ function riverGarden(A){
       else rushes(u,y,level-.11,.41+A.r()*.54)
       if(j%3===0&&!sunny){
         const t=x-sign*(2.92+A.r()*1.44)
-        if(edge(t,y)<.45)A.tuft(t,y,.2,.42+.39*A.r(),A.pick([0x617e34,0x728d31,0x446738]),.93,.79)
+        if(edge(t,y)<.45&&!gateRoad(t,y))A.tuft(t,y,.2,.42+.39*A.r(),A.pick([0x617e34,0x728d31,0x446738]),.93,.79)
       }
     }
     for(let j=0;j<32;j++){
@@ -319,7 +321,7 @@ function riverGarden(A){
     }
     for(let j=0;j<97;j++){
       const y=A.r()*90-54,x=bankX(sign,y)-sign*(3.33+A.r()*.92)
-      if(bank(x,y)<2.4||edge(x,y)>.39||noise(y*.126,sign*9)<.43)continue
+      if(Math.abs(y-quay.y)<bridgeHalf+1.3||bank(x,y)<2.4||edge(x,y)>.39||noise(y*.126,sign*9)<.43)continue
       tree(A,{x,y,kind:y<-26?'fir':j%4?'oak':'amber',h:1.55+A.r()*2.8})
     }
   }
@@ -404,6 +406,7 @@ export async function townArt(){
   A.r=random(571)
   ridgeArt(A,{pennants,crate,pot,fence})
   A.r=townRandom
+  drawGates(A)
   A.keepStreet()
   for(const b of houses){
     if(performance.now()>=deadline)await resume()
@@ -435,6 +438,8 @@ export async function townArt(){
       if(Math.abs(u-A.ox)+Math.abs(v-A.oy)*2<900&&z<1)continue
       const {x,y}=A.world(u+.5,v+.5,z)
       if(y> -55&&y<40&&Math.abs(x)<61)continue
+      // Stonework above the stream belongs to the street, not the far bank.
+      if(Math.abs(x)>71&&Math.abs(y-quay.y)<bridgeHalf+.36&&A.mat[j]!==1&&id<TREE)continue
       // Break up the long fir shadows on moving water. Smear across the
       // current, keeping solid rocks and land out of the sample.
       if(A.mat[j]===1&&Math.abs(x)>63){
@@ -447,12 +452,12 @@ export async function townArt(){
         if(depth<1.5)A.color[j]=tint(A.color[j],.94+f*.11-.16*ease(1-Math.abs(depth)*.76))
       }
       let fade=0
-      if(A.mat[j]===4)fade=ease((y-tide(x)-3.5)/3.2)
+      if(A.mat[j]===4)fade=ease((y-tide(x)-1.2)/5.5)
       if(Math.abs(x)>67){
         const far=span(x,y)+lip(x,y)
         fade=Math.max(fade,ease(1-far/4),ease((Math.abs(x)-90)/4.7))
       }
-      if(y< -55)fade=Math.max(fade,ease(1-(y-mountainFoot(x))/4.5))
+      if(y< -55&&id<TREE)fade=Math.max(fade,ease(1-(y-mountainFoot(x))/7.5))
       fade=Math.max(fade,ease(1-Math.min(u,A.w-u,A.h-v)/48))
       if(fade){
         A.color[j]=mix(A.color[j],A.horizon(u+.5-A.ox,v+.5-A.oy),fade)

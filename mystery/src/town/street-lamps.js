@@ -1,8 +1,9 @@
 import {W,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel} from './raster.js'
+import {gatePillars} from './avenues.js'
 
-const lamps=objects.filter(o=>o.kind==='lamp')
+const lamps=objects.filter(o=>o.kind==='lamp').concat(gatePillars)
 const opening={bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
 const closing={bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
 const limit=x=>clamp(x,0,1)

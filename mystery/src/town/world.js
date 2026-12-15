@@ -1,4 +1,4 @@
-import {avenues,frontage,verge,onAvenue,quay,hill,standards} from './avenues.js'
+import {avenues,frontage,verge,onAvenue,quay,hill,standards,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
 import {sites,posts,upperRoads,farmBounds,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
@@ -167,6 +167,8 @@ export function rampHeight(x,y){
   return 3.4-Math.sqrt(3.4**2-v*v)
 }
 export function ground(x,y){
+  const gate=gateRoad(x,y)
+  if(gate)return deckRise(gate,x)
   if(edge(x,y)<0)return -8
   if(x< -42-parkShift){
     if(footbridge(x,y))return deckHeight(x)
@@ -231,6 +233,7 @@ for(const road of roads){
   }
 }
 export function street(x,y,original=false) {
+  if(!original&&gateRoad(x,y))return -1
   let m=x< -34?gardenWalk(x,y):x>38&&y> -26&&y<9?musicWalk(x,y):5
   const nearby=roadCells.get(cell(x,y))
   if(!nearby)return m
@@ -497,10 +500,13 @@ for(let i=0;i<510;i++){
 // Hand-planted trees share the same setback as the procedural tree belt.
 for(let i=trees.length-1;i>=0;i--){
   const t=trees[i]
-  if(onAvenue(t.x,t.y,.66)||standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
+  // The camera sees over the south bank. Leave the nearer row farther back
+  // so a crown cannot cover either lantern or a traveller at the threshold.
+  if(onAvenue(t.x,t.y,.66)||Math.abs(t.x)>67&&Math.abs(t.y-quay.y-1.1)<bridgeHalf+2.5||
+     standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
 }
 const solids=new Map()
-for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...trees,...beachObstacles,...palms]){
+for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...trees,...beachObstacles,...palms]){
   const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
   for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
     for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
@@ -510,6 +516,7 @@ for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...tree
     }
 }
 export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
+  if(gateRoad(x,y))return Math.abs(y-quay.y)<=bridgeHalf-.45?1:0
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0

@@ -1,3 +1,4 @@
+import {laneOffset,quay} from './avenues.js'
 import {clamp,hash,noise} from './world.js'
 import {ease,mountainFoot,lip,span,tide,waterLevel} from './watershed.js'
 import {mix,tint,X,Y,Z} from './raster.js'
@@ -48,11 +49,16 @@ function valley(x,y,n,bank,far,coast){
   const detail=noise(x*.32,y*.22)
   if(coast>-9+2.8*detail)return n>.62?0xd4b77d:0xefd6a2
   if(far>=0&&far<.26+1.64*detail)return detail>.52?0xc8b580:0x89a067
+  if(Math.abs(x)>90){
+    const lane=laneOffset(x,y),f=ease((Math.abs(x)-98)/22)
+    if(lane<2.1-.95*f+(n-.5)*.6)
+      return mix(tint(0xc6b28f,.85+n*.27),0x78a59a,f*.7)
+  }
   const meadow=n+.32*noise(x*.065,y*.047)
   const c=meadow>.88?0xb9bc68:meadow>.73?0x95ad53:meadow>.59?0x749444:meadow>.43?0x517339:0x405f42
   return mix(c,0x78a59a,clamp((far-5)*.01,0,.59))
 }
-function grove(out,u,v,size,c,round){
+function grove(out,softness,u,v,size,c,round,weight){
   const root=v*w+u
   for(let j=0;j<size*.94;j++){
     const i=root+j
@@ -64,8 +70,10 @@ function grove(out,u,v,size,c,round){
     const r=Math.floor(crown*(.79+.46*hash(j,u)))
     const y=v-size+j
     if(y<0||y>=h)continue
-    for(let i=Math.max(-r,-u);i<=Math.min(r,w-u-1);i++)
+    for(let i=Math.max(-r,-u);i<=Math.min(r,w-u-1);i++){
       out[y*w+u+i]=tint(c,(i>0?.78:1.09)-.18*j/size+.13*hash(i+u,y))
+      softness[y*w+u+i]=weight
+    }
   }
 }
 // Two narrow ribbons follow the rivers in projected space. At two town
@@ -161,25 +169,25 @@ export async function paintHorizon(pause){
       const base=waterLevel(y)*Z/(2*Y),px=x+base,py=y+base
       const bank=-lip(px,py),far=bank-span(px,py),coast=y>34?y-tide(x):-22
       const c=d>0?ridge(x,d,z,n):valley(x,y,n,bank,far,coast)
-      const softnessHere=d>0?ease((d+3)/23):coast>0?ease(coast/18):ease((far+3)/15)
+      const softnessHere=d>0?ease(d/29):coast>0?ease(coast/25):ease(far/28)
       for(let q=Math.max(0,Math.min(top,last+1));q<=top;q++){
         data[q*w+u]=c;softness[q*w+u]=Math.round(255*softnessHere)
       }
       last=top
       const pine=d>0&&d<4+5*n
       const clearing=noise(x*.079+11,y*.074)
-      if((pine||d<=0&&coast< -7&&far>1.2+n)&&hash(u,v)<(.014+.038*n)*ease((clearing-.26)/.35)){
+      if((pine||d<=0&&coast< -7&&far>1.2+n&&(Math.abs(y-quay.y)>4||Math.abs(x)<86)&&laneOffset(x,y)>3.6)&&hash(u,v)<(.014+.038*n)*ease((clearing-.26)/.35)){
         const r=hash(v,u),round=!pine&&noise(x*.16,y*.145)>.48
         const col=round?(r>.9?0xb28a37:r>.49?0x749338:0x446c33):r>.79?0x517644:r>.4?0x305e41:0x214d43
         const size=(round?6:8)+r*(pine?16:11)
-        forest.push([u,top,Math.round(size*(.64+.44*clearing)),mix(col,0x91b3ab,softnessHere*.44),round])
+        forest.push([u,top,Math.round(size*(.64+.44*clearing)),mix(col,0x91b3ab,softnessHere*.44),round,Math.round(255*softnessHere)])
       }
     }
   }
   forest.sort((a,b)=>a[1]-b[1])
   const ink=await banks(pause)
   for(const tree of forest){
-    grove(data,...tree)
+    grove(data,softness,...tree)
     const [u,v,size,c,round]=tree
     bankTree(ink,(u-ox)*2,(v-oy)*2,size*2,c,round)
   }
@@ -187,7 +195,7 @@ export async function paintHorizon(pause){
     for(let i=1;i<data.length-1;i++)tmp[i]=soft(data[i-1],data[i],data[i+1])
     for(let i=w;i<data.length-w;i++){
       const blurred=soft(tmp[i-w],tmp[i],tmp[i+w])
-      data[i]=mix(data[i],blurred,(j===0?.32:.04)+softness[i]*(j===0?.68:.96)/255)
+      data[i]=mix(data[i],blurred,(j===0?.07:0)+softness[i]*(j===0?.93:1)/255)
     }
     await pause()
   }
