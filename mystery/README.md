@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.30.7** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.30.8** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -44,7 +44,7 @@
 
 ## English
 
-Current version **0.30.7** · [Full changelog](../CHANGELOG.md)
+Current version **0.30.8** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 

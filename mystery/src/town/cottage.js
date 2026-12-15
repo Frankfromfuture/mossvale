@@ -102,7 +102,7 @@ export function arrange(canvas,art,selected,move){
     for(const [i,[u,v]] of points.entries()){
       ctx.fillStyle='#48292a';ctx.fillRect(u-8,v-8,16,16)
       ctx.fillStyle=i===hover?'#ffd061':'#fff1c1';ctx.fillRect(u-6,v-6,12,12)
-      ctx.fillStyle='#48292a';ctx.font='12px "Mossvale Autumn", sans-serif';ctx.textAlign='center'
+      ctx.fillStyle='#48292a';ctx.font='700 12px "Mossvale Autumn", sans-serif';ctx.textAlign='center'
       ctx.fillText(String(i+1),u,v+4)
     }
     if(drag){

@@ -6,14 +6,14 @@
   /* Nine-sliced cedar frame. The brass pin heads and mitres stay on their pixel grid. */
   --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%2331202b' d='M2 0H22V1H23V2H24V22H23V23H22V24H2V23H1V22H0V2H1V1H2Z'/%3E%3Cpath fill='%2383412e' d='M2 1H22V2H23V22H22V23H2V22H1V2H2Z'/%3E%3Cpath fill='%23dc8d49' d='M2 1H22V2H23V20H22V22H2V21H1V2H2Z'/%3E%3Cpath fill='%23ffcf77' d='M2 1H22V2H2ZM1 2H2V20H1ZM4 20H20V21H4Z'/%3E%3Cpath fill='%23ad552e' d='M3 3H21V21H20V20H3V21H2V4H3Z'/%3E%3Cpath fill='%23753c31' d='M4 3H20V21H4Z'/%3E%3Cpath fill='%2343282b' d='M4 4H20V20H4Z'/%3E%3Cpath fill='%23ffdb73' d='M2 2H4V4H2ZM20 2H22V4H20ZM2 20H4V22H2ZM20 20H22V22H20Z'/%3E%3Cpath fill='%23fff4a4' d='M2 2H3V3H2ZM20 2H21V3H20ZM2 20H3V21H2ZM20 20H21V21H20Z'/%3E%3C/svg%3E");
   --ui:"Mossvale Autumn","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
-  color:var(--ink);background:var(--sea);font:16px/1.5 var(--ui);font-synthesis:none;-webkit-text-size-adjust:100%;
+  color:var(--ink);background:var(--sea);font:700 16px/1.5 var(--ui);font-synthesis:weight style;-webkit-text-size-adjust:100%;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;width:100%;height:100dvh;background:#267985;overflow:hidden;overscroll-behavior:none;user-select:none}
 [hidden]{display:none!important}
 button,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 button{position:relative;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0;line-height:1.3;appearance:none}
-b,strong,h2,h3,em,small{font-weight:400;font-style:normal}
+b,strong,h2,h3,em,small{font-weight:inherit;font-style:normal}
 svg{display:block}
 button:disabled{cursor:default;filter:grayscale(.7);opacity:.66}
 button:focus-visible,a:focus-visible{outline:3px solid #fff7ac;outline-offset:-4px;z-index:1}
@@ -123,7 +123,7 @@ small,.meta{color:var(--muted);font-size:14px}
 .row.target{background:#ffda82;box-shadow:inset 0 0 0 2px #aa5e31,inset 0 -4px #de9850}
 .note{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:#1a5a46;font-size:15px}
 .note:before{content:"";flex:none;width:9px;height:9px;background:var(--moss);box-shadow:2px 2px #93bb68}
-.credits{white-space:pre-line;overflow-wrap:anywhere;font:16px/1.65 var(--ui);user-select:text}
+.credits{white-space:pre-line;overflow-wrap:anywhere;line-height:1.65;user-select:text}
 .handbook .meta{margin-top:15px}
 .diary .meta{margin-bottom:0}
 .diary p{padding-bottom:12px;border-bottom:2px dotted #dba36a}
@@ -341,10 +341,11 @@ small,.meta{color:var(--muted);font-size:14px}
   scrollbar-width:thin;scrollbar-color:#ac6d44 #f8d397;padding:1px 3px 4px;overflow-wrap:anywhere;
   user-select:text;touch-action:pan-y
 }
+.town-talk .words p:not(.talk-wait),.town-talk .my-line{font-style:italic}
 .talk-lines p{font-size:16px;line-height:1.55;margin:0;white-space:pre-wrap}
 .my-line{
   display:flex;gap:7px;align-items:flex-start;max-height:48px;overflow:hidden;color:#85502f;font-size:14px;line-height:1.5;
-  padding:1px 0 6px;margin-bottom:6px;background:repeating-linear-gradient(90deg,#d8a05f 0 3px,transparent 3px 6px) left bottom/100% 2px no-repeat
+  padding:1px 3px 6px 0;margin-bottom:6px;background:repeating-linear-gradient(90deg,#d8a05f 0 3px,transparent 3px 6px) left bottom/100% 2px no-repeat
 }
 .my-line b{flex:none;color:#fff1c0;clip-path:var(--notch);text-align:center;background:#97613c;padding:0 6px}
 .unsaid{visibility:hidden}
