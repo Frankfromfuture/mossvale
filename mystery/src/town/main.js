@@ -186,9 +186,11 @@ function arrive(o){
   }
   if(o.type)beep(698)
 }
+let streetZoom=1
 function leaveGame(){
   if(!mini)return
   release();mini=null
+  view.changeModeZoom(streetZoom);syncZoom()
   zoomToggle.after($('scales'))
   $('mini').hidden=true;$('indoors').hidden=!room
   $('town-hud').hidden=false
@@ -210,7 +212,9 @@ function play(g){
   release();heads.clear()
   if(!life.hero.flight)life.hero.path=[]
   life.hero.walking=false;life.target=null
+  if(!mini)streetZoom=view.mapZoom
   mini=new Arcade(g,life,beep)
+  view.changeModeZoom(1);syncZoom()
   $('town-hud').hidden=true
   $('mini').append($('scales'))
   $('indoors').hidden=true;$('mini').hidden=false

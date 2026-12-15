@@ -1,5 +1,5 @@
 import {clamp} from './world.js'
-import {arc,red,teal,white,wood,gold,horizontal,lerp} from './court.js'
+import {arc,red,teal,white,wood,gold,horizontal,lerp,clayLines} from './court.js'
 
 const stepToward=(a,b,k)=>a+clamp(b-a,-k,k)
 const weatherWind=s=>[.23,.58,.89,.35,1.24,.15][s.sky]*Math.sin(s.age*.74+.81)
@@ -61,7 +61,7 @@ function strike(s,kind){
     s.score+=1+Number(clean)+Number(kind!=='tap')
     send(s,false,clamp(s.bot*.36+timing*4+weatherWind(s),-1.82,1.82),kind)
   }else{
-    const y=clamp(timing*15+s.horizontal*1.12,-2.85,2.85)
+    const y=clamp(timing*12+s.horizontal*.92,-clayLines.singles,clayLines.singles)
     send(s,false,y,clean?'drive':'tap')
     if(clean)s.flight.duration*=.84
   }
@@ -125,7 +125,7 @@ function makeRally(sand){
         s.hint=sand?'连击 '+s.combo+' · '+({tap:'平击',lob:'挑高',smash:'扣杀'})[f.kind]:'对手在追球 · 连续回合 '+s.combo
         if(t>=1){
           if(!sand&&(Math.abs(f.to[1]-s.bot)>.63||s.combo>3&&s.rand()<.13)){result(s,true);return}
-          const y=(s.rand()-.5)*(sand?2.69:4.83)+(sand?wind*.62:0)
+          const y=(s.rand()-.5)*(sand?2.69:2*clayLines.singles)+(sand?wind*.62:0)
           s.beep(419,.06);send(s,true,y,sand&&s.rand()<.22?'lob':'tap')
         }
       }
@@ -141,7 +141,7 @@ function makeRally(sand){
           if(s.t/s.flight.duration>.72)a.signal([p[0],p[1],p[2]+.4])
         }
       }
-      if(s.phase==='serve')a.signal([-s.width,s.player,2.38])
+      if(s.phase==='serve')a.signal([-s.width,s.player,.12+2.26*a.bodyScale])
     }
   }
 }
@@ -199,7 +199,7 @@ export const cricket={
     a.line(hand,[hand[0]+(hit?.54:.34),hand[1],hand[2]+(hit?.83:-.62)],.081,wood,.152)
     a.actor([4.56,-.62,.12],Math.PI,other,{arm:s.t<.32?2.61:.84})
     for(const y of s.fielders)a.actor([2.56,y,.13],Math.PI,other,{bend:.56,scale:.55})
-    if(s.phase==='choose'){a.signal([-4.05,0,2.35]);a.signal([4.56,-.62,2.35]);return}
+    if(s.phase==='choose'){const z=.12+2.23*a.bodyScale;a.signal([-4.05,0,z]);a.signal([4.56,-.62,z]);return}
     if(s.phase==='ball'){
       const t=s.t/s.speed
       const p=arc([4.27,-.31,1.41],[-3.73,s.lane,.69],t)
@@ -303,8 +303,8 @@ export const snow={
   draw(s,a){
     for(const [i,b] of s.players.entries()){
       a.actor(pos(b),b.side?Math.PI:0,[red,0xb74757,teal,0x4059aa][i],{bend:b.stun>0?1:.22,arm:b.rest>.44?1.88:.68})
-      if(b.big)a.ball(pos(b,2.47),.27,gold,true)
-      if(i===0&&!s.started)a.signal(pos(b,2.26))
+      if(b.big)a.ball(pos(b,2.47*a.bodyScale),.27,gold,true)
+      if(i===0&&!s.started)a.signal(pos(b,2.26*a.bodyScale))
     }
     for(const b of s.balls)a.ball(arc(b.from,b.to,b.age/b.time,1.27),b.big?.42:.25,b.big?gold:white,true)
     if(s.cross)a.ring([s.cross[0],s.cross[1],.35],.67,red)

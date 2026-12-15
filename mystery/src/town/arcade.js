@@ -3,18 +3,26 @@ import {day,climate,title} from './life.js'
 import {bowls,dive,washing,skate} from './sports.js'
 import {tennis,beach,cricket,snow} from './matches.js'
 import {fishing,apples,boat,bells} from './riverside.js'
+import {clayLines} from './court.js'
 
-// Camera offsets are relative to the playable surface, including the height
-// of the roof. These are framing targets, not separate maps.
+// Calibrate a visible span in the reference grid, not the width of the
+// browser. A rectangle projects to (width + depth) * 10 / sqrt(2).
+const standard=[360,280],winter=[520,360]
+function field(rule,diagonal,pixels,offset,surface=0,x=0,grid=standard){
+  const scale=pixels*Math.SQRT2/(10*diagonal)
+  const z=surface+offset/(scale*10*Math.cos(Math.PI/6))
+  return [rule,x,0,z,scale,grid]
+}
 const formats={
-  balote:[bowls,0,0,1.1,2.22],
-  'stari-most':[dive,-3.6,0,2.21,2.32],
-  laundry:[washing,0,0,11,3.04],
-  'tie-break':[tennis,0,0,1.35,1.86],
-  'mini-ramp':[skate,0,0,3.25,2.05],
-  frescobol:[beach,0,0,1.83,2.32],
-  cricket:[cricket,0,0,1.49,2.04],
-  'snowball-fight':[snow,0,0,1.04,2.02],
+  balote:field(bowls,5.94+11.75,230,20,.13),
+  // Keep the standing position and landing area in frame throughout a dive.
+  'stari-most':field(dive,1.69,36,-48,2.8,-3.76),
+  laundry:field(washing,6.32+5.73,276,-3,9.78),
+  'tie-break':field(tennis,2*(clayLines.base+clayLines.side),220,10,.11),
+  'mini-ramp':field(skate,11.56+5.67,214,37,.2),
+  frescobol:field(beach,2*3.51,76,10,.12),
+  cricket:field(cricket,12.82+5.51,284,14,.08),
+  'snowball-fight':field(snow,12.21+8.43,332,19,.135,0,winter),
   angle:[fishing,.14,2.48,.92,2.65],
   orchard:[apples,1.34,1.64,2.7,2.59],
   slalom:[boat,0,0,.21,2.06],
@@ -24,8 +32,8 @@ const prizes={angle:['fish',1],orchard:['apple',4],slalom:['shell',4],chime:['pa
 export class Arcade{
   constructor(game,life,beep,seed=Math.random()*1e7|0){
     this.game=game;this.id=game.id;this.life=life;this.beep=beep
-    const [rule,x,y,z,scale]=formats[this.id]
-    this.rule=rule;this.focus=[x,y,z,scale]
+    const [rule,x,y,z,scale,grid]=formats[this.id]
+    this.rule=rule;this.focus=[x,y,z,scale];this.grid=grid
     this.rand=random(seed+day(life.s)*711+game.i)
     this.score=0;this.turn=0;this.t=0;this.age=0;this.held=0
     this.note='';this.hint=game.help;this.status='';this.meter=null
@@ -51,8 +59,9 @@ export class Arcade{
     if(!q)return null
     const v=view.unproject(q.sx,q.sy),g=this.game
     // Normalize drag distances and lanes to the original game grid.
-    const center=view.project(view.cx,view.cy),factor=view.mapZoom*view.playFit
-    const sx=180+(q.sx-center.sx)/factor,sy=140+(q.sy-center.sy)/factor
+    const center=view.project(view.cx,view.cy),[width,height]=this.grid??standard
+    const factor=this.grid?view.scale/this.focus[3]:view.renderZoom*view.playFit
+    const sx=width/2+(q.sx-center.sx)/factor,sy=height/2+(q.sy-center.sy)/factor
     return {sx,sy,at(z=0){return [v.x-g.x+1.224745*z,v.y-g.y+1.224745*z,z]}}
   }
   down(p=null,key=''){

@@ -1,5 +1,5 @@
 import * as E from './vendor/engine.js'
-import {pixelSize,resizeViewport,present,inFrame} from './frame.js'
+import {DENSITY,resizeViewport,courtFit,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {drawActor} from './actors.js'
@@ -10,14 +10,14 @@ import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
-import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture} from './raster.js'
+import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
-const rimLimit=scale=>scale>=1?SURFACE_STEP*scale/SIN:undefined
+const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
 export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
@@ -72,9 +72,17 @@ export class View{
       this.cache=null
     }
     // Keep the playable lanes inside the screen on narrow phones.
-    this.playFit=Math.min(1,W/348,(H-Math.min(48,H*.24))/218)
+    const w=W/DENSITY,h=H/DENSITY
+    this.streetFit=Math.min(1,w/348,(h-Math.min(48,h*.24))/218)
   }
-  get scale(){return (this.gameZoom??1)*this.mapZoom}
+  get playFit(){return this.game?.grid?courtFit(this.game.grid):this.streetFit}
+  changeModeZoom(next){
+    // Let the camera tween from the scale actually on screen.
+    this.gameZoom=(this.gameZoom??1)*this.mapZoom/next
+    this.mapZoom=next
+  }
+  get renderZoom(){return this.mapZoom*DENSITY}
+  get scale(){return (this.gameZoom??1)*this.renderZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(gate){
     const east=gate.x>0
@@ -188,7 +196,7 @@ export class View{
   }
   inspect(person,{sx,sy}){
     const p=E.unproject(sx,sy)
-    const factor=1/this.scale-.5
+    const factor=1/this.scale-1/(2*DENSITY)
     const {cx,cy,mapZoom}=this
     // Keep the point under the mouse fixed when switching to 2×.
     this.preview={person,cx,cy,mapZoom,dx:cx-person.x+p.x*factor,dy:cy-person.y+p.y*factor}
@@ -240,9 +248,9 @@ export class View{
       pix.set(bakedPix);zb.set(bakedZ)
       return
     }
-    // Only the wide shot averages surfaces. At walking and close-up zoom,
-    // sample one texel per world pixel, keeping the Bayer pattern on the map.
-    const wide=this.mapZoom===.5&&k===.5
+    // Only the wide shot spans multiple source cells per pixel. Cache the
+    // filtered albedo separately so lighting changes can reuse the same map.
+    const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
     if(wide)this.far??=farTexture(a,step)
     this.cache={key,x:phaseX,y:phaseY,room,plane,step}
     const fresh=[]
@@ -307,8 +315,16 @@ export class View{
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
-        const color=folded?folded.c:wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
-        bakedPix[i]=shade(color,mat,dither,occlusion,tag[i])
+        let color=folded?folded.c:wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
+        let tone=dither
+        if(!this.game&&surface===a&&(mat===0||mat===3||mat===5||mat===8)){
+          // Anchor the larger grain and its Bayer pattern to the map. Geometry,
+          // roof fades and hit testing continue to use individual fine pixels.
+          const gx=Math.floor((x+phaseX)/DENSITY),gy=Math.floor((y+phaseY)/DENSITY)
+          color=textureGrain(a,idx,color,gx,gy,step*DENSITY)
+          tone=E.bayerAt(gx,gy)
+        }
+        bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
         if(interior)air.inside[i]=1
         else if(mat===1||mat===4||mat===5||mat===9||wet&&g&&mat===0){
           const world=a.world(u+.5,v+.5,z)
@@ -417,16 +433,27 @@ export class View{
   streetPlay(life,tick){
     const k=this.scale,sky=climate(life.s)
     const roof=games[2]
-    if(this.openRoom?.house.id!=='inn'&&this.game?.id!=='laundry'){
+    // The street clothes belong to the inn. When the court cuts that roof
+    // away they must disappear with it, just like the terrace and poles.
+    const field=this.game?.game
+    const hidden=field&&!field.roof&&roof.x+roof.y>field.x+field.y
+    if(this.openRoom?.house.id!=='inn'&&!hidden&&this.game?.id!=='laundry'){
       const q=this.project(roof.x,roof.y,11.45)
-      if(q.sx>-60&&q.sx<W+60&&q.sy>-35&&q.sy<H+35){
+      if(q.sx>-60*DENSITY&&q.sx<W+60*DENSITY&&q.sy>-35*DENSITY&&q.sy<H+35*DENSITY){
         const breeze=gust(tick,sky)
+        const width=Math.ceil(.62*k*S/Math.SQRT2),rows=Math.ceil(.29*k*S*COS)
         for(let j=0;j<5;j++){
           const x=(roof.x-1.82+j*.91-this.cx)*k,y=(roof.y-.91-this.cy)*k
-          const c=color([0xc3462e,0xfaf0d8,0x397e9b,0xd69d4c,0xfff5d5][j])
+          const shades=E.rampOf(color([0xc3462e,0xfaf0d8,0x397e9b,0xd69d4c,0xfff5d5][j]))
           for(let h=0;h<4;h++){
             const d=Math.sin(tick*3.6+j+h*.36)*breeze*(h+1)*k*.073
-            E.box(x-.31*k,y-.04*k+d,(11.71-h*.269)*k,x+.31*k,y+.04*k+d,(12-h*.269)*k,c)
+            // A piece of cloth has one visible plane. Sample each column
+            // directly instead of constructing twenty solid wooden boxes.
+            for(let u=0;u<=width;u++){
+              const c=shades[u===width||u===(width>>1)?2:3]
+              for(let v=0;v<=rows;v++)
+                E.plot(x+(u/width-.5)*.62*k,y+d,(12-h*.269-.29*v/rows)*k,c)
+            }
           }
         }
       }
@@ -454,7 +481,7 @@ export class View{
     this.outline.clear()
     // The same scale on both sides of every door. Individual heights still
     // come from the skeleton; the wide view keeps a readable minimum.
-    const sz=Math.max(.49,.68*k)
+    const sz=Math.max(.49*DENSITY,.68*k)
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
     const cast=life.speaker?[...life.people.filter(p=>p!==life.speaker),life.hero,life.speaker]:[...life.people,life.hero]
@@ -496,15 +523,13 @@ export class View{
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,raw=this.tag[j]
     const id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw
-    // Keep a finger-sized target when one world pixel is only one CSS pixel.
-    const reach=touch?Math.max(8,16/pixelSize):5
     let best=Infinity,near=null
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
       if(p===life.hero)continue
       const t=clamp((sy-y)/(foot.sy-y),.14,.88)
       const d=Math.hypot(E.lerp(x,foot.sx,t)-sx,E.lerp(y,foot.sy,t)-sy)
-      if(d<best&&d<Math.max(reach,sz*4.8)){best=d;near=p}
+      if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }
     if(near)return near
     if(id>=401)return games[id-401]
@@ -519,7 +544,7 @@ export class View{
       if(ground(bridge.x,bridge.y)>0)return bridge
     }
     if(bakedZ[j]<-1e8||edge(p.x,p.y)<1.25||ocean(p.x,p.y))return null
-    let obj=null;best=touch?Math.max(5,10/pixelSize):2.5
+    let obj=null;best=(touch?5:2.5)*DENSITY
     for(const o of objects){
       const q=this.project(o.x,o.y,.51),d=Math.hypot(q.sx-sx,q.sy-sy)
       if(d<best){best=d;obj=o}
@@ -609,6 +634,6 @@ export class View{
   marker(p){
     if(this.hideMarker)return
     const q=this.heads.get(p)
-    if(q&&inFrame(q.foot.sx,q.foot.sy))E.drawArrow(q.sx,q.sy-2,0)
+    if(q&&inFrame(q.foot.sx,q.foot.sy))E.drawArrow(q.sx,q.sy-2*DENSITY,0)
   }
 }

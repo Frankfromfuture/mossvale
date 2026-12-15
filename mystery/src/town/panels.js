@@ -265,9 +265,13 @@ export class Panels{
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }
   games(){
-    this.push(()=>({title:'游乐场 · 12 项',big:true,badge:'games',kind:'arcade',html:meta('点一个去处，沿街走到场地。开玩后按 Esc 或点「离场」，就能接着逛。')+
-      grid(games.map(g=>this.row(g.name,g.district||['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],
-        this.s.records[g.id]!=null?'最佳 '+Number(this.s.records[g.id]):'出发',()=>this.app.go(g),icon(gameArt[g.i]))).join(''))}))
+    this.push(()=>({title:'游乐场 · 12 项',big:true,badge:'games',kind:'arcade',html:meta('点场地在镇里玩，成绩保存在小镇。点「原作」在新标签页打开 Pixel Plays。')+
+      grid(games.map(g=>{
+        const row=this.row(g.name,g.district||['西岸钓台','西街果树','南岸渡口','码头铜钟'][g.i-8],
+          this.s.records[g.id]!=null?'最佳 '+Number(this.s.records[g.id]):'出发',()=>this.app.go(g),icon(gameArt[g.i]))
+        if(!g.district)return row
+        return '<div class="venue">'+row+'<a href="https://pixelplays.games/'+g.id+'/" target="_blank" rel="noopener noreferrer" aria-label="'+g.name+'原作，打开 Pixel Plays">原作 ↗</a></div>'
+      }).join(''))}))
   }
   challenge(g){this.app.play(g)}
 }

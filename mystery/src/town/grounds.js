@@ -1,5 +1,6 @@
 import {fields,rampHeight,shore} from './world.js'
 import {brass,iron,cream,deep,stone,timber,tint} from './raster.js'
+import {clayLines} from './court.js'
 
 const red=0xc3462e,teal=0x367c78,snow=0xeaf7fb
 const dot=(x,y,z,r,a)=>[x+r*Math.cos(a),y+r*Math.sin(a),z]
@@ -82,14 +83,15 @@ export function terrace(A,x,y){
   A.round(x+1.54,y+1.24,10.36,.48,.015,timber,10)
 }
 function clay(A,x,y){
-  A.box(x,y,0,14.7,8.46,.052,0x9b5135)
-  A.box(x,y,.053,14,8,.031,0xca6741)
+  const {base,side,singles}=clayLines
+  A.box(x,y,0,15.56,9.51,.052,0x9b5135)
+  A.box(x,y,.053,15.28,9.21,.031,0xca6741)
   for(let j=0;j<110;j++){
     A.box(x+A.r()*13.5-6.75,y+A.r()*7.7-3.85,.085,.12+A.r()*.29,.05,.001,tint(0xca6741,.88+A.r()*.3))
   }
   for(const k of [-1,1]){
-    for(const u of [3.12,6.16])A.box(x+u*k,y,.09,.081,u===3.12?5.42:6.69,.02,cream)
-    for(const v of [2.68,3.35])A.box(x,y+k*v,.09,12.39,.072,.02,cream)
+    for(const [u,v] of [[3.12,singles],[base,side]])A.box(x+u*k,y,.09,.095,2*v,.02,cream)
+    for(const v of [singles,side])A.box(x,y+k*v,.09,2*base+.09,.092,.02,cream)
     A.box(x,y+k*3.86,0,.12,.12,1.51,iron)
     A.box(x+k*6.98,y,.07,.09,7.92,.23,0x477461)
     for(let j=-3;j<=3;j++)A.box(x+k*6.98,y+j*1.28,.07,.08,.08,1.48,iron)

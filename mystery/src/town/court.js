@@ -11,10 +11,15 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 export const arc=(a,b,t,h=0)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)+4*h*t*(1-t)]
 export const horizontal=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export const screenAxis=(x,y,z)=>[x*.7071+y,-x*.7071+y,z]
+// Half lengths in town metres. The painted lines, camera and return bounds
+// share these dimensions even when the street is at a different zoom.
+export const clayLines={base:6.16,side:2.68,singles:2.21}
 export class Court{
   constructor(view,game,engine){
     this.engine=engine
     this.view=view;this.g=game;this.k=view.scale
+    const match=view.game
+    this.bodyScale=match?.grid?Math.min(1,1.29/match.focus[3]):1
     this.markers=[]
   }
   at([x,y,z]){return [(this.g.x+x-this.view.cx)*this.k,(this.g.y+y-this.view.cy)*this.k,z*this.k]}
@@ -33,7 +38,7 @@ export class Court{
         stride=.18*Math.sin(game.age*18)
       }
     }
-    const [x,y,z]=this.at(p),k=scale*this.k
+    const [x,y,z]=this.at(p),k=scale*this.k*this.bodyScale
     // Rotate every joint about the hips for the airborne somersault.
     const C=Math.cos(turn),S=Math.sin(turn),fx=Math.cos(yaw),fy=Math.sin(yaw)
     const pose=v=>{

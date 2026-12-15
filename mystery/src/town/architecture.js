@@ -2,6 +2,47 @@ import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
 import {hash} from './world.js'
 
 const glass=0x364952,red=0xbf4e32,green=0x376454
+// Paint flush details on the two visible faces before installing windows.
+// They inherit the wall's depth, object ID and sun mask. Sampling by course
+// keeps masonry fixed when the camera moves, without advancing the town RNG.
+function masonry(A,b,wood){
+  const {x,y,w,d,h,wall,i}=b
+  for(const side of [false,true]){
+    const span=side?d:w,light=side?.73:.98
+    const plaster=tint(wall,light),cool=mix(plaster,0x473c56,.32)
+    const face=(u,a,v,t,c,out=0)=>{
+      const at=(s,z)=>side?[x+w/2+out,y-d/2+s,z]:[x-w/2+s,y+d/2+out,z]
+      A.quad(at(u,a),at(v,a),at(v,t),at(u,t),c,false)
+    }
+    // A cool lip under the eaves and a narrow band of reflected light.
+    face(0,h-.39,span,h-.13,mix(plaster,cool,.43))
+    face(0,h-.15,span,h,cool)
+    face(0,.53,span,.63,tint(plaster,1.08))
+    for(let j=0;j<2;j++){
+      const z=.02+j*.26
+      for(let u=(j?-.39:0);u<span;u+=.84){
+        const stone=tint(0xb5a894,light*(.87+.25*hash(i*31+u,j+side)))
+        face(Math.max(0,u),z,Math.min(u+.84,span),z+.26,tint(stone,.75),.055)
+        if(u+.76>0&&u<span-.06)
+          face(Math.max(0,u+.055),z+.055,Math.min(u+.84,span),z+.26,stone,.055)
+      }
+    }
+    // Small groups of exposed bricks, with alternating corner stones.
+    for(let row=0;row<Math.floor((h-.99)/.39);row++){
+      const z=.68+row*.39
+      if(!wood){
+        const width=row%2===Number(side)?.63:.39
+        face(span-width,z,span,z+.32,mix(plaster,0xffedcf,side?.13:.34))
+        face(span-width,z,span,z+.066,cool)
+      }
+      const seed=hash(i+Number(side)*71,row)
+      if(seed>.47)continue
+      const u=.38+(span-2.14)*hash(row+4,i*17)
+      face(u,z,u+.62,z+.16,mix(plaster,cool,.53))
+      face(u+.38,z+.2,u+1.01,z+.34,tint(plaster,1.08))
+    }
+  }
+}
 export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
   if(turned)[d,w]=[w,d]
   const pos=(u,v,h)=>turned?[x+v,y+u,z+h]:[x+u,y+v,z+h]
@@ -12,20 +53,28 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
     for(let j=0;j<rows;j++){
       const a=j/rows,b=(j+1)/rows
       const p=(u,f)=>pos(u*(W-hip*(1-f)),D*s*f,rise*(1-f))
-      const cols=Math.ceil(w/.28)
+      const cols=Math.ceil(w/.44)
       const tile=mix(c,c>>16>(c>>8&255)*1.45?0xcd8761:0x387678,.23)
-      // Group tiles into broad courses. At walking scale the lower lip is
-      // one pixel thick and the tiles within a course stay close in value.
-      const lip=j%2===1
-      const col=tint(tile,(turned?.91:1.11)*((lip?.94:1.05)+grain((A.r()-.5)*.12)))
-      for(let i=0;i<cols;i++){
-        const u=2*i/cols-1,v=u+2/cols
-        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.99+grain((hash(i,j)-.5)*.16)))
+      const col=tint(tile,(turned?.91:1.11)*((j%2?.966:1.018)+grain((A.r()-.5)*.16)))
+      const offset=(j%2)*.5
+      for(let i=0;i<cols+offset;i++){
+        const u=Math.max(-1,2*(i-offset)/cols-1),v=Math.min(1,2*(i+1-offset)/cols-1)
+        const wear=hash(i+x,j+y)
+        const slate=tint(col,.935+wear*.13)
+        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),slate)
+        if(wear>.68)A.line(p(u,b),p(v,b),mix(slate,0xffdfaa,.21))
+        if(wear<.16)A.line(p(u,a),p(u,b),tint(slate,.81))
       }
-      if(lip)A.line(p(-1,b),p(1,b),tint(col,.89),2)
+      if(j%2||j===rows-1)A.line(p(-1,b),p(1,b),tint(col,.83))
     }
     if(hip){
-      A.tri(pos(W*s,-D,0),pos(W*s,D,0),pos((W-hip)*s,0,rise),tint(c,turned?1.16:.72))
+      const ridge=(k,t)=>pos((W-hip*(1-t))*s,D*t*k,rise*(1-t))
+      for(let j=0;j<rows;j++){
+        const a=j/rows,b=(j+1)/rows
+        const shade=tint(c,(turned?1.16:.72)*(j%2?.95:1.04))
+        A.quad(ridge(-1,a),ridge(-1,b),ridge(1,b),ridge(1,a),shade)
+        if(j%2)A.line(ridge(-1,b),ridge(1,b),tint(shade,.81))
+      }
       for(const i of [-1,1])A.line(pos(W*s,D*i,0),pos((W-hip)*s,0,rise),tint(c,1.32),2)
     }else{
       const u=W*s
@@ -49,8 +98,8 @@ function frame(A,x,y,z,w,h,c,side=false,shutter=true){
   A.windows.push({id,x:x+(side?.1:0),y:y+(side?0:.1),z:z+.09+h*.5,w,h,side,
     level:Math.min(2,Math.floor(z/2.6)),seed:hash(x*43+y*51,z*53)})
   A.fx=2;panel(0,.09,.09,w,.04,h,glass);A.fx=0
-  panel(0,.137,.09,.14,.07,h,cream)
-  panel(0,.15,h*.65,w,.06,.115,cream)
+  panel(0,.137,.09,.055,.07,h,cream)
+  panel(0,.15,h*.65,w,.06,.065,cream)
   panel(0,.08,-.09,w+.37,.39,.13,0xdabe9d)
   panel(0,.08,h+.13,w+.29,.22,.1,0xdabe9d)
   if(shutter)for(const k of [-1,1]){
@@ -141,6 +190,7 @@ export function house(A,b){
     A.box(r,y+A.r()*(d-.5)-d/2+.25,v,.016,.3,.086,tint(wall,1+grain(A.r()*.26-.27)))
   }
   const exposed=['wood','school','inn','boat','home','cafe'].includes(b.style||id)
+  masonry(A,b,exposed)
   for(const k of [-1,1]){
     A.box(x+k*(w/2-.07),f,0,.18,.18,h,exposed?timber:0xe5d2af)
     A.box(r,y+k*(d/2-.09),0,.17,.19,h,exposed?timber:0xe5d2af)

@@ -109,6 +109,12 @@ function resetDive(s){
 }
 export const dive={
   init:resetDive,
+  camera(s){
+    const [x,y,z,k]=s.focus
+    // Follow only the upper part of a high jump. Settle before entry so the
+    // landing ring stays fixed while the player judges the last rotation.
+    return [x,y,z+.74*Math.max(0,s.z-3.42),k]
+  },
   down(s){if(s.phase==='ledge')s.p=0},
   up(s){
     if(s.phase!=='ledge')return
@@ -149,7 +155,7 @@ export const dive={
     const tuck=upright?s.p*.92:s.pressed?.96:.07
     a.actor([s.x,0,s.z],Math.PI,red,{bend:tuck,turn:s.rot,arm:upright?.5:2.89-1.95*tuck,other:upright?.5:2.89-1.95*tuck})
     if(upright){
-      a.signal([s.x,0,5.03])
+      a.signal([s.x,0,s.z+2.23*a.bodyScale])
       if(s.pressed){
         const v=4.27+s.p*3.82,flight=(v+Math.sqrt(v*v+2*13.8*3.95))/13.8
         a.ring([s.x-(.64+s.p*1.04)*flight,0,-.95],.36,gold)
@@ -256,6 +262,6 @@ export const skate={
     for(const i of [-.54,.54]){const p=end(i);p[2]-=.16;a.ball(p,.13,dark)}
     const low=s.pressed||s.phase==='fall'
     a.actor([s.x,0,z+.08],s.dir===1?0:Math.PI,red,{bend:low?1:.37,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
-    if(!s.started)a.signal([s.x,0,z+2.07])
+    if(!s.started)a.signal([s.x,0,z+2.07*a.bodyScale])
   }
 }

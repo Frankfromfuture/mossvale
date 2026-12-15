@@ -3,6 +3,7 @@ import {clamp,mod,hash,noise,stream} from './world.js'
 import {lip,span,tide,outlet} from './watershed.js'
 import {raining} from './life.js'
 import {blendPixel} from './raster.js'
+import {DENSITY} from './frame.js'
 
 const white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
 const mist=rgb(221,234,228),cloud=rgb(42,53,88),gold=rgb(255,213,132)
@@ -200,7 +201,7 @@ export class Weather{
       const dy=(view.cx+view.cy)*.062
       // Keep the original spacing of the noise field in world units. The
       // seven opacity levels still dither per detail pixel, even in fog.
-      const k=1/view.scale,bw=4,bh=3
+      const k=1/view.scale,bw=4*DENSITY,bh=3*DENSITY
       const strength=(clearing?.23*clearing:fog?.52:sky===4?.36:.25)*(1-night*.43)
       const tint=light?white:fog?mist:cloud,alpha=this.opacity
       for(let j=0;j<=6;j++)alpha[j]=Math.round(256*(light||j*strength/6))

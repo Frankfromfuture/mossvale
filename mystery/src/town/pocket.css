@@ -168,6 +168,14 @@
 .dialog :is(.moments button,.print):before,:is(.dialog,.words) .actions button:before{display:none}
 :is(.dialog,.words) .actions button:is(.strong,[aria-pressed=true]):not(:disabled){background:var(--blue);border-color:var(--blue);color:white}
 .dialog .row.target{background:#e1eeff}
+.arcade .venue{display:flex;align-items:center;background:#fffdf8;border:1px solid #d8dfe9;border-radius:14px}
+.arcade .venue .row{flex:1;min-width:0;border:0;gap:7px}
+.arcade .venue a{display:grid;place-items:center;min-height:44px;padding:0 9px;color:var(--blue);font-size:13px;font-weight:700;text-decoration:none;border-left:1px solid #d8dfe9;white-space:nowrap}
+.arcade .venue a:hover{text-decoration:underline}
+@media(max-width:740px){
+  .dialog.arcade .grid{grid-template-columns:1fr}
+  .dialog.arcade .row{display:flex;min-height:62px;gap:7px}
+}
 .dialog .moments button{font-size:15px;padding-block:9px}
 .dialog h3,.dialog .resident-entry{color:var(--deep);text-shadow:none}
 @media(hover:hover){

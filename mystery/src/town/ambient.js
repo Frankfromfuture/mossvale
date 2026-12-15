@@ -3,6 +3,7 @@ import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} fro
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
+import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
 
 const cat=objects.find(o=>o.kind==='cat')
@@ -58,15 +59,15 @@ export class GardenWind{
     E.leaves.length=n
   }
   seed(i,x,y,u,v,z,k,mat,shadow,night,sky){
-    if(mat===8&&k>=.6){
+    if(mat===8&&k>=.6*DENSITY){
       E.kinds[i]=E.KIND_GRASS
-      if(y<3||sky===3||hash(u,v)>=.075)return
+      if(y<3||sky===3||hash(u,v)>=.075/DENSITY)return
       const shade=shadow>.44||night>.33
       E.staticShadow[i]=+shade
       E.tufts.push({ix:x,iy:y,i,height:1+(hash(v,u)*Math.min(3,1.7*k)|0),
         base:hash(u>>4,v>>3)*2.7|0,phase:u*.07+v*.14,
         bloom:!shade&&hash(u*7,v)<.046?(v%2?white:rose):0})
-    }else if(mat===3&&k>.49&&!E.STILL&&z>.9){
+    }else if(mat===3&&k>.49*DENSITY&&!E.STILL&&z>.9){
       const a=u>>2,b=v>>2,key=b*1024+a
       if(hash(a,b)>.25)return
       let leaf=this.patches.get(key)
@@ -77,8 +78,8 @@ export class GardenWind{
       leaf.pixels.push(x,y,E.bakedZ[i]+.001,E.bakedPix[i])
     }
   }
-  // Bend about the trunk at the engine wind rate. Move whole pixels so
-  // foliage keeps the same shade steps in motion as it does at rest.
+  // Inverse warp the whole crown around the fixed trunk. Continuous
+  // coordinates avoid the horizontal seams of integer scanline offsets.
   bend(view,t,sky){
     const {tag,art,cache,scale}=view
     const {W,H,bakedPix,bakedZ,pix,zb}=E
@@ -122,12 +123,25 @@ export class GardenWind{
         // A slight rotation lifts the windward edge and lowers the other.
         const dx=tree.dx*h*(.48+.52*h)+tree.dy*side*h*.35
         const dy=(tree.dy*h+tree.dx*side*.75)*h
-        const ix=Math.round(dx),iy=Math.round(dy)
-        if(!ix&&!iy)continue
-        if(x<Math.abs(ix)||x>=W-Math.abs(ix)||y<Math.abs(iy)||y>=H-Math.abs(iy))continue
-        const src=i-ix-iy*W,dst=i+ix+iy*W
-        if(tag[src]===id||(!tag[src]&&bakedZ[src]<bakedZ[i]&&bakedZ[src]>-1e8))
-          moves.push(i,bakedPix[src],bakedZ[src]+iy*E.GRADIENT_Y,i)
+        if(Math.abs(dx)+Math.abs(dy)<.055)continue
+        if(x<Math.abs(dx)+1||x>=W-Math.abs(dx)-1||y<Math.abs(dy)+1||y>=H-Math.abs(dy)-1)continue
+        const ix=Math.round(dx),iy=Math.round(dy),src=i-ix-iy*W,dst=i+ix+iy*W
+        if(tag[src]===id||(!tag[src]&&bakedZ[src]<bakedZ[i]&&bakedZ[src]>-1e8)){
+          const u=Math.floor(-dx),v=Math.floor(-dy),a=i+u+v*W,b=a+W
+          const fx=-dx-u,fy=-dy-v
+          let c=bakedPix[src],z=bakedZ[src]+iy*E.GRADIENT_Y
+          // Keep the silhouette crisp against walls and other trees. Only
+          // interpolate texture and depth within this crown's own surface.
+          if(tag[a]===id&&tag[a+1]===id&&tag[b]===id&&tag[b+1]===id){
+            const wx=Math.round(fx*256)
+            c=blendPixel(blendPixel(bakedPix[a],bakedPix[a+1],wx),
+              blendPixel(bakedPix[b],bakedPix[b+1],wx),Math.round(fy*256))
+            const lo=bakedZ[a]*(1-fx)+bakedZ[a+1]*fx
+            const hi=bakedZ[b]*(1-fx)+bakedZ[b+1]*fx
+            z=lo*(1-fy)+hi*fy+dy*E.GRADIENT_Y
+          }
+          moves.push(i,c,z,i)
+        }
         if(tag[dst]!==id&&!view.air.inside[dst]&&bakedZ[i]+iy*E.GRADIENT_Y>bakedZ[dst])
           moves.push(dst,bakedPix[i],bakedZ[i]+iy*E.GRADIENT_Y,i)
       }
@@ -324,7 +338,7 @@ export class Ambient{
   footprints(t,life,sky){
     const p=life.hero,wet=raining(sky),snow=sky===3
     const beach=p.y>34&&sand(p.x,p.y)&&p.y<shore(p.x)
-    if(!E.STILL&&!life.room&&!this.view.game&&p.walking&&this.k>.58&&(wet||snow||beach)&&this.view.height(p)<.05){
+    if(!E.STILL&&!life.room&&!this.view.game&&p.walking&&this.k>.58*DENSITY&&(wet||snow||beach)&&this.view.height(p)<.05){
       const prev=this.tracks.at(-1)
       if(!prev||Math.hypot(prev.x-p.x,prev.y-p.y)>.63){
         const sign=prev?-prev.sign:1
