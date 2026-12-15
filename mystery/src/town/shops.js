@@ -1,3 +1,4 @@
+import {capacity} from './farm.js'
 import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
 import {byId,objects,games,mod} from './world.js'
@@ -52,7 +53,14 @@ export class TownUI extends Panels{
           a+=this.go(objects.find(o=>o.kind===kind))
         }
       }
-      if(goodsAt[id])a+=this.shop(goodsAt[id])
+      if(b.menu){
+        html+=para(b.desc)+head(b.sign+' · 今日菜单')
+        for(const [key,name,price,energy] of b.menu){
+          a+=this.deal(icon(key)+name+' · '+price+' 币 · 体力 +'+energy,{},{[key]:1},-price)
+        }
+        html+=meta('点单后放进背包，随时可以享用。体力 '+s.farm.energy+' / '+capacity(s.farm))
+        a+=this.btn('吃点东西',()=>farm.snack())
+      }else if(goodsAt[id])a+=this.shop(goodsAt[id])
       if(recipe){
         const [cost,k,label]=recipe
         a+=this.deal(icon(k)+label+' · 用'+costText(cost),cost,{[k]:1})
@@ -103,7 +111,7 @@ export class TownUI extends Panels{
       return
     }
     if(spot.i===3){this.app.exitRoom();return}
-    if(spot.i===0){this.service(b,spot);return}
+    if(spot.i===0||b.menu&&spot.i===1){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])
     if(id==='inn'&&spot.i===2){this.challenge(game);return}
     this.at(spot,()=>{

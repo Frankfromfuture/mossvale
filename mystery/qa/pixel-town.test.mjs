@@ -51,7 +51,7 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
   assert.equal(blob,'0d485d59d6dfc5b49ca264b6a52b50c35992b124')
   const town=new Life(),{s,hero,people}=town
-  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[50,182,24,8,12])
+  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[54,182,24,8,12])
   assert.ok(Math.abs(landScale**2-1.3)<1e-9)
   assert.deepEqual([Math.max(...roads.map(r=>r[4]))*2,hill.half*2],[6.4,5])
   assert.equal(bridges[1],hill.x)
@@ -182,7 +182,7 @@ test('Every building shares its threshold, walking grid and camera coordinates w
     assert.ok(!town.s.interior&&!town.room,b.name+' · left by the door')
   }
   assert.equal(styles.size,7)
-  assert.equal(layouts.size,84)
+  assert.equal(layouts.size,88)
   console.log(rooms.length,'buildings,',layouts.size,'layouts,',styles.size,'interior styles')
   const resumed=new Life({interior:{id:'bread',x:0,y:4.25},wallet:47})
   assert.equal(resumed.room?.house.id,'bread')

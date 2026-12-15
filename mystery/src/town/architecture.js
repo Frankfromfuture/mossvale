@@ -1,3 +1,4 @@
+import {shopSign} from './shop-signs.js'
 import {styleFor,styles} from './interiors.js'
 import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
 import {hash,noise} from './world.js'
@@ -261,7 +262,7 @@ export function house(A,b){
     A.id=0;return
   }
   const shutter=mix(p.trim,c,.12)
-  const shop=b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
+  const shop=b.awning||b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
   for(let j=0;j<24;j++){
@@ -351,5 +352,6 @@ export function house(A,b){
     for(let k of [-1,1])A.line([x+.2+k*.66,f+.2,3.81],[x+.2,f+.2,3.33],red,2)
   }
   if(id==='bath')chimney(A,x+1.96,y,h+1.75)
+  shopSign(A,b)
   A.id=0
 }

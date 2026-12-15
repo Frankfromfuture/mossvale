@@ -1,3 +1,4 @@
+import {diningRooms} from './dining.js'
 import {fieldCount,halfBeds} from './highland.js'
 import {items as basics} from '../../shared/town-residents.mjs'
 
@@ -30,6 +31,10 @@ for(const c of Object.values(crops)){
 }
 export const title=k=>items[k]?.[0]||k
 export const energy={apple:5,bread:10,teaLeaf:6,soup:16,berry:6,melon:14,turnip:4,tomato:6,pie:20,omelet:24,stew:36,juice:16}
+for(const b of diningRooms)for(const [key,name,price,points] of b.menu){
+  items[key]=[name,price,b.name]
+  energy[key]=points
+}
 export const projects={
   furrows:['开北垄',12,{wood:2},'两片田各开 3 块，共 18 块菜畦'],
   coop:['蛋鸡小舍',18,{wood:3},'带两只小母鸡回家，喂食后隔天收蛋'],

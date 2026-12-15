@@ -32,13 +32,13 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   const fromTown=new Life({minutes:570,hero:{x:8.11,y:-10.27},townPlan:4,mode:0})
   assert.ok(dist(fromTown.hero,site.trade.door)<.4)
   assert.deepEqual(new Life(structuredClone(fromTown.s)).s.hero,fromTown.s.hero)
-  const paths=[...sites,snow,upperEntry,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&(o.y<-55||o.name==='风谷集站')),{x:0,y:2}].map(o=>{
+  const paths=[...sites,snow,upperEntry,...houses.filter(b=>b.y< -57).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&(o.y<-55||o.name==='风谷集站')),{x:0,y:2}].map(o=>{
    const dest=closest(o.door||o),path=route(s0.hero,dest)
    return [o.name||o.x,path.length,dist(dest,o.door||o),dist(path.at(-1)||s0.hero,dest)]
   })
   const unreachable=paths.filter(([,len,d,e])=>d>.76||e>.01)
   assert.deepEqual(unreachable,[])
-  assert.equal(houses.length,50)
+  assert.equal(houses.length,54)
   assert.equal(s0.people.length,24)
   assert.equal(s0.visitors.length,32)
   s0.visit(site.soil0)

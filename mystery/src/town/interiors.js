@@ -71,6 +71,10 @@ const addresses={
   dairy:     ['chalet',  8,-.64,'gwtdg','cheese','hay','bt'],
   loom:      ['atelier',-10,-.21,'srwrs','loom','spools','sb'],
   oven:      ['pastry',  5, .03,'dkwfg','oven','dough','pc'],
+  bluehour:  ['salon',   1, .37,'vwkwv','cocktails','lounge','at'],
+  fondue:    ['chalet', -7,-.29,'gdfwg','fondue','dining','sp'],
+  pizzeria:  ['pastry', 13, .31,'wkfgw','pizza','oven','bp'],
+  quaygrill: ['lake',  -11, .71,'dwowk','grill','dining','cp'],
   fairhall:  ['salon',  -8,-.86,'bwtwp','ledger','bench','ta']
 }
 export const styleFor=id=>styles[addresses[id][0]]

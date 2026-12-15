@@ -1,3 +1,4 @@
+import {menus} from './dining.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
@@ -18,7 +19,7 @@ const para=t=>'<p>'+t+'</p>'
 const head=t=>'<h3>'+t+'</h3>'
 const grid=t=>'<div class="grid">'+t+'</div>'
 const actions=t=>'<div class="actions">'+t+'</div>'
-const goodsAt={mill:['wheat','flour'],bread:['bread'],post:['paper'],flower:['flower','seed'],cafe:['tea'],shop:['seed','wheat','apple','water'],clinic:['herb'],bee:['honey'],fish:['fish'],wood:['wood'],boat:['shell'],books:['book'],stars:['star']}
+const goodsAt={...menus,mill:['wheat','flour'],bread:['bread'],post:['paper'],flower:['flower','seed'],cafe:['tea'],shop:['seed','wheat','apple','water'],clinic:['herb'],bee:['honey'],fish:['fish'],wood:['wood'],boat:['shell'],books:['book'],stars:['star']}
 const recipes={home:[{apple:2},'jam','熬果酱'],mill:[{wheat:1},'flour','磨面粉'],bread:[{flour:1},'bread','烤面包'],clinic:[{herb:1,water:1},'teaLeaf','泡薄荷茶'],wood:[{wood:2},'toy','做小木船'],fish:[{fish:1},'soup','熬鱼汤']}
 const venues={inn:'laundry',school:'cricket',station:'tie-break',bath:'frescobol',boat:'slalom',beacon:'stari-most',bee:'orchard',fish:'angle',hall:'chime',wood:'mini-ramp',flower:'balote',stars:'snowball-fight'}
 const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}
@@ -127,26 +128,27 @@ export class Panels{
   }
   map(tab=0){
     this.push(()=>{
-      const tabs=['建筑','街边','交通','聚会','北坡','集市']
+      const tabs=['建筑','街边','交通','聚会','北坡','集市','餐饮']
       const transport=b=>b.kind==='stop'||b.kind==='ferry'
       const north=o=>o.kind!=='soil'||o.i%halfBeds===5
       const list=[
         ()=>houses,()=>objects.filter(b=>!transport(b)),()=>objects.filter(transport),
         ()=>[parkGate,windPark,...gatherings,koi],
         ()=>[...sites.filter(north),games[7],...houses.filter(o=>o.y< -57)],
-        ()=>[...market,byId.fairhall]
+        ()=>[...market,byId.fairhall],
+        ()=>houses.filter(o=>o.menu||['cafe','fish','tea','bread','ice','oven','canteen'].includes(o.id))
       ][tab]()
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
-      const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
+      const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
       const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
       if(tab===2)sorted.unshift(junctions[4],...junctions.slice(0,4))
       if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
       const stops=sorted.map(o=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const sub=o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
+        const sub=o.menu?o.sign+' · '+(o.id==='bluehour'?'钟楼广场':district(o)):tab===6?district(o):o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
           tab===4?districtName(o):tab===3?this.outingLabel(o):
-          tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):nearest(o)+'附近'
+          tab===0?(o.id==='inn'?'HOTEL · 屋顶收衣':district(o)):nearest(o)+'附近'
         const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
         return this.row(name,sub,Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(picture))
       }).join('')

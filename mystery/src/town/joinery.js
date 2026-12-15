@@ -76,7 +76,16 @@ function bay(a,x,k,p){
   for(let i=0;i<rows;i++){
     const z=.19+i*pitch
     panel(0,z,2.34,.125,oak,-4.58,.69)
-    if(k==='r'){
+    if(k==='v'){
+      for(let j=-2;j<=2;j++){
+        const u=x+j*.41,h=.34+a.r()*.16,c=a.pick([0x43593c,0xab5c34,0x35546a,0x70353e])
+        a.round(u,-4.52,z+.13,.155,h,c,7)
+        a.round(u,-4.52,z+.13+h,.151,.1,c,7,.064)
+        a.round(u,-4.52,z+.23+h,.064,.12,c,7)
+        panel(j*.41,z+.23,.22,.18,cream,-4.37,.04)
+      }
+      panel(0,z+.13,2.3,.065,brass,-4.22,.04)
+    }else if(k==='r'){
       for(let j=-2;j<=2;j++)panel(j*.4,z+.14,.29,.46+.17*a.r(),a.pick(goods),-4.53,.45)
       panel(0,z+.36,2.11,.085,brass,-4.25)
     }else if(k==='m'){

@@ -4,6 +4,7 @@ import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,gateRoad,
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
 import {sites,posts,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
+import {diningRooms} from './dining.js'
 import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -64,13 +65,14 @@ export const houses=[
   w=id==='inn'?terraceSize.width*(d/terraceSize.depth):13.5*scale
   return {id,name,x,y,w,d,scale,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}
 })
-for(const site of neighbourhoods){
+for(const site of [...neighbourhoods,...diningRooms]){
   const {w,x,y}=site,scale=w/13.5,d=10.84*scale
-  houses.push({...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
+  houses.push({h:4,...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
 }
 // Keep the street address in survey coordinates until the approaches are joined.
 const addresses=houses.map(b=>({x:b.x,y:b.y}))
 for(const b of houses){
+  if(b.menu)continue
   const lot=frontage[b.id]
   b.x=lot?.[0]??half(blockX(b.x))
   b.y=lot?.[1]??half(blockY(b.y))
@@ -192,6 +194,10 @@ for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
 roads.push(...upperRoads,...avenues)
 for(const b of houses){
   const {x,y:base}=addresses[b.i],y=base+b.d/2+1
+  if(b.menu){
+    roads.push([b.x,Math.min(b.door.y-1,b.lane),b.x,Math.max(b.door.y,b.lane),1.16])
+    continue
+  }
   if(frontage[b.id]){
     const lane=waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
     roads.push([b.x,Math.min(b.door.y-1,lane),b.x,Math.max(b.door.y,lane),1.3])

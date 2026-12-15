@@ -5,8 +5,8 @@ import {fadeBetween} from './daylight.js'
 import {gatePillars} from './avenues.js'
 
 const lamps=objects.filter(o=>o.kind==='lamp').concat(gatePillars)
-const opening={bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
-const closing={bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
+const opening={bluehour:11,fondue:10,pizzeria:10,quaygrill:10,bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
+const closing={bluehour:24,fondue:22,pizzeria:22,quaygrill:23,bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
 const limit=x=>clamp(x,0,1)
 export function lampStrength(s,o,night){
   if(s.lamps[o.id]!=null)return +s.lamps[o.id]
@@ -31,7 +31,7 @@ export function occupants(life){
 }
 
 export function litPane(p,occupied,h,night){
-  const style=houses[p.id-1].style||houses[p.id-1].id
+  const b=houses[p.id-1],style=b.menu?b.id:b.style||b.id
   const home=occupied[p.id]&(1<<p.level)
   const gallery=p.level===1&&(style==='books'||style==='inn'||style==='stars')&&p.seed>.47
   const open=(!p.level||gallery)&&h>=(opening[style]??8)&&h<(closing[style]??20.5)
@@ -95,6 +95,32 @@ function pool(v,p,rect,wet){
   }
 }
 
+const signs=houses.filter(b=>b.menu||b.id==='inn')
+// Spill only onto this facade and exposed paving. The lettering itself has
+// a separate luminous material, so the halo cannot wash out the strokes.
+function signSpill(v,b,rect,night,wet){
+  const hotel=b.id==='inn',bar=b.id==='bluehour',k=v.scale
+  const x=b.x+(hotel?.33-b.w/2:0),y=b.y+b.d/2+(hotel?1.19:.83)
+  const {sx,sy}=v.project(x,y,hotel?4.63:bar?4.17:3.91+(b.signLift??0))
+  const [left,top,right,bottom]=rect
+  const rx=(hotel?17:32)*k,ry=(hotel?46:22)*k
+  if(sx+rx<left||sx-rx>=right||sy+ry+46*k<top||sy-ry>=bottom)return
+  const tint=bar?rgb(255,46,107):rgb(255,174,69)
+  const intensity=fadeBetween(.04,.68,night)*(bar?.59:hotel?.46:.32)
+  const paving=v.project(x,y+.48)
+  for(const p of [{x:sx,y:sy,w:rx,h:ry},{x:paving.sx,y:paving.sy,w:rx*.87,h:(wet?18:10)*k,ground:true}]){
+    for(let row=Math.max(top,Math.floor(p.y-p.h));row<Math.min(bottom,p.y+p.h);row++){
+      for(let col=Math.max(left,Math.floor(p.x-p.w));col<Math.min(right,p.x+p.w);col++){
+        const i=col+row*W,m=v.material[i]
+        if(v.air.inside[i]||m===12||m===13)continue
+        if(p.ground?!ground[i]||m!==0||v.tag[i]:v.tag[i]!==b.i+1)continue
+        const u=(col-p.x)/p.w,d=(row-p.y-(p.ground||hotel?0:(col-p.x)*.5))/p.h
+        const falloff=1-u*u-d*d
+        if(falloff>0)pix[i]=blendPixel(pix[i],tint,Math.round(256*intensity*falloff*falloff*(p.ground?.5:1)))
+      }
+    }
+  }
+}
 export class StreetLamps{
   constructor(art){
     this.windows=art.windows.map(p=>({...p,from:0,to:0}))
@@ -141,6 +167,7 @@ export class StreetLamps{
       windowLight(v,p,rect)
       if(p.level===0&&p.z<3)pool(v,p,rect,wet)
     }
+    if(night>.04)for(const b of signs)if(b!==v.openRoom?.house)signSpill(v,b,rect,night,wet)
     if(night)for(const p of lamps){
       const f=night*lampStrength(s,p,night)
       if(f)pool(v,{...p,f},rect,wet)

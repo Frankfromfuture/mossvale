@@ -30,7 +30,11 @@ export function streetLight(palette,sky,night,dawn,wet=0){
   const mist=mix(0x7490a1,0x284867,moon),glass=mix(0x30465e,0x0b2038,moon)
   return (col,mat,dither,occlusion)=>{
     let c=col
-    if(mat===6){
+    if(mat===12){
+      c=tint(c,.87+.24*night)
+    }else if(mat===13){
+      c=tint(c,.98-.19*night)
+    }else if(mat===6){
       if(night)c=mix(c,0xffb454,.17*night)
     }else{
       const leaves=mat===3||mat===8,water=mat===1||mat===4||mat===9

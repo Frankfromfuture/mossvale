@@ -117,12 +117,72 @@ function setTable(m,p,tea){
   if(tea)crock(m,0,-.13,1.4,p.trim,true)
   else bloom(m,0,0,1.4,p.accent)
 }
+function houseSpecial(m,p,id,z){
+  if(id==='cocktails'){
+    for(let j=0;j<5;j++){
+      const x=-1.84+j*.51,h=.54+.21*(j%3)
+      m.round(x,-.51,z,.19,h,[green,blue,honey,p.cloth,p.trim][j])
+      m.round(x,-.51,z+h,.18,.16,green,.078)
+      m.round(x,-.51,z+h+.16,.078,.34,green)
+      m.round(x,-.51,z+h+.47,.09,.09,brass)
+      m.round(x,-.51,z+.14,.193,.23,ceramic)
+    }
+    m.round(1.47,-.22,z,.33,.91,iron,.24)
+    m.round(1.47,-.22,z+.9,.26,.31,stone,.13)
+    for(const x of [-.57,.49]){
+      m.round(x,.44,z,.24,.046,brass)
+      m.round(x,.44,z,.048,.48,ceramic)
+      m.round(x,.44,z+.44,.073,.43,0xc7ebe1,.39)
+      m.round(x,.44,z+.85,.33,.034,x<0?0xd4415b:0xe3b638)
+      m.tuft(x+.29,.44,z+.95,.14,0x8bb547)
+      m.line(x-.15,.41,z+.84,x-.35,.43,z+1.24,cream,1)
+    }
+    return
+  }
+  if(id==='fondue'){
+    m.round(0,0,z,.64,.22,iron)
+    m.round(0,0,z+.21,.35,.2,0xff9030)
+    m.round(0,0,z+.41,.54,.51,0xb33b28,.77)
+    m.round(0,0,z+.92,.8,.1,brass)
+    m.round(0,0,z+1.02,.69,.035,0xffdc6f)
+    for(const s of [-1,1]){
+      m.line(0,0,z+1,s*.94,.12,z+1.87,iron)
+      m.box(s*.91,0,z+.77,.39,.15,.15,brass)
+      m.round(s*1.49,.08,z,.48,.12,ceramic)
+      for(let i=0;i<4;i++)m.box(s*1.49+i%2*.33-.16,(i>>1)*.29-.09,z+.12,.27,.27,.26,0xe9ae5b)
+    }
+    return
+  }
+  if(id==='pizza'){
+    m.box(0,0,z,4.14,1.84,.15,p.wood)
+    for(const x of [-1,1]){
+      m.round(x,0,z+.15,.86,.17,0xb86a2c)
+      m.round(x,0,z+.32,.72,.03,x<0?0xc54325:cream)
+      for(let j=0;j<7;j++){
+        const u=x+.43*Math.sin(j*3.6),v=.46*Math.cos(j*3.6)
+        m.round(u,v,z+.35,.153,.074,j%3===1?green:x<0?cream:0x9f6141)
+      }
+    }
+    return
+  }
+  m.box(0,0,z,4.26,1.77,.21,iron)
+  m.box(0,0,z+.21,4,1.58,.06,0xd05227)
+  for(let i=-7;i<=7;i++)m.box(i*.27,0,z+.29,.096,1.7,.08,deep)
+  for(const y of [-.39,.37]){
+    m.round(-.59,y,z+.38,.37,.16,0xdb8b53)
+    m.box(0,y,z+.38,1.61,.61,.24,0xf9b766)
+    for(let j=-1;j<=1;j++)m.box(j*.43,y,z+.63,.09,.53,.04,0x8d4722)
+    m.box(1.07,y,z+.38,.44,.42,.13,0x865645)
+    m.round(1.73,y,z+.38,.24,.11,0xf4d355)
+  }
+}
 function counter(m,p,id,desk){
   if(id==='stew'||id==='oven'||id==='forge')return range(m,p,id)
   const dining=['breakfast','tea','dining'].includes(id)
   const work=['map','prints','artist','tools','specimen','binding','sails','clay','loom','game'].includes(id)
   base(m,p,desk?'desk':dining||work?'open':'counter')
   const z=1.31,bottles=[p.cloth,brass,blue,p.accent,p.trim]
+  if(['cocktails','fondue','pizza','grill'].includes(id))return houseSpecial(m,p,id,z)
   if(dining)return setTable(m,p,id==='tea')
   if(id==='game'){
     m.box(0,0,z,1.88,1.8,.1,0xe7ad62)

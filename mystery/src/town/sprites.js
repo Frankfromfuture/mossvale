@@ -146,5 +146,12 @@ Object.assign(tile,{
   fleece:cloud.replaceAll(sea,bark).replaceAll(ice,sand).replaceAll(blue,paper),
   cloth:tile.shirt,hay:sack(gold),compost:sack(leaf),mayo:jar(paper),juice:jar(pink),pie:tile.bread,omelet:cup(sun),stew:cup(clay),prize:tile.star
 })
+// Match the coloured signs over the doors in the map, menu and inventory.
+tile.bluehour=art(ink,'M2 4H14V2H16V1H19V3H16V5H18V7H16V9H14V11H12V13H11V16H15V19H5V16H9V13H8V11H6V9H4V7H2Z',ice,'M3 5H17V6H15V8H13V10H11V12H9V10H7V8H5V6H3ZM9 13H11V17H14V18H6V17H9Z',pink,'M6 7H14V8H12V10H8V8H6Z',lime,'M11 4H14V6H11Z')
+tile.fondue=art(ink,'M3 6H13V4H15V2H18V4H16V6H17V8H19V11H17V14H15V16H13V17H16V19H4V17H7V16H5V14H3V11H1V8H3Z',red,'M4 9H16V13H14V15H6V13H4Z',sun,'M4 7H16V9H4ZM9 16H11V18H9Z',pink,'M6 10H8V13H6Z',clay,'M5 1H7V4H5ZM9 2H11V5H9Z')
+tile.pizzeria=art(ink,'M5 2H15V3H18V7H17V9H16V11H14V14H12V17H11V19H9V17H8V14H6V11H4V9H3V7H2V3H5Z',clay,'M5 3H15V4H17V7H14V6H6V7H3V4H5Z',sun,'M6 6H14V7H16V9H14V11H13V13H11V16H9V13H7V11H6V9H4V7H6Z',red,'M6 7H9V10H6ZM10 11H13V13H10Z',leaf,'M11 7H14V9H11Z')
+tile.quaygrill=tile.fish+art(clay,'M2 16H18V18H2Z',gold,'M4 16H6V18H4ZM10 16H12V18H10ZM15 16H17V18H15Z')
+Object.assign(tile,{orchardFizz:tile.bluehour,currantSour:tile.bluehour,alpinePot:tile.fondue,rosti:tile.omelet,
+  basilPie:tile.pizzeria,porciniPie:tile.pizzeria,lemonTrout:tile.quaygrill,scallops:tile.shell})
 for(const [i,k] of ['radishSeed','peaSeed','berrySeed','melonSeed','redSeed','cornSeed','goldSeed','snowSeed','budSeed'].entries())tile[k]=sack([pink,bud,red,lime,red,gold,oak,milk,'#b28cdb'][i])
 for(const [k,base] of Object.entries({well:'water',ship:'toy',porch:'paper',coop:'egg',fold:'fleece',hive:'honey',press:'juice',glass:'crocus',orchard:'apple',grove:'wood',glen:'morel',lode:'crystal',hayloft:'hay',seedbar:'seed',trade:'coin',parade:'lantern',bistro:'pie',spring:'water',treasure:'prize',soil5:'farm',farmstead:'farm',forge:'bar',sawyer:'wood',fieldlab:'morel',canteen:'soup',nursery:'seed',dairy:'hay',loom:'cloth',oven:'bread',fairhall:'lantern'}))tile[k]=tile[base]

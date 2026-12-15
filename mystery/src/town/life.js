@@ -130,7 +130,7 @@ export function plan(s,p,slot=programme(s)){
     const game=fields[(day(s)+p.i+Math.floor(h/2))%fields.length]
     return ['play','去'+game.name,game]
   }
-  if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread'][p.i%4]]]
+  if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread','fondue','pizzeria','quaygrill'][(p.i+day(s))%7]]]
   if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',p.workTask||workLines[p.i],byId[p.work]]
   if(h<17.5){
     if(p.profile?.details.likes){
@@ -139,7 +139,8 @@ export function plan(s,p,slot=programme(s)){
     }
     return ['visit','串门',byId[p.visit]]
   }
-  if(h<19)return ['dinner','吃晚饭',byId[['fish','bread','inn','cafe'][p.i%4]]]
+  if(h<19)return ['dinner','吃晚饭',byId[['fish','bread','inn','cafe','quaygrill','fondue','pizzeria'][(p.i+day(s)+2)%7]]]
+  if(h<21&&[11,15,22].includes(p.i))return ['visit','去酒吧听唱片',byId.bluehour]
   return ['walk','散步',stops[p.i%stops.length]]
 }
 export class Life {
@@ -176,7 +177,11 @@ export class Life {
       }
       if(!(data.townPlan>=6))outside=oldFrontage(outside,data.townPlan>=4)
     }
-    s.townPlan=6
+    if(!room&&data?.hero&&!(data.townPlan>=7)){
+      const venue=roomAt(outside)?.house
+      if(venue?.menu)outside=venue.door
+    }
+    s.townPlan=7
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
@@ -347,7 +352,7 @@ export class Life {
   }
   go(p,dest){
     const to=dest.door||dest
-    const enter=dest.type==='house'&&(p.phase==='rain'||p.phase==='home'||p.phase==='work'&&(p.i>=residents.length||p.i<20&&p.i!==7||p.work!==residents[p.i].work))
+    const enter=dest.type==='house'&&(dest.menu||p.phase==='rain'||p.phase==='home'||p.phase==='work'&&(p.i>=residents.length||p.i<20&&p.i!==7||p.work!==residents[p.i].work))
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
     p.to=dest;p.wait=0;p.indoorUntil=0
     if(dest.event){
