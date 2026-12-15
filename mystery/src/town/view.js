@@ -17,8 +17,9 @@ import {Weather,gust} from './weather.js'
 import {washing} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
-import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
+import {StreetLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
+import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
@@ -48,10 +49,6 @@ export function edges(sun=1,scale=1,material){
   // height, in the same depth units used by sample(), at walking zoom and closer.
   E.shadeEdges(rimLimit(scale),material)
 }
-function evening(s){
-  const h=mod(s.minutes,1440)/60
-  return Math.round(clamp(Math.max((7.1-h)/2,(h-17.25)/2.6),0,1)*16)/16
-}
 const flat=(p,c)=>{if(p>=0&&p<pix.length)pix[p]=c}
 function glow(x,y,r,strength=1){
   if(x< -r||x>=W+r||y< -r||y>=H+r)return
@@ -68,6 +65,7 @@ export class View{
   constructor(art){
     this.art=art
     this.lamps=new StreetLamps(art)
+    this.daylight=new Daylight()
     this.cut=0
     this.closeup=0
     this.prepared=[]
@@ -88,6 +86,8 @@ export class View{
     this.wideFrame=wide
     if(resizeViewport(wide)||!this.air){
       this.air=new Weather()
+      this.beginLight=new Uint32Array(W*H)
+      this.endLight=new Uint32Array(W*H)
       this.tag=new Uint16Array(W*H)
       this.outskirts=new Outskirts(W,H)
       this.heights=new Float32Array(W*H)
@@ -252,9 +252,26 @@ export class View{
     this.follow=true
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
-  sample(life){
+  mixLight(light,dirty){
+    const {alpha,dual}=light
+    if(dirty||this.lightAlpha!==alpha&&dual){
+      const start=this.beginLight,end=this.endLight
+      if(!dual||!alpha)bakedPix.set(start)
+      else if(alpha===256)bakedPix.set(end)
+      else for(let i=0;i<bakedPix.length;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
+      this.lightAlpha=alpha
+      // Wind shifts source pixels after the static pass. Keep their colour
+      // in step with the branches that remain in place.
+      for(const {pixels} of E.leaves)for(let j=0;j<pixels.length;j+=4){
+        pixels[j+3]=bakedPix[pixels[j]+pixels[j+1]*W]
+      }
+    }
+    pix.set(bakedPix);zb.set(bakedZ)
+  }
+  sample(life,light){
     const s=life.s
-    const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
+    const a=this.art,k=this.scale,{noon,wet,sky,dual,a:first,b:last}=light
+    const lo=this.beginLight,hi=this.endLight
     const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
     if(room)this.shell??=new Uint32Array(W*H)
     const step=factor/k
@@ -263,30 +280,30 @@ export class View{
     const phaseX=Math.round((a.ox+(this.cx-this.cy)*X)/step-OX)
     const phaseY=Math.round((a.oy+(this.cx+this.cy)*X*.5)/step-OY)
     const hour=mod(s.minutes,1440)/60
-    const noon=Math.round(clamp(1-Math.abs(hour-12.6)/5.8,0,1)*16)/16
     this.shadowScale=1-.59*noon
     const closed=!shuttersOpen(hour),nap=catNap(hour)
-    const wet=raining(sky)?1:sky===3?0:Math.round(clamp(1-(s.minutes-(s.lastRain??-100))/45,0,1)*8)/8
-    this.lamps.update(life,night,hour)
+    this.lamps.update(life,light,hour)
     const lamps=JSON.stringify(s.lamps)
     this.nap=nap
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
-    const key=[k,night,noon,sky,night>0&&hour<12,this.game?.id,wet,lamps,closed,nap].join('/')
+    const key=[k,light.key,this.game?.id,lamps,closed,nap].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
     const changing=prev?.plane!==plane
     const relight=reusable&&this.lamps.patch(this,W,H)
     if(reusable&&!changing&&!relight&&!dx&&!dy){
-      pix.set(bakedPix);zb.set(bakedZ)
+      this.mixLight(light,false)
       return
     }
     const wide=this.wideFrame&&this.mapZoom===.5&&k===this.renderZoom
     this.cache={key,x:phaseX,y:phaseY,room,plane,step}
     const fresh=[]
     let retained
-    const shade=streetLight(this.pal,sky,night,hour<12,wet)
+    const paint=p=>streetLight(this.pal,p.sky,p.night,p.dawn,p.wet)
+    const shade=paint(first),shadeEnd=dual?paint(last):shade
+    const sameSun=first.night===last.night&&first.wet===last.wet&&first.sky===last.sky
     const {heights,material,tag,air,shell}=this
     const focus=this.outskirts.amount
     const strip=(left,top,right,bottom)=>{
@@ -307,7 +324,7 @@ export class View{
           // contributes depth, furniture ids and indoor weather masking.
           shell[i]=0
           if(a.tag[j]===1+b.i&&a.z[j]>=lift-.04){
-            const stamp=a.sun[j],shadow=E.lerp(stamp&7,stamp>>3,noon)*.25
+            const stamp=a.sun[j],shadow=E.lerp(stamp&7,stamp>>3,first.noon)*.25
             const c=shade(a.color[j],a.mat[j],dither,shadow,a.tag[j])
             shell[i]=((a.z[j]>=b.h-.12?68:21)<<24)|(c&0xffffff)
             surface=a.behind
@@ -334,7 +351,8 @@ export class View{
           const water=(c&255)>(c>>16)+20&&(c>>8&255)>(c>>16)+18
           let moving=false
           if(water)moving=air.offshore(i,at.x,at.y)
-          bakedPix[i]=shade(c,moving?4:0,.5,0,0)
+          lo[i]=shade(c,moving?4:0,.5,0)
+          if(dual)hi[i]=sameSun?lo[i]:shadeEnd(c,moving?4:0,.5,0)
           continue
         }
         const interior=surface===deck,kind=surface.mat[idx]
@@ -344,7 +362,7 @@ export class View{
         heights[i]=z;tag[i]=folded&&kind===10?folded.tag:surface.tag[idx]
         floor[i]=+g
         const stamp=surface===a?a.sun[idx]:0
-        const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
+        const occlusion=E.lerp(stamp&7,stamp>>3,first.noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
         let color=folded?folded.c:surface.color[idx]
         let tone=dither
@@ -354,14 +372,18 @@ export class View{
           // reduce the contrast of the pattern rather than merging outlines.
           tone=wide?.5+(dither-.5)*.44:E.bayerAt(u,v)
         }
-        bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
+        lo[i]=shade(color,mat,tone,occlusion)
+        if(dual){
+          const endShadow=E.lerp(stamp&7,stamp>>3,last.noon)*.25
+          hi[i]=sameSun&&occlusion===endShadow?lo[i]:shadeEnd(color,mat,tone,endShadow)
+        }
         focus[i]=0
         if(interior)air.inside[i]=1
         else{
           const world=a.world(u+.5,v+.5,z)
           if(tag[i]>=TREE)focus[i]=a.crowns[tag[i]-TREE].softness
           else if(!tag[i])focus[i]=softnessAt(world.x,world.y)
-          if(mat===1||mat===4||mat===5||mat===9||wet&&g&&mat===0)
+          if(mat===1||mat===4||mat===5||mat===9||(first.wet||last.wet)&&g&&mat===0)
             air.surface(i,world.x,world.y,mat,j,occlusion)
         }
       }
@@ -395,7 +417,7 @@ export class View{
       const keep=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&
         (!patch||x<patch[0]||y<patch[1]||x>=patch[2]||y>=patch[3])
       retained=[dx,dy,keep]
-      if(offset)for(const buffer of [bakedPix,tag,heights,material,focus,floor,air.inside,E.kinds,E.staticShadow]){
+      if(offset)for(const buffer of [lo,hi,tag,heights,material,focus,floor,air.inside,E.kinds,E.staticShadow]){
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
@@ -424,47 +446,57 @@ export class View{
     }
     this.outskirts.measure()
     if(retained)this.wind.retain(...retained,changing||relight)
-    pix.set(bakedPix);zb.set(bakedZ)
+    zb.set(bakedZ)
     for(const rect of fresh){
       const [left,top,right,bottom]=rect
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         E.kinds[i]=1
         const m=material[i],mat=m&127
         if((mat===3&&tag[i]<TREE)||mat===8){
-          this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,night,sky)
+          this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,first.night,sky)
         }
       }
-      E.bakeOcclusion(rect)
-      E.shadeEdges(rimLimit(k),material,rect)
-      this.lamps.bake(this,rect,s,night,wet)
-      // Broad, world-anchored shafts across the sunlit street. Cache these
-      // with the architecture so weather, people and speech stay distinct.
-      if(sky<2&&night<.81){
-        const glow=E.rgb(255,246-night*62,197-night*96)
-        const light=(sky?34:54)*(1-wet*.6)*(1-Math.max(0,night-.52)*3.45)
-        for(let y=top;y<bottom;y++){
-          const v=(y+phaseY)*step-a.oy
-          for(let x=left,i=y*W+left;x<right;x++,i++){
-            if(air.inside[i])continue
-            const u=(x+phaseX)*step-a.ox
-            const beam=sunlight[Math.floor(u-1.17*v)&1023]
-            const pool=sunlight[Math.floor(.75*u+1.3*v)&1023]
-            const alpha=Math.round(light*beam*(.51+.64*pool))
-            if(alpha)pix[i]=blendPixel(pix[i],glow,alpha)
+    }
+    // Only newly exposed strips need shading. Both endpoints reuse the same
+    // depth, outlines and geometry, so moving people never enter the blend.
+    const bake=(buffer,{night,wet,sky},next)=>{
+      if(!retained)pix.set(buffer)
+      for(const rect of fresh){
+        const [left,top,right,bottom]=rect
+        if(retained)for(let y=top;y<bottom;y++){
+          for(let i=y*W+left,end=y*W+right;i<end;i++)pix[i]=buffer[i]
+        }
+        E.bakeOcclusion(rect)
+        E.shadeEdges(rimLimit(k),material,rect)
+        this.lamps.bake(this,rect,s,night,wet,next)
+        // Broad, world-anchored shafts across the sunlit street. Cache these
+        // with the architecture so weather, people and speech stay distinct.
+        if(sky<2&&night<.81){
+          const glow=E.rgb(255,246-night*62,197-night*96)
+          const light=(sky?34:54)*(1-wet*.6)*(1-Math.max(0,night-.52)*3.45)
+          for(let y=top;y<bottom;y++){
+            const v=(y+phaseY)*step-a.oy
+            for(let x=left,i=y*W+left;x<right;x++,i++){
+              if(air.inside[i])continue
+              const u=(x+phaseX)*step-a.ox
+              const beam=sunlight[Math.floor(u-1.17*v)&1023]
+              const pool=sunlight[Math.floor(.75*u+1.3*v)&1023]
+              const alpha=Math.round(light*beam*(.51+.64*pool))
+              if(alpha)pix[i]=blendPixel(pix[i],glow,alpha)
+            }
           }
         }
       }
-    }
-    // The retained centre already lives in bakedPix. On a camera pan, only
-    // copy the newly shaded strips back into the static map.
-    if(!retained)bakedPix.set(pix)
-    else for(const [left,top,right,bottom] of fresh){
-      if(left===0&&right===W)bakedPix.set(pix.subarray(top*W,bottom*W),top*W)
-      else for(let y=top;y<bottom;y++){
-        const end=y*W+right
-        for(let i=y*W+left;i<end;i++)bakedPix[i]=pix[i]
+      if(!retained)buffer.set(pix)
+      else for(const [left,top,right,bottom] of fresh){
+        for(let y=top;y<bottom;y++){
+          for(let i=y*W+left,end=y*W+right;i<end;i++)buffer[i]=pix[i]
+        }
       }
     }
+    bake(lo,first,false)
+    if(dual)bake(hi,last,true)
+    this.mixLight(light,true)
   }
   translucentRoof(){
     const room=this.openRoom
@@ -588,12 +620,13 @@ export class View{
     const wide=!session&&(this.preview?.mapZoom??this.mapZoom)===.5
     if(wide!==this.wideFrame)this.layout(wide)
     this.frameCourt(life,dt,session)
-    const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
+    const s=life.s,k=this.scale,sky=session?.weather??climate(s),p=life.hero
+    const light=this.daylight.sample(s,sky,dt),{night}=light
     if(raiseBuildings(this.art,s.farm))this.cache=null
-    this.sample(life)
+    this.sample(life,light)
     E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
-    this.air.flow(tick,sky,night,this.art,this.wet,this.dawn)
+    this.air.flow(tick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
     const beat=this.wind.draw(tick,sky,this,night)
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
@@ -613,23 +646,26 @@ export class View{
           E.sphere(a,b,(grown?.57:.34)*k,.24*k,color(grown?0xf1ba46:t.watered!=null?0x469442:0x7b9529),'rough')
         }
       }
-      if(o.kind==='lamp'&&lampOn(s,o,night)){
+      if(o.kind==='lamp'){
+        const intensity=lampStrength(s,o,night)
+        if(!intensity)continue
         const q=this.project(o.x,o.y,2.8)
         const range=k*44
         if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
         if(night){
-          lampReflection(this,o,tick,night)
+          lampReflection(this,o,tick,night*intensity)
         }
-        E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k,[255,223,112],'gloss')
+        E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k*Math.sqrt(intensity),[255,223,112],'gloss')
         const x=Math.round(q.sx),y=Math.round(q.sy)
-        if(inFrame(x,y)&&zb[x+y*W]<=q.d+.52*k)glow(x,y,Math.ceil(k*14),1.16)
+        if(inFrame(x,y)&&zb[x+y*W]<=q.d+.52*k)glow(x,y,Math.ceil(k*14),1.16*intensity)
       }
     }
     if(s.festival&&night>.08){
+      const flame=fadeBetween(.08,.26,night)
       for(let j=-14;j<14;j++){
         const x=j*2,y=9,q=this.project(x,y,1.32)
-        E.sphere((x-this.cx)*k,(y-this.cy)*k,1.32*k,.35*k,color(0xff8940),'gloss')
-        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k))
+        E.sphere((x-this.cx)*k,(y-this.cy)*k,1.32*k,.35*k*flame,color(0xff8940),'gloss')
+        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k),flame)
       }
     }
     this.streetPlay(life,tick);this.people(life,E.STILL?0:time,dt,sky)
@@ -653,6 +689,7 @@ export class View{
     }else if(court&&!session.game.roof)session.draw(court)
     if(!session){
       this.birds.update(life,dt)
+      this.birds.overhead(this,E,life,dt,night,sky)
       this.birds.draw(this,E,night)
     }
     edges(this.shadowScale,k,this.material)
@@ -680,7 +717,7 @@ export class View{
         const x=p.x+5*Math.sin(i*11.7)+.48*Math.sin(tick*.6+i),y=p.y+4*Math.cos(i*9.3)+.37*Math.sin(tick+i)
         if(bank(x,y)>4&&y> -32&&Math.abs(x)<37)continue
         const q=this.project(x,y,.79+.3*Math.sin(i+tick))
-        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*2),.72+.4*Math.cos(i+tick*2))
+        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*2),fadeBetween(.12,.31,night)*(.72+.4*Math.cos(i+tick*2)))
       }
     }
     this.ambient.particles(tick,beat,sky,night)

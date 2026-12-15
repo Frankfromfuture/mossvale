@@ -102,14 +102,15 @@ export class Weather{
     this.grain[n]=hash(x*9,y*13)
     this.source[n]=atlas*8+Math.round(4*shade)
   }
-  flow(t,sky,night,art,wet,dawn){
+  flow(t,sky,night,art,wet,dawn,viewLight){
     const wind=gust(t,sky),chop=sky===4?1.25:sky===2?.99:.6
     const shine=(1-night*.42)*(raining(sky)?.77:1)
     const dusk=1-Math.abs(2*night-1),mist=dawn?rgb(218,242,237):0
-    const ripple=night>.7?moonbeam:night>.2?sunset:white
+    const ripple=blendPixel(night<.5?white:moonbeam,sunset,Math.round(dusk*256))
     // Water steps at the engine's wind rate. Between ticks only the exposed
     // strips need fresh trigonometry, even when the camera is walking.
-    const start=this.tick===t?this.cached:0
+    const start=this.tick===t&&this.light===viewLight?this.cached:0
+    this.light=viewLight
     for(let j=0;j<start;j++)pix[this.cells[j]]=this.colors[j]
     for(let j=start;j<this.count;j++){
       const i=this.cells[j],x=this.x[j],d=this.band[j],grain=this.grain[j]

@@ -447,10 +447,10 @@ function animate(now){
   if(life.notice&&!slow.mode&&!ui.anchor&&!mini){toast(life.notice);life.notice=null;save()}
   slow.plant()
   if(view.drift)view.drift.time+=dt
-  audio.ambience?.update(life,mini?.weather??climate(s))
   if(view.preview&&!view.visible(view.preview.person))endPreview()
   view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)
+  audio.ambience?.update(life,mini?.weather??climate(s),mini?null:view.birds.visible)
   if(!mini&&!slow.mode)heads.update(view,life)
   if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
     toast(life.company.murmur);life.company.murmur=null

@@ -1,3 +1,4 @@
+import {shelter} from './life.js'
 import {survey} from './survey.js'
 import {ground,random,clamp,houses} from './world.js'
 import {color,lerp} from './court.js'
@@ -28,6 +29,9 @@ export class TownBirds{
     this.rand=random(seed)
     this.still=still
     this.time=0
+    this.flyby=[]
+    this.visible=[]
+    this.nextPass=2.5+this.rand()*5
     this.spots=[...perches,...lawn.map(([x,y])=>survey(x,y)).map(({x,y})=>({x,y,z:ground(x,y)+.02}))]
     this.birds=[]
     const land=spot=>{
@@ -36,7 +40,7 @@ export class TownBirds{
         phase:this.rand()*6.28,wait:4+this.rand()*13,kind:i%3,wing:0})
     }
     // Keep a few birds in each neighbourhood when the player first arrives.
-    for(const id of ['books','cafe','post','school','wood','home','bath']){
+    for(const id of ['books','cafe','post','school','wood','home','bath','farmstead','nursery','sawyer']){
       const spot=perches.find(p=>p.house===id)
       if(spot)land(spot)
     }
@@ -90,12 +94,57 @@ export class TownBirds{
       }
     }
   }
+  // Project the two ends of the flight once, at rooftop height. From then on
+  // the birds move in world space, so panning never drags a flock along.
+  cross(view,e){
+    const r=this.rand,k=view.scale,dir=r()<.5?-1:1,z=11.4+r()*2.8
+    const height=z*e.COS*e.S*k,pad=2.4*e.S*k
+    const across=(x,y)=>view.unproject(x,y*e.H+height)
+    const a=across(dir<0?e.W+pad:-pad,.18+r()*.3)
+    const b=across(dir<0?-pad:e.W+pad,.13+r()*.36)
+    const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy)
+    const duration=Math.max(3.4,length/(9+r()*4))
+    const count=1+(r()<.54?1:0)+(r()<.2?1:0),kind=Math.floor(r()*3)
+    const curve=(r()-.5)*Math.min(7,length*.17)
+    for(let i=0;i<count;i++){
+      const side=i===0?0:(i===1?1:-1)*(1.3+r()*.95)
+      this.flyby.push({kind,phase:r()*PI*2,turn:Math.atan2(dy,dx),flight:{
+        x:a.x-side*dy/length,y:a.y+side*dx/length,z:z+side*.22,
+        dx,dy,length,curve,t:-i*(.21+r()*.08)/duration,duration
+      }})
+    }
+    this.nextPass=this.time+duration+11+r()*24
+  }
+  overhead(view,e,life,dt,night,sky){
+    if(this.still)return
+    if(!life.room&&!shelter(sky)&&night<.56&&this.time>=this.nextPass)this.cross(view,e)
+    for(let i=this.flyby.length-1;i>=0;i--){
+      const b=this.flyby[i],f=b.flight
+      f.t+=dt/f.duration
+      if(f.t>=1){this.flyby.splice(i,1);continue}
+      const t=f.t,arc=sin(t*PI)*f.curve/f.length
+      b.x=f.x+f.dx*t-f.dy*arc
+      b.y=f.y+f.dy*t+f.dx*arc
+      b.z=f.z+.86*sin(t*PI)+.11*sin(this.time*3+b.phase)
+      b.turn=Math.atan2(f.dy,f.dx)+Math.atan(PI*cos(t*PI)*f.curve/f.length)
+      const beat=clamp(1.1+sin(this.time*3.7+b.phase)*1.5,0,1)
+      b.wing=.1+.83*beat*sin(this.time*29+b.phase)
+    }
+  }
   draw(view,e,night){
     const k=view.scale
-    for(const b of this.birds){
+    this.visible.length=0
+    for(const b of [...this.birds,...this.flyby]){
+      if(b.flight?.t<0)continue
       if(!b.flight&&b.spot.house&&b.spot.house===view.openRoom?.house.id)continue
       const p=view.project(b.x,b.y,b.z),pad=12*k
       if(p.sx< -pad||p.sy< -pad||p.sx>e.W+pad||p.sy>e.H+pad)continue
+      // Check the body against buildings and trees before drawing it. A bird
+      // behind a roof or just beyond the screen should not start a sound.
+      const q=view.project(b.x,b.y,b.z+.21)
+      if(q.sx>=0&&q.sx<e.W&&q.sy>=0&&q.sy<e.H&&e.zb[(q.sx|0)+(q.sy|0)*e.W]<=q.d+.15*k){
+        this.visible.push({bird:b,pan:2*q.sx/e.W-1,depth:q.sy/e.H})
+      }
       drawBird(view,e,b,e.STILL?0:this.time,night)
     }
   }

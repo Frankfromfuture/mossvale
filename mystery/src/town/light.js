@@ -1,6 +1,7 @@
 import {rgb,lerp,rampOf} from './vendor/engine.js'
 import {clamp} from './world.js'
 import {rgb as paint,mix,tint} from './raster.js'
+import {fadeBetween} from './daylight.js'
 import {raining} from './life.js'
 
 // Sunlit plaster warms sooner than the lanes. Shadow colours are mixed from
@@ -23,10 +24,10 @@ function moonLight(c,water,shade){
 }
 
 export function streetLight(palette,sky,night,dawn,wet=0){
-  const dusk=1-Math.abs(2*night-1),moon=Math.max(0,2*night-1)
+  const dusk=fadeBetween(0,.55,night),moon=fadeBetween(.42,1,night)
   const fog=[0,.12,.21,.23,.38,.28][sky]*(1-.48*night)
   const sun=1-fog*1.67,rain=raining(sky)?1:wet
-  const mist=night>.5?0x284867:0x7490a1
+  const mist=mix(0x7490a1,0x284867,moon),glass=mix(0x30465e,0x0b2038,moon)
   return (col,mat,dither,occlusion)=>{
     let c=col
     if(mat===6){
@@ -39,17 +40,17 @@ export function streetLight(palette,sky,night,dawn,wet=0){
       if(sky===5)c=mix(c,0xd4e7e0,.21)
       const shadow=occlusion*(leaves?.59:1)
       const base=c
-      if(!moon){
+      if(dusk<1){
         const r=c>>16,g=c>>8&255,b=c&255
         if(water)c=paint(6+r*.74,g*1.03+5,b*.91+8)
         else if(leaves)c=paint(r*1.04+3,g*1.09+7,b+14+shadow*15)
         else c=paint(r+12,g*1.045+7,b*.97+7)
         if(shadow)c=mix(c,mix(tint(c,.59),0x334677,.26),shadow*sun)
-        if(dusk)c=mix(c,skyLight(base,water,shadow,dawn),dusk)
       }
+      if(dusk&&moon<1)c=mix(c,skyLight(base,water,shadow,dawn),dusk)
       if(moon)c=mix(c,moonLight(base,water,shadow),moon)
       if(fog)c=mix(c,mist,fog)
-      if(mat===2)c=mix(c,night>.65?0x0b2038:0x30465e,.52)
+      if(mat===2)c=mix(c,glass,.52)
     }
     // Preserve the engine's four closely spaced tones and anchored Bayer grid.
     const base=c&0xf8f8f8

@@ -1,13 +1,18 @@
 import {W,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel} from './raster.js'
+import {fadeBetween} from './daylight.js'
 import {gatePillars} from './avenues.js'
 
 const lamps=objects.filter(o=>o.kind==='lamp').concat(gatePillars)
 const opening={bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
 const closing={bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
 const limit=x=>clamp(x,0,1)
-export const lampOn=(s,o,night)=>s.lamps[o.id]??night>.29
+export function lampStrength(s,o,night){
+  if(s.lamps[o.id]!=null)return +s.lamps[o.id]
+  const start=.17+.09*hash(o.x*10,o.y*10)
+  return fadeBetween(start,start+.19,night)
+}
 export const shuttersOpen=h=>h>=8&&h<20
 export const catNap=h=>h>=11.5&&h<15.5
 
@@ -33,8 +38,9 @@ export function litPane(p,occupied,h,night){
   const early=style==='bread'&&h>=5&&h<7.3
   const beacon=style==='beacon'&&p.z>7
   if(!(home||open||beacon))return 0
-  const f=early?1:limit((night-.12-p.seed*.27)*5)
-  return Math.round(f*(home||beacon?1:.95)*8)/8
+  const start=.12+p.seed*.27
+  const f=fadeBetween(start,start+.2,night)
+  return Math.max(f,early?1-fadeBetween(6.7,7.3,h):0)*(home||beacon?1:.95)
 }
 
 // Screen blend in the small area a lamp reaches. A dark roof in front of a
@@ -91,24 +97,25 @@ function pool(v,p,rect,wet){
 
 export class StreetLamps{
   constructor(art){
-    this.windows=art.windows.map(p=>({...p,f:0}))
+    this.windows=art.windows.map(p=>({...p,from:0,to:0}))
     this.list=[]
     this.changed=[]
   }
-  update(life,night,h){
+  update(life,light,h){
+    const {a,b}=light
     const {s}=life
     this.changed.length=0
-    const active=night>.09||h>=5&&h<7.3
+    const active=Math.max(a.night,b.night)>.09||h>=5&&h<7.3
     if(active||this.active){
       const occupied=occupants(life)
       const minute=Math.floor(s.minutes)
-      if(this.minute===minute&&this.night===night&&this.occupied?.every((x,i)=>x===occupied[i]))return
-      this.minute=minute;this.night=night;this.occupied=occupied
+      if(this.minute===minute&&this.key===light.key&&this.occupied?.every((x,i)=>x===occupied[i]))return
+      this.minute=minute;this.key=light.key;this.occupied=occupied
       this.list.length=0
       for(const p of this.windows){
-        const f=active?litPane(p,occupied,h,night):0
-        if(f!==p.f){this.changed.push(p);p.f=f}
-        if(f)this.list.push(p)
+        const from=active?litPane(p,occupied,h,a.night):0,to=active?litPane(p,occupied,h,b.night):0
+        if(from!==p.from||to!==p.to){this.changed.push(p);p.from=from;p.to=to}
+        if(from||to)this.list.push(p)
       }
     }
     this.active=active
@@ -127,12 +134,16 @@ export class StreetLamps{
     }
     if(right>left)return [Math.floor(left),Math.floor(top),Math.ceil(right),Math.ceil(bottom)]
   }
-  bake(v,rect,s,night,wet){
+  bake(v,rect,s,night,wet,next){
     for(const p of this.list){
-      if(p.id===v.openRoom?.house.i+1)continue
+      p.f=next?p.to:p.from
+      if(!p.f||p.id===v.openRoom?.house.i+1)continue
       windowLight(v,p,rect)
       if(p.level===0&&p.z<3)pool(v,p,rect,wet)
     }
-    if(night)for(const p of lamps)if(lampOn(s,p,night))pool(v,{...p,f:night},rect,wet)
+    if(night)for(const p of lamps){
+      const f=night*lampStrength(s,p,night)
+      if(f)pool(v,{...p,f},rect,wet)
+    }
   }
 }

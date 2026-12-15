@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.36.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.37.0** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走一段，看看夕阳和窗灯映在水里的样子。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
+清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -34,7 +34,7 @@
 
 全镇 50 栋建筑的 84 个楼层各有不同的布置。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
-镇上有 12 项小游戏。屋檐和公园里有小鸟歇脚，你或街坊走近时，它们会扑棱着翅膀飞开。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点屋顶开始收衣，点楼身或大门进旅店。比赛按场地独立取景，离场后恢复散步时的倍率。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。32 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点屋顶开始收衣，点楼身或大门进旅店。比赛按场地独立取景，离场后恢复散步时的倍率。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。32 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -52,11 +52,11 @@
 
 ## English
 
-Current version **0.36.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.37.0** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. Walk along the river at dusk to see the last light on the water. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
+Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
 The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
@@ -86,7 +86,7 @@ Dewdrop Farm has doubled in area. Walk north past the original fields to reach t
 
 Each of the 84 floors across 50 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 
-The town has 12 minigames. Birds perch on the eaves and in both parks. They take flight when you or a neighbour comes close. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the roof to collect the laundry or the front door to enter the inn. Each match opens at its own scale and restores your street zoom when you leave. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 32 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the roof to collect the laundry or the front door to enter the inn. Each match opens at its own scale and restores your street zoom when you leave. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 32 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

@@ -1,4 +1,6 @@
 import * as E from './vendor/engine.js'
+import {fadeBetween} from './daylight.js'
+import {mix} from './raster.js'
 import {color} from './court.js'
 import {sites,site,fieldCount,marketFlags} from './highland.js'
 import {crops,harvestable,activeField,dateOf,farmDay} from './farm.js'
@@ -9,7 +11,8 @@ export function farmScene(view,s,t,night){
   if(view.game||view.cy> -17)return
   const k=view.scale,f=s.farm,season=dateOf(farmDay(s)).season
   const point=(x,y,z)=>[(x-view.cx)*k,(y-view.cy)*k,z*k]
-  const paint=c=>night>.52&&c!==straw?color(((c&0xfefefe)>>1)+0x090d20):color(c)
+  const shade=fadeBetween(.22,.94,night)
+  const paint=c=>color(shade&&c!==straw?mix(c,((c&0xfefefe)>>1)+0x090d20,shade):c)
   const dot=(x,y,z,r,c,mode='solid')=>E.sphere(...point(x,y,z),r*k,paint(c),mode)
   const box=(x,y,z,w,d,h,c)=>E.box(...point(x-w/2,y-d/2,z),...point(x+w/2,y+d/2,z+h),paint(c))
   const seen=(o,h=5)=>{

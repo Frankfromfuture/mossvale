@@ -3,6 +3,7 @@ import * as E from './vendor/engine.js'
 import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
+import {fadeBetween} from './daylight.js'
 import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
@@ -63,7 +64,7 @@ export class GardenWind{
     if(mat===8&&k>=.6*DENSITY){
       E.kinds[i]=E.KIND_GRASS
       if(y<3||sky===3||hash(u,v)>=.075/DENSITY)return
-      const shade=shadow>.44||night>.33
+      const shade=shadow>.44||night>.17+.4*hash(u+26,v-8)
       E.staticShadow[i]=+shade
       E.tufts.push({ix:x,iy:y,i,height:1+(hash(v,u)*Math.min(3,1.7*k)|0),
         base:hash(u>>4,v>>3)*2.7|0,phase:u*.07+v*.14,
@@ -253,7 +254,9 @@ export class Ambient{
     const {x,y,z}=this.view.art.mill
     if(this.view.openRoom?.house.id==='mill'||!this.near(x,y,z))return
     const step=.084/this.k
-    const cloth=night>.48?E.rgb(156,150,151):white,tie=night>.48?E.rgb(91,77,87):E.rgb(188,147,99)
+    const tint=Math.round(256*fadeBetween(.18,.86,night))
+    const cloth=blendPixel(white,E.rgb(156,150,151),tint)
+    const tie=blendPixel(E.rgb(188,147,99),E.rgb(91,77,87),tint)
     for(let j=0;j<4;j++){
       const a=.63+j*PI/2-t*.48,dx=cos(a),dz=sin(a)
       for(let d=0;d<4.8;d+=step){
@@ -445,7 +448,7 @@ export class Ambient{
       for(let j=0;j<9;j++){
         const f=mod(t*.29+j*.111+p.id*.18,1)
         const x=p.x+f*f*(1.9+wind)+.18*sin(11*f+t),y=p.y+.21*sin(f*9-t)
-        fleck(x,y,p.z+f*3.81,night>.5?E.rgb(167,171,193):white,.65*(1-f),Math.ceil((.53+f*1.68)*this.k))
+        fleck(x,y,p.z+f*3.81,blendPixel(white,E.rgb(167,171,193),Math.round(night*256)),.65*(1-f),Math.ceil((.53+f*1.68)*this.k))
       }
     }
     if(shelter(sky))return
