@@ -171,12 +171,14 @@ export class SlowLife{
   }
   sound(fromLife=false){
     const {ui,s}=this
-    const tracks=[['volume','总音量','on'],['music','背景音乐','music'],['nature','环境音','leaf'],['effects','游戏音效','lamp']]
+    const tracks=[['volume','总音量'],['music','音乐'],['nature','环境'],['effects','音效']]
     ui.push(()=>({
       title:'声音设置',badge:'settings',kind:'sound-settings',
-      html:tracks.map(([key,label,badge])=>'<div class="mix-row"><label for="mix-'+key+'">'+icon(badge)+label+'</label>'+
-        '<input id="mix-'+key+'" type="range" min="0" max="100" data-level="'+key+'"><output for="mix-'+key+'"></output></div>').join('')+
-        actions('<button data-mute></button><button data-reset>恢复默认</button>')+
+      html:'<div class="mixer">'+tracks.map(([key,label])=>'<label class="fader">'+
+        '<input type="range" min="0" max="100" aria-orientation="vertical" data-level="'+key+'" id="mix-'+key+'">'+
+        label+'<output for="mix-'+key+'" aria-hidden="true"></output></label>').join('')+'</div>'+
+        '<div class="mix-actions"><button data-mute role="switch"><span data-symbol="sound"></span>静音<i></i></button>'+
+        '<button data-reset>恢复默认</button></div>'+
         (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):''),
       ready:root=>{
         const mute=root.querySelector('[data-mute]'),sliders=root.querySelectorAll('[data-level]')
@@ -185,12 +187,12 @@ export class SlowLife{
           input.value=value
           input.style.setProperty('--level',value+'%')
           input.setAttribute('aria-valuetext',value+'%')
-          input.nextElementSibling.value=value+'%'
+          input.parentNode.querySelector('output').value=value+'%'
         }
         function sync(){
           sliders.forEach(paint)
-          mute.setAttribute('aria-pressed',String(!s.sound))
-          mute.innerHTML=s.sound?'全部静音':icon('off')+'恢复声音'
+          mute.setAttribute('aria-checked',String(!s.sound))
+          mute.firstElementChild.dataset.symbol=s.sound?'sound':'mute'
         }
         function commit(){
           sync();ui.app.listen();ui.app.refresh();ui.app.save()

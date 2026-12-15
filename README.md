@@ -9,21 +9,23 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.28.2** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.29.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-第一次点击小镇或按键时，背景音乐会响起。点右下角的齿轮，分别调节总音量、背景音乐、环境音和游戏音效。旁边的扬声器可以一键静音，再点一次就恢复原来的音量。
+点左上角的时钟调整天气和时间。点右下角的蓝色四点按钮，展开九个剪纸图标。菜单底部可以切换远近、回到身边或一键静音。
+
+第一次点击或按键后，背景音乐响起。点菜单里的耳机小青蛙，拖动四个推子，分别调节总音量、音乐、环境音和游戏音效。
 
 点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
 在「相识」里写下关系近况、成长背景和外貌。「日常」可以填写职业、性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。「口吻」可以写见面第一句话，或从聊天截图里提炼说话习惯。截图在本机识别，确认过的口吻和人物资料会用于在线对话。
 
-点下方的「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
+点菜单里的「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
 在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「发呆模式」，听一阵雨，轻点画面回来。
 
-点左上角的小窗看天气，点右上角的背包查看物品。下方木质工具栏能打开地图、找居民、接委托，或直接去公园、沙滩和游乐场。黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+打开菜单可以查看背包、地图和委托，也可以直接去公园、沙滩和游乐场。黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
 点街坊头顶的气泡，在羽毛笔旁写一句话，点「说出」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
 
@@ -131,11 +133,13 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.28.2** · [Full changelog](CHANGELOG.md)
+Current version **0.29.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-The soundtrack starts on your first tap or keypress. Use the gear in the lower right to adjust the master volume, music, ambience and game effects. Tap the speaker to mute everything, then tap it again to restore your mix.
+Tap the clock to change the weather or time. The blue four-dot button opens a menu with nine cut-paper icons. Zoom, recenter the view or mute all sound along the bottom of the menu.
+
+The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and drag the four faders to adjust the master volume, music, ambience and game effects.
 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
@@ -145,7 +149,7 @@ Open 生活 with L to sit by the river, invite someone for a walk or a boat ride
 
 Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
-Check the weather in the top left and your backpack in the top right. The wooden toolbar opens the map, resident directory and requests, with shortcuts to the park, beach and games. A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
+The menu also holds your backpack, map, resident directory and requests, with shortcuts to the park, beach and games. A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
 
 Tap a resident’s speech bubble, type by the quill and press 说出. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
 

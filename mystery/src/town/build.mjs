@@ -64,7 +64,11 @@ export async function buildTown(dist){
   const reader=await readerSource()
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const page=html.replace('/*TOWN_STYLE*/',()=>css)
+  const [symbols,controls,stickers]=await Promise.all([
+    read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp'))
+  ])
+  const page=html.replace('/*TOWN_STYLE*/',()=>[css,symbols,
+    controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
     minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},

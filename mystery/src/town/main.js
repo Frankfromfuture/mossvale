@@ -1,7 +1,7 @@
 import {ResidentUI} from './resident-ui.js'
 import {SlowLife} from './slow.js'
 import {TownAudio} from './town-audio.js'
-import {icon,skyline,gameArt} from './sprites.js'
+import {icon,weatherIcon,gameArt} from './sprites.js'
 import font from './vendor/town.woff2'
 import fontNotice from './vendor/font-license.txt'
 import {Overhead} from './overhead.js'
@@ -54,7 +54,7 @@ function refresh(){
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
   if($('vista').dataset.scene!==scene){
     $('vista').dataset.scene=scene
-    $('vista').innerHTML=skyline(h,sky)
+    $('vista').dataset.symbol=weatherIcon(sky,night)
     document.body.classList.toggle('night',night)
   }
   $('clock').textContent=clock(s.minutes)
@@ -63,11 +63,12 @@ function refresh(){
   $('pace').setAttribute('aria-label',s.speed?'时间流速 '+s.speed+' 倍，点击切换':'时间已暂停，点击继续')
   $('wallet').textContent=Number(s.wallet)
   $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
-  $('sound').innerHTML=icon(s.sound?'on':'off')
-  $('sound').setAttribute('aria-pressed',String(s.sound))
+  $('sound').firstElementChild.dataset.symbol=s.sound?'sound':'mute'
+  $('sound').setAttribute('aria-pressed',String(!s.sound))
   $('sound').setAttribute('aria-label',s.sound?'全部静音':'恢复声音')
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
+  $('notice').hidden=$('dot').hidden&&$('maildot').hidden
 }
 let hoverTimer,waiting,waitingPoint
 function syncZoom(){
@@ -126,7 +127,6 @@ function address(){
   $('storey').textContent=(storey+1)+' 层'
   $('upstairs').hidden=storey+1>=count
   $('downstairs').hidden=!storey
-  $('hint').textContent=storey?'点床休息 · 点木梯下楼':room?'点家具使用 · 点街道出门':'点屋顶进门 · 点气泡聊天'
   save()
 }
 function stairs(dir){
@@ -221,7 +221,16 @@ const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
+const pocket=$('pocket'),menu=$('menu')
+pocket.addEventListener('close',()=>menu.setAttribute('aria-expanded','false'))
+pocket.addEventListener('click',e=>{
+  if(e.target!==pocket)return
+  const {left,top,right,bottom}=pocket.getBoundingClientRect()
+  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)pocket.close()
+})
 const acts={
+  menu:()=>{release();pocket.showModal();menu.setAttribute('aria-expanded','true')},
+  closeMenu:()=>pocket.close(),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
@@ -238,6 +247,7 @@ document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if(view&&action&&acts[action]&&!ui.open){
+    if(pocket.open&&!['sound','speed','closeMenu'].includes(action))pocket.close()
     if(ui.anchor&&!zoomStops[action]&&!['sound','speed'].includes(action))ui.close()
     if(action!=='sound')beep(587,.064)
     acts[action]()
@@ -249,6 +259,7 @@ window.addEventListener('keydown',e=>{
   if(!view||e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
   if(!e.repeat)audio.unlock()
+  if(pocket.open)return
   if(slow.mode){
     if(e.repeat)return
     if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
@@ -266,7 +277,7 @@ window.addEventListener('keydown',e=>{
     }
     return
   }
-  if(c==='Enter'&&e.target.closest('button,a'))return
+  if((c==='Enter'||c==='Space')&&e.target.closest('button,a'))return
   endPreview()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
@@ -394,7 +405,7 @@ canvas.addEventListener('pointerleave',endPreview)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open||pocket.open){heads.clear();lastFrame=nextFrame=0;return}
   // Keep input, camera settling and conversations responsive. At rest,
   // residents still move at 30 Hz, with weather and water on their own clock.
   if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor||view.origin)
