@@ -243,7 +243,7 @@ export const koi=objects[eastIndex+1]
 export const games=[
  ['balote','林荫地掷球',-40,-4, '向后拖动蓄力，松开滚球。让球停在小目标球旁，先拿 5 分。'],
  ['stari-most','老桥跳水',-1,13,'按住下蹲，松开起跳。空中再按住翻身，松开伸直，五跳比总分。'],
- ['laundry','屋顶收衣',5,-25,'赶在阵雨前，把晾晒的衣服拖进篮子。','inn'],
+ ['laundry','屋顶收衣',5,-25,'把衣物拖进藤篮，风吹走的也能在半空接住。','inn'],
  ['tie-break','红土网球',11,-34,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
  ['mini-ramp','半管滑板',-6,35,'限时 60 秒。下坡时按住加速，上坡时松开，腾空后按住抓板。'],
  ['frescobol','沙滩板球',12,36,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
@@ -260,7 +260,7 @@ export const games=[
 // Half extents, open approach and the street that leads to the playing surface.
 const courts=[
  [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],
- [3.25,2.95,0,0,'山雀旅店露台'],[7.5,4.5,-5,0,'北山俱乐部'],
+ [3.25,2.95,0,0,'风铃晒台'],[7.5,4.5,-5,0,'北山俱乐部'],
  [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
@@ -269,6 +269,7 @@ export const northFence={x:fields[3].x,y:fields[3].y-4.5,half:6.98}
 for(const [i,g] of fields.entries()){
   const [rx,ry,dx,dy,district]=courts[i]
   Object.assign(g,{rx,ry,district})
+  if(g.roof)g.z=byId[g.roof].h+1.85
   g.door??={x:g.x+dx,y:g.y+dy}
 }
 export const onField=(x,y,pad=0)=>fields.some(g=>Math.abs(g.x-x)<g.rx+pad&&Math.abs(g.y-y)<g.ry+pad)

@@ -1,4 +1,4 @@
-import {grounds,terrace,shoreObject} from './grounds.js'
+import {grounds,shoreObject} from './grounds.js'
 import {Art,TREE,Z,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
 import {parkArt,parkObject} from './park.js'
@@ -372,11 +372,6 @@ export async function townArt(){
   for(const b of houses){
     if(performance.now()>=deadline)await resume()
     house(A,b)
-    if(b.id==='inn'){
-      A.id=1+b.i
-      terrace(A,b.x,b.y)
-      A.id=0
-    }
   }
   const block=A.w*48
   for(let i=0;i<A.z.length;i+=block){

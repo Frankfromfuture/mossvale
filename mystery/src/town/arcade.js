@@ -1,6 +1,7 @@
 import {random} from './world.js'
 import {day,climate,title} from './life.js'
-import {bowls,dive,washing,skate} from './sports.js'
+import {bowls,dive,skate} from './sports.js'
+import {washing,roof} from './laundry.js'
 import {tennis,beach,cricket,snow} from './matches.js'
 import {fishing,apples,boat,bells} from './riverside.js'
 import {clayLines} from './court.js'
@@ -17,7 +18,7 @@ const formats={
   balote:field(bowls,5.94+11.75,230,20,.13),
   // Keep the standing position and landing area in frame throughout a dive.
   'stari-most':field(dive,1.69,36,-48,2.8,-3.76),
-  laundry:field(washing,6.32+5.73,276,-3,9.78),
+  laundry:field(washing,roof.width+roof.depth,roof.span,roof.offset),
   'tie-break':field(tennis,2*(clayLines.base+clayLines.side),220,10,.11),
   'mini-ramp':field(skate,11.56+5.67,214,37,.2),
   frescobol:field(beach,2*3.51,76,10,.12),
@@ -77,8 +78,9 @@ export class Arcade{
     this.held=0
   }
   cancel(){
-    this.pressed=false;this.held=0;this.drag=null;this.meter=null
+    this.pressed=false;this.held=0;this.meter=null
     this.rule.cancel?.(this)
+    this.drag=null
   }
   pause(note,duration,next){
     this.note=note;this.wait=duration;this.next=next;this.meter=null;this.pressed=false

@@ -1,5 +1,5 @@
 import {clamp,rampHeight} from './world.js'
-import {red,teal,gold,white,wood,dark,lerp,horizontal,skateboard} from './court.js'
+import {red,teal,gold,white,dark,lerp,skateboard} from './court.js'
 
 const tau=Math.PI*2
 const power=t=>1-Math.abs((t%2)-1)
@@ -161,61 +161,6 @@ export const dive={
         a.ring([s.x-(.64+s.p*1.04)*flight,0,-.95],.36,gold)
       }
     }
-  }
-}
-
-const cotton=[0xd4482a,white,0x3482b2,gold,0x8b6399]
-const basket=[1.54,1.24,10.42]
-const shirt=(s,i)=>[-1.82+.91*i,-.91+.18*Math.sin(s.age*4+i),11.43]
-function putAway(s,i){
-  if(s.packed.has(i))return
-  s.packed.add(i);s.score++;s.beep(485+s.score*92,.1);s.drag=null;s.wet[i]=0
-  if(s.score===5)s.complete('赶在雨里收齐了！',5+Math.ceil(Math.max(0,18-s.t)/3))
-}
-export const washing={
-  init(s){
-    s.wet=[0,0,0,0,0];s.packed=new Set();s.selected=-1
-    s.hint='把衣服拖进右手边的藤篮 · 也可按 1–5 选衣服，空格收起'
-  },
-  weather(s){return s.sky===4||s.t>=12?4:s.t>=7||s.sky===2?2:1},
-  down(s,p,key){
-    if(key==='Space'&&s.selected>=0){putAway(s,s.selected);s.selected=-1;return}
-    if(!p){
-      const i=Number(key.at(-1))-1
-      if(cotton[i]&&!s.packed.has(i))s.selected=i
-      return
-    }
-    let nearest=1.02
-    for(let i=0;i<5;i++){
-      if(s.packed.has(i))continue
-      const d=horizontal(p.at(11.43),shirt(s,i))
-      if(d<nearest){s.selected=i;nearest=d;s.drag=p}
-    }
-  },
-  move(s,p){if(s.drag)s.drag=p},
-  up(s,p){
-    if(s.drag&&p&&horizontal(p.at(10.42),basket)<1.41)putAway(s,s.selected)
-    s.drag=null
-  },
-  step(s,dt){
-    if(s.started)for(let i=0;i<5;i++){
-      if(!s.packed.has(i)&&[2,4].includes(s.weather))s.wet[i]+=dt*(s.weather===4?.137:.064)
-    }
-    const wet=Math.max(...s.wet)
-    s.meter=wet;s.status=s.score+' / 5 · '+(s.weather===1?'雨前 '+Math.ceil(7-s.t)+' 秒':'湿度 '+Math.round(wet*100)+'%')
-    if(wet>=1)s.complete('衣服湿透了，收好 '+s.score+' 件')
-  },
-  draw(s,a){
-    a.actor([-.67,1.37,9.8],-1,red,{arm:s.drag?1.62:.39})
-    for(let i=0;i<5;i++){
-      if(s.packed.has(i)){a.block([1.54,1.24,10.37+i*.045],.64,.5,.064,cotton[i]);continue}
-      const [x,y,z]=s.selected===i&&s.drag?s.drag.at(11.43):shirt(s,i)
-      const c=cotton[i]
-      a.block([x,y,z-.43],.57,.08,.91,c);a.block([x,y,z+.16],.82,.11,.29,c)
-      a.block([x,y,z+.44],.09,.112,.19,wood)
-      if(s.selected===i)a.signal([x,y,z+.67])
-    }
-    if(!s.over)a.signal(basket)
   }
 }
 

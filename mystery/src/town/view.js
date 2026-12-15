@@ -7,7 +7,7 @@ import {Silhouette} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
-import {Weather,gust} from './weather.js'
+import {Weather} from './weather.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
@@ -166,6 +166,19 @@ export class View{
   // Tween a single orthographic camera. For a moving boat the target follows
   // the bend in the real river. Releasing control eases back to the actual pier.
   frameCourt(life,dt,session){
+    // Standalone courts use their own backdrop. Never overwrite the camera
+    // of a panned street or the cached interior under the roof.
+    if(session?.rule.isolated){
+      this.returnPoint??={cx:this.cx,cy:this.cy}
+      const goal=session.camera
+      this.game=session;this.origin=null;this.cx=goal.cx;this.cy=goal.cy
+      this.gameZoom=goal.scale*this.playFit
+      return
+    }
+    if(this.returnPoint){
+      this.cx=this.returnPoint.cx;this.cy=this.returnPoint.cy
+      this.returnPoint=null;this.game=null;this.gameZoom=null
+    }
     if(session!==this.game){
       if(session||this.game){
         this.origin={cx:this.cx,cy:this.cy,k:this.gameZoom??1}
@@ -431,33 +444,7 @@ export class View{
     }
   }
   streetPlay(life,tick){
-    const k=this.scale,sky=climate(life.s)
-    const roof=games[2]
-    // The street clothes belong to the inn. When the court cuts that roof
-    // away they must disappear with it, just like the terrace and poles.
-    const field=this.game?.game
-    const hidden=field&&!field.roof&&roof.x+roof.y>field.x+field.y
-    if(this.openRoom?.house.id!=='inn'&&!hidden&&this.game?.id!=='laundry'){
-      const q=this.project(roof.x,roof.y,11.45)
-      if(q.sx>-60*DENSITY&&q.sx<W+60*DENSITY&&q.sy>-35*DENSITY&&q.sy<H+35*DENSITY){
-        const breeze=gust(tick,sky)
-        const width=Math.ceil(.62*k*S/Math.SQRT2),rows=Math.ceil(.29*k*S*COS)
-        for(let j=0;j<5;j++){
-          const x=(roof.x-1.82+j*.91-this.cx)*k,y=(roof.y-.91-this.cy)*k
-          const shades=E.rampOf(color([0xc3462e,0xfaf0d8,0x397e9b,0xd69d4c,0xfff5d5][j]))
-          for(let h=0;h<4;h++){
-            const d=Math.sin(tick*3.6+j+h*.36)*breeze*(h+1)*k*.073
-            // A piece of cloth has one visible plane. Sample each column
-            // directly instead of constructing twenty solid wooden boxes.
-            for(let u=0;u<=width;u++){
-              const c=shades[u===width||u===(width>>1)?2:3]
-              for(let v=0;v<=rows;v++)
-                E.plot(x+(u/width-.5)*.62*k,y+d,(12-h*.269-.29*v/rows)*k,c)
-            }
-          }
-        }
-      }
-    }
+    const k=this.scale
     const castle=objects.find(o=>o.kind==='castle')
     if(life.today(castle.id)){
       const x=(castle.x-this.cx)*k,y=(castle.y-this.cy)*k
@@ -553,6 +540,11 @@ export class View{
   }
   draw(life,time,dt=0,session=null){
     this.frameCourt(life,dt,session)
+    if(session?.rule.isolated){
+      session.draw(new Court(this,session.game,E))
+      present()
+      return
+    }
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
     this.sample(life)
     E.pendingShadows.length=0

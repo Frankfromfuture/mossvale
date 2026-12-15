@@ -68,20 +68,6 @@ function oldBridge(A,x,y){
     A.tuft(x-5+Math.cos(a)*1.24,y+Math.sin(a)*1.24,-1.02,.12,j%2?cream:red,.1)
   }
 }
-export function terrace(A,x,y){
-  A.box(x,y,9.17,6.32,5.73,.58,0xdac2a8)
-  for(let i=-5;i<=5;i++)A.box(x+i*.54,y,9.753,.52,5.21,.03,i%2?0xb99674:0xd0a77d)
-  for(const s of [-1,1]){
-    A.box(x+s*3,y,9.74,.2,5.72,.66,0xe8ccae)
-    A.box(x,y+2.72*s,9.74,6.19,.18,.46,0xe8ccae)
-    A.box(x+s*2.35,y-.91,9.76,.14,.14,2.41,timber)
-    A.round(x+s*2.51,y-s*2.13,9.75,.42,.67,red,7)
-    A.tuft(x+s*2.51,y-s*2.13,10.64,.6,0x5a8232)
-  }
-  A.line([x-2.35,y-.91,12],[x+2.35,y-.91,12],deep)
-  A.round(x+1.54,y+1.24,9.79,.48,.57,0xae783b,10,.58)
-  A.round(x+1.54,y+1.24,10.36,.48,.015,timber,10)
-}
 function courtSeat(A,x,y,back=true){
   const frame=0x244748
   for(const side of [-1,1]){
@@ -269,7 +255,7 @@ function snowPark(A,x,y){
   }
 }
 export function grounds(A){
-  const draw=[lawn,oldBridge,terrace,clay,ramp,beach,wicket,snowPark]
+  const draw=[lawn,oldBridge,null,clay,ramp,beach,wicket,snowPark]
   for(const field of fields){
     if(field.roof)continue
     A.id=401+field.i
