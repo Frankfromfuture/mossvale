@@ -27,6 +27,9 @@ export function districtPoint(x,y){
   if(y>=32)return {x:x+(x<0?-1:2),y:y+5}
   return {x:x*landScale,y:y*landScale}
 }
+// The inn and its flat roof share one footprint. Keep the existing floor
+// scale and front step while extending the two side walls to the parapet.
+export const terraceSize={width:21,depth:12.6}
 // Public entrances always face the quay (+Y). The id also binds interior, services and jobs.
 export const houses=[
  ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
@@ -52,7 +55,8 @@ export const houses=[
 ].map(([id,name,x,y,w,d,h,wall,roof,desc],i)=>{
   x=lot(x);y=id==='mill'?-24:lot(y)
   const scale=(id==='beacon'?7:Math.min(9,Math.max(7.5,Math.round((w+1.95)*2)*.5)))/13.5
-  w=13.5*scale;d=10.84*scale
+  d=10.84*scale
+  w=id==='inn'?terraceSize.width*(d/terraceSize.depth):13.5*scale
   return {id,name,x,y,w,d,scale,h,wall,roof,desc,i,type:'house',door:{x,y:y+d/2+1}}
 })
 for(const site of neighbourhoods){
@@ -260,6 +264,8 @@ export const games=[
 // Half extents, open approach and the street that leads to the playing surface.
 const courts=[
  [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],
+ // This is the planting exclusion on the ground. The hotel walls are
+ // checked separately, and the playable roof is sized by terraceSize.
  [3.25,2.95,0,0,'山雀旅店 · 风铃晒台'],[7.5,4.5,-5,0,'北山俱乐部'],
  [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']

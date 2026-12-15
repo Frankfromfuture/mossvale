@@ -1,13 +1,13 @@
 // One high-resolution roof surface on the inn, in street and play views.
 // Local cloth coordinates are measured in the terrace model, not town metres.
 import {Art,X,Y,Z,tint,mix,deep,timber,iron,brass} from './raster.js'
-import {clamp,hash,byId} from './world.js'
+import {clamp,hash,byId,terraceSize} from './world.js'
 import {lerp} from './court.js'
 
-const inn=byId.inn,depth=12.6
+const inn=byId.inn
 export const roof={
-  scale:inn.d/depth,z:inn.h+.38,
-  width:21,depth,span:276,offset:-15,
+  ...terraceSize,scale:inn.d/terraceSize.depth,z:inn.h+.38,
+  span:276,offset:-15,
   lines:[
     {left:-6.8,right:9.1,y:-3.68,z:4.38},
     {left:-9.2,right:9.1,y:-.1,z:4.04},
@@ -54,7 +54,7 @@ function planter(a,x,y,r,flowers=false){
 }
 function buildRoof(){
   const a=new Art(432,304,167,780)
-  a.box(0,0,-.27,roof.width+.24,roof.depth+.24,.1,0xffdfab)
+  a.box(0,0,-.27,roof.width,roof.depth,.1,0xffdfab)
   a.box(0,0,-.16,roof.width,roof.depth,.15,0x87462f)
   // Broken bond terracotta pavers, with a cool shadow under the coping.
   for(let j=0;j<14;j++)for(let i=-1;i<15;i++){
@@ -66,8 +66,8 @@ function buildRoof(){
   for(const d of [-1,1]){
     a.box(d*(half-.19),0,0,.38,roof.depth,.44,0xe4b984)
     a.box(0,d*(side-.19),0,roof.width,.38,.44,0xe4b984)
-    for(let i=0;i<15;i++)a.box(-half+(i+.5)*1.4,d*(side-.19),.44,1.36,.52,.14,0xffdea7)
-    for(let i=0;i<9;i++)a.box(d*(half-.19),-side+(i+.5)*1.4,.44,.52,1.36,.14,0xffdea7)
+    for(let i=0;i<15;i++)a.box(-half+(i+.5)*1.4,d*(side-.26),.44,1.36,.52,.14,0xffdea7)
+    for(let i=0;i<9;i++)a.box(d*(half-.26),-side+(i+.5)*1.4,.44,.52,1.36,.14,0xffdea7)
   }
   stairwell(a)
   planter(a,-9.28,5.02,.76,true);planter(a,-7.93,5.23,.44)

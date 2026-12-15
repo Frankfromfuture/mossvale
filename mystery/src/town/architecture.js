@@ -1,6 +1,5 @@
 import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
 import {hash} from './world.js'
-import {roof as terrace} from './rooftop.js'
 
 const glass=0x364952,red=0xbf4e32,green=0x376454
 // Paint flush details on the two visible faces before installing windows.
@@ -211,7 +210,7 @@ export function house(A,b){
       else for(const k of [-1,1])frame(A,x+k*w*.31,f,.87,.8,1.17,shutter,false,w>5.2)
     }else for(let i=0;i<n;i++){
       const px=l+w/n*(i+.5)
-      frame(A,px,f,z+.65,.71,1.11,shutter,false,w/n>1.54)
+      frame(A,px,f,z+.65,id==='inn'?1.12:.71,1.11,shutter,false,w/n>1.54)
       if(exposed&&i)A.box(l+w*i/n,f,z,.14,.11,h/floors,timber)
     }
     for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)
@@ -220,17 +219,9 @@ export function house(A,b){
   const hip=['hall','clinic','post','station','school','bath'].includes(b.style||id)
   const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(b.style||id)
   if(id==='inn'){
-    // A cantilevered timber deck spans both gables without changing the
-    // stairwell, navigable floors or the width of the alley below.
-    const span=terrace.width*terrace.scale
-    for(const sign of [-1,1])for(let j=-2;j<=2;j++){
-      const wall=x+sign*w/2,tip=x+sign*(span/2-.22),v=y+j*d*.21
-      A.box((wall+tip)/2,v,h-.16,Math.abs(tip-wall)+.32,.23,.24,timber)
-      A.line([wall,v,h-1.02],[tip,v,h-.08],timber,4,true)
-    }
-    A.box(x,y,h-.04,span+.18,d+.18,.23,timber)
-    A.box(x,y,h+.19,span+.26,d+.26,.1,0xe9bf84)
-    A.box(x,y,h+.29,span,d,.05,0xc06842)
+    A.box(x,y,h-.04,w,d,.23,timber)
+    A.box(x,y,h+.19,w,d,.1,0xe9bf84)
+    A.box(x,y,h+.29,w,d,.05,0xc06842)
   }else roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
   if(!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
   if(shop){
