@@ -78,7 +78,7 @@ header button,footer button,#mini .scales{pointer-events:auto}
 nav.wood{background-color:#7a422f;gap:3px;padding:2px}
 /* Follow the two 2px steps of --notch. Each corner joins both straight
    edges with an L, painted inside the button without changing its hit area. */
-:where(nav button,.actions button,#indoors button,.guest-tag,.guest-tabs button,.guest-options button,
+:where(nav button,.actions button,#indoors button,.resident-tools button,.guest-tabs button,.guest-options button,
        .guest-pages button,.guest-faces button,.guest-auto,.moments button,.print,.talk-ink button,
        .back,.cross,#pace,#camera-bar [data-act=shutter])::before{
   content:"";position:absolute;inset:var(--rim-inset,0);pointer-events:none;
@@ -510,22 +510,34 @@ nav [data-act=slow]{background-color:#ffe09b}
 @media(max-width:404px){nav.wood{gap:1px}nav button{font-size:13px}nav .px{width:29px;height:29px}}
 @media(max-width:346px){nav button{font-size:12px}nav .px{width:25px;height:25px}}
 
-/* A pinned portrait and one gold star identify the same neighbour everywhere. */
-#special{position:absolute;left:0;top:79px;display:flex;gap:7px;padding:4px 9px 5px 5px;max-width:212px;min-height:56px;background-color:var(--pine);color:var(--gold);text-align:left;border-width:8px}
-#special .px{width:30px;height:30px}
-#special .face{width:36px;height:43px;background:#f5c978;clip-path:var(--notch)}
-#special span{min-width:0}
-#special b,#special small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.45}
-#special small{font-size:12px;color:#fff1bc}
-.guest-pin{position:absolute;transform:translate(-50%,-95%);pointer-events:none;filter:drop-shadow(1px 2px #452536)}
-.guest-pin .px{width:28px;height:28px}
-.overhead.guest-tag{min-height:30px;padding:3px 8px 4px 5px;gap:3px;--rim:#582f2e;--rim-inset:-2px;border:2px solid transparent;background:#ffdc87;box-shadow:inset 0 2px #fff6bd,inset 0 -3px #d99149;color:#412638;clip-path:var(--notch);font-size:14px}
-.guest-tag span{display:block;max-width:75px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.guest-tag .px{width:20px;height:20px}
-.guest-row{margin-bottom:12px}
-.guest-row .row{background-color:#ffdb87;text-align:left}
-.guest-row .face{width:35px;height:42px}
-.guest-row span b{overflow-wrap:anywhere}
+/* The roster keeps each person's position when their star changes. */
+.resident-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.resident-entry{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:#fff0cc;clip-path:var(--notch);box-shadow:inset 0 -3px #d5a061,inset 0 2px #fffae4,inset 2px 0 #f7ca83,inset -2px 0 #eec285}
+.resident-entry:has(.resident-star[aria-pressed=true]){background:#ffdf93;box-shadow:inset 0 -3px #bc783e,inset 0 2px #fff7be}
+.resident-entry .row{display:flex;align-items:center;gap:6px;padding:9px 2px 11px 7px;background:none;box-shadow:none;min-width:0}
+.resident-entry .row .face{flex:none;width:35px;height:42px}
+.resident-entry .row b,.resident-entry .row small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.resident-entry .row b{font-size:14px}
+.resident-entry .row small{font-size:12px}
+.resident-entry .row em{font-size:12px;gap:1px;white-space:nowrap}
+.resident-entry .row em .px{width:14px;height:14px}
+.resident-tools,.resident-profile-tools{display:flex;align-items:center;gap:4px;padding:0 7px 2px 0}
+.resident-profile-tools .actions{margin:0}
+.resident-tools button,.resident-star{clip-path:var(--notch);min-height:42px;min-width:44px;font-size:14px}
+.resident-tools .resident-edit{--rim:#a26137;background:#f7d393;box-shadow:inset 0 4px #fff0c3,inset 0 -5px #cf8c53}
+.resident-tools .resident-go{--rim:var(--pine);color:#fff4c6;background:var(--moss);box-shadow:inset 0 4px #749577,inset 0 -5px #224e47}
+.resident-star{--rim:#daa663;background:#ffecc1}
+.resident-star .px{width:22px;height:22px;filter:grayscale(1) sepia(.6);opacity:.6}
+.resident-star[aria-pressed=true]{--rim:#803c26;background:#99512c;box-shadow:inset 0 4px #d0833b,inset 0 -5px #703625}
+.resident-star[aria-pressed=true] .px{filter:drop-shadow(0 1px #6d2d20);opacity:1}
+.resident-profile-tools .resident-star{margin-right:4px}
+.resident-pin{position:absolute;transform:translate(-50%,-95%);filter:drop-shadow(1px 2px #452536)}
+.resident-pin .px{width:22px;height:22px}
+.overhead[data-kind=star]{align-items:end;padding-bottom:2px}
+.overhead[data-kind=star] .px{width:18px;height:18px;filter:drop-shadow(0 2px #502b2d)}
+@media(hover:hover){.resident-tools button:hover,.resident-star:hover{filter:brightness(1.1)}.resident-entry .row:hover{background:#ffdc82}}
+@media(max-width:751px){.resident-list{grid-template-columns:1fr}}
+@media(max-width:370px){.resident-entry .row{gap:4px}.resident-entry .row .face{width:30px;height:36px}.resident-tools{gap:2px;padding-right:4px}.resident-tools button{min-width:39px}}
 .guest-card .body{padding-top:12px}
 .guest-banner{display:flex;gap:16px;align-items:center;padding:10px 15px;min-width:0;background:linear-gradient(135deg,#356758,#255050);box-shadow:inset 0 3px #65916b,inset 0 -4px #1a3938;color:#fff4c8;clip-path:var(--notch)}
 .guest-face{display:grid;align-self:stretch;place-items:center;background:repeating-linear-gradient(135deg,#ffdc94 0 7px,#ffcf7d 7px 14px);width:78px;min-height:78px;flex:none;clip-path:var(--notch);box-shadow:inset 0 0 0 3px #d09044,inset 0 0 0 6px #ffebad}
@@ -589,9 +601,6 @@ nav [data-act=slow]{background-color:#ffe09b}
 .guest-extract p{margin:6px 0}
 @media(hover:hover){.guest-questions button:hover,.guest-tabs button:hover{filter:brightness(1.08)}}
 @media(max-width:760px){
-  #special{top:65px;max-width:159px;min-height:45px;gap:4px;padding:3px 5px;font-size:14px}
-  #special .px{width:24px;height:24px}
-  #special .face{width:28px;height:34px}
   .guest-editor{height:min(94dvh,810px)}
   .guest-editor .body{padding:8px}
   .guest-banner{gap:10px;padding:7px 9px}
@@ -609,7 +618,6 @@ nav [data-act=slow]{background-color:#ffe09b}
   .guest-agenda>div{grid-template-columns:46px 1fr 1.12fr;font-size:13px}
 }
 @media(max-width:635px){
-  #indoors:not([hidden])~header #special{top:122px;max-width:150px}
   .guest-steps button{min-width:0}
 }
 @media(max-height:590px){

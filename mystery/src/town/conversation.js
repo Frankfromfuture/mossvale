@@ -112,7 +112,7 @@ export function attachTalk(box,p,life,app,resume,onTopic){
     locked(true)
     try{
       const response=await fetch('./api/town-chat',{method:'POST',credentials:'same-origin',signal:controller.signal,
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,...(p.special?{profile:p.special}:{}),...(topic?{topic}:{text})})})
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,...(p.profile?{profile:p.profile}:{}),...(topic?{topic}:{text})})})
       if(!response.ok)throw Error(String(response.status))
       const data=await response.json()
       if(request!==controller)return

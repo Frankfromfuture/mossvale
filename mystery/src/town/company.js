@@ -1,6 +1,6 @@
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
-import {pastimes,corners,keepsakes} from '../../shared/town-residents.mjs'
+import {residents,pastimes,corners,keepsakes} from '../../shared/town-residents.mjs'
 
 export function corner(life){
   const {x,y}=life.hero,b=life.room?.house.id
@@ -24,8 +24,8 @@ export function remember(life,p,act,detail=''){
 }
 export function greeting(life,p){
   const {s}=life,book=s.friends[p.id],m=book?.events[0]
-  if(p.special?.tie==='仇人')return m?'上次的事我还记得。这回又找我做什么？':p.line
-  const nick=p.special?(p.line.startsWith(p.special.call+'，')?p.special.call+'，':''):s.hearts[p.id]>=4?['老朋友','搭档','小邻居','知己'][p.i%4]+'，':''
+  if(p.profile?.tie==='仇人')return m?'上次的事我还记得。这回又找我做什么？':p.line
+  const nick=p.profile?(p.line.startsWith(p.profile.call+'，')?p.profile.call+'，':''):s.hearts[p.id]>=4?['老朋友','搭档','小邻居','知己'][p.i%4]+'，':''
   if(life.company?.person===p&&life.company.joined&&corner(life)===6){
     const detail=homeDetail(s)
     return nick+(detail==='photo'?'刚进门就看见墙上那张照片了。是你拍的吧？':detail?'你家这件'+keepsakes[detail]+'摆得正合适。':'你家这扇窗正好能看见河。')
@@ -35,7 +35,7 @@ export function greeting(life,p){
     const line={mail:'你寄来的那张明信片，我收在抽屉里了。',gift:'你上回送我的礼物，我一直记着呢。',wish:'多亏你上回帮忙。',home:'上次去你家，那扇窗我还记得。',photo:'那张合照洗出来了吗？',party:'上回在'+corners[m.place]+'碰见你，真巧。'}[m.act]
     return nick+then+(line||'上次咱们在'+corners[m.place]+pastimes[m.act]+'。今天想去哪儿？')
   }
-  return p.special?p.line:nick
+  return p.profile?p.line:nick
 }
 export function chatFacts(life,p){
   const {s,company:c}=life
@@ -53,14 +53,14 @@ export const invitations=[
 export function letters(life){
   const {s}=life,d=day(s)
   if(s.note||s.lastNote===d||s.minutes<s.postAt||life.company||life.hero.flight)return
-  const people=life.people.filter(p=>s.hearts[p.id]||s.friends[p.id]||p.special&&p.special.tie!=='仇人')
+  const people=life.people.filter(p=>s.hearts[p.id]||s.friends[p.id]||p.profile&&p.profile.tie!=='仇人')
   if(!people.length)people.push([...life.people].sort((a,b)=>dist(a,life.hero)-dist(b,life.hero))[0])
   const p=people.sort((a,b)=>(s.friends[a.id]?.asked||0)-(s.friends[b.id]?.asked||0)||
     (s.hearts[b.id]||0)-(s.hearts[a.id]||0))[0]
   const book=s.friends[p.id]??={events:[]}
   const present=book.present&&d>=book.present&&!book.given
   const visit=life.room?.house===byId.home&&!!memories(s,p).length
-  const plan=p.special?.tie==='仇人'?3:visit?4:book.asked?(book.plan+1)%5:({七月:1,乔木:0,小满:3,南星:3,果果:2,咖啡:0,画画:1,花草:2,散步:3})[p.special?.likes[0]||p.name]??p.i%4
+  const plan=p.profile?.tie==='仇人'?3:visit?4:book.asked?(book.plan+1)%5:({七月:1,乔木:0,小满:3,南星:3,果果:2,咖啡:0,画画:1,花草:2,散步:3})[(p.profile?.details?.likes?p.profile.likes[0]:residents[p.i]?.name)||p.name]??p.i%4
   s.lastNote=book.asked=d;book.plan=plan
   s.note={who:p.i,plan,day:d,gift:present?['flower','shell','book','teaLeaf','apple'][p.i%5]:null}
   life.notice=p.name+(visit?'想过来做客':'捎来一张字条')+' · 打开「生活」看看'
@@ -123,12 +123,12 @@ export function together(life,dt){
     c.wait+=dt
     if(c.wait>16&&!c.spoke){
       c.spoke=true
-      c.murmur=p.name+' · '+(p.special?.tie==='仇人'?'就坐一会儿。':climate(life.s)===2?'雨落在树叶上，听着比瓦上轻。':p.name==='乔木'?'你慢慢坐，我不赶时间。':p.name==='七月'?'刚才那片云的边上有一点橙。':life.room?'在这儿坐着，连钟都走得慢。':'再待一会儿吧。')
+      c.murmur=p.name+' · '+(p.profile?.tie==='仇人'?'就坐一会儿。':climate(life.s)===2?'雨落在树叶上，听着比瓦上轻。':p.i===11?'你慢慢坐，我不赶时间。':p.i===21?'刚才那片云的边上有一点橙。':life.room?'在这儿坐着，连钟都走得慢。':'再待一会儿吧。')
     }
     return
   }
   c.joined=true;c.wait=0
   const detail=corner(life)===6?homeDetail(life.s):''
   remember(life,p,c.act,detail)
-  life.notice=p.name+' · '+(p.special?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.name==='南星'?'听，船靠岸了。':'我来啦。')
+  life.notice=p.name+' · '+(p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.i===15?'听，船靠岸了。':'我来啦。')
 }

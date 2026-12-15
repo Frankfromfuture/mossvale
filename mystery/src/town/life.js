@@ -1,4 +1,4 @@
-import {nowDoing,profile,townPerson} from '../../shared/town-special.mjs'
+import {nowDoing,profile,specialId,timeOffset,townPerson,interests} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
@@ -76,16 +76,16 @@ function meeting(s,p,slot){
   return gatherings[outings[slot][index]]
 }
 export function plan(s,p,slot=programme(s)){
-  if(p.special){
+  if(p.i>=residents.length&&p.profile){
     const minute=Math.floor(s.minutes),sky=climate(s)
     if(p.agenda?.minute!==minute||p.agenda.sky!==sky||p.agenda.festival!==s.festival){
-      const [,phase,site,task]=nowDoing(p.special,minute%1440,day(s),sky)
+      const [,phase,site,task]=nowDoing(p.profile,minute%1440,day(s),sky)
       const fair=s.festival&&minute%1440>=1080&&phase!=='home'&&!shelter(sky)
       p.agenda={minute,sky,festival:s.festival,plan:fair?['fair','参加灯会',objects[0]]:[phase,task,byId[site]]}
     }
     return p.agenda.plan
   }
-  const h=mod(s.minutes-p.i%6*6,1440)/60,storm=shelter(climate(s))
+  const h=mod(s.minutes-p.i%6*6-timeOffset(p.profile?.clock),1440)/60,storm=shelter(climate(s))
   if(slot>=0){
     const spot=meeting(s,p,slot)
     if(spot)return ['play',spot.name+' · '+spot.event.activity,spot]
@@ -99,8 +99,14 @@ export function plan(s,p,slot=programme(s)){
     return ['play','去'+game.name,game]
   }
   if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread'][p.i%4]]]
-  if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',workLines[p.i],byId[p.work]]
-  if(h<17.5)return ['visit','串门',byId[p.visit]]
+  if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',p.workTask||workLines[p.i],byId[p.work]]
+  if(h<17.5){
+    if(p.profile?.details.likes){
+      const likes=p.profile.likes,[place,task]=interests[likes[(day(s)-1)%likes.length]]
+      return ['visit',task,byId[place]]
+    }
+    return ['visit','串门',byId[p.visit]]
+  }
   if(h<19)return ['dinner','吃晚饭',byId[['fish','bread','inn','cafe'][p.i%4]]]
   return ['walk','散步',stops[p.i%stops.length]]
 }
@@ -118,21 +124,32 @@ export class Life {
       this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z
     }
     this.locate()
-    this.people=residents.map(p=>{
+    // A legacy personal character keeps its id and position after the original
+    // 24 slots. Photos refer to slots; friendship and errands refer to ids.
+    const savedEdits=s.edits||{},roster=[...residents]
+    const legacy=s.special||Object.values(savedEdits).find(r=>specialId.test(r?.id))
+    const extra=profile(legacy)
+    if(extra&&specialId.test(extra.id))roster.push(townPerson(extra))
+    s.edits={}
+    delete s.special
+    const names=new Set()
+    this.people=roster.map(base=>{
+      const raw=base.i===residents.length?legacy:savedEdits[base.id]
+      const info=raw?.id===base.id?profile(raw):null
+      let p=base
+      if(info&&!names.has(info.name)){
+        const look=overrides(raw.look)
+        s.edits[base.id]={...info,look}
+        p={...townPerson(info),...appearance(info,look)}
+      }
+      names.add(p.name)
       const goal=plan(s,p)[2],target=goal.door||goal
       const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1})),...blank(),wait:0,social:0,inside:false}
     })
-    const info=profile(s.special)
-    if(info)this.setSpecial(info,s.special.look,true)
-    else delete s.special
-    const occupied=new Map()
-    for(const p of this.people){
-      const room=rooms[byId[p.home].i],n=occupied.get(room)||0
-      if(!p.special)p.bedroom=room.floors.length>1?1+n%(room.floors.length-1):0
-      occupied.set(room,n+1)
-    }
+    s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
+    this.assignBedrooms()
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
     for(const p of this.people)if(p.phase==='home'){
@@ -141,41 +158,34 @@ export class Life {
       p.path=[];p.inside=true;p.walking=false
     }
   }
-  setSpecial(info,custom,loading=false){
-    const previous=this.special,look=overrides(custom)
-    const data={...townPerson(info),...appearance(info,look),agenda:null}
-    if(previous){
-      if(this.company?.person===previous)this.stand(true)
-      if(this.invite===previous.id)this.invite=null
-      if(previous.want!==data.want&&this.s.favours[previous.id]===1)delete this.s.favours[previous.id]
-      Object.assign(previous,data,{phase:null,outing:null,social:0})
-    }else{
-      const spawn=loading?byId[data.home].door:objects[0]
-      this.special={...data,...closest({x:spawn.x+2,y:spawn.y+.5}),...blank(),wait:0,social:0,inside:false}
-      this.people.push(this.special)
+  assignBedrooms(){
+    const occupied=new Map()
+    for(const p of this.people){
+      const room=rooms[byId[p.home].i],n=occupied.get(room)||0
+      const floor=room.floors.length>1?1+n%(room.floors.length-1):0
+      if(p.phase==='home'&&p.bedroom!==floor)p.phase=null
+      p.bedroom=floor
+      occupied.set(room,n+1)
     }
-    this.s.special={...info,look}
-    const p=this.special
-    p.bedroom=Math.min(rooms[byId[p.home].i].floors.length-1,1)
-    if(!loading)this.routeNPCs()
-    return p
   }
-  removeSpecial(){
-    const p=this.special,s=this.s
-    if(!p)return
-    if(this.company?.person===p||this.appointment?.p===p)this.stand(true)
-    if(this.target===p){this.target=null;if(!this.hero.flight)this.hero.path=[]}
-    if(this.invite===p.id)this.invite=null
-    if(s.note?.who===p.i)delete s.note
-    for(const map of [s.hearts,s.friends,s.favours])delete map[p.id]
-    for(const key of Object.keys(s.used))if(key.endsWith(p.id))delete s.used[key]
-    for(const photo of s.album){
-      photo.friends=photo.friends.filter(i=>i!==p.i)
-      if(photo.mail?.who===p.i)delete photo.mail
-    }
-    this.people.pop()
-    this.special=null;delete s.special
+  setResident(info,custom){
+    const p=this.people.find(q=>q.id===info.id)
+    if(!p||this.people.some(q=>q!==p&&q.name===info.name))return false
+    if(p.i===residents.length&&this.s.favours[p.id])info={...info,errand:p.want}
+    const look=overrides(custom),next=townPerson(info)
+    for(const q of this.people)if(q.friend===p.name)q.friend=info.name
+    this.s.edits[p.id]={...info,look}
+    Object.assign(p,next,appearance(info,look),{agenda:null})
+    this.assignBedrooms()
+    this.routeNPCs()
+    return true
   }
+  starred(p){return this.s.stars.includes(p.id)}
+  toggleStar(p){
+    if(this.starred(p))this.s.stars=this.s.stars.filter(id=>id!==p.id)
+    else this.s.stars.push(p.id)
+  }
+
   record(msg){
     const s=this.s
     s.log.unshift({t:clock(s.minutes),d:day(s),msg});s.log.length=Math.min(s.log.length,20)
@@ -253,7 +263,7 @@ export class Life {
   }
   go(p,dest){
     const to=dest.door||dest
-    const enter=dest.type==='house'&&(p.phase==='rain'||p.phase==='home'||p.phase==='work'&&(p.special||p.i<20&&p.i!==7))
+    const enter=dest.type==='house'&&(p.phase==='rain'||p.phase==='home'||p.phase==='work'&&(p.i>=residents.length||p.i<20&&p.i!==7||p.work!==residents[p.i].work))
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
     p.to=dest;p.wait=0;p.indoorUntil=0
     if(dest.event){
@@ -337,10 +347,10 @@ export class Life {
         }
         if(p.to.event&&!p.path.length){this.join(p);continue}
         if(p.social>0){p.social-=sim;p.walking=false;continue}
-        if(p.path.length){walk(p,sim*(p.special?1.97*p.style.stride:1.54+p.i%5*.18));continue}
+        if(p.path.length){walk(p,sim*(p.i>=residents.length?1.97*p.style.stride:1.54+p.i%5*.18));continue}
         p.walking=false
         if(this.invite===p.id){p.wait=2;continue}
-        if(p.phase==='home'||p.phase==='rain'||p.special&&p.phase==='work'){p.inside=true;continue}
+        if(p.phase==='home'||p.phase==='rain'||p.i>=residents.length&&p.phase==='work'){p.inside=true;continue}
         if(p.to===p.goal&&p.phase==='work'&&p.i<20&&p.i!==7&&!p.wait){
           p.inside=true;p.indoorUntil=s.minutes+18+this.r()*23;continue
         }
@@ -354,7 +364,7 @@ export class Life {
         }
         p.wait-=sim
         if(p.wait<=0){
-          if(p.special||p.to!==p.goal)this.go(p,p.goal)
+          if(p.i>=residents.length||p.to!==p.goal)this.go(p,p.goal)
           else if(this.r()<.58)this.go(p,stops[Math.floor(this.r()*stops.length)])
           else this.go(p,p.goal)
         }

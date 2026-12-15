@@ -57,7 +57,7 @@ export class TownUI extends Panels{
           a+=this.btn('睡到明早',()=>{life.time(1440-mod(s.minutes,1440)+420);this.close();this.app.toast('早上好。今天又有新鲜的果子可摘了。')})
           if(id==='home')a+=this.btn('翻日记',()=>this.log())
           break
-        case 'mill':a+=this.once('mill','帮忙装袋',()=>{life.add('wheat');life.time(35);return '装完最后一袋，石叔分了你一把小麦。'});break
+        case 'mill':a+=this.once('mill','帮忙装袋',()=>{life.add('wheat');life.time(35);return '装完最后一袋，'+life.people[0].name+'分了你一把小麦。'});break
         case 'school':a+=this.once('school','给孩子们读故事',()=>{life.time(40);life.add('paper');life.bond(life.people[1],1);return '孩子们画了一张杉树明信片送给你。'});break
         case 'stars':a+=this.btn('等到观星时分',()=>{
           life.time(mod(1215-s.minutes,1440))
@@ -68,7 +68,7 @@ export class TownUI extends Panels{
         case 'station':a+=this.travel(b,stops);break
         case 'boat':a+=this.travel(b,ferry);break
         case 'hall':a+=this.btn('看委托',()=>this.jobs(),'strong')+this.btn('查看预报',()=>this.weather());break
-        case 'post':a+=this.once('mail','整理投递袋',()=>{life.add('paper');life.time(20);s.wallet+=4;return '信件分好了。小满送你一张明信片和 4 枚铜币。'});break
+        case 'post':a+=this.once('mail','整理投递袋',()=>{life.add('paper');life.time(20);s.wallet+=4;return '信件分好了。'+life.people[7].name+'送你一张明信片和 4 枚铜币。'});break
         case 'bath':a+=this.once('bath','泡一会儿温泉',()=>{life.time(60);life.add('teaLeaf');return '泡完温泉，温棠递来一杯薄荷茶。'});break
         case 'cafe':a+=this.once('cafe','在吧台帮工',()=>{s.wallet+=6;life.time(45);return '洗好一摞咖啡杯，挣了 6 枚铜币。'});break
         case 'beacon':

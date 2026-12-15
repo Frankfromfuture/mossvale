@@ -1,4 +1,5 @@
-import {careers} from '../../shared/town-special.mjs'
+import {careers,original} from '../../shared/town-special.mjs'
+import {look} from './wardrobe.js'
 import {mix} from './raster.js'
 
 // Keep the 96 original combinations stable when adding new custom cuts.
@@ -60,25 +61,45 @@ export function describeLook(text){
   if(result.cut!=null&&result.hat==null)result.hat=0
   return result
 }
+function nearest(palette,value){
+  const distance=c=>[0,8,16].reduce((n,i)=>n+(((c>>i)&255)-((value>>i)&255))**2,0)
+  return palette.indexOf(palette.reduce((a,b)=>distance(a)<=distance(b)?a:b))
+}
 export function appearance(info,custom){
   const {age,gender,job,traits,likes}=info
-  const female=gender==='女',senior=age>=60,young=age<16
+  const female=gender==='女',senior=age>=60,young=age!=null&&age<16
+  const base=original(info.id),native=base&&look(base)
+  const keep=native&&age==null&&gender==='不设定'&&(!info.details.job||base.job===info.details.job)
+  const edits={...describeLook(info.details?.features),...overrides(custom)}
   const [,,prop,coat,hat]=careers[job]
   const mood=({温柔:0,慢热:3,外向:1,寡言:2,幽默:4,直率:2,细心:0,理性:2,嘴硬:5,敏感:3,疏离:5,倔强:5})[traits[0]]??0
   const adjusted={
     cut:female?(senior?4:young?6:age>38?1:5):gender==='男'?(senior?8:young?0:2):3,
     hair:age>74?6:senior?5:female?1:0,hat:Math.max(0,hats.indexOf(hat)),beard:senior&&gender==='男'?1:0,
     specs:Number(['老师','作家','医生'].includes(job)||senior),skin:1,build:young?0:gender==='男'?2:1,
-    mood,coat:coats.indexOf(coat),color:hue[likes[0]]??0,...describeLook(info.details?.features),...overrides(custom)
+    mood,coat:coats.indexOf(coat),color:hue[likes[0]]??0
   }
-  const a=adjusted,shirt=colors[a.color],accent=colors[(a.color+5)%colors.length]
+  if(keep)Object.assign(adjusted,{
+    cut:cuts.indexOf(native.cut),hat:hats.indexOf(native.hat??null),beard:beards.indexOf(native.beard??null),
+    specs:Number(!!native.specs),skin:nearest(tones,native.skin),hair:nearest(hair,native.hair),color:nearest(colors,base.color),
+    build:native.build<1?0:native.build>1.14?2:1,coat:Math.max(0,coats.indexOf(native.coat))
+  })
+  const a={...adjusted,...edits}
+  if(keep&&!Object.keys(edits).length)return {style:native,color:base.color,choices:a,native:true}
+  const shirt=keep&&edits.color==null?base.color:colors[a.color],accent=colors[(a.color+5)%colors.length]
   const expression=[...moods[a.mood]]
   if(senior)expression[3]='lines'
   const style={skin:tones[a.skin],hair:hair[a.hair],cut:cuts[a.cut],beard:beards[a.beard],specs:!!a.specs,
     hat:hats[a.hat],hatColor:hats[a.hat]==='toque'?0xffefcf:mix(shirt,0xffecb0,.15),
-    coat:coats[a.coat],prop,trim:mix(accent,0xffe6a7,.4),expression,build:[.89,1.04,1.19][a.build],
+    coat:coats[a.coat],prop:base&&base.job===info.details.job?native.prop:prop,trim:mix(accent,0xffe6a7,.4),expression,build:[.89,1.04,1.19][a.build],
     height:young?.78:senior?.95:gender==='男'?1.08:1,lean:senior?.16:traits.includes('外向')?.1:.035,
     stride:senior?.76:traits.includes('外向')?1.16:.98,stance:[.15,.19,.23][a.build]}
+  if(keep){
+    for(const k of ['skin','hair','coat','build','height','lean','stride','stance'])if(edits[k]==null)style[k]=native[k]
+    if(edits.mood==null)style.expression=native.expression
+    if(edits.color==null)style.trim=native.trim
+    if(edits.hat==null&&edits.color==null)style.hatColor=native.hatColor||native.hair
+  }
   style.locks=mix(style.hair,0x27192b,.42);style.glint=mix(style.hair,0xffca8c,.27)
   style.seam=mix(style.hatColor,0x2e1a30,.29);style.fabric=mix(style.trim,0x2a1c33,.34)
   return {style,color:shirt,choices:a}

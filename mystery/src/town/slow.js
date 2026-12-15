@@ -145,7 +145,7 @@ export class SlowLife{
     const gift=n.gift?ui.btn(icon(n.gift)+'收下'+title(n.gift),()=>{
       life.add(n.gift);s.friends[p.id].given=true;n.gift=null;ui.done('收到了'+p.name+'带来的小礼物。')
     }):''
-    return '<div class="letter">'+face(p)+'<b>'+p.name+'的字条</b>'+para(p.special?.tie==='仇人'?'到河边说两句？':invitationLines[n.plan])+actions(gift+ui.btn(where,()=>{
+    return '<div class="letter">'+face(p)+'<b>'+p.name+'的字条</b>'+para(p.profile?.tie==='仇人'?'到河边说两句？':invitationLines[n.plan])+actions(gift+ui.btn(where,()=>{
       if(n.gift){life.add(n.gift);s.friends[p.id].given=true}
       delete s.note;this.trip(act,p,goal)
     },'strong')+ui.btn('改天吧',()=>{delete s.note;ui.app.save();ui.show()}))+'</div>'
@@ -165,7 +165,7 @@ export class SlowLife{
         b('回忆册','book',()=>this.album())+b('布置小屋','house',()=>this.decorate())+
         b('回家','lamp',()=>this.backHome())+b('请客喝茶','teaLeaf',()=>this.choose('home'))+
         b('环境音','on',()=>this.sound())
-      return {title:'慢生活',badge:'leaf',kind:'slow-page',html:this.ui.app.person.row()+meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
+      return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }
   sound(){

@@ -129,14 +129,12 @@ export class Panels{
       this.atlas??=new Atlas(this.app.art())
       const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:(this.life.special?this.app.person.row():'')+actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
-          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.special)+'<div class="stops">'+stops+'</div></div>',
+        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
+          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.people.filter(p=>this.life.starred(p)))+'<div class="stops">'+stops+'</div></div>',
         ready:root=>this.atlas.link(root,sorted)}
     })
   }
-  people(){
-    this.push(()=>({title:'镇上居民 · '+this.life.people.length,big:true,badge:'people',kind:'residents',html:this.app.person.row()+meta('点头像，去找街坊聊聊。')+grid(this.life.people.filter(p=>!p.special).map(p=>this.row(p.name+' · '+p.job,where(p),this.s.favours[p.id]===1?'有约':icon('heart')+(this.s.hearts[p.id]||0),()=>this.app.go(p),face(p))).join(''))}))
-  }
+  people(){this.app.residents.list()}
   jobs(){
     const {s,life}=this
     this.push(()=>{
@@ -167,7 +165,7 @@ export class Panels{
     })
   }
   talk(subject){
-    const {s,life}=this,p=subject.person||subject,w=p.want,cold=p.special?.tie==='仇人'
+    const {s,life}=this,p=subject.person||subject,w=p.want,cold=p.profile?.tie==='仇人'
     const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
     const hello=greeting(life,p)
     let line=hello.endsWith('，')?hello+previous():hello||previous(),page='hello',giftPage=0,resume=true
@@ -229,10 +227,10 @@ export class Panels{
       if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
       const question=this.btn('聊聊近况',news)
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
-      return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
+      return ask()+question+this.btn('陪我坐一会儿',()=>this.app.slow.start('sit',p))+this.btn('一起散步',()=>this.app.slow.start('walk',p))+this.btn('居民资料',()=>this.app.residents.open(p))+this.btn(icon('heart')+'送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))
     }
-    const relation=p.special?.details?.tie??p.special?.tie
-    this.at(subject,()=>({title:p.name,detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(line)+actions(choices())}))
+    const relation=p.profile?.details?.tie??p.profile?.tie
+    this.at(subject,()=>({title:p.name,detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(esc(line))+actions(choices())}))
   }
   weather(){
     const {s,life}=this
@@ -249,8 +247,8 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('特别的人')+para('点时钟下的星星，按相识、日常、模样、口吻创建一位虚拟街坊。按 P 查看去向和日程，地图上的星星也会跟着走。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找邮差小满，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
-      actions(this.go(this.life.people[7],'找小满')+this.btn('去玩游戏',()=>this.games()))+
+      head('镇上居民')+para('按 N 或 P 打开居民名册。点头像看日程，点编辑改资料。标星后，街坊头顶和地图上都会出现一颗小星星。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
+      actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('点下方的公园，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+

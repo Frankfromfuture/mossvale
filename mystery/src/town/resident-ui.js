@@ -1,26 +1,23 @@
-import {detailLimits,editDetails,genders,interpret,profile,routine,validName} from '../../shared/town-special.mjs'
+import {detailLimits,editDetails,genders,interpret,profile,placesOfStay,residentDraft,storyLimits,townPerson,validName} from '../../shared/town-special.mjs'
 import {memoryText,residents} from '../../shared/town-residents.mjs'
 import {byId,roomAt,mod} from './world.js'
-import {clock,day} from './life.js'
+import {clock,plan} from './life.js'
 import {face} from './wardrobe.js'
 import {appearance,options,preset} from './guest-look.js'
 import {analyse,readShots} from './speech-style.js'
 import {forgetTalk} from './conversation.js'
 import {memories} from './company.js'
 import {icon} from './sprites.js'
-import {$,actions,head,meta,para} from './panels.js'
+import {actions,head,meta} from './panels.js'
 
 const escape=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const names=['相识','日常','模样','口吻']
-const fresh=()=>({
-  id:'guest-'+Array.from(crypto.getRandomValues(new Uint8Array(12)),n=>n.toString(16).padStart(2,'0')).join(''),
-  name:'',age:26,gender:'女',call:'',notes:'',voice:'',look:{}
-})
 const field=(title,id,value,length,placeholder='',multi=false)=>{
   const attr=' data-field="'+id+'" maxlength="'+length+'" placeholder="'+escape(placeholder)+'" autocomplete="off"'
   return '<label class="guest-field">'+title+(multi?'<textarea rows="3"'+attr+'>'+escape(value)+'</textarea>':
     '<input type="text"'+attr+' value="'+escape(value)+'">')+'</label>'
 }
+const story=(d,key,label,hint)=>field(label,key,d[key],storyLimits[key],hint,true)
 const detail=(d,key,label,hint,multi=false)=>field(label,key,d.details[key],detailLimits[key],hint,multi)
 const select=(title,id,list,value)=>'<label class="guest-field">'+title+'<select data-look="'+id+'">'+
   list.map((v,i)=>'<option'+(i===value?' selected':'')+'>'+v+'</option>').join('')+'</select></label>'
@@ -38,32 +35,38 @@ function banner(d,build){
   const t=editDetails(d)
   const bio=[t.tie,Number.isFinite(d.age)?d.age+' 岁':'',t.job].filter(Boolean).join(' · ')
   const about=[t.traits,t.likes].filter(Boolean).join(' · ')||t.features
-  return '<div class="guest-banner"><div class="guest-face">'+face(build)+'</div><div><b data-name>'+escape(d.name||'特别的人')+'</b>'+
+  return '<div class="guest-banner"><div class="guest-face">'+face(build)+'</div><div><b data-name>'+escape(d.name||'街坊')+'</b>'+
     '<small data-bio>'+escape(bio)+'</small>'+(about?'<small data-traits>'+escape(about)+'</small>':'')+'</div></div>'
 }
 function identity(d){
   return '<div class="guest-fields">'+field('怎么称呼这个人','name',d.name,12,'填个名字或昵称')+
     field('这个人怎么叫你','call',d.call,12,'比如“小林”')+'</div>'+
     '<div class="guest-pair">'+genderOptions(d.gender)+
-    '<label class="guest-field">年龄<input type="number" inputmode="numeric" min="1" max="110" data-field="age" value="'+escape(d.age)+'"></label></div>'+
+    '<label class="guest-field">年龄<input type="number" inputmode="numeric" placeholder="未填写" min="1" max="110" data-field="age" value="'+escape(d.age)+'"></label></div>'+
     detail(d,'tie','和你的关系','比如，暗恋的人、外婆、曾经的室友')+
     detail(d,'features','长什么样 · 边写边看头像','比如，栗色长发，戴圆框眼镜，爱穿浅蓝色卫衣，笑起来很温柔。',true)+
+    story(d,'relationship','关系近况','比如，刚搬回镇上，还没找到机会好好聊聊。')+
+    story(d,'background','成长背景','在哪里长大？哪些事改变了这个人？')+
     field('你们之间的事','notes',d.notes,280,'比如，我们高中同桌。每次我紧张，阿澈都会先讲个冷笑话。',true)
 }
-function dayHint(d,today){
-  const rows=routine(d,today)
-  return [clock(rows[0][0])+' 吃早饭',byId[rows[1][2]].name,byId[rows[3][2]].name,'住在'+d.home].join(' · ')
+function dayHint(d){
+  const p=townPerson(d)
+  return [d.clock,byId[p.work].name,byId[p.visit].name,'住在'+d.home].join(' · ')
 }
-function daily(d,today){
+function daily(d){
   return detail(d,'traits','性格','比如，刚认识时话少，熟了以后爱开玩笑。',true)+
     detail(d,'likes','喜好','比如，喜欢拍照、养花，雨天会窝在窗边看小说。',true)+
     detail(d,'job','职业','比如，儿科护士、独立插画师')+
     '<div class="guest-fields">'+detail(d,'clock','作息','比如，早起，午后小睡')+
-    detail(d,'home','住处','比如，山脚下的小木屋')+'</div>'+
-    '<div class="guest-day"><b>在镇上的一天</b><span data-plan>'+dayHint(d,today)+'</span></div>'
+    '<label class="guest-field">住处<select data-field="home">'+placesOfStay.map(name=>
+      '<option'+(d.home===name?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>'+
+    '<div class="guest-day"><b>在镇上的一天</b><span data-plan>'+dayHint(d)+'</span></div>'+
+    story(d,'reaction','情绪反应','比如，紧张时会说很多话，生气时先安静一会儿。')+
+    story(d,'values','在意的事与界限','比如，重视守时，不喜欢别人打听家事。')
 }
 function voicePage(d,sample){
-  return field('说话习惯','voice',d.voice,200,'可以自己写，也可以用下面的聊天记录提炼。比如，回话很短，习惯先说“嗯嗯”，很少用句号。',true)+
+  return field('见面第一句话','greeting',d.greeting,storyLimits.greeting,'比如，今天有空陪我到河边走走吗？')+
+    field('说话习惯','voice',d.voice,200,'可以自己写，也可以用下面的聊天记录提炼。比如，回话很短，习惯先说“嗯嗯”，很少用句号。',true)+
     head('从聊天里找口吻')+
     '<div class="actions reader-actions"><button type="button" data-pick>选择聊天截图</button><input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>'+
     '<label>读哪一侧<select data-side>'+['左侧','右侧','全部'].map((v,i)=>'<option'+(i===sample.side?' selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
@@ -118,51 +121,68 @@ function connectReader(root,sample,d){
   return ()=>ctrl.abort()
 }
 
-export class SpecialUI{
-  constructor(ui){this.ui=ui;this.life=ui.life;this.refresh()}
-  refresh(){
-    const p=this.life.special,button=$('special')
-    const label=p?where(this.life,p):'创建虚拟街坊'
-    if(this.icon!==p?.style||!button.firstChild){
-      button.innerHTML=(p?face(p):icon('star'))+'<span><b>'+escape(p?.name||'特别的人')+'</b><small></small></span>'
-      this.icon=p?.style;this.label=null
-    }
-    if(this.label!==label){
-      button.querySelector('small').textContent=label
-      button.setAttribute('aria-label',p?'特别的人 · '+p.name:'创建特别的人')
-      this.label=label
-    }
+// Use the same planner as the street scene, including the resident's shift.
+function agendaFor(s,p){
+  const rows=[],start=Math.floor(s.minutes/1440)*1440
+  const copy={...p,agenda:null}
+  for(let t=0;t<1440;t+=6){
+    const [,task,place]=plan({...s,minutes:start+t},copy)
+    const prev=rows.at(-1)
+    if(!prev||prev.task!==task||prev.place!==place)rows.push({t,task,place})
   }
-  row(){
-    const p=this.life.special
-    return '<div class="guest-row">'+this.ui.row(p?.name||'特别的人',p?where(this.life,p):'让一个你惦记的人住进小镇',p?'去看看':'创建',()=>this.open(),p?face(p):icon('star'))+'</div>'
+  return rows
+}
+
+export class ResidentUI{
+  constructor(ui){this.ui=ui;this.life=ui.life}
+  star(p){
+    const {ui,life}=this,on=life.starred(p)
+    const label=(on?'取消标星':'标星')+p.name
+    return '<button class="resident-star" aria-pressed="'+on+'" aria-label="'+label+'" title="'+label+'"'+ui.bind(()=>{
+      life.toggleStar(p)
+      const stored=ui.app.save()
+      const scroll=ui.layer.querySelector('.body').scrollTop
+      ui.show(stored?'':'存储已满，本次标星仅在当前页面保留。')
+      ui.layer.querySelector('.body').scrollTop=scroll
+      ui.layer.querySelector('[data-star="'+p.id+'"]')?.focus({preventScroll:true})
+    })+' data-star="'+p.id+'">'+icon('star')+'</button>'
   }
-  open(){
-    if(!this.life.special)return this.edit()
+  list(){
+    const {ui,life}=this
+    ui.push(()=>({
+      title:'镇上居民 · '+life.people.length,big:true,badge:'people',kind:'residents town-roster',
+      html:meta('点头像看日程，点星星在街上和地图上标出这位街坊。')+
+        '<div class="resident-list">'+life.people.map(p=>{
+          const label=p.name+' · '+escape(p.job)
+          const status=life.s.favours[p.id]===1?'有约':icon('heart')+(life.s.hearts[p.id]||0)
+          return '<div class="resident-entry" data-resident="'+p.id+'">'+
+            ui.row(label,where(life,p),status,()=>this.open(p),face(p))+
+            '<div class="resident-tools">'+this.star(p)+
+            '<button class="resident-edit" aria-label="编辑'+p.name+'"'+ui.bind(()=>this.edit(p)) +'>编辑</button>'+
+            '<button class="resident-go" aria-label="去找'+p.name+'"'+ui.bind(()=>ui.app.go(p))+'>去找</button></div></div>'
+        }).join('')+'</div>'
+    }))
+  }
+  open(p){
     const {ui,life}=this
     ui.push(()=>{
-      const p=life.special,d=p.special
-      const time=mod(life.s.minutes,1440),agenda=routine(d,day(life.s)),active=agenda.findLast(r=>r[0]<=time)||agenda.at(-1)
+      const d=p.profile||residentDraft(p)
+      const time=mod(life.s.minutes,1440),agenda=agendaFor(life.s,p),active=agenda.findLast(r=>r.t<=time)
       const recent=memories(life.s,p).slice(0,3)
-      return {title:'特别的人',badge:'star',kind:'guest-card',
-        html:banner(d,p)+meta('现在　'+where(life,p))+
-        actions(ui.btn('去找'+p.name,()=>ui.app.go(p),'strong')+ui.btn('一起散步',()=>ui.app.slow.start('walk',p))+ui.btn('请来喝茶',()=>ui.app.slow.trip('home',p,byId.home)))+
-        head('今天的打算')+'<div class="guest-agenda">'+agenda.map(r=>'<div class="'+(r===active?'now':'')+'"><time>'+clock(r[0])+'</time><b>'+byId[r[2]].name+'</b><span>'+r[3]+'</span></div>').join('')+'</div>'+
-        (recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')+
-        actions(ui.btn('编辑人物',()=>this.edit())+ui.btn('移出小镇',()=>this.remove(p)))}
+      return {title:'居民资料',badge:'people',kind:'guest-card',
+        html:banner(d,p)+meta('住处　'+byId[p.home].name+'　·　'+where(life,p))+
+        '<div class="resident-profile-tools">'+this.star(p)+actions(ui.btn('编辑人物',()=>this.edit(p))+ui.btn('去找'+p.name,()=>ui.app.go(p),'strong'))+'</div>'+
+        actions(ui.btn('一起散步',()=>ui.app.slow.start('walk',p))+ui.btn('请来喝茶',()=>ui.app.slow.trip('home',p,byId.home)))+
+        head('今天的打算')+'<div class="guest-agenda">'+agenda.map(r=>'<div class="'+(r===active?'now':'')+'"><time>'+clock(r.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>').join('')+'</div>'+
+        (recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
     })
   }
-  remove(p){
+  edit(existing){
     const {ui,life}=this
-    ui.push(()=>({title:'告别'+p.name,badge:'leaf',html:para('移出后，人物设定、好感、共同回忆和回信会清除。已拍的照片和足迹会保留。')+
-      actions(ui.btn('再想想',()=>ui.back(),'strong')+ui.btn('确认移出',()=>{
-        forgetTalk(p.id);life.removeSpecial();this.refresh();ui.close();ui.app.toast('特别的位置空出来了。')
-      }))}))
-  }
-  edit(){
-    const {ui,life}=this,existing=life.special
-    const d=existing?structuredClone(life.s.special):fresh()
-    d.details=editDetails(existing?d:null)
+    const scroll=ui.layer.querySelector('.body')?.scrollTop||0
+    const d=structuredClone(life.s.edits[existing.id]||residentDraft(existing))
+    d.details=editDetails(d)
+    d.details.home=d.home
     Object.assign(d,interpret(d.details))
     const sample={sides:['','',''],text:'',side:0}
     let tab=0,page=0
@@ -172,32 +192,30 @@ export class SpecialUI{
       const frame=ui.layer.querySelector('.guest-banner')
       frame.outerHTML=banner(d,display())
       const hint=ui.layer.querySelector('[data-plan]')
-      if(hint)hint.textContent=dayHint(d,day(life.s))
+      if(hint)hint.textContent=dayHint(d)
     }
     const go=i=>{tab=i;ui.show()}
     const save=()=>{
       const info=profile({...d,name:d.name.trim()})
-      if(!info){
+      const dup=[...residents,...life.people].some(p=>p.id!==d.id&&p.name===d.name.trim())
+      if(!info||dup){
         go(0)
-        const dup=residents.some(p=>p.name===d.name.trim())
         const key=validName(d.name.trim())&&!dup?'age':'name'
-        notice(dup?'镇上已经有人叫这个名字了，换个昵称吧。':key==='name'?'请填 1 到 12 个字的昵称，可用中文、字母、数字和间隔号。':'请填 1 到 110 之间的整数年龄。')
+        notice(dup?'镇上已经有人叫这个名字了，换个昵称吧。':key==='name'?'请填 1 到 12 个字的昵称，可用中文、字母、数字和间隔号。':'请填 1 到 110 之间的整数年龄，或留空。')
         ui.layer.querySelector('[data-field='+key+']').focus();return
       }
-      if(existing)forgetTalk(existing.id)
-      const person=life.setSpecial(info,d.look)
-      this.refresh()
+      life.setResident(info,d.look)
+      forgetTalk(existing.id)
       const stored=ui.app.save()
-      ui.close()
-      this.open()
-      if(!stored)ui.show('浏览器存储已满，这次设置暂时保留在本页。')
-      else ui.show(person.name+(existing?'的设定更新了。':'搬到了'+info.home+'。'))
+      ui.back()
+      ui.layer.querySelector('.body').scrollTop=scroll
+      ui.app.toast(stored?info.name+'的资料已保存。':'存储已满，这次修改仅在当前页面保留。')
     }
     const isAuto=()=>!Object.keys(d.look).length
     const selected=look=>Object.keys(options).every(k=>d.look[k]===look[k])
     const wardrobe=()=>{
       const auto=appearance(d),a=display().choices
-      const summary=['hair','cut','specs','color','coat'].filter(k=>k!=='specs'||auto.choices.specs)
+      const summary=auto.native?'保留原来的发型和衣着':['hair','cut','specs','color','coat'].filter(k=>k!=='specs'||auto.choices.specs)
         .map(k=>options[k][auto.choices[k]+1]).join(' · ')
       const variants=Array.from({length:12},(_,n)=>{
         const i=page*12+n,look=preset(i)
@@ -216,9 +234,9 @@ export class SpecialUI{
           d.details[k]=el.value
           Object.assign(d,interpret(d.details))
           if(k==='features')d.look={}
-        }else d[k]=k==='age'?el.valueAsNumber:el.value
-        if(['notes','voice','call'].includes(k))return
-        if(k==='name')root.querySelector('[data-name]').textContent=d.name||'特别的人'
+        }else d[k]=k==='age'?(el.value===''?null:el.valueAsNumber):el.value
+        if(['notes','voice','call'].includes(k)||Object.hasOwn(storyLimits,k))return
+        if(k==='name')root.querySelector('[data-name]').textContent=d.name||'街坊'
         else paint()
         notice('')
       }
@@ -249,12 +267,12 @@ export class SpecialUI{
       }
       if(tab===3)return connectReader(root,sample,d)
     }
-    ui.push(()=>({title:existing?'编辑人物':'特别的人',badge:'star',kind:'guest-editor',ready,
+    ui.push(()=>({title:'编辑人物',badge:'star',kind:'guest-editor',ready,
       html:banner(d,display())+'<div class="guest-tabs">'+names.map((name,i)=>ui.btn(name,()=>go(i),tab===i?'chosen':'')).join('')+'</div>'+
-        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d,day(life.s)),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
+        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
         '<div class="guest-warning" role="alert" hidden></div><div class="actions guest-steps">'+
           (tab?ui.btn('上一步',()=>go(tab-1)):'')+
-          (existing||tab===3?ui.btn(existing?'保存修改':'搬进青苔镇',save,'strong'):'')+
-          (tab<3?ui.btn('下一步',()=>go(tab+1),existing?'':'strong'):'')+'</div>'}))
+          ui.btn('保存修改',save,'strong')+
+          (tab<3?ui.btn('下一步',()=>go(tab+1)):'')+'</div>'}))
   }
 }

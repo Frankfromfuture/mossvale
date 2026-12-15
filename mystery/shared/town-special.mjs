@@ -1,6 +1,6 @@
 // The simulation uses known places and actions. Keep the player's own words
 // separately for the editor, display and the user message in a conversation.
-import {residents,title} from './town-residents.mjs'
+import {items,residents,title,voices,workLines} from './town-residents.mjs'
 
 export const genders=['女','男','不设定']
 export const ties={
@@ -50,14 +50,29 @@ export const interests={
   下棋:['go','下盘慢棋','apple'],闲逛:['beacon','沿着河岸走走','apple']
 }
 export const clocks=['早起','随小镇作息','晚睡']
-export const placesOfStay=['山雀旅店','松烟山舍','雪线书屋']
-export const lodgings=['inn','lodge','almanac']
+// All original homes plus the three locations used in earlier guest saves.
+export const homes={
+  inn:'山雀旅店',lodge:'松烟山舍',almanac:'雪线书屋',school:'杉树小学',bath:'暖泉浴场',bee:'蜂蜜小院',
+  bread:'麦穗面包房',books:'旧河图书馆',station:'东门车站',clinic:'白桦诊所',flower:'铃兰花铺',
+  cafe:'桥头咖啡馆',shop:'三桥杂货店',beacon:'白石灯塔',fish:'鲈鱼食堂',boat:'小舟船坞'
+}
+export const placesOfStay=Object.values(homes)
+export const lodgings=Object.keys(homes)
 export const specialId=/^guest-[a-f0-9]{24}$/
 const clean=(v,n)=>typeof v==='string'?Array.from(v.normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu,' ').trim()).slice(0,n).join(''):''
 const pick=(v,list)=>typeof v==='string'&&list.includes(v)?v:list[0]
 const choose=(v,dict)=>[...new Set(Array.isArray(v)?v:[])].filter(k=>typeof k==='string'&&Object.hasOwn(dict,k)).slice(0,3)
 export const validName=v=>typeof v==='string'&&/^[\p{L}\p{M}\p{N}·. •_-]{1,12}$/u.test(v)&&!!v.trim()
 export const detailLimits={tie:30,features:120,traits:100,likes:100,job:40,clock:60,home:50}
+export const storyLimits={relationship:100,background:160,reaction:100,values:100,greeting:80}
+const originals=new Map(residents.map(p=>[p.id,p]))
+export const original=id=>originals.get(id)
+export function residentDraft(p){
+  const base=original(p.id),v=voices[base.name]
+  const details={tie:'街坊',features:'',traits:v.traits,likes:'',job:base.job,clock:'随小镇作息',home:homes[base.home]}
+  return {id:p.id,name:base.name,age:null,gender:'不设定',call:'',notes:'',voice:v.speech,details,
+    background:v.habit,greeting:base.line,relationship:'',reaction:'',values:'',look:{},...interpret(details)}
+}
 const aliases={
   母亲:/妈妈|老妈|养母/,父亲:/爸爸|老爸|养父/,祖辈:/爷爷|奶奶|外公|外婆/,兄弟姐妹:/哥哥|姐姐|弟弟|妹妹/,
   好朋友:/好友|挚友|发小|闺蜜|死党/,伴侣:/爱人|丈夫|妻子|男友|女友|恋人/,仇人:/死对头|宿敌/,暗恋的人:/暗恋|单恋/,
@@ -92,32 +107,47 @@ export function editDetails(p){
   return Object.fromEntries(Object.keys(detailLimits).map(k=>[k,Array.isArray(p?.[k])?p[k].join('、'):p?.[k]||'']))
 }
 export function profile(raw){
-  if(!raw||typeof raw.id!=='string'||!specialId.test(raw.id)||!validName(raw.name)||!Number.isInteger(raw.age)||raw.age<1||raw.age>110)return null
+  if(!raw||typeof raw.id!=='string'||!validName(raw.name))return null
+  const resident=original(raw.id)
+  if(!resident&&!specialId.test(raw.id))return null
+  if(raw.age!==null&&(!Number.isInteger(raw.age)||raw.age<1||raw.age>110))return null
   const name=clean(raw.name,12)
-  if(!name||residents.some(p=>p.name===name))return null
+  if(!name||residents.some(p=>p!==resident&&p.name===name))return null
   const base={id:raw.id,name,age:raw.age,gender:pick(raw.gender,genders),
     call:clean(raw.call,12),notes:clean(raw.notes,280),voice:clean(raw.voice,200)}
+  for(const [k,n] of Object.entries(storyLimits))base[k]=clean(raw[k],n)
+  if(!resident&&typeof raw.errand==='string'&&Object.hasOwn(items,raw.errand))base.errand=raw.errand
   if(raw.details&&typeof raw.details==='object'&&!Array.isArray(raw.details)){
     const details=Object.fromEntries(Object.entries(detailLimits).map(([k,n])=>[k,clean(raw.details[k],n)]))
+    if(resident&&!placesOfStay.includes(details.home))return null
     return {...base,details,...interpret(details)}
   }
+  if(resident)return null
   const likes=choose(raw.likes,interests),traitsList=choose(raw.traits,traits)
   if(!likes.length||!traitsList.length)return null
   return {...base,tie:pick(raw.tie,Object.keys(ties)),job:pick(raw.job,Object.keys(careers)),traits:traitsList,
     likes,clock:pick(raw.clock,clocks),home:pick(raw.home,placesOfStay)}
 }
 export function townPerson(info){
-  const [work,task]=careers[info.job],[visit,,want]=interests[info.likes[0]]
+  const base=original(info.id)
+  const [work,task]=careers[info.job],[visit,,preferred]=interests[info.likes[0]]
+  const want=base?.want||info.errand||preferred
   const reserved=info.tie==='仇人'||info.traits.includes('疏离')
   const lead=validName(info.call)?info.call+'，':''
   const line=reserved?'有事就说吧。':info.traits.includes('寡言')?'嗯，来了。':info.traits.includes('外向')?'来得正好！一起去转转？':
     info.tie==='母亲'||info.tie==='父亲'?'今天忙完了？坐下歇会儿。':'今天过得怎么样？'
-  return {id:info.id,i:24,type:'person',special:info,name:info.name,job:info.details?.job||info.job,work,task,visit,want,
-    home:lodgings[placesOfStay.indexOf(info.home)],line:lead+line,
-    request:(reserved?'我自己也能去找。正好缺点':'下次过来，能帮我带点')+title(want)+(reserved?'。':'吗？')}
+  const usualJob=base&&(!info.details.job||info.details.job===base.job)
+  const usualVisit=base&&!info.details.likes
+  const greeting=reserved&&info.greeting===base?.line?line:info.greeting||line
+  return {id:info.id,i:base?.i??24,type:'person',profile:info,name:info.name,job:info.details?.job||base?.job||info.job,
+    work:usualJob?base.work:work,workTask:usualJob?workLines[base.i]:task,
+    visit:usualVisit?base.visit:visit,want,
+    home:lodgings[placesOfStay.indexOf(info.home)],line:lead+greeting,
+    request:base?.request||(reserved?'我自己也能去找。正好缺点':'下次过来，能帮我带点')+title(want)+(reserved?'。':'吗？')}
 }
+export const timeOffset=clock=>clock==='早起'?-60:clock==='晚睡'?105:0
 export function routine(info,d){
-  const offset=info.clock==='早起'?-60:info.clock==='晚睡'?105:0
+  const offset=timeOffset(info.clock)
   const [work,task]=careers[info.job],home=lodgings[placesOfStay.indexOf(info.home)]
   const [first,second]=[0,1].map(i=>interests[info.likes[(d-1+i)%info.likes.length]])
   const outgoing=info.traits.includes('外向')||info.traits.includes('幽默')

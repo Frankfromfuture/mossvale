@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
 import http from 'node:http'
-import {profile,editDetails,routine} from '../shared/town-special.mjs'
+import {profile,editDetails,routine,residentDraft,homes} from '../shared/town-special.mjs'
 import {Life,plan} from '../src/town/life.js'
 import {face} from '../src/town/wardrobe.js'
 import {appearance,preset} from '../src/town/guest-look.js'
@@ -30,25 +30,48 @@ test('手写资料保留原话，日程和头像使用匹配的地点和造型',
   assert.equal(appearance(p,{cut:0}).style.cut,'crop')
   assert.equal(appearance({...p,details:{...details,features:'不戴眼镜'}}).style.specs,false)
 })
-test('特别街坊的日程、造型和对话分开保存，原住民与新人物各自接话',async t=>{
+test('名册逐人编辑，搬家保留原来的造型和委托，多个标星随存档恢复',()=>{
+  const old={hearts:{p7:6},favours:{p7:1},friends:{p7:{events:[{act:'gift'}]}},minutes:1400,mode:0}
+  const l=new Life(old)
+  assert.equal(l.people.length,24)
+  const faces=l.people.map(face)
+  for(const p of l.people){
+    const d=residentDraft(p)
+    assert.equal(d.details.home,homes[p.home])
+    if(p.i===7){d.details.home='松烟山舍';d.name='满满'}
+    const info=profile(d)
+    assert.ok(info,p.name)
+    assert.ok(l.setResident(info,{}))
+    assert.equal(face(p),faces[p.i])
+  }
+  l.toggleStar(l.people[7]);l.toggleStar(l.people[21]);l.toggleStar(l.people[3]);l.toggleStar(l.people[3])
+  const loaded=new Life(JSON.parse(JSON.stringify(l.s)))
+  const p=loaded.people[7]
+  assert.deepEqual(loaded.s.stars,['p7','p21'])
+  assert.deepEqual(loaded.people.map(face),faces)
+  assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','lodge','post','apple'])
+  for(const k of ['friends','hearts','favours'])assert.deepEqual(loaded.s[k],old[k])
+  assert.equal(profile({...p.profile,details:{...p.profile.details,home:'不存在的房间'}}),null)
+})
+test('旧档角色转入名册，原住民和转入角色的对话分别保存',async t=>{
   const voice=analyse('哈哈，明天去看海呀～\n嗯嗯，行呀～\n哈哈，记住私密样本哦')
   const info=profile({id,name:'程蓝',age:32,gender:'男',tie:'暗恋的人',job:'医生',likes:['摄影','咖啡'],
     traits:['慢热','细心'],notes:'车站认识，别提秘密暗号',voice,clock:'随小镇作息',home:'松烟山舍'})
-  const l=new Life({mode:0,minutes:610})
+  const l=new Life({mode:0,minutes:610,special:{...info,look:preset(33)},album:[{friends:[2,24],mail:{who:24}}]})
   const original=plan(l.s,l.people[7])
-  l.setSpecial(info,preset(33))
+  assert.equal(l.s.special,undefined)
   const all=new Set(Array.from({length:96},(_,i)=>face(appearance(info,preset(i)))))
   assert.equal(all.size,96)
   assert.equal(l.people.length,25)
-  assert.equal(plan(l.s,l.special)[2].id,'clinic')
+  assert.equal(plan(l.s,l.people[24])[2].id,'clinic')
   assert.deepEqual(plan(l.s,l.people[7]),original)
   l.time(260)
-  assert.equal(l.special.to.id,'lens')
+  assert.equal(l.people[24].to.id,'lens')
   l.time(490)
   const again=new Life(JSON.parse(JSON.stringify(l.s)))
-  assert.equal(again.special.to.id,'lodge')
-  assert.equal(face(again.special),face(l.special))
-  assert.equal(again.special.level,1)
+  assert.equal(again.people[24].to.id,'lodge')
+  assert.equal(face(again.people[24]),face(l.people[24]))
+  assert.equal(again.people[24].level,1)
   assert.match(voice,/哈哈/)
   assert.doesNotMatch(voice,/私密样本|明天去看海/)
   const sent=[]
@@ -83,15 +106,26 @@ test('特别街坊的日程、造型和对话分开保存，原住民与新人�
   assert.equal(await send(id,{...info,name:'<img>'}),400)
   assert.equal(await send(id,{...info,id:'p7'}),400)
   assert.equal(sent.length,4)
-  assert.equal(editDetails(again.special.special).likes,'摄影、咖啡')
+  assert.equal(editDetails(again.people[24].profile).likes,'摄影、咖啡')
   assert.equal(await send(id,{...info,details}),200)
   assert.doesNotMatch(sent[4][0].content,/儿科护士|合租|暗恋|收集旧车票|undefined/)
   assert.match(sent[4][1].content,/儿科护士/)
   assert.match(sent[4][1].content,/收集旧车票/)
   assert.equal(await send(id,{...info,details:{...details,job:'甲'.repeat(3000)}}),413)
   assert.equal(sent.length,5)
-  again.s.album.push({friends:[2,24],mail:{who:24}})
-  again.removeSpecial()
-  assert.deepEqual(again.s.album,[{friends:[2]}])
-  assert.equal(again.people.length,24)
+  assert.deepEqual(again.s.album,[{friends:[2,24],mail:{who:24}}])
+  const edit=residentDraft(l.people[7])
+  edit.details.home='雪线书屋'
+  edit.reaction='紧张就去整理邮袋'
+  edit.voice='喜欢叫人小树'
+  assert.equal(await send('p7',edit,'只说给小满的话'),200)
+  assert.match(sent[5][0].content,/雪线书屋/)
+  assert.doesNotMatch(sent[5][0].content,/整理邮袋|叫人小树|undefined|null岁/)
+  assert.match(sent[5][1].content,/整理邮袋/)
+  assert.equal(await send('p21',residentDraft(l.people[21])),200)
+  assert.doesNotMatch(JSON.stringify(sent[6]),/只说给小满的话|叫人小树/)
+  assert.equal(await send('p7',edit),200)
+  assert.match(JSON.stringify(sent[7]),/只说给小满的话/)
+  assert.equal(await send('p7',{...edit,voice:'简短直率'}),200)
+  assert.doesNotMatch(JSON.stringify(sent[8]),/只说给小满的话/)
 })
