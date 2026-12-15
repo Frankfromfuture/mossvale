@@ -18,6 +18,19 @@ import {climate,shelter,raining} from './life.js'
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
+// Filter a single pixel on either side of a depth break. Two adjoining
+// breaks mark a stair step. Opposite breaks mark a thin rail or twig, so
+// leave that axis alone. Read the frozen colours, never the filtered row.
+function softenStep(i,z,h){
+  const left=Math.abs(z-h[i-1])>.36,right=Math.abs(z-h[i+1])>.36
+  const up=Math.abs(z-h[i-W])>.36,down=Math.abs(z-h[i+W])>.36
+  const dx=left===right?0:left?-1:1
+  const dy=up===down?0:up?-W:W
+  if(!dx&&!dy)return
+  const corner=dx!==0&&dy!==0
+  const across=corner?blendPixel(bakedPix[i+dx],bakedPix[i+dy],128):bakedPix[i+dx+dy]
+  pix[i]=blendPixel(pix[i],across,corner?70:33)
+}
 export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
@@ -389,6 +402,8 @@ export class View{
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         E.kinds[i]=1
         const m=material[i],mat=m&127
+        if(x>0&&y>0&&x<W-1&&y<H-1&&mat!==2&&mat!==6&&heights[i]>-90)
+          softenStep(i,heights[i],heights)
         if((mat===3&&tag[i]<TREE)||mat===8){
           this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,night,sky)
         }
