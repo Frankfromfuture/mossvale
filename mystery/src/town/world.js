@@ -32,7 +32,7 @@ export const houses=[
  ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
  ['mill','风车磨坊',-19,-19,5,5,5.5,0xede1c6,0x863e28,'风轮带动石磨，面粉从楼板的缝里簌簌往下落。'],
  ['school','杉树小学',-7,-24,7,4.6,5.6,0xf2cf8e,0x87513b,'后排的黑板上画着一条大鱼，鱼肚子里写满了算式。'],
- ['inn','山雀旅店',5,-25,6,5.5,7.7,0xfdf1cf,0x9b4635,'阁楼能望见整条河。楼梯第三阶总吱呀响。'],
+ ['inn','山雀旅店',5,-25,6,5.5,7.7,0xfdf1cf,0x9b4635,'三楼上方是风铃晒台。街上就能看见三排晾衣绳。'],
  ['stars','北山天文台',17,-23,6,5.4,4.5,0xe6ddc4,0x468481,'圆顶旁贴着昨晚画的星图。'],
  ['wood','榉木工坊',-27,-10,6.4,5,3.6,0xc6996b,0x43575e,'窗边挂着一排大小不同的刨子。'],
  ['bread','麦穗面包房',-15,-10,5.4,5,5.5,0xf3c59a,0xb54e2e,'刚出炉的面包还在噼啪作响。'],
@@ -260,7 +260,7 @@ export const games=[
 // Half extents, open approach and the street that leads to the playing surface.
 const courts=[
  [3.6,6.2,0,4,'榉树公园'],[2.1,4.1,0,0,'三桥河'],
- [3.25,2.95,0,0,'风铃晒台'],[7.5,4.5,-5,0,'北山俱乐部'],
+ [3.25,2.95,0,0,'山雀旅店 · 风铃晒台'],[7.5,4.5,-5,0,'北山俱乐部'],
  [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
@@ -269,7 +269,7 @@ export const northFence={x:fields[3].x,y:fields[3].y-4.5,half:6.98}
 for(const [i,g] of fields.entries()){
   const [rx,ry,dx,dy,district]=courts[i]
   Object.assign(g,{rx,ry,district})
-  if(g.roof)g.z=byId[g.roof].h+1.85
+  if(g.roof)g.z=byId[g.roof].h+5.7
   g.door??={x:g.x+dx,y:g.y+dy}
 }
 export const onField=(x,y,pad=0)=>fields.some(g=>Math.abs(g.x-x)<g.rx+pad&&Math.abs(g.y-y)<g.ry+pad)

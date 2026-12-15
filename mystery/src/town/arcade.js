@@ -18,7 +18,7 @@ const formats={
   balote:field(bowls,5.94+11.75,230,20,.13),
   // Keep the standing position and landing area in frame throughout a dive.
   'stari-most':field(dive,1.69,36,-48,2.8,-3.76),
-  laundry:field(washing,roof.width+roof.depth,roof.span,roof.offset),
+  laundry:field(washing,(roof.width+roof.depth)*roof.scale,roof.span,roof.offset,roof.z),
   'tie-break':field(tennis,2*(clayLines.base+clayLines.side),220,10,.11),
   'mini-ramp':field(skate,11.56+5.67,214,37,.2),
   frescobol:field(beach,2*3.51,76,10,.12),
@@ -63,7 +63,11 @@ export class Arcade{
     const center=view.project(view.cx,view.cy),[width,height]=this.grid??standard
     const factor=this.grid?view.scale/this.focus[3]:view.renderZoom*view.playFit
     const sx=width/2+(q.sx-center.sx)/factor,sy=height/2+(q.sy-center.sy)/factor
-    return {sx,sy,at(z=0){return [v.x-g.x+1.224745*z,v.y-g.y+1.224745*z,z]}}
+    const {scale=1,z:base=0}=this.rule.surface||{}
+    return {sx,sy,at(z=0){
+      const lift=1.224745*(base+z*scale)
+      return [(v.x-g.x+lift)/scale,(v.y-g.y+lift)/scale,z]
+    }}
   }
   down(p=null,key=''){
     if(this.over||this.wait>0||this.pressed)return

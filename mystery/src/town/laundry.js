@@ -83,7 +83,7 @@ function updateItem(s,c,dt){
   }
 }
 export const washing={
-  isolated:true,
+  surface:roof,
   init(s){
     s.items=[];s.pile=[];s.lost=0;s.nextGust=5;s.gust=0;s.hint=idle
     for(const [row,types] of laundry.entries()){

@@ -132,9 +132,10 @@ export class Panels{
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
       const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
       this.atlas??=new Atlas(this.app.art())
-      const stops=sorted.map(o=>this.row(o.name,tab===0?district(o):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
+      const stops=sorted.map(o=>this.row(o.name,tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')}))+
+        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+
+          this.btn('看晒台',()=>{this.close();this.app.seeTerrace()}))+
           '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.people.filter(p=>this.life.starred(p)))+'<div class="stops">'+stops+'</div></div>',
         ready:root=>this.atlas.link(root,sorted)}
     })

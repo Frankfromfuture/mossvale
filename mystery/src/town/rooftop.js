@@ -1,11 +1,13 @@
-// The terrace has its own depth surface. Street, room and weather caches stay
-// intact, and a cloth can pass both behind a peg and in front of a window.
+// One high-resolution roof surface on the inn, in street and play views.
+// Local cloth coordinates are measured in the terrace model, not town metres.
 import {Art,X,Y,Z,tint,mix,deep,timber,iron,brass} from './raster.js'
-import {clamp,hash} from './world.js'
+import {clamp,hash,byId} from './world.js'
 import {lerp} from './court.js'
 
+const inn=byId.inn,depth=12.6
 export const roof={
-  width:21,depth:12.6,span:276,offset:-15,
+  scale:inn.d/depth,z:inn.h+.38,
+  width:21,depth,span:276,offset:-15,
   lines:[
     {left:-6.8,right:9.1,y:-3.68,z:4.38},
     {left:-9.2,right:9.1,y:-.1,z:4.04},
@@ -15,24 +17,6 @@ export const roof={
 }
 const linen=0xfff5d9,plaster=0xe9c998,jade=0x377774,blue=0x365572,brick=0xb35737
 const half=roof.width/2,side=roof.depth/2
-const unit=roof.span/(roof.width+roof.depth)
-
-function windowFrame(a,x,y,front){
-  const block=(u,v,z,w,d,h,c)=>front?a.box(x+u,y+v,z,w,d,h,c):a.box(x+v,y+u,z,d,w,h,c)
-  block(0,.04,-4.15,2.08,.18,3.16,0xffedbd)
-  block(0,.17,-3.93,1.78,.15,2.72,deep)
-  block(0,.28,-3.78,1.46,.12,2.39,blue)
-  block(-.36,.36,-3.6,.56,.06,1.93,0x618691)
-  for(const d of [-1,1]){
-    block(d*1.26,.2,-3.96,.62,.17,2.72,jade)
-    for(let j=0;j<6;j++)block(d*1.26,.32,-3.71+j*.39,.55,.1,.085,0x599580)
-    block(d*.81,.39,-3.96,.13,.12,2.78,timber)
-  }
-  block(0,.38,-3.95,.08,.12,2.72,plaster)
-  block(0,.38,-2.46,1.66,.12,.09,plaster)
-  block(0,.29,-4.24,2.25,.64,.26,0xe1af78)
-  block(0,.26,-1.21,2.32,.52,.19,0xd9976d)
-}
 function stairwell(a){
   const x=-8.56,y=-3.76
   a.box(x,y,0,3.08,3.23,3.78,plaster)
@@ -69,19 +53,8 @@ function planter(a,x,y,r,flowers=false){
   }
 }
 function buildRoof(){
-  const a=new Art(464,396,167,780)
-  a.box(0,0,-6.34,roof.width,roof.depth,6.22,plaster)
-  for(const d of [-1,1]){
-    a.box(half*d,side-.04,-6.34,.33,.49,6.19,0xd59a6d)
-    a.box(half-.04,side*d,-6.34,.48,.33,6.19,0xd59a6d)
-  }
-  for(let i=-2;i<=2;i++)windowFrame(a,i*4.02,side,true)
-  for(const y of [-3.99,0,3.99])windowFrame(a,half,y,false)
-  for(const z of [-5.65,-.6,-.24])a.box(0,0,z,roof.width+.34,roof.depth+.36,.19,z===-.6?0xc8845a:0xffdf9f)
-  for(const x of [-10.02,6.1]){
-    a.box(x,side+.26,-6.34,.19,.19,6.13,0x51776f)
-    for(let j=0;j<3;j++)a.box(x,side+.26,-1.21-j*2,.25,.28,.14,iron)
-  }
+  const a=new Art(432,304,167,780)
+  a.box(0,0,-.27,roof.width+.24,roof.depth+.24,.1,0xffdfab)
   a.box(0,0,-.16,roof.width,roof.depth,.15,0x87462f)
   // Broken bond terracotta pavers, with a cool shadow under the coping.
   for(let j=0;j<14;j++)for(let i=-1;i<15;i++){
@@ -139,7 +112,7 @@ function cloth(a,c,s,t){
   const {x,y,z,kind,id}=c
   const hanging=c.state==='line',free=c.state==='air',flat=c.state==='floor'
   const lift=free?1.6:hanging?1:.36
-  const pull=(1+s.gust*1.8)*(1-.46*c.wet)*(c.value===5?.79:1)
+  const pull=(s.breeze+s.gust*1.8)*(1-.46*c.wet)*(c.value===5?.79:1)
   const gust=wind(t,x,c.row)*pull
   const shrink=c.state==='drop'?1-.78*c.progress:1
   const w=c.w*shrink,h=c.h*shrink
@@ -225,34 +198,47 @@ function feedback(s,e,origin,k){
   mark('000010111010000',0);mark(digits[reward.points],4)
 }
 export function drawRoof(s,court){
-  const e=court.engine,a=s.terrace??=buildRoof()
-  const origin=court.project([0,0,0]),k=court.k*e.S/(Math.SQRT2*X)
-  const t=e.STILL?0:s.age,storm=clamp((s.t-9)/18,0,1)
-  decorate(a,s,t)
-  const {pix,W,H}=e
-  // The view has no other buildings. Fade the base into warm morning haze,
-  // cooling both the plaster and the sky progressively as rain sets in.
-  const bg=mix(0xfff9e9,0xb6ccdb,storm),sky=mix(0xe3f2eb,0x8399b5,storm)
-  for(let i=0;i<H;i++)pix.fill(packed(mix(sky,bg,clamp(i/H*1.88,0,1))),i*W,(i+1)*W)
+  const {engine:e,view}=court
+  const origin=court.project([0,0,roof.z]),scale=court.k*roof.scale
+  const k=scale*e.S/(Math.SQRT2*X)
+  const {pix,zb,W,H}=e
+  if(origin.sx+216*k<0||origin.sx-216*k>=W||origin.sy+137*k<0||origin.sy-167*k>=H)return
+  const a=view.terrace??=buildRoof()
+  s.terrace=a
+  const t=e.STILL?0:s.windTime
+  // The street only needs a new mesh when the wind advances. A grab in
+  // progress is sampled every frame, independently of the weather clock.
+  if(view.game||a.last!==t||a.playing!==!!view.game){
+    decorate(a,s,t)
+    a.last=t;a.playing=!!view.game
+  }
   const left=origin.sx-a.ox*k,top=origin.sy-a.oy*k
   const x0=Math.max(0,Math.ceil(left)),x1=Math.min(W,Math.ceil(left+a.w*k))
   const y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+a.h*k))
+  const elevation=roof.z*court.k/e.SIN,rise=scale/e.SIN
+  // A pixel on an orthographic ray has depth (screenY * cot(theta) + z / sin(theta)).
+  // Compare it with live people, trees and facades before painting or picking.
+  const depth=v=>(v+.5-e.OY)*e.GRADIENT_Y+elevation
+  const palette=view.roofPalette
   for(let v=y0;v<y1;v++){
-    const start=Math.floor((v-top)/k)*a.w
+    const start=Math.floor((v-top)/k)*a.w,base=depth(v)
     for(let u=x0;u<x1;u++){
-      const i=start+Math.floor((u-left)/k),z=a.z[i]
-      if(z< -90)continue
-      let c=a.color[i]
-      if(storm)c=mix(c,0x4f668b,storm*.33)
-      if(z< -4.25)c=mix(c,bg,clamp((-z-4.25)*.56+.16*(e.bayerAt(u,v)-.5),0,1))
-      pix[v*W+u]=packed(c)
+      const i=start+Math.floor((u-left)/k),z=a.z[i],j=v*W+u
+      if(z< -90||base+z*rise<zb[j])continue
+      const c=a.color[i]
+      let ink=palette.get(c)
+      if(ink===undefined){
+        ink=view.roofLight(c,0,.5,0)
+        palette.set(c,ink)
+      }
+      pix[j]=ink;zb[j]=base+z*rise
     }
   }
-  if(!e.STILL&&s.weather>=2){
-    for(let i=0;i<140+storm*230;i++){
-      const u=Math.floor(((i*.61803+t*.16)%1)*W),v=Math.floor(((i*.373+t*(.69+.03*(i%9)))%1)*H)
-      for(let j=0;j<6&&v+j<H&&u+j<W;j++)pix[u+(j>>1)+(v+j)*W]=packed(0xeaf6ff)
-    }
+  view.roofAt=(x,y)=>{
+    const u=Math.floor(x),v=Math.floor(y)
+    if(u<x0||u>=x1||v<y0||v>=y1)return false
+    const z=a.z[Math.floor((v-top)/k)*a.w+Math.floor((u-left)/k)]
+    return z> -90&&Math.abs(zb[v*W+u]-depth(v)-z*rise)<.001
   }
-  feedback(s,e,origin,k)
+  if(s.reward)feedback(s,e,origin,k)
 }

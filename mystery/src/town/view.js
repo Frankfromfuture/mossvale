@@ -7,7 +7,8 @@ import {Silhouette} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
-import {Weather} from './weather.js'
+import {Weather,gust} from './weather.js'
+import {washing} from './laundry.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
@@ -59,6 +60,10 @@ export class View{
     this.ambient=new Ambient()
     this.mapZoom=1
     this.pal=new Map()
+    this.roofPalette=new Map()
+    this.laundry={}
+    washing.init(this.laundry)
+    this.roofTime=0
     this.heads=new Map()
     this.layout()
   }
@@ -121,8 +126,10 @@ export class View{
     else setTimeout(warm,0)
   }
   track(life,dt){
-    const p=life.hero,near=this.game?.game.roof?null:life.threshold
-    this.room=life.room
+    if(this.follow)this.lookingAtRoof=false
+    const outside=this.lookingAtRoof||this.game?.game.roof
+    const p=life.hero,near=outside?null:life.threshold
+    this.room=outside?null:life.room
     if(!near&&(!this.cache||p.walking))
       this.warm(rooms.find(({house:b})=>Math.abs(b.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25))
     if(near&&p.flight)this.warm(near,p.flight.to)
@@ -166,20 +173,8 @@ export class View{
   // Tween a single orthographic camera. For a moving boat the target follows
   // the bend in the real river. Releasing control eases back to the actual pier.
   frameCourt(life,dt,session){
-    // Standalone courts use their own backdrop. Never overwrite the camera
-    // of a panned street or the cached interior under the roof.
-    if(session?.rule.isolated){
-      this.returnPoint??={cx:this.cx,cy:this.cy}
-      const goal=session.camera
-      this.game=session;this.origin=null;this.cx=goal.cx;this.cy=goal.cy
-      this.gameZoom=goal.scale*this.playFit
-      return
-    }
-    if(this.returnPoint){
-      this.cx=this.returnPoint.cx;this.cy=this.returnPoint.cy
-      this.returnPoint=null;this.game=null;this.gameZoom=null
-    }
     if(session!==this.game){
+      if(session?.game.roof&&!this.game&&!this.follow)this.returnPoint={cx:this.cx,cy:this.cy}
       if(session||this.game){
         this.origin={cx:this.cx,cy:this.cy,k:this.gameZoom??1}
         this.blend=0
@@ -187,6 +182,7 @@ export class View{
       this.game=session
     }
     this.gameZoom=null
+    if(!session&&this.returnPoint&&!this.follow)Object.assign(this,this.returnPoint)
     this.track(life,dt)
     if(!this.origin)return
     this.blend=E.STILL?1:clamp(this.blend+dt*1.79,0,1)
@@ -197,7 +193,7 @@ export class View{
     if(session){
       session.blend=t
       session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
-    }else if(t>=1){this.gameZoom=null;this.origin=null}
+    }else if(t>=1){this.gameZoom=null;this.origin=null;this.returnPoint=null}
   }
   head(p){
     return this.heads.get(p)??this.project(p.x,p.y,this.height(p))
@@ -226,6 +222,12 @@ export class View{
     this.cx=clamp(this.cx-p.x/this.scale,-74,74)
     this.cy=clamp(this.cy-p.y/this.scale,-60,55)
     this.follow=false
+  }
+  seeTerrace(){
+    const g=games[2]
+    // Aim between the deck and the front door, leaving the walker in place.
+    this.follow=false;this.lookingAtRoof=true
+    this.cx=g.x-6.65;this.cy=g.y-6.65
   }
   focus(p){
     this.follow=true
@@ -518,6 +520,7 @@ export class View{
       const d=Math.hypot(E.lerp(x,foot.sx,t)-sx,E.lerp(y,foot.sy,t)-sy)
       if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }
+    if(this.roofAt?.(sx,sy))return games[2]
     if(near)return near
     if(id>=401)return games[id-401]
     if(id>=301)return this.plane?.fixtures[id-301]
@@ -540,11 +543,6 @@ export class View{
   }
   draw(life,time,dt=0,session=null){
     this.frameCourt(life,dt,session)
-    if(session?.rule.isolated){
-      session.draw(new Court(this,session.game,E))
-      present()
-      return
-    }
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
     this.sample(life)
     E.pendingShadows.length=0
@@ -589,7 +587,23 @@ export class View{
     }
     this.streetPlay(life,tick);this.people(life,E.STILL?0:time,dt,sky)
     const court=session&&new Court(this,session.game,E)
-    if(court)session.draw(court)
+    this.roofAt=null
+    this.roofTime+=dt
+    if((!session||session.game.roof)&&this.openRoom?.house.id!=='inn'){
+      const lightKey=[sky,night,this.wet,s.minutes%1440<720].join('/')
+      if(this.roofKey!==lightKey){
+        this.roofKey=lightKey
+        this.roofPalette.clear()
+        this.roofLight=streetLight(this.pal,sky,night,s.minutes%1440<720,this.wet)
+      }
+      // Keep the wind phase across the camera move. Reuse idle geometry
+      // between wind ticks, but draw held fabric on every input frame.
+      const windTime=session?this.roofTime:Math.floor(this.roofTime*E.WIND_FPS)/E.WIND_FPS
+      const state=session||this.laundry
+      state.windTime=windTime
+      state.breeze=.67+.34*gust(windTime,sky)
+      washing.draw(state,court||new Court(this,games[2],E))
+    }else if(court&&!session.game.roof)session.draw(court)
     edges(this.shadowScale,k,this.material)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue

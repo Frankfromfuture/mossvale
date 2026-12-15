@@ -123,6 +123,11 @@ function stepZoom(direction){
   if(modes[next])zoom(modes[next])
 }
 function focus(){endPreview();view.focus(life.hero)}
+function seeTerrace(){
+  endPreview();view.seeTerrace()
+  zoom('normal')
+  toast('北山 · 山雀旅店　点屋顶收衣')
+}
 function address(){
   if(room===life.room&&storey===life.hero.level)return
   room=life.room;storey=life.hero.level
@@ -145,6 +150,7 @@ function exitRoom(){
 function go(b){
   endPreview()
   if(ui.open||ui.anchor)ui.close()
+  if(b.type==='game'&&b.roof)return play(b)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b);return
   }
@@ -222,7 +228,7 @@ function play(g){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
