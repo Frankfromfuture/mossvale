@@ -126,3 +126,25 @@ export function skyline(hour,weather){
     dark?leaf:lime,'M23 27H27V26H32V27H28V28H23ZM39 28H45V29H39ZM1 22H4V23H1Z')
   return svg(sky+'<g transform="translate(6 0)">'+tile[weatherIcon(weather,dark)]+'</g>'+land,'skyline','0 0 48 32')
 }
+
+// Hand-pixelled farm ledger. Keep the same contour weight as the street tiles.
+const gem=(body,edge,gleam)=>art(ink,'M2 11H4V7H6V5H9V3H15V5H17V8H19V15H15V17H5V16H2Z',body,'M3 11H5V8H7V6H10V4H14V6H16V9H17V14H14V16H6V15H3Z',edge,'M3 13H9V11H13V7H16V9H17V14H14V16H6V15H3Z',gleam,'M5 10H9V7H12V5H14V8H12V10H9V12H5Z')
+const gardenFruit=(light,dark,cap)=>art(ink,'M9 1H12V4H17V6H15V8H17V10H19V15H17V17H14V19H6V17H3V15H1V10H3V8H5V6H3V4H8V5H9Z',dark,'M3 10H5V8H15V9H17V15H14V17H6V16H3Z',light,'M3 10H6V8H14V13H12V15H5V14H3Z',cap,'M4 5H8V6H10V2H11V6H13V5H16V6H14V8H12V10H10V8H7V7H4Z',milk,'M5 10H8V12H5Z')
+const sprout=(c,h)=>sprig+art(pine,'M4 4H7V3H15V5H17V9H14V11H6V9H4Z',c,'M5 5H8V4H14V6H16V8H13V10H7V8H5Z',h,'M7 5H10V7H7ZM11 7H14V9H11Z')
+Object.assign(tile,{
+  farm:art(ink,'M1 9H3V6H6V3H9V1H12V3H15V5H18V9H20V11H18V18H2V11H1Z',red,'M2 9H4V6H7V4H10V2H11V4H14V6H17V9H19V10H15V8H13V6H11V5H9V6H7V8H5V10H2Z',paper,'M3 11H6V9H8V7H12V9H14V11H17V17H3Z',bark,'M7 11H13V17H7ZM9 7H11V10H9Z',oak,'M8 12H10V16H8Z',sea,'M4 12H6V14H4ZM14 12H16V14H14Z',leaf,'M1 15H5V17H7V19H1ZM14 16H16V14H19V19H14Z',gold,'M1 13H4V16H1ZM16 12H19V15H16Z'),
+  soil:art(ink,'M1 12H3V10H17V12H19V18H1Z',clay,'M2 13H4V11H16V13H18V17H2Z',oak,'M3 12H15V14H3Z',bark,'M4 15H8V16H4ZM12 14H16V16H12Z',pine,'M9 13V9H5V8H3V3H8V5H10V7H11V4H13V2H18V7H16V9H12V13Z',lime,'M4 4H7V6H9V8H6V7H4ZM12 5H14V3H17V6H15V8H12Z'),
+  turnip:gardenFruit('#fe7772',red,lime),tomato:gardenFruit('#f44423','#b02b1a',leaf),
+  berry:gardenFruit('#d52d58','#862042',lime)+art(paper,'M6 13H7V14H6ZM11 12H12V13H11ZM9 15H10V16H9Z'),
+  squash:gardenFruit('#ffa92c','#c2531d',leaf)+art(clay,'M8 9H9V16H8ZM13 9H14V16H13Z'),
+  corn:sprout(gold,sun),crocus:sprout('#a773df',paper),cabbage:gardenFruit('#a7e087',leaf,milk),
+  pea:sprout(lime,bud),melon:gardenFruit('#aadd7f','#438e56',pine)+art(leaf,'M7 9H8V14H7ZM11 10H12V16H11ZM14 10H15V14H14Z'),
+  crystal:art(ink,'M2 15V7H6V9H7V4H9V1H12V4H14V8H16V6H19V14H17V16H13V19H6V17H4V15Z',sea,'M3 9H5V11H9V4H12V6H13V12H15V9H18V14H16V15H12V17H7V15H5V13H3Z',blue,'M9 4H12V13H9ZM15 10H17V14H15ZM4 10H6V13H4Z',ice,'M9 4H11V2H12V6H11V13H9Z'),
+  ore:gem(oak,bark,sun),bar:gem(gold,clay,milk),rock:gem('#b8aca0','#6a6571','#f0e2c5'),scree:gem('#976965','#524054',oak),
+  morel:art(ink,'M3 9H5V5H7V2H13V4H15V7H17V12H13V15H15V18H5V15H7V12H3Z',paper,'M8 10H12V16H14V17H6V16H8Z',clay,'M4 10H6V6H8V3H12V5H14V8H16V11H4Z',bark,'M8 6H10V8H8ZM11 8H13V10H11Z',sand,'M7 5H9V7H7ZM6 8H8V10H6Z'),
+  egg:art(ink,'M8 2H12V3H14V5H16V9H17V15H15V17H13V18H7V17H5V15H3V9H4V6H6V4H8Z',sand,'M8 4H12V5H14V7H15V10H16V14H14V16H6V14H4V10H5V7H7V5H8Z',paper,'M8 4H12V5H14V12H12V14H6V13H5V8H7V5H8Z',milk,'M7 7H10V11H7Z'),
+  fleece:cloud.replaceAll(sea,bark).replaceAll(ice,sand).replaceAll(blue,paper),
+  cloth:tile.shirt,hay:sack(gold),compost:sack(leaf),mayo:jar(paper),juice:jar(pink),pie:tile.bread,omelet:cup(sun),stew:cup(clay),prize:tile.star
+})
+for(const [i,k] of ['radishSeed','peaSeed','berrySeed','melonSeed','redSeed','cornSeed','goldSeed','snowSeed','budSeed'].entries())tile[k]=sack([pink,bud,red,lime,red,gold,oak,milk,'#b28cdb'][i])
+for(const [k,base] of Object.entries({well:'water',ship:'toy',porch:'paper',coop:'egg',fold:'fleece',hive:'honey',press:'juice',glass:'crocus',orchard:'apple',grove:'wood',glen:'morel',lode:'crystal',seedbar:'seed',trade:'coin',parade:'lantern',bistro:'pie',spring:'water',treasure:'prize',soil5:'farm',farmstead:'farm',forge:'bar',sawyer:'wood',fieldlab:'morel',canteen:'soup',nursery:'seed',dairy:'hay',loom:'cloth',oven:'bread',fairhall:'lantern'}))tile[k]=tile[base]

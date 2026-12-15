@@ -1,3 +1,6 @@
+import {FarmUI} from './farm-ui.js'
+import {calendarName,capacity} from './farm.js'
+import {sites} from './highland.js'
 import {ResidentUI} from './resident-ui.js'
 import {SlowLife} from './slow.js'
 import {TownAudio} from './town-audio.js'
@@ -48,7 +51,7 @@ function listen(){
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
-  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,!!s.note,Object.values(s.favours).join()].join('|')
+  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.farm.energy,capacity(s.farm),!!s.note,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
@@ -58,7 +61,9 @@ function refresh(){
     document.body.classList.toggle('night',night)
   }
   $('clock').textContent=clock(s.minutes)
-  $('forecast').textContent='第 '+day(s)+' 天 · '+weather[sky]
+  $('forecast').textContent=calendarName(day(s))+' · '+weather[sky]
+  $('energy').textContent=s.farm.energy+' / '+capacity(s.farm)
+  $('farm-toggle').style.setProperty('--charge',s.farm.energy/capacity(s.farm)*100+'%')
   $('pace').textContent=s.speed===0?'Ⅱ':s.speed+'×'
   $('pace').setAttribute('aria-label',s.speed?'时间流速 '+s.speed+' 倍，点击切换':'时间已暂停，点击继续')
   $('wallet').textContent=Number(s.wallet)
@@ -171,6 +176,8 @@ function arrive(o){
   if(slow.arrive(o))return
   switch(o.type){
     case 'person':ui.talk(o);break
+    case 'acre':ui.app.farm.visit(o);break
+    case 'visitor':ui.app.farm.visitor(o);break
     case 'house':save();break
     case 'furniture':
       if(o.steps)save()
@@ -232,9 +239,10 @@ const ui=new TownUI(life,{go,travel,zoom,focus,seeTerrace,listen,render:()=>view
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
+ui.app.farm=new FarmUI(ui)
 const version=$('town-version')
 const acts={
-  slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
+  farm:()=>ui.app.farm.book(),slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
@@ -310,11 +318,11 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return
   if(c==='KeyC'){slow.camera();return}
-  const action={KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
+  const action={KeyF:'farm',KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
-    const entries=room?[...room.floors[storey].fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...places,...games.slice(0,8)]
+    const entries=room?[...room.floors[storey].fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...life.visitors.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
     const score=a=>dist(a.door||a,life.hero)
     const a=entries.sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')

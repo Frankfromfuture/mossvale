@@ -218,7 +218,7 @@ export function house(A,b){
     A.id=0;return
   }
   const shutter=A.pick([green,green,0x426375,0x41565a,0x834836,0x336b69])
-  const shop=({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
+  const shop=b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
   for(let j=0;j<24;j++){
@@ -266,7 +266,7 @@ export function house(A,b){
     A.perches??=[]
     A.perches.push({house:id,x:perch[0],y:perch[1],z:h+rise*.17+.035})
   }
-  if(!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
+  if(b.id==='farmstead'||!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
   if(shop){
     // A folded valance stays at the wall when the shop closes.
     A.box(x,f+.08,2.93,w-.2,.16,.14,shop)

@@ -371,3 +371,68 @@
 @media(max-width:740px){
   #camera-bar{bottom:calc(var(--base) + 44px)}
 }
+
+/* The farm book is a town panel. Leave walking space between the street controls. */
+#town-hud #farm-toggle{
+  position:absolute;left:0;top:61px;gap:6px;padding:4px 13px 5px 7px;
+  color:var(--deep);font:800 15px/1.12 var(--ui);background:var(--cream);
+  box-shadow:var(--lift);border:2px solid var(--deep);zoom:var(--ui-scale)
+}
+#farm-toggle .px{width:34px;height:34px}
+#farm-toggle small{display:block;color:#28604b;font:700 11px/1.3 var(--ui);padding-top:2px}
+#farm-toggle small:after{content:"";display:block;height:3px;margin-top:1px;border-radius:2px;background:linear-gradient(to right,#4b9b52 var(--charge),#ecd7b1 var(--charge))}
+.dialog.farmbook{width:min(100%,550px);max-height:min(90dvh,810px)}
+.farmbook .body{padding:5px 17px 19px}
+.farmbook .body>p,.farmbook .meta{line-height:1.55;margin:9px 0}
+.farmstrip,.farmstrip span,.farmlot,.farmspec{display:flex;align-items:center}
+.farmstrip{justify-content:space-between;gap:5px;margin:1px 0 9px;background:#f0e5ce;border-radius:12px;padding:8px 12px;font-size:14px}
+.farmstrip span{gap:4px}
+.farmstrip .px{width:19px;height:19px}
+.farmnav,.furrows,.farmdays,.farmalbum,.mineshaft{display:grid;gap:6px}
+.farmnav,.farmdays{grid-template-columns:repeat(6,minmax(0,1fr))}
+.farmbook .farmnav button{color:#30465b;font-size:14px;min-height:47px;border-radius:10px;gap:2px}
+.farmbook .farmnav .strong{background:#245948;color:#fff6cb}
+.farmnav .px{width:22px;height:22px}
+.furrows,.farmalbum{grid-template-columns:repeat(4,minmax(0,1fr))}
+.farmbook .field,.farmdays span,.farmalbum span,.farmbook .vein{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0}
+.farmbook .field{gap:3px;min-height:89px;background:#f7e5cb;border:1px solid #d0ac83;border-radius:12px;color:#513a2c;font-size:15px;line-height:1.2}
+.farmbook .wet{background:#e0efee;border-color:#95b9b1;color:#1f554d}
+.farmbook .dry{background:#ffe2bc;border-color:#c79051}
+.farmbook .ripe{background:#ffeca1;border-color:#d8a638;color:#75461e;box-shadow:inset 0 -3px #f7d070}
+.farmbook .future{background:#ecece3;color:#657165;border-color:#c3ccbc;border-style:dashed}
+.farmbook .field .px,.farmalbum .px{width:34px;height:34px}
+.farmbook .field small,.farmalbum small,.farmbook .vein small{font-size:12px;color:inherit}
+.farmlot,.farmspec{gap:10px;padding:9px 0;border-bottom:1px solid #e8d7b3}
+.farmlot span,.farmspec span{flex:1}
+.farmlot small,.farmspec small{display:block;color:#46605c}
+.farmlot .px{width:32px;height:32px}
+.farmspec .px{width:61px;height:61px}
+.farmlot button{background:#e8efda;border-radius:12px;color:#195544;padding:6px 10px;min-height:44px;font-size:15px}
+.farmdays span{background:#f1e5cf;border-radius:10px;min-height:42px;position:relative}
+.farmdays .showday{background:#f9d991}
+.farmdays .now{background:#29604a;color:white}
+.farmdays .px{position:absolute;right:1px;top:0;width:17px;height:17px}
+.farmalbum span{opacity:.56;padding-block:6px}
+.farmalbum .found{opacity:1;background:#e4efd3;border-radius:11px}
+.mineshaft{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;background:#322c39;padding:8px;border-radius:16px}
+.farmbook .vein{gap:2px;background:#6c5f68;color:#fff1cb;border-radius:7px;min-height:clamp(47px,7dvh,65px);padding:2px}
+.farmbook .vein .px{width:27px;height:27px}
+.farmbook .vein.cut{background:#453945;opacity:1}
+.farmbook .vein.sealed{opacity:.46}
+.farmbook .vein.near{box-shadow:inset 0 0 0 2px #fed783;background:#8e6048}
+@media(hover:hover){
+ .farmbook :is(.field,.near,.farmnav button,.farmlot button):hover{box-shadow:inset 0 0 0 2px #41977d}
+}
+@media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
+  #town-hud #farm-toggle{top:auto;bottom:49px;min-height:49px}
+}
+@media(max-width:510px){
+ .farmbook .body{padding:5px 10px 14px}
+ .farmnav{gap:2px}
+ .farmbook .farmnav button{flex-direction:column;padding:4px 1px}
+ .farmbook .field{font-size:14px;min-height:82px}
+ .farmstrip{padding-inline:7px;font-size:13px}
+ .furrows{gap:4px}
+ .farmlot{gap:5px}
+ .farmlot button{padding-inline:7px}
+}

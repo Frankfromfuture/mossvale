@@ -27,6 +27,12 @@ export class TownUI extends Panels{
       let html=''
       let a=''
       const slow=this.app.slow
+      const farm=this.app.farm
+      if(id==='farmstead')a+=this.btn('翻开农事簿',()=>farm.book())+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
+      if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
+      if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
+      if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
+      if(id==='loom'||id==='oven'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
       if(id==='home')a+=this.btn('布置小屋',()=>slow.decorate(),'strong')+this.btn('请朋友做客',()=>slow.choose('home'))+this.btn('煮杯茶',()=>slow.start('tea'))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
       if(id==='wood')a+=this.btn('给小屋挑张桌子',()=>slow.decorate('table'))
@@ -81,6 +87,8 @@ export class TownUI extends Panels{
   }
   furniture(room,spot){
     const b=room.house,id=b.id
+    if(id==='farmstead'&&spot.kind==='bed'){this.app.farm.sleep();return}
+    if(id==='farmstead'&&!spot.level&&spot.i===1){this.app.farm.book(2);return}
     if(spot.level){
       const label=b.name+' · '+(spot.level+1)+' 层'
       if(spot.kind==='bed'){

@@ -1,3 +1,5 @@
+import {gallery} from './farm-buildings.js'
+import {ridgeArt} from './ridge-art.js'
 import {grounds,shoreObject} from './grounds.js'
 import {Art,TREE,Z,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
@@ -322,7 +324,7 @@ export async function townArt(){
     await (globalThis.scheduler?.yield?.()??new Promise(done=>setTimeout(done,0)))
     deadline=performance.now()+14
   }
-  const A=new Art(3264,1744,912)
+  const A=new Art(3504,1840,1008)
   A.crowns=[]
   const background=landscape(A)
   const fill=async start=>{
@@ -368,10 +370,15 @@ export async function townArt(){
     if(loaded<A.w)await fill(loaded)
   }
   for(const o of objects)fixture(A,o)
+  const townRandom=A.r
+  A.r=random(571)
+  ridgeArt(A,{pennants,crate,pot,fence})
+  A.r=townRandom
   A.keepStreet()
   for(const b of houses){
     if(performance.now()>=deadline)await resume()
     house(A,b)
+    if(b.id==='farmstead'){A.id=b.i+1;gallery(A,b);A.id=0}
   }
   const block=A.w*48
   for(let i=0;i<A.z.length;i+=block){

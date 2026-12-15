@@ -1,3 +1,6 @@
+import {raiseBuildings} from './farm-buildings.js'
+import {farmScene} from './husbandry.js'
+import {sites,ridgeTag} from './highland.js'
 import * as E from './vendor/engine.js'
 import {DENSITY,resizeViewport,courtFit,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
@@ -232,7 +235,7 @@ export class View{
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
     this.cx=clamp(this.cx-p.x/this.scale,-74,74)
-    this.cy=clamp(this.cy-p.y/this.scale,-60,55)
+    this.cy=clamp(this.cy-p.y/this.scale,-85,55)
     this.follow=false
   }
   seeTerrace(){
@@ -497,7 +500,7 @@ export class View{
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
     const cast=life.speaker?[...life.people.filter(p=>p!==life.speaker),life.hero,life.speaker]:[...life.people,life.hero]
-    for(const p of cast){
+    for(const p of [...life.visitors,...cast]){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       // Keep the walker on its legal approach cell while sitting on a fixture.
@@ -545,6 +548,7 @@ export class View{
     }
     if(this.roofAt?.(sx,sy))return games[2]
     if(near)return near
+    if(id>=ridgeTag)return sites[id-ridgeTag]
     if(id>=401)return games[id-401]
     if(id>=301)return this.plane?.fixtures[id-301]
     if(this.air.inside[j])return {...this.unproject(sx,sy+this.plane.z*COS*S*k),level:this.level}
@@ -570,6 +574,7 @@ export class View{
     if(wide!==this.wideFrame)this.layout(wide)
     this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
+    if(raiseBuildings(this.art,s.farm))this.cache=null
     this.sample(life)
     E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
@@ -577,6 +582,7 @@ export class View{
     const beat=this.wind.draw(tick,sky,this,night)
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
+    farmScene(this,s,tick,night)
     const to=life.target
     if(to&&!this.hideMarker){
       for(let j=0;j<p.path.length;j+=3){

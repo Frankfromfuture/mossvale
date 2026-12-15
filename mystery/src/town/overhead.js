@@ -1,3 +1,4 @@
+import {sites} from './highland.js'
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
 import {icon,placeArt} from './sprites.js'
@@ -102,6 +103,11 @@ export class Overhead{
       add(p,favour===1&&scene.s.bag[p.want]?'wish':'talk','和'+p.name+'聊天')
     }
     if(!view.room){
+      if(view.cy< -46)for(const o of sites){
+        if(o.kind==='soil'||dist(o,scene.hero)>(o.x>25?2.8:7))continue
+        if(!scene.s.farm.built[o.id]&&['hive','fold','coop','press','glass','orchard'].includes(o.id)&&dist(o,scene.hero)>3.8)continue
+        add(o,'prop',o.name)
+      }
       for(const g of games)if(dist(g,scene.hero)<14)add(g,'game','去'+g.name)
       for(const o of gatherings)if(Math.abs(o.x-view.cx)<25&&Math.abs(o.y-view.cy)<25)add(o,'prop',o.name)
       if(view.cx>31)add(koi,'prop',koi.name)

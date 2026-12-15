@@ -208,12 +208,12 @@ export class Art{
     for(let u=first;u<end;u++){
       let last=-1
       const diff=(u+.5-ox)/X
-      const start=Math.max(0,Math.floor(oy+Y*Math.max(-174-diff,-146+diff)))
+      const start=Math.max(0,Math.floor(oy+Y*Math.max(-174-diff,-196+diff)))
       const stop=Math.min(h,Math.ceil(oy+Y*Math.min(174-diff,130+diff)))
       for(let v=start;v<stop;v++){
         const sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
         const ax=Math.abs(x)
-        if(ax>87||y< -73||y>65)continue
+        if(ax>87||y< -98||y>65)continue
         const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
         if(north<0||coast>7.1)continue
         const i=v*w+u-origin,section=2113+2*(v-oy)+u-ox

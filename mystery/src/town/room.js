@@ -24,6 +24,17 @@ function bed(a,x,y,c){
 }
 function detailsAtLeft(a,b,c=b.roof){
   const id=b.style||b.id,x=-5.07,y=.05
+  if(b.id==='farmstead'){
+    a.box(x,y,.08,1.95,3.66,1.35,stone)
+    a.box(x,y,1.42,2.14,3.79,.16,iron)
+    a.box(x-.53,y-1.27,1.51,.69,.64,2.51,iron)
+    a.box(x+1,y,.32,.07,1.12,.73,timber)
+    for(let i=-2;i<=2;i++)a.tuft(x+1.05,y+i*.175,.56,.116,i%2?0xf9a233:0xf46125,.5,1.42)
+    a.round(x,y+.13,1.56,.67,.51,iron,10,.62)
+    a.round(x,y+.13,2.07,.54,.032,0xf4b84e)
+    for(const j of [-1,1])a.box(x,y+.13+j*.68,1.92,.21,.24,.12,brass)
+    return
+  }
   if(bedIds.includes(id))return bed(a,x,y,id==='clinic'?0x8fb6ad:c)
   if(['cafe','school','station'].includes(id)){
     seat(a,x,-1.42);seat(a,x,1.84)
@@ -165,6 +176,18 @@ export function makeRoom(room,level=0){
   for(let i=-3;i<=3;i++)a.box(i*.81,3.14,.09,.35,.16,.01,cream)
   a.id=301
   if(home)cottageWalls(a,home)
+  else if(b.id==='farmstead'){
+    for(const u of [-1.77,1.77])for(const v of [-1,0])a.box(u,v,0,.24,.24,1.05,timber)
+    a.box(0,-.5,1,4.62,1.58,.23,0xb07244)
+    a.box(0,-.5,1.24,1.32,1.66,.035,cream)
+    for(let j=-2;j<=2;j++)a.box(.26*j,-.5,1.28,.075,1.67,.022,0xc85742)
+    for(const u of [-1.39,1.39]){
+      a.round(u,-.48,1.24,.59,.08,cream,12)
+      a.tuft(u,-.48,1.47,.38,brass,.12,.55)
+      a.round(u+.52,-.76,1.26,.15,.32,0x387d83)
+    }
+    pot(a,0,-.6,1.32,0xfb6445)
+  }
   else if(id==='bath'){
     for(let j=0;j<3;j++)a.round(0,-.5,.12+.24*j,2.16-.12*j,.24,stone,14)
     a.round(0,-.5,.86,1.78,.029,0x70c2b7,14)

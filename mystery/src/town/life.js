@@ -2,13 +2,16 @@ import {nowDoing,profile,specialId,timeOffset,townPerson,interests} from '../../
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
-import {weather,items,title,residents,workLines} from '../../shared/town-residents.mjs'
+import {visitors,wander} from './caravans.js'
+import {items,title,startFarm,advanceFarm,dateOf} from './farm.js'
+import {site} from './highland.js'
+import {weather,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
-export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:0,y:2},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
+export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:-1,y:-65.5},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
 // the current flight, so the walker always rejoins the grid at a landing.
@@ -58,7 +61,15 @@ export function walk(a,amount){
   }
 }
 export const jobsDone=s=>Object.values(s.favours).filter(n=>n===2).length
-export const climate=(s,min=s.minutes)=>s.mode>=0?s.mode:[1,5,0,1,2,0,1,0,0,1,3,1,0,1,4,2][Math.floor(min/180)%16]
+const weatherCycle=[1,5,0,1,2,0,1,0,0,1,3,1,0,1,4,2]
+export function climate(s,min=s.minutes){
+  if(s.mode>=0)return s.mode
+  const dayIndex=Math.floor(min/1440),sky=weatherCycle[Math.floor(min/180)%16]
+  const winter=Math.floor(dayIndex/12)%4===3
+  if(winter)return raining(sky)?3:sky
+  if(sky===3)return 5
+  return raining(sky)&&[0,2,5].includes(dayIndex%7)?0:sky
+}
 export const day=s=>Math.floor(s.minutes/1440)+1
 // Three simultaneous outings. The pairings change at a common time rather
 // than at each resident's staggered work shift.
@@ -94,6 +105,16 @@ export function plan(s,p,slot=programme(s)){
   if(s.festival&&h>=18&&!storm)return ['fair','参加灯会',objects[0]]
   if(h<7)return ['early','吃早饭',byId[p.i%2?'bread':'cafe']]
   if(storm)return ['rain','进屋避'+(raining(climate(s))?'雨':'雪'),h>17?byId[p.visit]:byId[p.work]]
+  const turn=(p.i+day(s)*5)%24
+  if(dateOf(day(s)).date===10&&h>=10&&h<18&&turn<13)return ['visit','去风谷集看花车',turn%2?site.parade:site.trade]
+  if(h>=8&&h<11.5&&turn<6){
+    const [spot,task]=[[site.ship,'帮农庄装车'],[site.seedbar,'挑选菜种'],[site.grove,'去松林收柴'],[site.trade,'在集市买菜'],[site.well,'来农庄打水'],[site.bistro,'逛野餐摊']][turn]
+    return ['visit',task,spot]
+  }
+  if(h>=14&&h<17&&turn>=12&&turn<18){
+    const house=byId[['sawyer','fieldlab','dairy','oven','loom','fairhall'][turn-12]]
+    return ['visit','去'+house.name,house]
+  }
   if((p.i>=20&&h>=8&&h<11.5)||h>=15.4&&h<17&&p.i%3===0){
     const game=fields[(day(s)+p.i+Math.floor(h/2))%fields.length]
     return ['play','去'+game.name,game]
@@ -113,6 +134,9 @@ export function plan(s,p,slot=programme(s)){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
+    startFarm(s)
+    this.visitors=visitors(s)
+    if(raining(climate(s)))advanceFarm(this,s.minutes,s.minutes,()=>true)
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
@@ -224,6 +248,7 @@ export class Life {
       if(old<boundary&&raining(climate(s,boundary-1)))s.lastRain=boundary
     }
     s.minutes=end
+    advanceFarm(this,old,end,t=>raining(climate(s,t)))
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
       for(let t=Math.floor(old/180)*180;t<=s.minutes;t+=180){
@@ -293,9 +318,9 @@ export class Life {
   visit(dest){
     this.stand(dest===this.company?.person)
     this.target=dest
-    let goal=dest.landing||dest
+    let goal=dest.landing||(dest.type==='acre'&&dest.door)||dest
     if(dest.type==='house')goal=rooms[dest.i].entry
-    if(dest.type==='person'){
+    if(dest.type==='person'||dest.type==='visitor'){
       const d=dist(this.hero,dest)
       const indoor=roomAt(dest)
       if(indoor&&roomAt(this.hero)!==indoor)goal={x:dest.x,y:dest.y+.79}
@@ -343,6 +368,7 @@ export class Life {
     const s=this.s,sim=dt*s.speed
     if(sim){
       this.time(sim*1.6)
+      wander(this,sim,walk)
       this.routeNPCs()
       for(const p of this.people){
         if(p===this.company?.person)continue
@@ -392,7 +418,7 @@ export class Life {
       this.hero.walking=false
       if(dest.steps)return dest
       const b=dest.type==='house'?rooms[dest.i].entry:dest
-      if(dist(this.hero,closest(b.door||b))>(dest.type==='person'?2.25:.95))return {type:'blocked'}
+      if(dist(this.hero,closest(b.door||b))>((dest.type==='person'||dest.type==='visitor')?2.25:.95))return {type:'blocked'}
       if(dest.type==='person')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)
       return dest
     }

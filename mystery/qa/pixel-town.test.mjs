@@ -12,7 +12,7 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const blob=createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')
   assert.equal(blob,'0d485d59d6dfc5b49ca264b6a52b50c35992b124')
   const town=new Life(),{s,hero,people}=town
-  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[40,168,24,8,12])
+  assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[50,182,24,8,12])
   assert.ok(Math.abs(landScale**2-1.3)<1e-9)
   assert.equal(Math.max(...roads.map(r=>r[4]))*2,4.4)
   assert.ok(pond(-47,-4)<0&&!canWalk(-47,-4))
@@ -22,10 +22,10 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   assert.ok(route(hero,windPark).length>0)
   assert.equal(bridges.length,5)
   assert.equal(canWalk(60,-12),false)
-  for(const [x,y] of [[-77,5],[77,5],[10,-64],[23,61]])assert.equal(canWalk(x,y),false)
+  for(const [x,y] of [[-77,5],[77,5],[10,-89],[23,61]])assert.equal(canWalk(x,y),false)
   let cells=0
-  for(let y=-65;y<=60;y+=.5)for(let x=-77;x<=77;x+=.5)if(canWalk(x,y))cells++
-  assert.ok(Math.abs(cells/(4*6118)-2)<.02)
+  for(let y=-89;y<=60;y+=.5)for(let x=-77;x<=77;x+=.5)if(canWalk(x,y))cells++
+  assert.ok(cells/4>14500&&cells/4<14800)
   console.log('Playable square metres',cells/4)
   assert.ok(closest(koi).x<58)
   for(const spot of gatherings){
@@ -99,7 +99,7 @@ test('Every building shares its threshold, walking grid and camera coordinates w
     const b=r.house
     approach(b)
     assert.equal(town.room?.house,b,b.name)
-    const art=makeRoom(b)
+    const art=makeRoom(r)
     for(const o of r.fixtures){
       approach(o)
       assert.ok(dist(town.hero,o.door)<.73,b.name+' · '+o.name)

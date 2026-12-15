@@ -1,3 +1,4 @@
+import {sites,districtName} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
@@ -125,14 +126,14 @@ export class Panels{
   }
   map(tab=0){
     this.push(()=>{
-      const tabs=['建筑','街边','交通','聚会']
-      const list=tab===3?[parkGate,windPark,...gatherings,koi]:tab===0?houses:tab===1?objects.filter(b=>!['stop','ferry'].includes(b.kind)):objects.filter(b=>['stop','ferry'].includes(b.kind))
+      const tabs=['建筑','街边','交通','聚会','北坡']
+      const list=tab===4?[...sites.filter(o=>o.kind!=='soil'||o.i===5),...houses.filter(o=>o.y< -57)]:tab===3?[parkGate,windPark,...gatherings,koi]:tab===0?houses:tab===1?objects.filter(b=>!['stop','ferry'].includes(b.kind)):objects.filter(b=>['stop','ferry'].includes(b.kind))
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
-      const district=o=>o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
+      const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
       const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
-      this.atlas??=new Atlas(this.app.art())
-      const stops=sorted.map(o=>this.row(o.name,tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
+      if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
+      const stops=sorted.map(o=>this.row(o.name,tab===4?districtName(o):tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):tab===3?this.outingLabel(o):nearest(o)+'附近',Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(placeArt(o)))).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
         html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+
           this.btn('看晒台',()=>{this.close();this.app.seeTerrace()}))+
@@ -167,7 +168,7 @@ export class Panels{
       const empty='<span class="slot blank" aria-hidden="true"></span>'.repeat(Math.max(0,Math.ceil(Math.max(10,things.length)/5)*5-things.length))
       return {title:'背包',badge:'bag',kind:'inventory',html:'<div class="balance">随身物品'+purse(this.s.wallet)+'</div>'+
         '<div class="slots">'+inventory+empty+'</div>'+meta(things.length?'点物品查看用途和出处。':'背包空了，去河边采些花吧。')+
-        actions(this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}
+        actions(this.btn('吃点东西',()=>this.app.farm.snack())+this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}
     })
   }
   talk(subject){
@@ -205,9 +206,10 @@ export class Panels{
       const keys=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
       const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(icon(k)+title(k)+' × '+Number(s.bag[k]),()=>{
         if(!life.once('gift'+p.id))return
-        life.add(k,-1);life.bond(p,k===w?3:1)
+        const birthday=(day(s)-1)%48===p.i*2,affection=(k===w?3:1)+(birthday?2:0)
+        life.add(k,-1);life.bond(p,affection)
         remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
-        say(cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello','好感 +'+(k===w?3:1))
+        say(cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello',(birthday?'生日礼物　':'')+'好感 +'+affection)
       })).join('')
       return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
     }
@@ -258,7 +260,7 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。点村民头顶的气泡开始聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
-      head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
+      head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。往西进矿洞找铜，往东去风谷集买种子。每季 12 天，初十有花车。')+actions(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+

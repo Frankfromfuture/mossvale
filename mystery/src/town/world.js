@@ -1,3 +1,4 @@
+import {sites,posts} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
@@ -91,11 +92,12 @@ export function shore(x){
 export const sand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
   ((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86))
 export const ocean=(x,y)=>y>43&&y>shore(x)
-export const foothill=x=>-59.5+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
+const oldRidge=x=>-59.5+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
+export const foothill=x=>oldRidge(x)-26*clamp((65-Math.abs(x))/16,0,1)
 export function riverside(x,y){
   const t=x<0?1:-1
   return 72.5+1.73*Math.sin(y*.21+t*1.35)+.68*Math.cos(y*.53-t*.34)
-    -.018*Math.max(0,-y-37)**2-Math.abs(x)
+    -.018*Math.min(22,Math.max(0,-y-37))**2-Math.abs(x)
 }
 export function edge(x,y){
   return Math.min(riverside(x,y),y-foothill(x),y>42?shore(x)+6.8-y:80)
@@ -172,7 +174,7 @@ roads.push(...extensions)
 for(const b of houses){
   const {x,y}=b.door
   if(b.style){
-    const lane=b.y< -47?-46:b.y< -40?(b.x<0?-36:-39):b.y< -27?-25:b.y< -19?-21:b.y< -14?-12:b.y<0?-5:b.y<10?6:b.y<34?32:42
+    const lane=b.y< -71?-70:b.y< -58?-57:b.y< -47?-46:b.y< -40?(b.x<0?-36:-39):b.y< -27?-25:b.y< -19?-21:b.y< -14?-12:b.y<0?-5:b.y<10?6:b.y<34?32:42
     roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.12])
     continue
   }
@@ -193,12 +195,13 @@ for(const road of roads){
     }
   }
 }
-export function street(x,y) {
+export function street(x,y,original=false) {
   let m=x< -34?gardenWalk(x,y):x>38&&y> -26&&y<9?musicWalk(x,y):5
   const nearby=roadCells.get(cell(x,y))
   if(!nearby)return m
   for(let i=0;i<nearby.length;i++){
     const [x1,y1,x2,y2,r]=nearby[i]
+    if(original&&y1< -51)continue
     if(x<x1-r-1||x>x2+r+1||y<y1-r-1||y>y2+r+1)continue
     m=Math.min(m,Math.max(x1-x,x-x2,y1-y,y-y2)-r)
   }
@@ -290,15 +293,17 @@ export function garden(x,y){
 }
 export const palms=[-63,-55,-45,-39,-31,-21,-16,31,38,44,53,58,64].map(x=>({x,y:shore(x)-7.88+Math.sin(x*1.4),r:.27}))
 export const trees=[]
+// Keep the original planting survey independent of the new northern roads.
+const oldPlaces=places.filter(p=>p.y>=-55)
 const rng=random(807)
 for(let i=0;i<9600;i++){
   const x=rng()*150-75,y=rng()*116-61
-  const e=edge(x,y),a=bank(x,y)
+  const e=Math.min(edge(x,y),y-oldRidge(x)),a=bank(x,y)
   if(sand(x,y)||ocean(x,y)||eastPark(x,y)||onField(x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
-  if(e<.38||a<.56||plaza(x,y)||street(x,y)<.75||garden(x,y))continue
+  if(e<.38||a<.56||plaza(x,y)||street(x,y,true)<.75||garden(x,y))continue
   if(e>5.5&&a>2.2&&rng()<(y< -33?.41:Math.abs(x)>33||y>32?.64:.89))continue
   if(gatherings.some(o=>dist(o,{x,y})<4.1)||Math.abs(x-39)<2&&Math.abs(y)<13)continue
-  if(places.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
+  if(oldPlaces.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
   const k=rng(),h=(e<6?3.5:2.6)+rng()*2.9
   trees.push({x,y,r:.38,h,kind:y<-30||k<.2?'fir':k<.35?'cypress':k<.47?'amber':k<.54?'blossom':'oak'})
 }
@@ -407,8 +412,28 @@ const beachObstacles=[
 ].map(([x,y,r])=>({...districtPoint(x,y),r}))
 // Index static footprints once. Doubling the number of destinations should
 // not triple the cost of testing every half-metre cell on a phone.
+// Shelter belts, orchard borders and shaded clearings on the new hillside.
+for(let i=trees.length-1;i>=0;i--){
+  const t=trees[i]
+  if(t.y< -55||t.y<-45&&(street(t.x,t.y)<.6||objects.some(o=>o.y<-55&&dist(o,t)<1.45)))trees.splice(i,1)
+}
+for(const [x,y,h,kind] of [
+  [-13.5,-74.4,5.8,'fir'],[-13.6,-71.8,3.7,'fir'],[-2.65,-77.6,4.4,'blossom'],[-2.48,-73.9,3.1,'cypress'],
+  [4.49,-77.7,5.4,'fir'],[4.8,-74.7,3.8,'fir'],[12.4,-77,5.1,'fir'],[12.8,-74.3,3.64,'blossom'],
+  [12.9,-67.5,3.85,'oak'],[8.3,-62.9,3.4,'blossom'],[-13.65,-67.86,3.5,'cypress'],
+  [-12.7,-59.6,3.21,'blossom'],[18.65,-67,4.4,'fir'],[25.5,-68,3.52,'blossom'],[42.2,-67.4,4.7,'cypress'],
+  [48.95,-71.5,3.35,'blossom'],[-18.4,-66.8,5.4,'fir'],[-27.6,-67.3,4.56,'fir'],[-38,-59.8,3.65,'amber']
+])trees.push({x,y,h,r:.35,kind})
+const ridgeRandom=random(537)
+for(let i=0;i<1450;i++){
+  const x=ridgeRandom()*116-58,y=-55-ridgeRandom()*30
+  if(edge(x,y)<.5||street(x,y)<1||places.some(b=>inside(b,x,y,1.6)))continue
+  if(y>-80&&Math.abs(x)<52&&!(x<-31&&x>-41&&y<-62||x<-17&&y<-72||Math.abs(x)>13&&y>-58))continue
+  if(sites.some(o=>dist(o,{x,y})<3.2)||trees.some(o=>dist(o,{x,y})<1.95))continue
+  trees.push({x,y,r:.38,h:3.2+ridgeRandom()*2.75,kind:x< -20||y< -81?'fir':['blossom','oak','amber'][i%3]})
+}
 const solids=new Map()
-for(const b of [...objects,...trees,...beachObstacles,...palms]){
+for(const b of [...objects,...sites.filter(o=>o.r),...posts,...trees,...beachObstacles,...palms]){
   const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
   for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
     for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
@@ -417,7 +442,7 @@ for(const b of [...objects,...trees,...beachObstacles,...palms]){
       solids.get(key).push({x:b.x,y:b.y,rr:r*r})
     }
 }
-export const {canWalk,closest,route}=walkingGrid(77,2,(x,y)=>{
+export const {canWalk,closest,route}=walkingGrid(89,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
