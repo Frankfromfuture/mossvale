@@ -2,6 +2,7 @@ import {shopPrice,Homestead,items,title,crops,harvestable,calendarName,capacity,
 import {farmEntry,upperEntry,fieldCount,halfBeds,site} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
+import {purchaseFromPlayer} from './livelihood.js'
 import {anecdotes} from './caravans.js'
 import {clock,climate,raining} from './life.js'
 import {actions,meta,head,para} from './panels.js'
@@ -232,14 +233,16 @@ export class FarmUI {
     })
   }
   visitor(p){
-    const {ui,s,life}=this,[who,say,k]=anecdotes[p.lane],key='sale-'+p.id
-    ui.push(()=>this.screen(p.name+' · '+who,k,para(say)+para('你带了'+title(k)+'吗？我愿意多给三枚铜币。')+
-      actions(this.act(life.today(key)?'今天买到了':'卖一份 · '+(price(s,k)+3)+' 币',()=>{
+    const {ui,s,life}=this,[who,say,k]=anecdotes[p.lane],key='sale-'+p.id,cost=price(s,k)+3
+    ui.push(()=>this.screen(p.name+' · '+p.job,k,meta(who+' · 身上有 '+p.book.coins+' 币')+para(say)+para('你带了'+title(k)+'吗？我愿意多给三枚铜币。')+
+      actions(this.act(life.today(key)?'今天买到了':p.book.coins<cost?'今天钱不够':'卖一份 · '+cost+' 币',()=>{
+        if(life.today(key)||p.book.coins<cost)return {ok:false,msg:'今天买不了这份了。'}
         const r=this.game.ship(k,1,true)
         if(!r.ok)return r
+        purchaseFromPlayer(p,s.minutes,k,cost)
         s.wallet+=3;this.f.income+=3;life.once(key)
         return {ok:true,msg:p.name+'付了 '+(price(s,k)+3)+' 币。'}
-      },true,life.today(key))+this.btn('看看赶集路线',()=>this.book()))))
+      },true,life.today(key)||p.book.coins<cost)+this.btn('人物资料',()=>ui.app.residents.open(p))+this.btn('看看赶集路线',()=>this.book()))))
   }
   visit(o){
     const {ui,game,f}=this,id=o.id

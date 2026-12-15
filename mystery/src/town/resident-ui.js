@@ -1,7 +1,9 @@
-import {detailLimits,editDetails,genders,interpret,profile,placesOfStay,residentDraft,storyLimits,townPerson,validName} from '../../shared/town-special.mjs'
+import {careers,detailLimits,editDetails,genders,interpret,profile,placesOfStay,residentDraft,storyLimits,townPerson,validName} from '../../shared/town-special.mjs'
 import {memoryText,residents} from '../../shared/town-residents.mjs'
 import {byId,roomAt,mod} from './world.js'
-import {clock,plan} from './life.js'
+import {clock,climate,shelter} from './life.js'
+import {itinerary,occupations,contract,setTrade} from './livelihood.js'
+import {title} from './farm.js'
 import {face} from './wardrobe.js'
 import {appearance,options,preset} from './guest-look.js'
 import {analyse,readShots} from './speech-style.js'
@@ -49,18 +51,26 @@ function identity(d){
     story(d,'background','成长背景','在哪里长大？哪些事改变了这个人？')+
     field('你们之间的事','notes',d.notes,280,'比如，我们高中同桌。每次我紧张，阿澈都会先讲个冷笑话。',true)
 }
+function jobField(job){
+  const choices=job&&!occupations.includes(job)?[job,...occupations]:occupations
+  return '<label class="guest-field">职业<select data-field="job">'+choices.map(name=>
+    '<option'+(job===name?' selected':'')+'>'+escape(name)+'</option>').join('')+'</select></label>'
+}
+function terms(p){
+  const c=contract(p)
+  return byId[p.work].name+' · '+c.shift+' · '+(c.income==='工资'?'日薪':c.income)+' '+c.rate+' 币'
+}
 function dayHint(d){
-  const p=townPerson(d)
-  return [d.clock,byId[p.work].name,byId[p.visit].name,'住在'+d.home].join(' · ')
+  return terms(townPerson(d))
 }
 function daily(d){
-  return detail(d,'traits','性格','比如，刚认识时话少，熟了以后爱开玩笑。',true)+
+  return jobField(d.details.job)+
+    '<div class="guest-day"><b>工作安排</b><span data-plan>'+dayHint(d)+'</span></div>'+
+    detail(d,'traits','性格','比如，刚认识时话少，熟了以后爱开玩笑。',true)+
     detail(d,'likes','喜好','比如，喜欢拍照、养花，雨天会窝在窗边看小说。',true)+
-    detail(d,'job','职业','比如，儿科护士、独立插画师')+
     '<div class="guest-fields">'+detail(d,'clock','作息','比如，早起，午后小睡')+
     '<label class="guest-field">住处<select data-field="home">'+placesOfStay.map(name=>
       '<option'+(d.home===name?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>'+
-    '<div class="guest-day"><b>在镇上的一天</b><span data-plan>'+dayHint(d)+'</span></div>'+
     story(d,'reaction','情绪反应','比如，紧张时会说很多话，生气时先安静一会儿。')+
     story(d,'values','在意的事与界限','比如，重视守时，不喜欢别人打听家事。')
 }
@@ -121,16 +131,37 @@ function connectReader(root,sample,d){
   return ()=>ctrl.abort()
 }
 
-// Use the same planner as the street scene, including the resident's shift.
-function agendaFor(s,p){
-  const rows=[],start=Math.floor(s.minutes/1440)*1440
-  const copy={...p,agenda:null}
-  for(let t=0;t<1440;t+=6){
-    const [,task,place]=plan({...s,minutes:start+t},copy)
-    const prev=rows.at(-1)
-    if(!prev||prev.task!==task||prev.place!==place)rows.push({t,task,place})
+function diary(ui,p,tab){
+  const {life}=ui,b=p.book
+  const a=itinerary(life.s,p,shelter(climate(life.s)))
+  if(tab===1){
+    const stock=Object.entries(b.stock).map(([k,n])=>escape(title(k))+' × '+n).join('、')||'空'
+    const when=r=>{
+      const days=b.day-1-Math.floor(r.at/1440)
+      return (days===0?'':days===1?'昨天 ':days+' 天前 ')+clock(r.at)
+    }
+    const today=b.history.filter(r=>Math.floor(r.at/1440)===b.day-1)
+    const sum=sign=>today.reduce((n,r)=>n+Math.max(0,r.amount*sign),0)
+    return '<div class="guest-day"><b>今天收入 '+sum(1)+' 币　支出 '+sum(-1)+' 币</b>'+
+      '<span>存粮　'+stock+'</span><span>今天已到岗 '+Math.floor(b.worked)+' 分钟'+
+      (b.done.pay?' · 已结算':b.shift?' · '+clock(b.shift.end)+' 结算':'')+'</span></div>'+
+      meta('到岗满两小时领全薪，时间较短按比例结算。每天按首次到岗的职业结算一次。')+
+      (b.history.length?'<div class="guest-agenda daily-ledger">'+b.history.map(r=>
+        '<div><time>'+when(r)+'</time><span>'+escape(r.what)+'</span><b>'+
+        (r.amount>0?'+'+r.amount:r.amount||'')+'</b></div>').join('')+'</div>':meta('今天还没有收支和活动记录。'))
   }
-  return rows
+  if(tab===2){
+    const friends=life.townsfolk.filter(q=>b.links[q.id]).sort((a,c)=>b.links[c.id]-b.links[a.id])
+    return meta('相聚后，双方的交情各加 3 点。每对朋友每天记一次，最多 100 点。')+
+      '<div class="grid">'+friends.map(q=>ui.row(escape(q.name),q.job,'交情 '+b.links[q.id],()=>ui.app.residents.open(q),face(q))).join('')+'</div>'+
+      (friends.length?'':meta('今天约在'+a.meet.place.name+'，一起'+a.meet.task+'。'))
+  }
+  const t=mod(life.s.minutes,1440)
+  const active=a.rows.findLast(r=>r.t<=t)
+  return '<div class="guest-agenda">'+a.rows.map(row=>{
+    const now=row===active,r=now&&row.kind===p.activity?{...row,place:p.to,task:p.task}:row
+    return '<div class="'+(now?'now':'')+'"><time>'+clock(row.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>'
+  }).join('')+'</div>'
 }
 
 // A pixel arch behind the same portrait used on the street and in dialogue.
@@ -158,16 +189,18 @@ export class ResidentUI{
   }
   list(){
     const {ui,life}=this
-    let last,scroll=0
+    let last,scroll=0,visiting=false
     ui.push(()=>({
-      title:'镇上居民 · '+life.people.length,big:true,badge:'people',kind:'town-roster'+(life.people.length===25?' five-across':''),
-      html:'<div class="resident-list">'+life.people.map(p=>{
+      title:'人物名册',big:true,badge:'people',kind:'town-roster'+(!visiting&&life.people.length===25?' five-across':''),
+      html:'<div class="guest-tabs roster-tabs">'+[life.people,life.visitors].map((list,i)=>
+        ui.btn((i?'来客':'居民')+' · '+list.length,()=>{last=null;visiting=!!i;ui.show()},!!i===visiting?'chosen':'')).join('')+
+        '</div><div class="resident-list">'+(visiting?life.visitors:life.people).map(p=>{
         const star=life.starred(p)
         const open=()=>{last=p.id;scroll=ui.layer.querySelector('.body').scrollTop;this.open(p)}
         return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+
           '" title="'+escape(p.name+' · '+p.job+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
           '<span class="portrait-window">'+windowArt+face(p)+(star?icon('star'):'')+'</span>'+
-          '<span class="portrait-name">'+p.name+'</span></button>'
+          '<span class="portrait-name">'+escape(p.name)+'</span><small class="resident-job">'+escape(p.job)+'</small></button>'
       }).join('')+'</div>',
       ready:root=>{
         if(!last)return
@@ -178,22 +211,44 @@ export class ResidentUI{
     }))
   }
   open(p){
-    const {ui,life}=this
+    const {ui,life}=this,guest=p.type==='visitor'
+    let tab=0
     ui.push(()=>{
-      const d=p.profile||residentDraft(p)
-      const time=mod(life.s.minutes,1440),agenda=agendaFor(life.s,p),active=agenda.findLast(r=>r.t<=time)
-      const recent=memories(life.s,p).slice(0,3)
-      const bond='<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
-      return {title:'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta('住处　'+byId[p.home].name+'　·　'+where(life,p))+
-        '<div class="actions resident-profile-tools">'+this.star(p)+
-          ui.btn(icon('pencil')+'<span>编辑<span class="extra">人物</span></span>',()=>this.edit(p))+
-          ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+
-          ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.slow.trip('home',p,byId.home))+
+      const d=guest?{name:p.name,job:p.job}:p.profile||residentDraft(p)
+      const recent=guest?[]:memories(life.s,p).slice(0,3)
+      const bond=guest?'':'<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
+      const b=p.book
+      return {title:guest?'来客资料':'居民资料',badge:'people',kind:'guest-card',
+        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+escape(where(life,p)))+
+        '<div class="actions resident-profile-tools">'+(guest?'':this.star(p))+
+          ui.btn(icon('pencil')+'<span>编辑'+(guest?'职业':'<span class="extra">人物</span>')+'</span>',()=>guest?this.changeTrade(p):this.edit(p))+
+          (guest?'':ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+
+          ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.slow.trip('home',p,byId.home)))+
           ui.btn('<span>去找'+escape(p.name)+'</span>',()=>ui.app.go(p),'strong')+'</div>'+
-        head('今天的打算')+'<div class="guest-agenda">'+agenda.map(r=>'<div class="'+(r===active?'now':'')+'"><time>'+clock(r.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>').join('')+'</div>'+
-        (recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
+        '<div class="pocket-totals"><span>'+icon('coin')+b.coins+' 币</span><span>'+icon('bread')+'饱腹 '+Math.round(b.full)+'</span><span>'+icon('heart')+'心情 '+Math.round(b.mood)+'</span></div>'+
+        '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本','朋友'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+
+        diary(ui,p,tab)+(tab===2&&recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
     })
+  }
+  changeTrade(p){
+    const {ui,life}=this
+    let job=p.job
+    const hint=()=>terms({job,work:careers[job][0]})
+    ui.push(()=>({title:'编辑职业',badge:'people',kind:'guest-editor trade-editor',
+      html:banner({name:p.name,job:p.job},p)+'<div class="guest-questions">'+jobField(job)+
+        '<div class="guest-day"><b>工作安排</b><span data-plan>'+hint()+'</span></div></div>'+
+        '<div class="actions guest-steps">'+ui.btn('保存修改',()=>{
+          setTrade(p,job);life.routeNPCs()
+          const ok=ui.app.save();ui.back()
+          ui.app.toast(ok?p.name+'的职业已保存。':'存储已满，这次修改仅在当前页面保留。')
+        },'strong')+'</div>',
+      ready:root=>{
+        root.querySelector('[data-field=job]').oninput=e=>{
+          job=e.target.value;root.querySelector('[data-plan]').textContent=hint()
+          root.querySelector('[data-bio]').textContent=job
+        }
+      }
+    }))
   }
   edit(existing){
     const {ui,life}=this
@@ -201,6 +256,7 @@ export class ResidentUI{
     const d=structuredClone(life.s.edits[existing.id]||residentDraft(existing))
     d.details=editDetails(d)
     d.details.home=d.home
+    d.details.job||=existing.job
     Object.assign(d,interpret(d.details))
     const sample={sides:['','',''],text:'',side:0}
     let tab=0,page=0

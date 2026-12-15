@@ -21,7 +21,7 @@ export const catNap=h=>h>=11.5&&h<15.5
 export function occupants(life){
   const occupied=new Uint8Array(houses.length+1)
   const h=mod(life.s.minutes,1440)/60
-  for(const p of life.people){
+  for(const p of life.townsfolk||life.people){
     if(!p.inside||p.to?.type!=='house')continue
     if(p.phase==='home'&&(h>=22.08+hash(p.i,17)*1.72||h<5+hash(p.i,8)*.65))continue
     occupied[p.to.i+1]|=1<<p.level

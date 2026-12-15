@@ -557,3 +557,20 @@ body[data-mode=quiet] #c{cursor:none!important}
   .guest-tabs button{min-height:31px}
   .guest-steps{padding-top:5px}
 }
+
+/* The roster and the three views of a personal diary share the editor tabs. */
+.town-roster .roster-tabs{grid-template-columns:1fr 1fr;margin:0 0 14px;padding:0}
+.resident-job{font-size:12px;line-height:1.25;color:#79462d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.guest-card .diary-tabs{grid-template-columns:1.2fr 1fr .8fr;margin-bottom:9px}
+.pocket-totals{display:flex;align-items:center;justify-content:space-around;gap:4px;color:#315444;font-size:14px;background:#ffe5b1;padding:8px 3px;clip-path:var(--notch)}
+.pocket-totals span{display:flex;align-items:center;gap:4px}
+.pocket-totals .px{width:19px;height:19px}
+.guest-card .daily-ledger>div{grid-template-columns:auto 1fr 35px;gap:9px}
+.daily-ledger b{color:var(--pine);text-align:right;font-variant-numeric:tabular-nums}
+.guest-card .row .face{width:32px;height:38px;flex:none}
+.dialog.trade-editor{height:auto}
+@media(max-width:420px){
+  .pocket-totals,.guest-card .diary-tabs button{font-size:13px}
+  .pocket-totals .px{width:16px;height:16px}
+  .guest-card .diary-tabs button{padding-inline:2px}
+}

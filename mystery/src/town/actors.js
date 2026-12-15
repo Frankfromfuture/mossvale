@@ -161,7 +161,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     return [chest+sin(swingBy)*.86,sway+side*(reach+.035),sh-cos(swingBy)*(.89-run*.168)]
   }
   let right=swing(-1),left=swing(1)
-  const item=p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:prop
+  const daily=p.walking?null:p.mealProp||(p.activity==='shop'?'basket':null)
+  const item=p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:daily||prop
   switch(item){
     case 'book':case 'scope':case 'watch':case 'cup':case 'letter':
       right=[body+.067,-.23,handle+.17+pause*(item==='book'?.29:.56)]

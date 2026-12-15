@@ -30,21 +30,27 @@ export const anecdotes=[
  ['海边的客人','钓上来的鱼加几片薄荷，正好够煮一锅汤。','fish'],
  ['爱听歌的游客','听完公园里的合奏再回去吧。我要给家里的小孩带束花。','flower']
 ]
+// Their routes and photo indices stay independent of the resident cast.
+const trades=['制种师','织工','奶酪师','糕点师','调酒师','果农','牧场工','裁缝','烧烤师','披萨师','陶艺师','花艺师',
+  '矿工','矿工','木匠','护林员','车夫','邮差','车夫','上班族','摄影师','作家','画师','护林员',
+  '船工','厨师','烧烤师','摄影师','乐手','陶艺师','咖啡师','调酒师']
+const lodgings=['inn','lodge','almanac','bee','bath','station','flower','books','boat','beacon','shop','fish']
+const lanes=['风谷集','种子摊','矿场','山道','钟楼广场','椰湾沙滩','东街']
 const laneFor=i=>i<12?i%2:2+Math.floor((i-12)/4)
 export function visitors(s){
   return names.map((name,i)=>{
     const lane=laneFor(i),base=look(residents[(i*7+4)%24]),r=rounds[lane],index=(i*3+farmDay(s))%r.length
     const [x,y]=r[index],q=closest({x:x+(i%3-1)*.6,y:y+(i%4-2)*.5},true)
     return {name,id:'roamer'+i,type:'visitor',i:i+28,style:{...base,trim:colors[(i+2)%8],hatColor:colors[(i+5)%8]},color:colors[i%8],
-      ...q,lane,index,level:0,yaw:i,step:0,rise:0,path:[],wait:i%5*.7,walking:false,job:anecdotes[lane][0]}
+      ...q,lane,index,level:0,yaw:i,step:0,rise:0,path:[],wait:i%5*.7,walking:false,job:trades[i],
+      home:lodgings[i%lodgings.length],trail:{...q,name:lanes[lane]}}
   })
 }
 export function wander(life,dt,walk){
-  const {s}=life,h=(s.minutes%1440)/60,festival=dateOf(farmDay(s)).date===10
+  const {s}=life,festival=dateOf(farmDay(s)).date===10
   for(const p of life.visitors){
+    if(p.activity!=='tour'||!p.book.done.tour)continue
     if(life.target===p){p.walking=false;continue}
-    p.inside=h<6||h>=(s.farm.gifts[2]||festival?23:20)
-    if(p.inside)continue
     if(p.path.length){walk(p,dt*(1.36+p.i%5*.17));continue}
     p.walking=false;p.wait-=dt
     if(p.wait>0)continue

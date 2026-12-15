@@ -39,7 +39,7 @@ export function greeting(life,p){
 }
 export function chatFacts(life,p){
   const {s,company:c}=life
-  return {day:day(s),shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
+  return {day:day(s),routine:p.activity,paid:!!p.book?.done.pay,hungry:p.book?.full<25,shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
     ...(corner(life)===6?{here:'home',decor:homeDetail(s)}:{})}
 }
 

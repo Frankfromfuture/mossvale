@@ -8,6 +8,7 @@ const places={
   beacon:'白石灯塔',fish:'鲈鱼食堂',bath:'暖泉浴场',boat:'小舟船坞',home:'河畔小屋'
 }
 export const cast=new Map(residents.map(p=>[p.id,{...p,...voices[p.name],workplace:places[p.work],visitPlace:places[p.visit]}]))
+const routines={shop:'采购明天的口粮',meet:'和街坊小聚',leisure:'忙完了在休闲',evening:'晚饭后放松',outing:'应邀参加小聚'}
 const activities={home:'回家休息',fair:'参加河灯会',early:'吃早饭',rain:'避雨雪',play:'去玩一会儿',lunch:'吃午饭',visit:'去街坊家串门',dinner:'吃晚饭',walk:'散步'}
 // Facts behind the errands, without the scripted lines from the offline game.
 const motives={
@@ -34,7 +35,7 @@ export function rolePrompt(p,state,topic){
   const hour=Math.floor(minute/60)
   const custom=p.profile
   const today=Number.isInteger(state.day)&&state.day>0&&state.day<1e6?state.day:1
-  const activityNow=custom&&!cast.has(p.id)?nowDoing(custom,minute,today,sky)[3]:''
+  const activityNow=typeof state.routine==='string'&&Object.hasOwn(routines,state.routine)?routines[state.routine]:custom&&!cast.has(p.id)&&!state.routine?nowDoing(custom,minute,today,sky)[3]:''
   const task=activity?'正和玩家在一起，共同经历是'+activity:activityNow?(phase==='fair'?'参加河灯会':activityNow):phase==='work'?p.workTask||workLines[p.i]:activities[phase]||'在镇上闲逛'
   const wish=['对方尚未接下','对方已经接下','对方已经完成'][favour]
   const item=title(p.want)
@@ -57,6 +58,8 @@ export function rolePrompt(p,state,topic){
   ]
   return [
     ...persona,
+    state.paid===true?'今天的收入已经结清。':'',
+    state.hungry===true?'你现在有点饿了。':'',
     '现在是'+hour+'点'+minute%60+'分，'+weather[sky]+'。手头的事是'+task+'。好感'+hearts+'。按熟悉程度称呼对方，别报数值。',
     '直接接住对方刚说的话，用第一人称说一到三句自然的中文，尽量在七十字以内。性格和经历用来决定你注意什么，不要逐条介绍自己，不必强行聊工作，也别重复问候。只写台词，不加姓名、引号、动作旁白或排版。',
     events.length?'你与这位玩家过去的共同经历，近的在前。相关时可以顺口提起其中一件。'+events.join('。'):'',

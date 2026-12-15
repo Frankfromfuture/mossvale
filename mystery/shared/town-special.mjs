@@ -38,7 +38,21 @@ export const careers={
   邮差:['post','整理寄往山里的信','letter','strap','visor'],店主:['shop','核对铺里的账目','purse','vest'],
   护林员:['ranger','记录树林里的鸟鸣','scope','belt','flat'],自由职业:['tea','带着笔记本做事','book','scarf'],
   退休:['go','摆棋等老朋友','watch','long'],暂时休息:['inn','在窗边休息','cup','hood'],
-  镇民:['hall','忙自己的事','book','vest']
+  镇民:['hall','整理街坊登记簿','book','vest'],
+  磨坊主:['mill','筛麦子','sack','bib','flat'],旅店老板:['inn','整理客房','keys','vest'],
+  观星人:['stars','校准望远镜','scope','long'],钟楼管理员:['hall','校钟','watch','vest'],
+  养蜂人:['bee','照看蜂箱','sack','bib'],花匠:['flower','剪花枝','flowers','bib'],
+  图书管理员:['books','整理书架','book','vest'],杂货店主:['shop','理货','purse','vest'],
+  站长:['station','核对时刻表','watch','vest','visor'],守塔人:['beacon','检查航标灯','scope','long'],
+  厨师:['fish','熬鱼汤','loaf','bib','toque'],浴场掌柜:['bath','清点浴巾','keys','vest'],
+  船工:['boat','修补船板','wood','belt'],果农:['shop','分拣鲜果','apple','bib'],
+  滑手:['school','练滑板','ball','sport','band'],球场看守:['station','清点球具','ball','sport'],
+  调酒师:['bluehour','调制黑醋栗特饮','cup','vest'],奶酪师:['fondue','调配两种山地奶酪','loaf','bib','toque'],
+  披萨师:['pizzeria','照看砖窑火候','loaf','bib','toque'],烧烤师:['quaygrill','炭烤鳟鱼','loaf','bib','toque'],
+  织工:['loom','织山纹披肩','wood','sash'],陶艺师:['kiln','给陶盘上釉','paint','bib'],
+  牧场工:['dairy','给小羊添草料','sack','belt'],制种师:['nursery','分装菜种','flowers','bib'],
+  矿工:['forge','分拣铜矿石','sack','belt','flat'],车夫:['station','运送行李','case','strap'],
+  裁缝:['cloth','裁剪蓝靛布','wood','sash'],糕点师:['oven','烤蜂蜜麦饼','loaf','bib','toque']
 }
 // A favourite hangout, reason for visiting, and a corresponding wish.
 export const interests={

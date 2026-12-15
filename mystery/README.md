@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.38.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.39.0** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -14,7 +14,11 @@
 
 点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
-在「相识」里写下关系近况、成长背景和外貌。「日常」可以填写职业、性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。「口吻」可以写见面第一句话，或从聊天截图里提炼说话习惯。截图在本机识别，确认过的口吻和人物资料会用于在线对话。
+名册里有 24 位居民和 32 位来客。点居民头像，选「编辑人物 → 日常」，就能从 46 种职业里挑选工作。点来客头像后直接选「编辑职业」。下拉框旁会显示工作地点、班次和日薪。
+
+每个人都有自己的钱包。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。晚饭后有人听唱片，有人去散步，夜里各自回家。
+
+在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。「口吻」可以写见面第一句话，或从聊天截图里提炼说话习惯。截图在本机识别，确认过的口吻和人物资料会用于在线对话。
 
 点「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
@@ -54,7 +58,7 @@
 
 ## English
 
-Current version **0.38.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.39.0** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -67,6 +71,8 @@ The soundtrack starts on your first tap or keypress. Tap the frog wearing headph
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
+
+The directory also lists 32 visitors. Choose 编辑人物 → 日常 for a resident or 编辑职业 for a visitor to select one of 46 occupations and preview the workplace, shift and daily rate. Each person earns and spends their own coins. The 生活账本 tab shows work, groceries, meals and outings. Open 朋友 to see who they spend time with.
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. Write a greeting and speech style, or review one side of a chat screenshot on your device. Online conversations use the profile and the style you confirm.
 

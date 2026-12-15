@@ -1,11 +1,12 @@
-import {nowDoing,profile,specialId,timeOffset,townPerson,interests} from '../../shared/town-special.mjs'
+import {profile,specialId,townPerson} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
-import {items,title,startFarm,advanceFarm,dateOf} from './farm.js'
+import {items,title,startFarm,advanceFarm} from './farm.js'
 import {farmEntry,resurvey,site,inFarm} from './highland.js'
-import {weather,residents,workLines} from '../../shared/town-residents.mjs'
+import {openBook,current,rollDay,payroll,attend,befriend} from './livelihood.js'
+import {weather,residents} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
@@ -64,6 +65,7 @@ export function walk(a,amount){
     }
     if(step>=d)a.path.shift()
   }
+  return amount
 }
 export const jobsDone=s=>Object.values(s.favours).filter(n=>n===2).length
 const weatherCycle=[1,5,0,1,2,0,1,0,0,1,3,1,0,1,4,2]
@@ -76,78 +78,24 @@ export function climate(s,min=s.minutes){
   return raining(sky)&&[0,2,5].includes(dayIndex%7)?0:sky
 }
 export const day=s=>Math.floor(s.minutes/1440)+1
-// Three simultaneous outings. The pairings change at a common time rather
-// than at each resident's staggered work shift.
-const outings=[[0,1,3],[2,4,1],[0,2,3],[4,5,0]]
 function programme(s){
   const t=mod(s.minutes,1440)
   if(t<450||t>=1260||shelter(climate(s))||s.festival&&t>=1080)return -1
   return t<630?0:t<810?1:t<1050?2:3
 }
-function meeting(s,p,slot){
-  const d=day(s)-1
-  const seat=mod(p.i-slot*6-d*5,24)
-  if(seat>5)return
-  const index=seat<3?seat:(seat+d)%3
-  return gatherings[outings[slot][index]]
-}
 export const farmMember=p=>p.home==='farmstead'||p.work==='farmstead'
 const hasPass=(s,p)=>farmMember(p)||s.farmGuests?.includes(p.id)
-export function plan(s,p,slot=programme(s)){
-  if(p.i>=residents.length&&p.profile){
-    const minute=Math.floor(s.minutes),sky=climate(s)
-    if(p.agenda?.minute!==minute||p.agenda.sky!==sky||p.agenda.festival!==s.festival){
-      const [,phase,site,task]=nowDoing(p.profile,minute%1440,day(s),sky)
-      const fair=s.festival&&minute%1440>=1080&&phase!=='home'&&!shelter(sky)
-      p.agenda={minute,sky,festival:s.festival,plan:fair?['fair','参加灯会',objects[0]]:[phase,task,byId[site]]}
-    }
-    return p.agenda.plan
-  }
-  const h=mod(s.minutes-p.i%6*6-timeOffset(p.profile?.clock),1440)/60,storm=shelter(climate(s))
-  if(slot>=0){
-    const spot=meeting(s,p,slot)
-    if(spot)return ['play',spot.name+' · '+spot.event.activity,spot]
-  }
-  if(h<5.7||h>=21.4)return ['home','回家休息',byId[p.home]]
-  if(s.festival&&h>=18&&!storm)return ['fair','参加灯会',objects[0]]
-  if(h<7)return ['early','吃早饭',byId[p.i%2?'bread':'cafe']]
-  if(storm)return ['rain','进屋避'+(raining(climate(s))?'雨':'雪'),h>17?byId[p.visit]:byId[p.work]]
-  const turn=(p.i+day(s)*5)%24
-  if(dateOf(day(s)).date===10&&h>=10&&h<18&&turn<13)return ['visit','去风谷集看花车',turn%2?site.parade:site.trade]
-  if(h>=8&&h<11.5&&turn<6){
-    if(!hasPass(s,p)){
-      if(turn===0)return ['visit','去种行取种子',byId.nursery]
-      if(turn===4)return ['visit','去牧社买牛奶',byId.dairy]
-    }
-    const [spot,task]=[[site.ship,'帮农庄装车'],[site.seedbar,'挑选菜种'],[site.grove,'去松林收柴'],[site.trade,'在集市买菜'],[site.well,'来农庄打水'],[site.bistro,'逛野餐摊']][turn]
-    return ['visit',task,spot]
-  }
-  if(h>=14&&h<17&&turn>=12&&turn<18){
-    const house=byId[['sawyer','fieldlab','dairy','oven','loom','fairhall'][turn-12]]
-    return ['visit','去'+house.name,house]
-  }
-  if((p.i>=20&&h>=8&&h<11.5)||h>=15.4&&h<17&&p.i%3===0){
-    const game=fields[(day(s)+p.i+Math.floor(h/2))%fields.length]
-    return ['play','去'+game.name,game]
-  }
-  if(h>=11.5&&h<13)return ['lunch','吃午饭',byId[['cafe','fish','inn','bread','fondue','pizzeria','quaygrill'][(p.i+day(s))%7]]]
-  if(h<15.4&&!(p.i%4===1&&h>9&&h<10))return ['work',p.workTask||workLines[p.i],byId[p.work]]
-  if(h<17.5){
-    if(p.profile?.details.likes){
-      const likes=p.profile.likes,[place,task]=interests[likes[(day(s)-1)%likes.length]]
-      return ['visit',task,byId[place]]
-    }
-    return ['visit','串门',byId[p.visit]]
-  }
-  if(h<19)return ['dinner','吃晚饭',byId[['fish','bread','inn','cafe','quaygrill','fondue','pizzeria'][(p.i+day(s)+2)%7]]]
-  if(h<21&&[11,15,22].includes(p.i))return ['visit','去酒吧听唱片',byId.bluehour]
-  return ['walk','散步',stops[p.i%stops.length]]
+export function plan(s,p){
+  const row=current(s,p,shelter(climate(s)))
+  return [row.phase,row.task,row.place]
 }
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
     startFarm(s)
+    s.accounts={...data?.accounts}
     this.visitors=visitors(s)
+    for(const p of this.visitors)openBook(s,p)
     if(raining(climate(s)))advanceFarm(this,s.minutes,s.minutes,()=>true)
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
@@ -202,31 +150,45 @@ export class Life {
     this.people=roster.map(base=>{
       const raw=base.i===residents.length?legacy:savedEdits[base.id]
       const info=raw?.id===base.id?profile(raw):null
-      let p=base
+      let p={...base}
       if(info&&!names.has(info.name)){
         const look=overrides(raw.look)
         s.edits[base.id]={...info,look}
         p={...townPerson(info),...appearance(info,look)}
       }
       names.add(p.name)
+      openBook(s,p)
       const goal=plan(s,p)[2],target=goal.door||goal
       const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1},!hasPass(s,p))),...blank(),wait:0,social:0,inside:false}
     })
     s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
+    this.townsfolk=[...this.people,...this.visitors]
     this.assignBedrooms()
+    for(const p of this.townsfolk){
+      const pos=p.book.position
+      if(!pos||!canWalk(pos.x,pos.y))continue
+      const floor=roomAt(pos)?.floors[pos.level]
+      Object.assign(p,{x:pos.x,y:pos.y,level:floor?pos.level:0,rise:floor?.z||0})
+    }
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
-    for(const p of this.people)if(p.phase==='home'){
+    for(const p of this.townsfolk)if(p.phase==='home'&&!p.book.position){
       Object.assign(p,closest(p.destination,!hasPass(s,p)))
       p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
       p.path=[];p.inside=true;p.walking=false
     }
   }
+  savePositions(){
+    for(const p of this.townsfolk){
+      const q=p.flight?.start||p
+      p.book.position={x:q.x,y:q.y,level:p.flight?.from??p.level}
+    }
+  }
   assignBedrooms(){
     const occupied=new Map()
-    for(const p of this.people){
+    for(const p of this.townsfolk){
       const room=rooms[byId[p.home].i],n=occupied.get(room)||0
       const floor=room.floors.length>1?1+n%(room.floors.length-1):0
       if(p.phase==='home'&&p.bedroom!==floor)p.phase=null
@@ -242,6 +204,7 @@ export class Life {
     for(const q of this.people)if(q.friend===p.name)q.friend=info.name
     this.s.edits[p.id]={...info,look}
     Object.assign(p,next,appearance(info,look),{agenda:null})
+    p.book.job=p.job
     this.assignBedrooms()
     this.routeNPCs()
     return true
@@ -289,7 +252,15 @@ export class Life {
       const boundary=Math.floor(end/180)*180
       if(old<boundary&&raining(climate(s,boundary-1)))s.lastRain=boundary
     }
-    s.minutes=end
+    // A skip advances the same walks and arrivals as live play. Stop at
+    // six-minute schedule boundaries so meals and shifts cannot be skipped.
+    while(s.minutes<end){
+      const next=Math.min(end,(Math.floor(s.minutes/6)+1)*6)
+      this.advancePeople(next-s.minutes)
+      s.minutes=next
+      for(const p of this.townsfolk)payroll(p,next)
+    }
+    this.routeNPCs()
     advanceFarm(this,old,end,t=>raining(climate(s,t)))
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
@@ -297,7 +268,6 @@ export class Life {
         if(raining(climate(s,Math.max(old,t)))){crop.watered=Math.max(old,t);break}
       }
     }
-    if(n>=30)this.routeNPCs(true)
   }
   guests(spot){
     return this.people.filter(p=>p.to===spot)
@@ -335,8 +305,9 @@ export class Life {
     return i<0
   }
   routeNPCs(reset=false){
-    const slot=programme(this.s)
-    for(const p of this.people){
+    const slot=programme(this.s),wet=shelter(climate(this.s))
+    for(const p of this.townsfolk){
+      rollDay(this.s,p)
       if(p===this.company?.person||this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue
@@ -344,26 +315,35 @@ export class Life {
       }
       if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
       const spot=p.outing?.spot
-      const [phase,task,goal]=spot?['play',spot.name+' · '+spot.event.activity,spot]:plan(this.s,p,slot)
-      if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal)continue
-      p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
+      const {phase,task,place:goal,kind,atHome,cheap}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet)
+      if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
+      p.mealProp=null;p.atHome=atHome;p.cheap=cheap
+      p.activity=kind;p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
       this.go(p,goal)
     }
   }
   go(p,dest){
     const to=dest.door||dest
-    const enter=dest.type==='house'&&(dest.menu||p.phase==='rain'||p.phase==='home'||p.phase==='work'&&(p.i>=residents.length||p.i<20&&p.i!==7||p.work!==residents[p.i].work))
+    const enter=dest.type==='house'
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
-    p.to=dest;p.wait=0;p.indoorUntil=0
+    p.to=dest;p.wait=0
     if(dest.event){
       const side=p.outing?.index??(mod(p.i-(day(this.s)-1)*5,6)<3?0:1)
       p.destination=dest.event.seats[side]
     }else if(enter){
       const slots=rooms[dest.i].seats
-      const used=new Set(this.people.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
-      p.destination=slots.find(v=>!used.has(v))||slots[p.i%slots.length]
+      const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
+      const peer=p.activity==='meet'&&this.townsfolk.find(q=>q!==p&&q.to===dest&&q.activity==='meet'&&q.agenda?.meet.group===p.agenda.meet.group)
+      const free=slots.filter(v=>!used.has(v))
+      if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
+      p.destination=free[0]||slots[p.i%slots.length]
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
     p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0,!this.canEnterFarm(p))
+    // Allow a brisk walk for a long crossing, leaving time to sit down.
+    const t=mod(this.s.minutes,1440),next=p.agenda?.rows.find(r=>r.t>t)?.t??1440
+    let length=0,from=p
+    for(const step of p.path){length+=dist(from,step);from=step}
+    p.pace=clamp(1.6*length/Math.max(1,next-t-12),2.46+p.i%5*.17,3.95)
   }
   stand(all=false){
     this.appointment=null
@@ -386,7 +366,7 @@ export class Life {
       }
     }
     pathTo(this.hero,goal,dest.landing?.level??dest.level??0)
-    if(dest.type==='person'&&roomAt(this.hero.path.at(-1)||this.hero)!==roomAt(dest))pathTo(this.hero,dest)
+    if((dest.type==='person'||dest.type==='visitor')&&roomAt(this.hero.path.at(-1)||this.hero)!==roomAt(dest))pathTo(this.hero,dest)
   }
   locate(){
     const {hero,s}=this
@@ -420,46 +400,34 @@ export class Life {
     p.walking=distance>.0001
     p.yaw=p.walking?Math.atan2(p.y-y,p.x-x):Math.atan2(dy,dx)
   }
-  stepTown(dt){
-    const s=this.s,sim=dt*s.speed
-    if(sim){
-      this.time(sim*1.6)
-      wander(this,sim,walk)
-      this.routeNPCs()
-      for(const p of this.people){
-        if(p===this.company?.person)continue
-        if(this.target===p||this.speaker===p){p.walking=false;continue}
-        if(p.inside){
-          p.walking=false
-          if(!p.indoorUntil||p.indoorUntil>s.minutes)continue
-          this.go(p,stops[Math.floor(this.r()*stops.length)])
-          continue
-        }
-        if(p.to.event&&!p.path.length){this.join(p);continue}
-        if(p.social>0){p.social-=sim;p.walking=false;continue}
-        if(p.path.length){walk(p,sim*(p.i>=residents.length?1.97*p.style.stride:1.54+p.i%5*.18));continue}
-        p.walking=false
-        if(this.invite===p.id){p.wait=2;continue}
-        if(p.phase==='home'||p.phase==='rain'||p.i>=residents.length&&p.phase==='work'){p.inside=true;continue}
-        if(p.to===p.goal&&p.phase==='work'&&p.i<20&&p.i!==7&&!p.wait){
-          p.inside=true;p.indoorUntil=s.minutes+18+this.r()*23;continue
-        }
-        if(!p.wait){
-          p.wait=3+this.r()*10
-          const other=this.people.find(q=>q!==this.company?.person&&q!==p&&q.level===p.level&&q!==this.target&&q!==this.speaker&&!q.to?.event&&!q.inside&&!q.walking&&q.social<=0&&dist(p,q)<2.7)
-          if(other){
-            p.yaw=Math.atan2(other.y-p.y,other.x-p.x);other.yaw=p.yaw+Math.PI
-            p.social=other.social=2.6;p.friend=other.name;other.friend=p.name
-          }
-        }
-        p.wait-=sim
-        if(p.wait<=0){
-          if(p.i>=residents.length||p.to!==p.goal)this.go(p,p.goal)
-          else if(this.r()<.58)this.go(p,stops[Math.floor(this.r()*stops.length)])
-          else this.go(p,p.goal)
-        }
+  advancePeople(minutes){
+    this.routeNPCs()
+    const sim=minutes/1.6
+    for(const p of this.townsfolk){
+      if(p===this.company?.person)continue
+      if(this.target===p||this.speaker===p){p.walking=false;continue}
+      if(p.activity==='tour'&&p.book.done.tour)continue
+      let present=minutes
+      if(p.path.length){
+        const pace=p.pace
+        present=walk(p,sim*pace)/pace*1.6
+        if(p.path.length)continue
       }
+      p.walking=false
+      if(this.invite===p.id)continue
+      if(p.outing){
+        this.join(p)
+        const other=this.guests(p.to).find(q=>q!==p&&!q.path.length)
+        if(other)befriend(p,other,this.s.minutes)
+        continue
+      }
+      p.inside=!!roomAt(p)
+      attend(this,p,present)
     }
+    wander(this,sim,walk)
+  }
+  stepTown(dt){
+    if(this.s.speed)this.time(dt*this.s.speed*1.6)
   }
   update(dt,dx=0,dy=0){
     if(dx||dy)this.stand()

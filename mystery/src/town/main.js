@@ -39,7 +39,7 @@ function toast(msg){
   if(msg)toastId=setTimeout(()=>$('toast').textContent='',2300)
 }
 function save(){
-  try{localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
+  try{life.savePositions();localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
   catch{if(!mutedStore){mutedStore=true;toast('此窗口只保留本次游玩进度。')}}
 }
 const audio=new TownAudio(s,toast)
@@ -323,7 +323,7 @@ window.addEventListener('keydown',e=>{
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
-    const entries=room?[...room.floors[storey].fixtures,...life.people.filter(p=>view.visible(p))]:[...life.people.filter(p=>view.visible(p)),...life.visitors.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
+    const entries=room?[...room.floors[storey].fixtures,...life.townsfolk.filter(p=>view.visible(p))]:[...life.townsfolk.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
     const score=a=>dist(a.door||a,life.hero)
     const a=entries.sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')
@@ -385,7 +385,7 @@ canvas.addEventListener('pointermove',e=>{
     const t=$('hover')
     t.hidden=!hit?.type
     if(hit?.type){
-      t.textContent=hit.name+(hit.type==='person'?' · '+hit.job:'')
+      t.textContent=hit.name+(hit.job?' · '+hit.job:'')
       t.style.left=Math.max(82,Math.min(innerWidth-82,e.clientX))+'px'
       t.style.top=Math.max(58,e.clientY-15)+'px'
     }
