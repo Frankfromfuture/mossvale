@@ -14,6 +14,29 @@ export const screenAxis=(x,y,z)=>[x*.7071+y,-x*.7071+y,z]
 // Half lengths in town metres. The painted lines, camera and return bounds
 // share these dimensions even when the street is at a different zoom.
 export const clayLines={base:6.16,side:2.68,singles:2.21}
+// Local coordinates run along the deck, across the axles and up from the grip.
+// The street skater carries the same board that rolls on the half-pipe.
+export function skateboard(at,line){
+  for(let j=-2;j<=2;j++){
+    const v=j*.068,edge=Math.abs(j)===2
+    const paint=edge?0x22a79e:0x293047
+    line(at(-.43,v,0),at(.43,v,0),.043,paint)
+    for(const d of [-1,1]){
+      const tip=.59-j*j*.016
+      line(at(.43*d,v,0),at(tip*d,v*.86,.073),.043,paint)
+    }
+  }
+  for(const d of [-1,1]){
+    const u=.345*d
+    line(at(-.43,.148*d,-.032),at(.43,.148*d,-.032),.023,0xe5ae65)
+    line(at(u,0,-.04),at(u,0,-.105),.047,dark)
+    line(at(u,-.154,-.105),at(u,.154,-.105),.025,0xabbabe)
+    for(const side of [-1,1]){
+      line(at(u,.12*side,-.105),at(u,.155*side,-.105),.074,0xffe1a0)
+      line(at(u,.22*side,-.105),at(u,.224*side,-.105),.029,dark)
+    }
+  }
+}
 export class Court{
   constructor(view,game,engine){
     this.engine=engine
@@ -26,6 +49,15 @@ export class Court{
   project(p){return this.engine.project(...this.at(p))}
   ball(p,r,c,gloss=false){this.engine.sphere(...this.at(p),r*this.k,color(c),gloss?'gloss':'solid')}
   line(a,b,r,c,end=r){this.engine.capsule(this.at(a),this.at(b),r*this.k,end*this.k,()=>color(c),'solid')}
+  thread(a,b,c){
+    const [x,y,z]=this.at(a),[u,v,w]=this.at(b)
+    const n=Math.ceil(Math.hypot(u-x,v-y,w-z)*this.engine.S*1.4)
+    const ink=this.engine.rgb(...color(c))
+    for(let i=0;i<=n;i++){
+      const t=i/n
+      this.engine.plot(lerp(x,u,t),lerp(y,v,t),lerp(z,w,t),ink)
+    }
+  }
   block([x,y,z],w,d,h,c){
     this.engine.box(...this.at([x-w*.5,y-d*.5,z]),...this.at([x+w*.5,y+d*.5,z+h]),color(c))
   }

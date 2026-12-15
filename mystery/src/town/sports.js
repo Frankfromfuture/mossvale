@@ -1,5 +1,5 @@
 import {clamp,rampHeight} from './world.js'
-import {red,teal,gold,white,wood,dark,lerp,horizontal} from './court.js'
+import {red,teal,gold,white,wood,dark,lerp,horizontal,skateboard} from './court.js'
 
 const tau=Math.PI*2
 const power=t=>1-Math.abs((t%2)-1)
@@ -255,13 +255,19 @@ export const skate={
     }
   },
   draw(s,a){
-    const tilt=clamp((Math.abs(s.x)-2)/3.3,0,.91)*(s.height>0?.42:1)*Math.sign(s.x)
-    const z=.48+rampHeight(s.game.x+s.x,s.game.y)+s.height
-    const end=k=>[s.x+Math.cos(tilt)*k,0,z+Math.sin(tilt)*k]
-    a.line(end(-.76),end(.76),.118,teal)
-    for(const i of [-.54,.54]){const p=end(i);p[2]-=.16;a.ball(p,.13,dark)}
-    const low=s.pressed||s.phase==='fall'
-    a.actor([s.x,0,z+.08],s.dir===1?0:Math.PI,red,{bend:low?1:.37,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
-    if(!s.started)a.signal([s.x,0,z+2.07*a.bodyScale])
+    // Follow the tangent of the circular ramp, levelling the deck in the air.
+    const d=Math.abs(s.x),air=clamp(s.height/.86,0,1)
+    const tilt=Math.sign(s.x)*Math.asin(clamp((d-2)/3.4,0,1))*(1-.84*air)
+    const c=Math.cos(tilt),sn=Math.sin(tilt)
+    const floor=.2+rampHeight(s.game.x+s.x,s.game.y)+.33*clamp((d-4.6)/.5,0,1)
+    const z=floor+s.height,at=(u,v,h)=>[s.x+c*u-sn*(h+.2),v,z+sn*u+c*(h+.2)]
+    skateboard(at,(p,q,r,color)=>a.line(p,q,r,color))
+    const low=s.pressed||s.phase==='fall',bend=low?1:.37
+    // The figure rotates around the hips. Put that pivot above the tilted board
+    // so both feet keep their stance when the rider rolls back down.
+    const hip=1.28*.73*a.bodyScale,base=at(-.09,0,.05+hip)
+    base[2]-=hip
+    a.actor(base,0,red,{turn:-tilt,stride:.14,bend,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
+    if(!s.started)a.signal([base[0],0,base[2]+2.07*a.bodyScale])
   }
 }

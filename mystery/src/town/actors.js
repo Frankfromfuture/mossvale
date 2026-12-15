@@ -1,5 +1,5 @@
 import * as E from './vendor/engine.js'
-import {color} from './court.js'
+import {color,skateboard} from './court.js'
 import {look} from './wardrobe.js'
 import {tailor} from './tailor.js'
 import {motion,footfall,smooth} from './motion.js'
@@ -478,8 +478,7 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bead(.112,.02,-.251,.119,0x9fb832)
       break
     case 'board':
-      bar(-.553,-.172,-.505,.473,-.172,.53,.16,0xf09c32)
-      for(const i of [-1,1])bead(i*.325,-.326,.014+i*.33,.093,navy)
+      skateboard((u,v,w)=>[f+1.32*u-.85*v,s-.074+1.5*w,h+.85*u+1.32*v],line)
       break
     case 'paint':
       bar(-.063,-.082,-.162,.073,.104,.341,.037,wood)

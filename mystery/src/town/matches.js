@@ -5,7 +5,8 @@ const stepToward=(a,b,k)=>a+clamp(b-a,-k,k)
 const weatherWind=s=>[.23,.58,.89,.35,1.24,.15][s.sky]*Math.sin(s.age*.74+.81)
 function send(s,incoming,y=0,kind='tap'){
   const side=incoming?1:-1
-  s.flight={from:[s.width*side,incoming?s.bot:s.player,1.32],to:[-s.width*side,y,1.22],
+  const contact=(s.sand?s.width:s.width-.86)*side
+  s.flight={from:[contact,incoming?s.bot:s.player,1.32],to:[-contact,y,1.22],
     duration:(s.sand?(kind==='smash'?.74:kind==='lob'?1.97:1.4):Math.max(.79,1.37-s.combo*.053))*(incoming?1:.93),
     wind:s.sand?weatherWind(s):0,kind,incoming}
   s.phase=incoming?'receive':'return';s.t=0;s.holding=false;s.meter=null
@@ -14,7 +15,7 @@ function send(s,incoming,y=0,kind='tap'){
 }
 function rallyBall(s){
   const f=s.flight
-  if(!f)return [-s.width,.07,1.26]
+  if(!f)return s.sand?[-s.width,.07,1.26]:[-s.width+.41,s.player-.24,1.06]
   const t=s.t/f.duration
   if(s.sand){
     const p=arc(f.from,f.to,t,f.kind==='lob'?4.11:f.kind==='smash'?1.05:2.41)
@@ -66,21 +67,48 @@ function strike(s,kind){
     if(clean)s.flight.duration*=.84
   }
 }
+function racket(a,hand,dir,lift,turn){
+  // A single plane pivots around the hand. Strings end on the inside of the hoop.
+  const c=Math.cos(lift),s=Math.sin(lift),x=dir*Math.sin(turn),y=-dir*Math.cos(turn)
+  const at=(u,v=0)=>[hand[0]+x*(u*c-v*s),hand[1]+y*(u*c-v*s),hand[2]+u*s+v*c]
+  const paint=dir>0?red:teal
+  a.line(at(-.075),at(.145),.042,0x272d38)
+  a.line(at(.127),at(.18),.041,white)
+  const rim=(u,v)=>at(.56+.245*u,.177*v)
+  for(const side of [-1,1])a.line(at(.17),rim(-.8,.6*side),.022,paint)
+  for(let i=-1;i<=1;i++){
+    const t=i*.48,end=Math.sqrt(1-t*t)
+    a.thread(rim(-end,t),rim(end,t),0xffecd0)
+  }
+  for(let i=-2;i<=2;i++){
+    const t=i*.34,end=Math.sqrt(1-t*t)
+    a.thread(rim(t,-end),rim(t,end),0xffecd0)
+  }
+  let prev=rim(1,0)
+  for(let i=1;i<=24;i++){
+    const theta=i*Math.PI/12,next=rim(Math.cos(theta),Math.sin(theta))
+    a.line(prev,next,.029,i<=2||i>22?0x252e39:paint)
+    prev=next
+  }
+}
 function drawPlayer(s,a,right){
   const yaw=right?Math.PI:0,dir=right?-1:1,x=dir*-s.width,y=right?s.bot:s.player
-  const swinging=s.age-(right?s.botSwing:s.lastHit)<.26
+  const elapsed=s.age-(right?s.botSwing:s.lastHit)
+  if(!s.sand){
+    const reach=s.flight&&s.flight.incoming!==right?clamp((s.t/s.flight.duration-.72)/.28,0,1):0
+    const swing=clamp(elapsed/.34,0,1),follow=Math.sin(swing*Math.PI)
+    const hand=a.actor([x,y,.12],yaw,right?teal:red,{
+      bend:.34+.18*reach,arm:1.22+.68*follow,other:.96-.32*follow,stride:.13
+    })
+    racket(a,hand,dir,.88-.52*Math.max(reach,1-swing)+.43*follow,.72+.46*follow-.22*reach)
+    return
+  }
+  const swinging=elapsed<.26
   const arm=swinging?2.09:s.holding&&!right?.43:1.25
   const hand=a.actor([x,y,.12],yaw,right?teal:red,{bend:.34,arm,other:.96,stride:.13})
   const end=[hand[0]+dir*.52,hand[1]+dir*.09,hand[2]+(swinging?.19:.38)]
   a.line(hand,end,.063,wood)
-  if(s.sand)a.ball(end,.263,swinging?gold:wood)
-  else{
-    for(let j=0;j<14;j++){
-      const t=j*Math.PI/7
-      const p=[end[0],end[1]+Math.cos(t)*.31,end[2]+Math.sin(t)*.41]
-      a.line(end,p,.022,white);a.ball(p,.061,right?teal:red)
-    }
-  }
+  a.ball(end,.263,swinging?gold:wood)
 }
 function makeRally(sand){
   return {

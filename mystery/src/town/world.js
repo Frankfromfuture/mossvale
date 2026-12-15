@@ -265,6 +265,7 @@ const courts=[
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
 export const fields=games.slice(0,8)
+export const northFence={x:fields[3].x,y:fields[3].y-4.5,half:6.98}
 for(const [i,g] of fields.entries()){
   const [rx,ry,dx,dy,district]=courts[i]
   Object.assign(g,{rx,ry,district})
@@ -411,6 +412,7 @@ for(const b of [...objects,...trees,...beachObstacles,...palms]){
 }
 export const {canWalk,closest,route}=walkingGrid(77,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
+  if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
   for(const room of rooms)if(inside(room.house,x,y,.2))return room.passable(x,y)?1:0
   const obstacles=solids.get(cell(x,y))

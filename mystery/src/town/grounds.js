@@ -1,4 +1,4 @@
-import {fields,rampHeight,shore} from './world.js'
+import {fields,rampHeight,shore,northFence} from './world.js'
 import {brass,iron,cream,deep,stone,timber,tint} from './raster.js'
 import {clayLines} from './court.js'
 
@@ -82,6 +82,38 @@ export function terrace(A,x,y){
   A.round(x+1.54,y+1.24,9.79,.48,.57,0xae783b,10,.58)
   A.round(x+1.54,y+1.24,10.36,.48,.015,timber,10)
 }
+function courtSeat(A,x,y,back=true){
+  const frame=0x244748
+  for(const side of [-1,1]){
+    const u=x+side*1.13
+    for(const leg of [-1,1])A.box(u,y+leg*.21,.02,.09,.09,.49,frame)
+    A.box(u,y,.47,.12,.65,.09,frame)
+    if(back)A.box(u,y-.28,.46,.095,.085,.76,frame)
+  }
+  for(let i=-1;i<=1;i++)A.box(x,y+i*.214,.55,2.94,.186,.09,i?0xb77b42:0xd69b57)
+  if(back)for(const z of [.79,1.04])A.box(x,y-.24,z,2.94,.09,.19,0xbc8147)
+  else A.box(x,y+.31,.56,2.98,.052,.085,iron)
+}
+function clayFence(A){
+  const {x,y,half}=northFence
+  const low=.23,high=1.92,pitch=half/14
+  // Clip both diagonals of the open mesh to the end posts and rails.
+  for(let i=-17;i<14;i++){
+    const l=Math.max(0,(-14-i)/3),r=Math.min(1,(14-i)/3)
+    for(const up of [true,false]){
+      const at=t=>[x+(i+3*t)*pitch,y,low+(high-low)*(up?t:1-t)]
+      A.line(at(l),at(r),up?0x46605d:0x607571)
+    }
+  }
+  for(const z of [low,high])A.box(x,y,z,2*half,.085,.075,iron)
+  for(let i=-14;i<=14;i+=4){
+    const u=x+i*pitch
+    A.box(u,y,.05,.105,.105,2.04,iron)
+    A.box(u,y,2.08,.15,.15,.074,0x758984)
+    A.box(u,y,.05,.19,.19,.24,0x264245)
+    if(Math.abs(i)===14)for(const z of [low,1.4])A.box(u,y+.33,z,.085,.69,.074,iron)
+  }
+}
 function clay(A,x,y){
   const {base,side,singles}=clayLines
   A.box(x,y,0,15.56,9.51,.052,0x9b5135)
@@ -100,8 +132,9 @@ function clay(A,x,y){
   A.box(x,y,.09,6.28,.094,.022,cream)
   for(let j=-21;j<=21;j++)A.box(x,y+j*.179,.09,.038,.031,1.12,iron)
   for(let j=0;j<7;j++)A.box(x,y,.16+j*.177,.053,7.74,.064,j===6?cream:iron)
-  bench(A,x-2.3,y-4.37);bench(A,x+1.9,y-4.37)
-  parasol(A,x+4.91,y-4.47,0x336d70)
+  clayFence(A)
+  for(const offset of [-2.17,1.84])courtSeat(A,x+offset,y-3.85)
+  parasol(A,x+4.91,y-3.94,0x336d70)
 }
 function ramp(A,x,y){
   for(let i=-30;i<=30;i++){
@@ -118,6 +151,7 @@ function ramp(A,x,y){
     palm(A,x+5.62*k,y-3.48,4.5)
   }
   for(let j=-1;j<=1;j++)A.box(x+j*.4,y,.21,.31,5.6,.019,j===0?cream:teal)
+  courtSeat(A,x,y-3.45,false)
 }
 function beach(A,x,y){
   // White cord, two paddles and striped towels. Keep the sand and footprints visible.
