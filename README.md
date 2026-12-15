@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.29.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.29.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-点左上角的时钟调整天气和时间。点右下角的蓝色四点按钮，展开九个剪纸图标。菜单底部可以切换远近、回到身边或一键静音。
+点左上角的时钟调整天气和时间。点右下角的蓝色四点按钮，展开九个剪纸图标。菜单底部可以切换远近、回到身边或一键静音。左下角常驻版本号，点下方的 GitHub 地址可打开项目仓库。
 
 第一次点击或按键后，背景音乐响起。点菜单里的耳机小青蛙，拖动四个推子，分别调节总音量、音乐、环境音和游戏音效。
 
@@ -133,11 +133,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.29.0** · [Full changelog](CHANGELOG.md)
+Current version **0.29.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-Tap the clock to change the weather or time. The blue four-dot button opens a menu with nine cut-paper icons. Zoom, recenter the view or mute all sound along the bottom of the menu.
+Tap the clock to change the weather or time. The blue four-dot button opens a menu with nine cut-paper icons. Zoom, recenter the view or mute all sound along the bottom of the menu. The version stays in the lower left. Tap the GitHub address below it to open the repository.
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and drag the four faders to adjust the master volume, music, ambience and game effects.
 

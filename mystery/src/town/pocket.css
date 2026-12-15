@@ -71,7 +71,8 @@ button.town{
   .town:hover{filter:brightness(1.07)}
 }
 @media(prefers-reduced-motion:no-preference){
-  #pocket[open]{animation:open-panel .14s ease-out;transform-origin:bottom right}
+  @keyframes reveal-pocket{from{opacity:0}to{opacity:1}}
+  #pocket[open]{animation:reveal-pocket .14s ease-out}
   #pocket [data-sticker]{transition:transform .14s}
   #pocket button:hover [data-sticker]{transform:translateY(-2px)}
 }
@@ -197,3 +198,27 @@ button.town{
 #speech .talk-ink button{background:var(--blue);color:white;text-shadow:none;box-shadow:none;border-radius:11px;clip-path:none}
 #speech .talk-ink button:before{display:none}
 #speech .cross{color:var(--deep)}
+
+
+/* Keep the two lines on the viewport, including inside the native menu. */
+#town-version{
+  position:fixed;z-index:9;left:max(12px,var(--left));bottom:var(--base);
+  color:#fffdf5;font:600 12px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
+  text-shadow:0 1px 2px #07172c,0 0 4px #07172c,0 0 2px #07172c
+}
+#town-version a{
+  display:block;color:inherit;text-decoration:underline;text-underline-offset:2px;
+  padding:2px 0 6px;margin-bottom:-4px;pointer-events:auto
+}
+#town-version a:is(:hover,:focus-visible){color:#ffe79b}
+#town-version a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+@media(max-width:1200px){
+  #layer{padding-bottom:calc(var(--base) + 42px)}
+  #layer .dialog{max-height:min(91dvh,100dvh - var(--top) - var(--base) - 48px)}
+  #mini footer{bottom:calc(var(--base) + 42px)}
+}
+@media(max-width:740px){
+  #pocket{bottom:calc(var(--base) + 44px);max-height:calc(100dvh - var(--top) - var(--base) - 54px)}
+  #camera-bar{bottom:calc(var(--base) + 44px)}
+}
+@media(max-width:350px){#town-version{font-size:11px}}

@@ -221,15 +221,25 @@ const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
-const pocket=$('pocket'),menu=$('menu')
-pocket.addEventListener('close',()=>menu.setAttribute('aria-expanded','false'))
+const pocket=$('pocket'),menu=$('menu'),version=$('town-version')
+pocket.addEventListener('close',()=>{
+  if(pocket.open)return
+  document.body.append(version)
+  menu.setAttribute('aria-expanded','false')
+})
 pocket.addEventListener('click',e=>{
   if(e.target!==pocket)return
   const {left,top,right,bottom}=pocket.getBoundingClientRect()
   if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)pocket.close()
 })
 const acts={
-  menu:()=>{release();pocket.showModal();menu.setAttribute('aria-expanded','true')},
+  menu:()=>{
+    release()
+    // The modal makes everything outside it inert, including the repository link.
+    pocket.append(version)
+    pocket.showModal()
+    menu.setAttribute('aria-expanded','true')
+  },
   closeMenu:()=>pocket.close(),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
@@ -259,7 +269,7 @@ window.addEventListener('keydown',e=>{
   if(!view||e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
   if(!e.repeat)audio.unlock()
-  if(pocket.open)return
+  if(pocket.open||c==='Enter'&&version.contains(e.target))return
   if(slow.mode){
     if(e.repeat)return
     if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
@@ -270,7 +280,7 @@ window.addEventListener('keydown',e=>{
   if(ui.open){
     if(c==='Escape')ui.back()
     if(c==='Tab'){
-      const els=ui.layer.querySelectorAll('button:not([disabled]),a,input:not([hidden]),select,textarea')
+      const els=[...ui.layer.querySelectorAll('button:not([disabled]),a,input:not([hidden]),select,textarea'),version.querySelector('a')]
       if(els.length&&(document.activeElement===els[e.shiftKey?0:els.length-1])){
         e.preventDefault();els[e.shiftKey?els.length-1:0].focus()
       }

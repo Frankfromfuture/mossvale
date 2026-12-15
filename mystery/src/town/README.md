@@ -44,7 +44,7 @@
 
 ## 像素界面
 
-`sprites.js` 绘制道具、天气和比赛的像素图标。四点菜单使用 `town-stickers.webp` 的九枚剪纸图标和 `vendor/phosphor.css` 中的 Phosphor 图标，后者按 MIT 许可分发。地图打开时，`atlas.js` 用场景的地形、建筑与光照生成缩略图。黄箭头标记当前位置，红图钉标记目的地。点图上地点或旁边的名称都能出发。背包显示物品数量，委托页用六盏河灯记录进度。街景上只保留天气时钟和菜单按钮。
+`sprites.js` 绘制道具、天气和比赛的像素图标。四点菜单使用 `town-stickers.webp` 的九枚剪纸图标和 `vendor/phosphor.css` 中的 Phosphor 图标，后者按 MIT 许可分发。地图打开时，`atlas.js` 用场景的地形、建筑与光照生成缩略图。黄箭头标记当前位置，红图钉标记目的地。点图上地点或旁边的名称都能出发。背包显示物品数量，委托页用六盏河灯记录进度。街景上保留天气时钟和菜单按钮，左下角分两行显示当前版本和可点击的 GitHub 地址。
 
 界面字体使用 [Fusion Pixel Font 12px 简体中文比例版](https://github.com/TakWolf/fusion-pixel-font/releases/tag/2026.11.10) 的字形子集，命名为 Mossvale Pixel。字形来自游戏脚本和页面使用的字符。[字体许可](vendor/font-license.txt) 和字体文件一同嵌入脚本与离线版，可以从「玩法」查看。
 
