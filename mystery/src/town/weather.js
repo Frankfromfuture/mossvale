@@ -201,7 +201,7 @@ export class Weather{
       const dy=(view.cx+view.cy)*.062
       // Keep the original spacing of the noise field in world units. The
       // seven opacity levels still dither per detail pixel, even in fog.
-      const k=1/view.scale,bw=4*DENSITY,bh=3*DENSITY
+      const k=1/view.scale,bw=Math.round(4*DENSITY),bh=Math.round(3*DENSITY)
       const strength=(clearing?.23*clearing:fog?.52:sky===4?.36:.25)*(1-night*.43)
       const tint=light?white:fog?mist:cloud,alpha=this.opacity
       for(let j=0;j<=6;j++)alpha[j]=Math.round(256*(light||j*strength/6))

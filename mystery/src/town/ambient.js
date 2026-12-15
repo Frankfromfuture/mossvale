@@ -68,8 +68,9 @@ export class GardenWind{
         base:hash(u>>4,v>>3)*2.7|0,phase:u*.07+v*.14,
         bloom:!shade&&hash(u*7,v)<.046?(v%2?white:rose):0})
     }else if(mat===3&&k>.49*DENSITY&&!E.STILL&&z>.9){
+      // Keep crown sway and animate fewer individual leaves in the wide shot.
       const a=u>>2,b=v>>2,key=b*1024+a
-      if(hash(a,b)>.25)return
+      if(hash(a,b)>(k<DENSITY?.1:.25))return
       let leaf=this.patches.get(key)
       if(!leaf){
         leaf={key,x:a*.48,y:b*.51,z,k:1+2*(key%61),pixels:[]}

@@ -457,7 +457,7 @@ function animate(now){
 window.addEventListener('resize',()=>{
   closeZoomMenu()
   if(!view)return
-  endPreview();view.layout()
+  endPreview();view.layout(!mini&&view.mapZoom===.5)
   view.draw(life,elapsed,0,mini)
   if(!mini&&!slow.mode)heads.update(view,life)
 })

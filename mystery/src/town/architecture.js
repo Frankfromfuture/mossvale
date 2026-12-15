@@ -133,8 +133,9 @@ function frame(A,x,y,z,w,h,c,side=false,shutter=true){
       panel(k*w*.355,.146,.09,w*.045,.018,h,tint(fabric,.72))
     }
   }
-  for(let i=1;i<panes;i++)panel(w*(i/panes-.5),.157,.09,.057,.06,h,cream)
-  panel(0,.16,h*split,w,.06,.061,cream)
+  // Keep both rails at least one atlas pixel wide on either facade.
+  for(let i=1;i<panes;i++)panel(w*(i/panes-.5),.157,.09,.087,.06,h,cream)
+  panel(0,.16,h*split,w,.06,.078,cream)
   panel(0,.08,-.09,w+.37,.39,.13,0xdabe9d)
   panel(0,.08,h+.13,w+.29,.22,.1,0xdabe9d)
   if(shutter)for(const k of [-1,1]){

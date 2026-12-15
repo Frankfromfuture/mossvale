@@ -12,7 +12,7 @@ import {washing} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
-import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
+import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
@@ -28,7 +28,7 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
 
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
-const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
+const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
 export function edges(sun=1,scale=1,material){
   // The shared engine takes caster heights in world units. Scale only the
   // queued shadow endpoints, keeping the actors' geometry unchanged.
@@ -78,8 +78,9 @@ export class View{
     this.heads=new Map()
     this.layout()
   }
-  layout(){
-    if(resizeViewport()||!this.air){
+  layout(wide=false){
+    this.wideFrame=wide
+    if(resizeViewport(wide)||!this.air){
       this.air=new Weather()
       this.tag=new Uint16Array(W*H)
       this.heights=new Float32Array(W*H)
@@ -274,10 +275,7 @@ export class View{
       pix.set(bakedPix);zb.set(bakedZ)
       return
     }
-    // Only the wide shot spans multiple source cells per pixel. Cache the
-    // filtered albedo separately so lighting changes can reuse the same map.
-    const wide=this.mapZoom===.5&&k===this.renderZoom&&step>1
-    if(wide)this.far??=farTexture(a,step)
+    const wide=this.wideFrame&&this.mapZoom===.5&&k===this.renderZoom
     this.cache={key,x:phaseX,y:phaseY,room,plane,step}
     const fresh=[]
     let retained
@@ -341,14 +339,13 @@ export class View{
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
-        let color=folded?folded.c:wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
+        let color=folded?folded.c:surface.color[idx]
         let tone=dither
-        if(!this.game&&surface===a&&(mat===0||mat===3||mat===5||mat===8)){
-          // Anchor the larger grain and its Bayer pattern to the map. Geometry,
-          // roof fades and hit testing continue to use individual fine pixels.
-          const gx=Math.floor((x+phaseX)/DENSITY),gy=Math.floor((y+phaseY)/DENSITY)
-          color=textureGrain(a,idx,color,gx,gy,step*DENSITY)
-          tone=E.bayerAt(gx,gy)
+        if(!this.game&&surface===a&&!folded){
+          color=streetTexture(a,idx,wide)
+          // Keep one dither value per source texel up close. At distance,
+          // reduce the contrast of the pattern rather than merging outlines.
+          tone=wide?.5+(dither-.5)*.44:E.bayerAt(u,v)
         }
         bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
         if(interior)air.inside[i]=1
@@ -446,7 +443,16 @@ export class View{
         }
       }
     }
-    bakedPix.set(pix)
+    // The retained centre already lives in bakedPix. On a camera pan, only
+    // copy the newly shaded strips back into the static map.
+    if(!retained)bakedPix.set(pix)
+    else for(const [left,top,right,bottom] of fresh){
+      if(left===0&&right===W)bakedPix.set(pix.subarray(top*W,bottom*W),top*W)
+      else for(let y=top;y<bottom;y++){
+        const end=y*W+right
+        for(let i=y*W+left;i<end;i++)bakedPix[i]=pix[i]
+      }
+    }
   }
   translucentRoof(){
     const room=this.openRoom
@@ -559,6 +565,9 @@ export class View{
     return obj||p
   }
   draw(life,time,dt=0,session=null){
+    // A temporary hover changes the camera only, never the frame buffers.
+    const wide=!session&&(this.preview?.mapZoom??this.mapZoom)===.5
+    if(wide!==this.wideFrame)this.layout(wide)
     this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
     this.sample(life)

@@ -18,47 +18,37 @@ export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
 export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
 
-// Sample the old grid on the same surface. Keep high-contrast details
-// (window frames, trim and awning stripes) at the full grid resolution.
-export function textureGrain(art,i,c,x,y,step){
-  const j=Math.floor(x*step)+Math.floor(y*step)*art.w
-  if(art.tag[j]!==art.tag[i]||art.mat[j]!==art.mat[i]||Math.abs(art.z[j]-art.z[i])>SURFACE_STEP)return c
-  const old=art.color[j]
-  if(old===c)return c
-  const r=c>>16,g=c>>8&255,b=c&255
-  const dr=(old>>16)-r,dg=(old>>8&255)-g,db=(old&255)-b
-  if(Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))>40)return c
-  const weight=.4
-  return rgb(r+weight*dr+.5,g+weight*dg+.5,b+weight*db+.5)
-}
-
-// Average the exact area covered by a distant pixel in the atlas. Keep the
-// centre sample's object, material and depth, even for slivers of window glass.
-// Indices are world-aligned, so the cache survives scrolling and time changes.
-export function farTexture(art,step){
-  const {w,h,z,tag,mat,color}=art,half=step*.5
-  const stride=Math.ceil(w/step),cache=new Uint32Array(stride*Math.ceil(h/step))
-  return (x,y,i)=>{
-    const id=x+y*stride
-    if(cache[id])return cache[id]-1
-    const px=x*step,py=y*step
-    const left=Math.max(0,px-half),top=Math.max(0,py-half)
-    const right=Math.min(w,px+half),bottom=Math.min(h,py+half)
-    let r=0,g=0,b=0,total=0
-    for(let row=Math.floor(top);row<bottom;row++){
-      const dy=Math.min(row+1,bottom)-Math.max(row,top)
-      for(let col=Math.floor(left);col<right;col++){
-        const j=row*w+col
-        if(tag[j]!==tag[i]||mat[j]!==mat[i]||Math.abs(z[j]-z[i])>SURFACE_STEP)continue
-        const weight=dy*(Math.min(col+1,right)-Math.max(col,left)),c=color[j]
-        r+=(c>>16)*weight;g+=(c>>8&255)*weight;b+=(c&255)*weight
-        total+=weight
-      }
-    }
-    const c=rgb(r/total+.5,g/total+.5,b/total+.5)
-    cache[id]=c+1
-    return c
+// A small neighbourhood on the same surface. Reject depth and material
+// breaks so stone, glass and the sky never bleed across the silhouette.
+export function streetTexture(art,i,wide){
+  const {w,tag,mat,z,color}=art
+  const id=tag[i],kind=mat[i],c=color[i]
+  const masonry=id>0&&id<=100&&(kind===0||kind===10)
+  const foliage=kind===3||kind===8
+  const terrain=kind===5||kind===0&&id===0
+  if(!masonry&&!(wide&&(foliage||terrain)))return c
+  const h=z[i]
+  let r=0,g=0,b=0,n=0
+  for(let side=0;side<4;side++){
+    const j=i+(side===0?-w:side===1?w:side===2?-1:1)
+    if(tag[j]!==id||mat[j]!==kind||Math.abs(z[j]-h)>SURFACE_STEP)continue
+    if(side>=2&&(j/w|0)!==(i/w|0))continue
+    const p=color[j]
+    r+=p>>16;g+=p>>8&255;b+=p&255;n++
   }
+  if(n<2)return c
+  const dr=(c>>16)-r/n,dg=(c>>8&255)-g/n,db=(c&255)-b/n
+  const contrast=(dr+2*dg+db)*.25
+  if(masonry&&Math.abs(contrast)>7){
+    // Lift tile seams, sills and trim, keeping the centre pigment and hue.
+    const lift=clamp(Math.round(contrast*.24),-9,9)
+    return rgb((c>>16)+lift,(c>>8&255)+lift,(c&255)+lift)
+  }
+  // Only distant, low-contrast grain needs quieting. Keep isolated flowers,
+  // road markings and coloured bricks intact, even at half scale.
+  if(!wide||Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))>34)return c
+  const f=foliage?.56:.36
+  return rgb((c>>16)-f*dr+.5,(c>>8&255)-f*dg+.5,(c&255)-f*db+.5)
 }
 // The upper half of the tag range identifies a tree, including its original
 // interaction id. This lets the wind follow whole crowns without a second atlas.
