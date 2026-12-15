@@ -14,12 +14,15 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
       const p=(u,f)=>pos(u*(W-hip*(1-f)),D*s*f,rise*(1-f))
       const cols=Math.ceil(w/.28)
       const tile=mix(c,c>>16>(c>>8&255)*1.45?0xcd8761:0x387678,.23)
-      const col=tint(tile,(turned?.91:1.11)*(.995+grain((A.r()-.5)*.12)))
+      // Group tiles into broad courses. At walking scale the lower lip is
+      // one pixel thick and the tiles within a course stay close in value.
+      const lip=j%2===1
+      const col=tint(tile,(turned?.91:1.11)*((lip?.94:1.05)+grain((A.r()-.5)*.12)))
       for(let i=0;i<cols;i++){
         const u=2*i/cols-1,v=u+2/cols
         A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.99+grain((hash(i,j)-.5)*.16)))
       }
-      A.line(p(-1,b),p(1,b),tint(col,1-grain(.15)))
+      if(lip)A.line(p(-1,b),p(1,b),tint(col,.89),2)
     }
     if(hip){
       A.tri(pos(W*s,-D,0),pos(W*s,D,0),pos((W-hip)*s,0,rise),tint(c,turned?1.16:.72))
@@ -46,8 +49,8 @@ function frame(A,x,y,z,w,h,c,side=false,shutter=true){
   A.windows.push({id,x:x+(side?.1:0),y:y+(side?0:.1),z:z+.09+h*.5,w,h,side,
     level:Math.min(2,Math.floor(z/2.6)),seed:hash(x*43+y*51,z*53)})
   A.fx=2;panel(0,.09,.09,w,.04,h,glass);A.fx=0
-  panel(0,.137,.09,.055,.07,h,cream)
-  panel(0,.15,h*.65,w,.06,.065,cream)
+  panel(0,.137,.09,.14,.07,h,cream)
+  panel(0,.15,h*.65,w,.06,.115,cream)
   panel(0,.08,-.09,w+.37,.39,.13,0xdabe9d)
   panel(0,.08,h+.13,w+.29,.22,.1,0xdabe9d)
   if(shutter)for(const k of [-1,1]){

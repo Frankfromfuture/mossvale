@@ -1,17 +1,19 @@
 import {W,H,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
 
-// Keep the same world cells, crop and CSS footprint at every zoom. Subdivide
-// each cell in the render buffers only, including on narrow phone screens.
-export const DENSITY=2
+// Use the native Pixel Plays grid for the world, the actors and their shadows.
+// Match fit()'s integer physical pitch, extending the map into the margins.
+export let pixelSize=1
 export function resizeViewport(){
   const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
   if(!w||!h)return false
   const dpr=window.devicePixelRatio||1
-  const pitch=Math.max(1,Math.round(Math.max(w/480,h/420)*dpr))
-  const cols=Math.ceil(w*dpr/pitch),rows=Math.ceil(h*dpr/pitch)
-  const changed=resizeFrame(cols*DENSITY,rows*DENSITY)
-  canvas.style.width=cols*pitch/dpr+'px'
-  canvas.style.height=rows*pitch/dpr+'px'
+  const pitch=Math.max(1,Math.floor(Math.min(w/360,(h-40)/280)*dpr))
+  pixelSize=pitch/dpr
+  // Even dimensions keep the projected origin on a whole cell.
+  const cols=2*Math.ceil(w*dpr/(2*pitch)),rows=2*Math.ceil(h*dpr/(2*pitch))
+  const changed=resizeFrame(cols,rows)
+  canvas.style.width=cols*pixelSize+'px'
+  canvas.style.height=rows*pixelSize+'px'
   canvas.style.left=Math.round((w*dpr-cols*pitch)/2)/dpr+'px'
   canvas.style.top=Math.round((h*dpr-rows*pitch)/2)/dpr+'px'
   return changed

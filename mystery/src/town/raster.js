@@ -18,20 +18,6 @@ export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
 export const stone=0xbcb5a1, cream=0xffefce, timber=0x694334,deep=0x403639,iron=0x35454a,brass=0xde9f4d
 
-// Sample the old grid on the same surface. Keep high-contrast details
-// (window frames, trim and awning stripes) at the full grid resolution.
-export function textureGrain(art,i,c,x,y,step){
-  const j=Math.floor(x*step)+Math.floor(y*step)*art.w
-  if(art.tag[j]!==art.tag[i]||art.mat[j]!==art.mat[i]||Math.abs(art.z[j]-art.z[i])>SURFACE_STEP)return c
-  const old=art.color[j]
-  if(old===c)return c
-  const r=c>>16,g=c>>8&255,b=c&255
-  const dr=(old>>16)-r,dg=(old>>8&255)-g,db=(old&255)-b
-  if(Math.max(Math.abs(dr),Math.abs(dg),Math.abs(db))>40)return c
-  const weight=.4
-  return rgb(r+weight*dr+.5,g+weight*dg+.5,b+weight*db+.5)
-}
-
 // Average the exact area covered by a distant pixel in the atlas. Keep the
 // centre sample's object, material and depth, even for slivers of window glass.
 // Indices are world-aligned, so the cache survives scrolling and time changes.
@@ -207,8 +193,9 @@ export class Art{
       if(lo<0||lo>=this.w||hi<0||hi>=this.h)continue
       const fleck=hash(lo>>1,hi>>1)-.5
       if(d>1+rough*(fleck*.52+(this.r()-.52)*.57))continue
-      const l=-.48*p-.56*q+grain(rough*(fleck*.58+(this.r()-.5)*.53))
-      const f=l<-.42?.62:l<-.06?.78:l<.33?.95:l<.71?1.11:1.28
+      // Keep broad plaster quiet, but separate leaf clusters into distinct tones.
+      const l=-.48*p-.56*q+rough*(fleck*.48+(this.r()-.5)*.42)
+      const f=l<-.42?.51:l<-.06?.72:l<.33?.94:l<.71?1.12:1.28
       const col=l>.65?mix(tint(c,f),0xffef8b,.27):tint(c,f)
       this.put(hi*this.w+lo,z-j/19+Math.sqrt(Math.max(0,1-d))*.55*r,col,rough>.3?3:this.fx)
     }

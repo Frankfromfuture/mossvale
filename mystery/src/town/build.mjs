@@ -16,9 +16,7 @@ function engineModule(source){
   const dimensions='W = 360, H = 280'
   const outline='function shadeEdges() {'
   const visible='if (d < -1e8 || d === groundZ[i]) continue;'
-  const rimEnd='tint(i, .74, .72, .82);\n    }'
-  const stipple='if (hits >= 8) tint(i, .56, .54, .72);\n    else if (hits / 8 > bayerAt(ix, iy)) tint(i, .74, .72, .84);'
-  if(![dimensions,outline,visible,rimEnd,stipple].every(part=>source.includes(part))||source.match(/> EDGE/g)?.length!==4)
+  if(![dimensions,outline,visible].every(part=>source.includes(part))||source.match(/> EDGE/g)?.length!==4)
     throw new Error('Pixel Plays frame or contour pass has changed')
   // Run the vendor's existing pixel passes on newly exposed rectangles.
   // Their one- and four-pixel neighbourhoods still read the complete frame.
@@ -56,20 +54,11 @@ function engineModule(source){
       'offsets.push(Math.round(Math.cos(k*Math.PI/4)*r)+W*Math.round(Math.sin(k*Math.PI/4)*r*.7));')
     .replace('for (const [ox, oy] of offsets) {\n      const j = (iy + oy) * W + ix + ox;', 'for (let k=0;k<offsets.length;k++){const j=i+offsets[k];')
     .replace('function bakeOcclusion() {','function bakeOcclusion(rect) {')
-    // Let ground contact darken gradually with coverage. Screen-space Bayer
-    // dots used to form a second, broken outline beside poles and branches.
-    .replace(stipple,`const shade=Math.min(hits,12)/12;
-      tint(i,1-.34*shade,1-.36*shade,1-.23*shade);`)
     .replace(outline,'function shadeEdges(mapEdge = EDGE, material, rect) {')
     .replaceAll('> EDGE','> rimLimit')
     .replace(visible,visible+'\n    if (rect ? material[i] === 3 : d === bakedZ[i] && material?.[i] !== 3) continue;'+
-      '\n    const scenery = !!rect || material?.[i] === 3, base = pix[i];'+
-      '\n    const rimLimit = scenery ? mapEdge : EDGE;')
-    // Keep full ink on people. Wind-blown leaves use the same lighter rim
-    // as the static map, even though they are shaded in the dynamic pass.
-    .replace(rimEnd,rimEnd+'\n    if(scenery && pix[i] !== base) pix[i]=blendPixel(pix[i],base,144);')
+      '\n    const rimLimit = rect || material?.[i] === 3 ? mapEdge : EDGE;')
   return `
-    import {blendPixel} from '../raster.js'
     function createFrame(width,height){
       ${engine}
       return {${engineApi}}
@@ -110,7 +99,7 @@ export async function buildTown(dist){
     minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},
     plugins:[{name:'pixel-plays',setup(build){
       build.onLoad({filter:/[/\\]vendor[/\\]engine\.js$/},async args=>({
-        contents:engineModule(await readFile(args.path,'utf8')),resolveDir:path.dirname(args.path),loader:'js'
+        contents:engineModule(await readFile(args.path,'utf8')),loader:'js'
       }))
       build.onLoad({filter:/[/\\]vendor[/\\]LICENSE$/},()=>({contents:license,loader:'text'}))
     }}]
