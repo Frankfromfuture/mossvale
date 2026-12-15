@@ -65,10 +65,10 @@ function refresh(){
   $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
   $('sound').firstElementChild.dataset.symbol=s.sound?'sound':'mute'
   $('sound').setAttribute('aria-pressed',String(!s.sound))
-  $('sound').setAttribute('aria-label',s.sound?'全部静音':'恢复声音')
+  $('sound').title=s.sound?'全部静音':'恢复声音'
+  $('sound').setAttribute('aria-label',$('sound').title)
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
-  $('notice').hidden=$('dot').hidden&&$('maildot').hidden
 }
 let hoverTimer,waiting,waitingPoint
 function syncZoom(){
@@ -190,7 +190,7 @@ function leaveGame(){
   release();mini=null
   document.querySelector('.controls').prepend($('scales'))
   $('mini').hidden=true;$('indoors').hidden=!room
-  document.querySelectorAll('.town').forEach(el=>el.hidden=false)
+  $('town-hud').hidden=false
   save();refresh();canvas.focus({preventScroll:true})
 }
 function matchUI(){
@@ -210,7 +210,7 @@ function play(g){
   if(!life.hero.flight)life.hero.path=[]
   life.hero.walking=false;life.target=null
   mini=new Arcade(g,life,beep)
-  document.querySelectorAll('.town').forEach(el=>el.hidden=true)
+  $('town-hud').hidden=true
   $('mini').append($('scales'))
   $('indoors').hidden=true;$('mini').hidden=false
   $('sport').innerHTML=icon(gameArt[g.i]);$('gameName').textContent=g.name
@@ -221,26 +221,8 @@ const ui=new TownUI(life,{go,travel,zoom,focus,listen,render:()=>view.draw(life,
 const heads=new Overhead(ui,go)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
-const pocket=$('pocket'),menu=$('menu'),version=$('town-version')
-pocket.addEventListener('close',()=>{
-  if(pocket.open)return
-  document.body.append(version)
-  menu.setAttribute('aria-expanded','false')
-})
-pocket.addEventListener('click',e=>{
-  if(e.target!==pocket)return
-  const {left,top,right,bottom}=pocket.getBoundingClientRect()
-  if(e.clientX<left||e.clientX>right||e.clientY<top||e.clientY>bottom)pocket.close()
-})
+const version=$('town-version')
 const acts={
-  menu:()=>{
-    release()
-    // The modal makes everything outside it inert, including the repository link.
-    pocket.append(version)
-    pocket.showModal()
-    menu.setAttribute('aria-expanded','true')
-  },
-  closeMenu:()=>pocket.close(),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
@@ -257,7 +239,6 @@ document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if(view&&action&&acts[action]&&!ui.open){
-    if(pocket.open&&!['sound','speed','closeMenu'].includes(action))pocket.close()
     if(ui.anchor&&!zoomStops[action]&&!['sound','speed'].includes(action))ui.close()
     if(action!=='sound')beep(587,.064)
     acts[action]()
@@ -269,7 +250,7 @@ window.addEventListener('keydown',e=>{
   if(!view||e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
   if(!e.repeat)audio.unlock()
-  if(pocket.open||c==='Enter'&&version.contains(e.target))return
+  if(c==='Enter'&&version.contains(e.target))return
   if(slow.mode){
     if(e.repeat)return
     if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
@@ -415,7 +396,7 @@ canvas.addEventListener('pointerleave',endPreview)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open||pocket.open){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
   // Keep input, camera settling and conversations responsive. At rest,
   // residents still move at 30 Hz, with weather and water on their own clock.
   if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor||view.origin)

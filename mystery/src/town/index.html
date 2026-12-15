@@ -18,41 +18,42 @@
 <div id="heads"></div>
 <section id="speech" hidden aria-live="polite"></section>
 <div id="indoors" class="wood" hidden><span data-icon="house"></span><b id="address"></b><span id="storey" hidden></span><button id="upstairs" data-act="upstairs" hidden>上楼</button><button id="downstairs" data-act="downstairs" hidden>下楼</button><button data-act="outside">出门</button></div>
-<button class="town" id="sky" data-act="weather" aria-label="天气与时间">
-  <span id="vista" aria-hidden="true"></span><strong id="clock"></strong>
-</button>
-<button class="town" id="menu" data-act="menu" aria-label="小镇菜单" aria-haspopup="dialog" aria-controls="pocket" aria-expanded="false">
-  <span data-symbol="menu"></span><i id="notice" hidden></i>
-</button>
-<dialog id="pocket" aria-label="小镇菜单">
-  <div class="pocket-top">
-    <button id="forecast" data-act="weather"></button>
+<div class="town" id="town-hud">
+  <div class="hud-clock">
+    <button id="sky" data-act="weather" aria-label="天气与时间">
+      <span id="vista" aria-hidden="true"></span>
+      <span><strong id="clock"></strong><span id="forecast"></span></span>
+    </button>
     <button id="pace" data-act="speed"></button>
-    <button class="purse" data-act="bag"><span data-symbol="coin"></span><span id="wallet"></span></button>
-    <button data-act="help" aria-label="玩法"><span data-symbol="help"></span></button>
-    <button data-act="closeMenu" aria-label="收起菜单" autofocus><span data-symbol="close"></span></button>
-  </div>
-  <div class="pocket-grid">
-    <button data-act="map"><span data-sticker="map"></span>地图</button>
-    <button data-act="people"><span data-sticker="people"></span>居民</button>
-    <button data-act="slow"><span data-sticker="tea"></span>生活<i id="maildot" hidden></i></button>
-    <button data-act="jobs"><span data-sticker="jobs"></span>委托<i id="dot" hidden></i></button>
-    <button data-act="park"><span data-sticker="park"></span>公园</button>
-    <button data-act="beach"><span data-sticker="beach"></span>沙滩</button>
-    <button data-act="games"><span data-sticker="games"></span>游乐场</button>
-    <button data-act="bag"><span data-sticker="bag"></span>背包</button>
-    <button id="settings" data-act="settings"><span data-sticker="settings"></span>声音设置</button>
   </div>
   <div class="controls">
     <div role="group" aria-label="地图缩放" class="scales" id="scales">
-      <button id="wide" data-act="wide" aria-pressed="false"><span>远景</span> 0.5×</button>
-      <button id="normal" data-act="normal" aria-pressed="true"><span>漫游</span> 1×</button>
-      <button id="detail" data-act="detail" aria-pressed="false"><span>近看</span> 2×</button>
+      <button id="wide" data-act="wide" aria-pressed="false" aria-label="远景 0.5×"><span>远景</span> 0.5×</button>
+      <button id="normal" data-act="normal" aria-pressed="true" aria-label="漫游 1×"><span>漫游</span> 1×</button>
+      <button id="detail" data-act="detail" aria-pressed="false" aria-label="近看 2×"><span>近看</span> 2×</button>
     </div>
-    <button data-act="focus" aria-label="回到身边"><span data-symbol="focus"></span></button>
-    <button id="sound" data-act="sound" aria-label="静音"><span data-symbol="sound"></span></button>
+    <button data-act="focus" aria-label="回到身边" title="回到身边"><span data-symbol="focus"></span></button>
   </div>
-</dialog>
+  <div class="hud-tools">
+    <button class="purse" data-act="bag" title="背包"><span data-sticker="bag"></span><span data-symbol="coin"></span><span id="wallet"></span></button>
+    <button id="sound" data-act="sound" aria-label="静音"><span data-symbol="sound"></span></button>
+    <button data-act="help" aria-label="玩法" title="玩法"><span data-symbol="help"></span></button>
+  </div>
+  <nav class="shortcuts" aria-label="小镇快捷入口">
+    <div>
+      <button data-act="map"><span data-sticker="map"></span><b>地图</b></button>
+      <button data-act="people"><span data-sticker="people"></span><b>居民</b></button>
+      <button data-act="slow"><span data-sticker="tea"></span><b>生活</b><i id="maildot" hidden></i></button>
+      <button data-act="jobs"><span data-sticker="jobs"></span><b>委托</b><i id="dot" hidden></i></button>
+    </div>
+    <div>
+      <button data-act="park"><span data-sticker="park"></span><b>公园</b></button>
+      <button data-act="beach"><span data-sticker="beach"></span><b>沙滩</b></button>
+      <button data-act="games"><span data-sticker="games"></span><b>游乐场</b></button>
+      <button id="settings" data-act="settings" aria-label="声音设置"><span data-sticker="settings"></span><b>设置</b></button>
+    </div>
+  </nav>
+</div>
 <div id="mini" hidden>
   <header>
     <div class="scoreboard wood"><b id="score"></b><small id="gameTime"></small></div>
