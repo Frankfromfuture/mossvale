@@ -25,7 +25,9 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   const trail=route(upperEntry,snow)
   assert.ok(trail.length>0&&trail.length<40&&trail.every(p=>p.y< -90))
   assert.equal(market.length,4)
-  assert.ok(market.every(b=>dist(b,objects[0])<12&&dist(closest(b.door),b.door)<.4))
+  const crossing={x:-1,y:-9}
+  assert.ok(market.every(b=>dist(b,crossing)<13&&dist(closest(b.door),b.door)<.4))
+  assert.equal(market.filter(b=>b.x<crossing.x).length,2)
   const paths=[...sites,snow,upperEntry,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&(o.y<-55||o.name==='风谷集站')),{x:0,y:2}].map(o=>{
    const dest=closest(o.door||o),path=route(s0.hero,dest)
    return [o.name||o.x,path.length,dist(dest,o.door||o),dist(path.at(-1)||s0.hero,dest)]

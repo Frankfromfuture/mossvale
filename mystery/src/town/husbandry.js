@@ -124,6 +124,8 @@ export function farmScene(view,s,t,night){
     }
   }
   if(festival&&seen(site.trade)){
-    for(let j=0;j<15;j++)dot(-10.95+j*1.5,-10,3.42-.93*Math.sin(Math.PI*(j%7)/7),.17+.04*Math.sin(t*2+j),j%2?straw:red)
+    for(const [x,y,width] of [[-14.82,-12.33,10.26],[2.39,-13.77,8.08]]){
+      for(let j=0;j<=7;j++)dot(x+j*width/7,y,3.42-.93*Math.sin(Math.PI*j/7),.17+.04*Math.sin(t*2+j),j%2?straw:red)
+    }
   }
 }

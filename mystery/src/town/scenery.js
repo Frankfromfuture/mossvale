@@ -1,3 +1,4 @@
+import {onAvenue,standards} from './avenues.js'
 import {blockX,blockY} from './survey.js'
 import {gallery} from './farm-buildings.js'
 import {ridgeArt} from './ridge-art.js'
@@ -91,11 +92,38 @@ function bridge(A,x,i){
   A.id=0
 }
 function fence(A,x,y,n,along=false){
+  for(let i=0;i<n;i++)if(onAvenue(x+(along?0:i*.56),y+(along?i*.56:0),.15))return
   for(let i=0;i<n;i++){
     const u=x+(along?0:i*.56),v=y+(along?i*.56:0)
     A.box(u,v,0,.13,.13,i%3===0?.96:.76,0x96704c)
   }
   for(let h of [.27,.63])A.box(x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),h,along?.1:n*.56,along?n*.56:.1,.096,0xc09b68)
+}
+// Cast iron with a brass finial, a stone flower box and a woven
+// swallowtail. Red marks the quay and spruce green marks the uphill route.
+function standard(A,{x,y,side}){
+  const flag=side?0x246659:0xb23a32
+  A.box(x,y,.01,.92,.82,.41,0x98816a)
+  A.box(x,y,.37,1.01,.9,.13,0xdfc696)
+  for(let j=0;j<7;j++){
+    const u=x+.34*Math.sin(j*2.4),v=y+.29*Math.cos(j*2.4)
+    A.tuft(u,v,.56,.21,0x487236,.4)
+    A.tuft(u+.04,v+.05,.71,.117,j%3?0xe34e43:cream,.2)
+  }
+  A.round(x,y,.49,.19,.62,iron,7,.115)
+  A.box(x,y,.79,.113,.12,2.81,iron)
+  for(const z of [1,2.17,3.52])A.round(x,y,z,.144,.079,brass)
+  const at=(d,z)=>side?[x,y+d,z]:[x+d,y,z]
+  A.line(at(-.16,3.36),at(1.11,3.36),iron,3)
+  A.line(at(0,3.03),at(.5,3.36),iron,2)
+  A.quad(at(.19,3.29),at(.99,3.29),at(.99,2.14),at(.19,2.14),flag)
+  for(const d of [.19,.99])A.tri(at(d,2.15),at(d,1.8),at(.59,2.15),flag)
+  A.line(at(.21,3.13),at(.97,3.13),brass,2)
+  A.line(at(.35,2.65),at(.82,2.65),cream,2)
+  A.line(at(.59,2.4),at(.59,2.91),cream,2)
+  A.box(x,y,3.62,.38,.39,.46,0xffda89)
+  A.round(x,y,4.06,.42,.33,iron,6,.05)
+  A.tuft(x,y,4.43,.104,brass,.02)
 }
 function dock(A,x,y,s){
   for(let i=0;i<9;i++)A.box(x,y+s*i*.285,-.16,2.45,.27,.2,tint(0xb28050,A.r()*.23+.9))
@@ -200,12 +228,12 @@ function fixture(A,o){
 const greenSlate=0x385e58
 function details(A){
   for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,blockX(x*landScale),blockY(y*landScale),n,side)
-  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
+  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,1.31],[24.75,1.31],[-15.88,22],[27.6,25.6],[28.42,25.6],[27.6,.77]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
   }
-  for(let i=0;i<4;i++)pot(A,blockX(-22.38*landScale)+i*.64,3.48*landScale,0,A.pick([0xe7525a,0xffca42,cream]))
+  for(let i=0;i<4;i++)pot(A,blockX(-22.38*landScale)+i*.64,1.54,0,A.pick([0xe7525a,0xffca42,cream]))
   for(let i=0;i<3;i++){
     const x=blockX(-32.4*landScale),y=2-i*1.42
     for(let k=0;k<4;k++)A.box(x,y,k*.29,.77,.76,.27,k===3?iron:brass)
@@ -221,8 +249,8 @@ function details(A){
     for(const i of [-1,1])A.box(x+.91*i,y,.11,.44,.46,.45,0x9d522c)
   }
   // Railway verge at the east stop, with a two-tone electric railcar.
-  for(let j=0;j<21;j++)A.box(railX,j-11,0,2.19,.28,.15,timber)
-  for(const i of [-1,1])A.box(railX+i*.7,-1,.14,.12,20,.12,iron)
+  for(let j=0;j<13;j++)A.box(railX,j-11,0,2.19,.28,.15,timber)
+  for(const i of [-1,1])A.box(railX+i*.7,-4.95,.14,.12,13,.12,iron)
   const x=railX,y=-3.75
   A.box(x,y,.28,2.24,6.63,.55,deep)
   A.box(x,y,.72,2.31,6.6,1.26,red)
@@ -234,10 +262,10 @@ function details(A){
     A.box(x+j,y+3.32,1.26,.29,.09,.29,cream)
   }
   skiff(A,-32,stream(-32),red);skiff(A,31,stream(31),0x386957)
-  for(const [x,y] of [[-31,5],[-20,5],[5.2,-16],[16,-16],[26,-5],[29,4.7]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
+  for(const [x,y] of [[-31,1.52],[-20,1.52],[5.2,-16],[16,-16],[26,-5],[29,1.52]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     A.box(x,y,0,.136,.136,4.53,timber);A.box(x,y,4.12,.21,1.6,.129,deep)
   }
-  for(const [x,y,u,v] of [[-31,5,-20,5],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,4.7]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
+  for(const [x,y,u,v] of [[-31,1.52,-20,1.52],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,1.52]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     const p=t=>[x+(u-x)*t,y+(v-y)*t,4.34-Math.sin(t*Math.PI)*.72]
     for(let j=0;j<15;j++)A.line(p(j/15),p((j+1)/15),iron)
   }
@@ -364,13 +392,14 @@ export async function townArt(){
     tree(A,t)
   }
   // Keep the plaza post clear of the starting silhouette in projection.
-  pennants(A,-7,3.4,-.4,3.4)
-  pennants(A,7,-5,16,-5)
+  pennants(A,-13.7,1.35,-5.25,1.35)
+  pennants(A,7.8,-6.9,14.5,-6.9)
   if(background){
     const loaded=await background.ground
     if(loaded<A.w)await fill(loaded)
   }
   for(const o of objects)fixture(A,o)
+  for(const p of standards)standard(A,p)
   const townRandom=A.r
   A.r=random(571)
   ridgeArt(A,{pennants,crate,pot,fence})

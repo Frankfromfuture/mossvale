@@ -1,3 +1,4 @@
+import {onAvenue} from './avenues.js'
 import {parkShift,blockX,blockY,survey} from './survey.js'
 import {timber,brass,stone,cream,deep,iron,tint} from './raster.js'
 import {palm} from './grounds.js'
@@ -117,7 +118,7 @@ export function valleyDetails(A,{pennants,skiff,fence,pot,crate}){
   const flowers=[0xffc435,0xf27368,0xfff1d0,0xb891cf]
   for(let i=0;i<1024;i++){
     const x=39+parkShift+A.r()*28,y=-25+A.r()*32,r=eastRadius(x,y)
-    if(r>1||musicWalk(x,y)<.18||koiPool(x,y)<.15||objects.some(o=>inside(o,x,y,.26)))continue
+    if(onAvenue(x,y,.5)||r>1||musicWalk(x,y)<.18||koiPool(x,y)<.15||objects.some(o=>inside(o,x,y,.26)))continue
     if(r>.94||i%5===1)blooms(A,x,y,flowers[Math.floor(y/3+24)%4],r>.94?.355:.23)
     else A.tuft(x,y,.13,.18,A.pick([0x628e42,0x91ae49]),.91,.72)
   }

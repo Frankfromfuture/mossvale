@@ -175,6 +175,7 @@ function arrive(o){
   toast('')
   if(slow.arrive(o))return
   switch(o.type){
+    case 'junction':toast('到达'+o.name);save();break
     case 'person':ui.talk(o);break
     case 'acre':ui.app.farm.visit(o);break
     case 'visitor':ui.app.farm.visitor(o);break

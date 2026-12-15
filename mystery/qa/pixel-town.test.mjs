@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
+import {hill,quay,junctions,onAvenue} from '../src/town/avenues.js'
 import {Arcade} from '../src/town/arcade.js'
 import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
@@ -14,7 +15,23 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const town=new Life(),{s,hero,people}=town
   assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[50,182,24,8,12])
   assert.ok(Math.abs(landScale**2-1.3)<1e-9)
-  assert.equal(Math.max(...roads.map(r=>r[4]))*2,4.76)
+  assert.deepEqual([Math.max(...roads.map(r=>r[4]))*2,hill.half*2],[6.4,5])
+  assert.equal(bridges[1],hill.x)
+  for(const [start,end,horizontal] of [[junctions[0],junctions[1],true],[junctions[2],junctions[3],false]]){
+    const path=route(start,end)
+    assert.equal(path.length,dist(start,end)*2)
+    for(const p of [start,...path]){
+      assert.equal(horizontal?p.y:p.x,horizontal?quay.y:hill.x)
+      for(let d=-1.5;d<=1.5;d+=.5){
+        const x=horizontal?p.x:p.x+d,y=horizontal?p.y+d:p.y
+        assert.ok(canWalk(x,y)&&onAvenue(x,y),[x,y].join(','))
+      }
+    }
+    console.log(start.name,end.name,path.length/2,'m')
+  }
+  const resumed=new Life({minutes:510,hero:{x:-4,y:-10.5},townPlan:3})
+  assert.ok(dist(resumed.hero,houses.find(b=>b.id==='hall').door)<.4)
+  assert.deepEqual(new Life(structuredClone(resumed.s)).s.hero,resumed.s.hero)
   assert.ok(pond(-51,-4)<0&&!canWalk(-51,-4))
   const crossing=route({x:-54,y:-5.5},{x:-47,y:-5.5})
   assert.ok(crossing.some(p=>footbridge(p.x,p.y)&&ground(p.x,p.y)>.5))

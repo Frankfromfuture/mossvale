@@ -1,5 +1,6 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
+import {hill,quay,fountain,onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
 import {hash,clamp,random,noise,street,bank,stream,riverHalf,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
 import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
@@ -68,6 +69,43 @@ const noon=.41
 function shadowAmount(map,p,cut,shadowSize){
   return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
 }
+// The quay uses curved courses of warm granite. The mountain road uses
+// smaller grey setts. A light footway and a stone gutter frame both streets.
+function paving(x,y,speck){
+  const dx=x-hill.x,dy=y-quay.y,u=Math.abs(dx),v=Math.abs(dy)
+  const cross=u<hill.half&&v<quay.half
+  const along=v<quay.half&&(!cross||u>v)
+  const s=along?x:y,t=along?dy:dx
+  const rim=Math.max(quay.half-v,hill.half-u)
+  const inner=Math.max(quay.half-1.10-v,hill.half-.83-u)
+  const fleck=(speck-.5)*.065
+  // Bronze-framed stone compass at the meeting of the two axes.
+  if(cross&&u<1.8&&v<1.8){
+    const radius=Math.sqrt(dx*dx+dy*dy)
+    if(radius<1.78){
+      const axis=Math.max(u,v),off=Math.min(u,v)
+      const mark=axis+off*2.83<1.36||.707*(axis+off)+2.3*(axis-off)<1.02
+      const c=radius>1.64||radius<1.43&&radius>1.31?0x736350:
+        radius>1.43||radius<.22?0xdca955:mark?(dx*dy>0?0x466766:0x315759):0xf3e0b9
+      return tint(c,1+fleck)
+    }
+  }
+  const block=Math.floor(s/.78)
+  if(rim<.105)return 0x937d65
+  if(inner<-.29){
+    const n=hash(block,Math.floor(t*2))
+    return tint(0xead5b3,.97+fleck+(n-.5)*.078-(s/.78-block<.06?.13:0))
+  }
+  if(inner<-.165)return tint(0xffebc9,.97+fleck)
+  if(inner<.1)return tint(0x736957,1+fleck+(block%2?.11:0))
+  if(inner<.25)return tint(0xc8aa78,.99+fleck)
+  const f=along?s/.32+1.16*Math.cos(t*1.38):s/.36
+  const i=Math.floor(f),g=t/(along?.44:.39)+(i&1)*.5,j=Math.floor(g)
+  const light=(hash(i,j)-.5)*.13+fleck
+  const joint=f-i<.10||g-j<.095
+  return tint(along?0xbcb1a0:0xa6aaa2,1+light-(joint?.111:0))
+}
+
 export class Art{
   constructor(w=1440,h=840,oy=468,seed=94) {
     this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
@@ -290,7 +328,8 @@ export class Art{
           }
           let mat=0
           const lane=street(x,y),sq=plaza(x,y)
-          if(sq||lane<(speck-.6)*.28||river<.34){
+          if(onAvenue(x,y))c=paving(x,y,speck)
+          else if(sq||lane<(speck-.6)*.28||river<.34){
             const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
             const m=hash(f,Math.floor(a))
             c=sq?0xe2d8c4:river<.34||lane>-.16?0xb7ae9c:0xe1d4b8
@@ -300,7 +339,7 @@ export class Art{
             // cut stone on the garden loop.
             if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
             if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
-            if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
+            if(sq&&Math.abs(Math.hypot(x-fountain.x,y-fountain.y)-3.18)<.16)c=0xa87957
             if(east){
               const seat=Math.hypot((x-parkShift-52)*.85,y+11)
               if(seat<4.34)c=Math.abs(seat-3.85)<.14||Math.abs(seat-2.72)<.08?0xa65a39:0xf0d4ab

@@ -1,3 +1,4 @@
+import {avenues,frontage,verge,onAvenue,quay,hill,standards} from './avenues.js'
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
 import {sites,posts,upperRoads,farmBounds,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
@@ -68,8 +69,20 @@ for(const site of neighbourhoods){
 // Keep the street address in survey coordinates until the approaches are joined.
 const addresses=houses.map(b=>({x:b.x,y:b.y}))
 for(const b of houses){
-  b.x=half(blockX(b.x));b.y=half(blockY(b.y))
+  const lot=frontage[b.id]
+  b.x=lot?.[0]??half(blockX(b.x))
+  b.y=lot?.[1]??half(blockY(b.y))
   b.door={x:b.x,y:b.y+b.d/2+1}
+}
+// Entrances in older saves are in street coordinates. Inside a house the
+// save already has the room id and local coordinates, which take priority.
+export function oldFrontage(p){
+  for(const b of houses){
+    if(!frontage[b.id])continue
+    const a=addresses[b.i],x=half(blockX(a.x)),y=half(blockY(a.y))
+    if(Math.abs(p.x-x)<1.18&&Math.abs(p.y-y-b.d/2-1)<1.02)return b.door
+  }
+  return p
 }
 export const rooms=houses.map(floorPlan)
 export function roomAt(p){
@@ -80,13 +93,15 @@ export function entrance(p){
   return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
 }
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
-export const bridges=[-26,-1,23,-55,55].map(x=>half(blockX(x)))
+export const bridges=[-26,-1,23,-55,55].map((x,i)=>i===1?hill.x:half(blockX(x)))
 export function stream(x){
   // Called for every newly visible river pixel. Avoid per-pixel arrays.
   let nearest=Infinity
   for(let i=0;i<bridges.length;i++)nearest=Math.min(nearest,Math.abs(x-bridges[i]))
   const sway=clamp((nearest-2.3)*.32,0,1)
-  return riverY+sway*(Math.sin(x*.35)*1.27+Math.sin(x*.2)*.69)
+  const bend=sway*(Math.sin(x*.35)*1.27+Math.sin(x*.2)*.69)
+  // Keep a grass lip between the promenade and the tightest river bends.
+  return riverY+(bend<0?bend*.56:bend)
 }
 export function bank(x,y){return Math.abs(y-stream(x))-riverHalf}
 // The side streams meander past both quays and empty into the bay. The
@@ -167,35 +182,40 @@ export function ground(x,y){
 export function bridgeHeight(y,i){
   return Math.max(0,1-((y-riverY)/5.5)**2)*(i===1?2.22:.42)
 }
-export const plaza=(x,y)=> x*x*.81+(y+.5)*(y+.5)<8.85*8.85
+export const plaza=(x,y)=>((x-.5)/12.2)**2+((y+4.38)/8.1)**2<1
 export const roads=[
  [-36,5,-30,5,1.22],[-33,3,-33,5,1.1],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
  [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],
  [-26,-29,21,-29,1.18],[-15,-29,-15,-17,1],[-6,-30,-6,-28,.96],[10,-31,10,-28,1],[21,-29,21,-17,1],
  [-20,30,23,30,1.12],[-19,27,-19,30,.92],[-6,30,-6,33,.9],[13,30,13,33,1],[20,27,20,31,.97],
  [32,5,38,5,1],[38,-12,38,6,1],[-35,19,-22,19,.9],[24,19,33,19,.95],
- [-31,5,31,5,1.6],[-30,-5,31,-5,1.3],[-22,-17,21,-17,1.25],
+ [-30,-7,31,-7,1.3],[-22,-19,21,-19,1.25],
  [-25,27,23,27,1.3],[-24,19,26,19,1],
- [-23,-14,-23,8,1],[-6,-18,-6,5,1.05],[4.5,-23,4.5,4,1.15],
- [16,-21,16,5,1.06],[26,-10,26,7,.9],[-1,18,-1,30,1.25],[20,17,20,27,1.15],
- [-20,17,-20,27,1],[-23,5,-23,9,1.25],[-1,4,-1,9,1.5],[20,4,20,9,1.35]
+ [-23,-14,-23,8,1],
+ [16,-21,16,5,1.06],[26,-10,26,7,.9],[20,17,20,27,1.15],
+ [-20,17,-20,27,1],[-23,5,-23,9,1.25],[20,4,20,9,1.35]
 ].map(([x1,y1,x2,y2,r])=>[lot(x1),lot(y1),lot(x2),lot(y2),Math.round(r*1.375*100)/100])
 roads.push([-46,-15,-38,-15,1.08],[-44,-20,-44,-14,.92],[-44,-20,-37,-20,.9],
   [33,22,40,22,1.21],[40,16,40,22,1.04],[42,-12,46,-12,1.05],
   [18,34,28,34,1.18],[-26,34,-21,34,1.08],[-26,30,-26,34,1.1])
 roads.push(...extensions)
+for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
+roads.push(...upperRoads,...avenues)
 for(const b of houses){
   const {x,y:base}=addresses[b.i],y=base+b.d/2+1
-  if(b.style){
-    const lane=base< -71?-70:base< -58?-57:base< -47?-46:base< -40?(x<0?-36:-39):base< -27?-25:base< -19?-21:base< -14?-12:base<0?-5:base<10?6:base<34?32:42
-    roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.12])
+  if(frontage[b.id]){
+    const lane=b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
+    roads.push([b.x,Math.min(b.door.y-1,lane),b.x,Math.max(b.door.y,lane),1.3])
     continue
   }
-  const lane=lot(base< -19?-17:base< -6?-5:base<10?5:27)
-  roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27])
+  if(b.style){
+    const lane=base< -71?-70:base< -58?-57:base< -47?-46:base< -40?(x<0?-36:-39):base< -27?-25:base< -19?-21:base< -14?-12:base<0?-5:base<10?6:base<34?32:42
+    roads.push(roadBounds([x,Math.min(y-1,lane),x,Math.max(y,lane),1.12]))
+    continue
+  }
+  const lane=lot(base< -19?-19:base< -6?-7:base<10?5:27)
+  roads.push(roadBounds([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27]))
 }
-for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
-roads.push(...upperRoads)
 // The terrain asks for the nearest kerb at each pixel. Index the same
 // expanded road rectangles used below in eight-metre squares.
 const roadCells=new Map()
@@ -253,7 +273,7 @@ const eastIndex=fixtures.length
 fixtures.push(...additions)
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>{
   const q=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
-  const pt=survey(q.x,q.y)
+  const pt=verge(i,survey(q.x,q.y))
   return {kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
 })
 export const parkGate=objects[parkIndex],windPark=objects[eastIndex]
@@ -280,7 +300,8 @@ export const games=[
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>{
   const pt=i===0||id==='snowball-fight'?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
-  const spot=i===1||roof||id==='snowball-fight'?pt:survey(pt.x,pt.y)
+  const linked={angle:12,orchard:9,chime:22}[id]
+  const spot=linked?objects[linked]:i===1||roof||id==='snowball-fight'?pt:survey(pt.x,pt.y)
   return {id,name,x:spot.x,y:spot.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
 })
 // Half extents, open approach and the street that leads to the playing surface.
@@ -473,8 +494,13 @@ for(let i=0;i<510;i++){
      street(x,y)<.94||trees.some(t=>dist(t,{x,y})<2.12))continue
   trees.push({x,y,r:.38,h:3.2+belt()*2.75,kind:'fir'})
 }
+// Hand-planted trees share the same setback as the procedural tree belt.
+for(let i=trees.length-1;i>=0;i--){
+  const t=trees[i]
+  if(onAvenue(t.x,t.y,.66)||standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
+}
 const solids=new Map()
-for(const b of [...objects,...sites.filter(o=>o.r),...posts,...trees,...beachObstacles,...palms]){
+for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...trees,...beachObstacles,...palms]){
   const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
   for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
     for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
@@ -490,5 +516,6 @@ export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
   for(const room of rooms)if(inside(room.house,x,y,.2))return room.passable(x,y)?1:0
   const obstacles=solids.get(cell(x,y))
   if(obstacles)for(const o of obstacles)if((x-o.x)**2+(y-o.y)**2<o.rr)return 0
-  return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1:1.38
+  if(onAvenue(x,y))return 1
+  return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1.09:1.38
 })

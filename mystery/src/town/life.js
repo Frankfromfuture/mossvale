@@ -1,7 +1,7 @@
 import {nowDoing,profile,specialId,timeOffset,townPerson,interests} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
-import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
 import {items,title,startFarm,advanceFarm,dateOf} from './farm.js'
 import {farmEntry,resurvey,site} from './highland.js'
@@ -150,7 +150,16 @@ export class Life {
         if(Math.hypot(outside.x-x,outside.y-y)<1.6)outside=site[id].door
       }
     }
-    s.townPlan=3
+    if(data?.hero&&!(data.townPlan>=4)&&!room){
+      if(data.townPlan===3){
+        const previous={parade:[-10,-5.5],bistro:[-6.5,-6.5],seedbar:[-1.5,-6.5],trade:[2.5,-6.5]}
+        for(const [id,[x,y]] of Object.entries(previous)){
+          if(Math.hypot(x-outside.x,y-outside.y)<.75){outside=site[id].door;break}
+        }
+      }
+      outside=oldFrontage(outside)
+    }
+    s.townPlan=4
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}

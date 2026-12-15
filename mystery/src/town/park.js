@@ -1,3 +1,4 @@
+import {onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
 import {cream,deep,timber,brass,tint} from './raster.js'
 import {deckHeight,pond,parkRadius,gardenWalk,street,edge,bank,onField} from './world.js'
@@ -69,13 +70,13 @@ export function parkArt(A){
   deck(A);pergola(A);lilies(A)
   for(let j=0;j<890;j++){
     const x=-51.6-parkShift+A.r()*16,y=-16.9+A.r()*27
-    if(parkRadius(x,y)>1.015||pond(x,y)<.13||onField(x,y,.1)||gardenWalk(x,y)<.21||bank(x,y)<.51||edge(x,y)<.4)continue
+    if(onAvenue(x,y,.46)||parkRadius(x,y)>1.015||pond(x,y)<.13||onField(x,y,.1)||gardenWalk(x,y)<.21||bank(x,y)<.51||edge(x,y)<.4)continue
     const rim=parkRadius(x,y)>.93
     A.tuft(x,y,.12,rim?.31:.15,A.pick([0x478040,0x799537,0x87a543]),1,.78)
     if(j%3)A.tuft(x+.04,y,.26+(rim?.17:0),.083+.052*A.r(),A.pick([cream,0xffb840,0xff7856,0xb49add]),.46)
   }
   // Iron storm grates let the kerb read even at the medium zoom.
-  for(const [x,y] of [[-31,4],[-19,7.5],[-10,4],[10,7.5],[16,4],[27,7.5],[-18,-4],[11,-7],[18,32],[1,32]]){
+  for(const [x,y] of [[-31,3.3],[-19,7.7],[-10,3.3],[10,7.7],[16,3.3],[27,7.7],[-18,-4],[11,-7],[18,32],[1,32]]){
     if(street(x,y)>0)continue
     A.box(x,y,0,.9,.43,.015,0x746c56)
     for(let j=-2;j<=2;j++)A.box(x+j*.15,y,.02,.068,.29,.012,deep)

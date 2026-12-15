@@ -1,3 +1,4 @@
+import {fountain} from './avenues.js'
 import {parkShift} from './survey.js'
 import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
 import {clamp,mod,hash,noise,stream} from './world.js'
@@ -254,11 +255,11 @@ export class Weather{
       }
     }
     // Drops from the fountain follow short arcs into the lower basin.
-    const q=view.project(0,-1,1.5)
+    const q=view.project(fountain.x,fountain.y,1.5)
     if(q.sx>-52&&q.sx<W+52&&q.sy>-52&&q.sy<H+52){
       for(let j=0;j<16;j++){
         const a=j*tau/8,u=mod(t*1.34+j*.357,1),r=.82+.37*u
-        const p=view.project(Math.sin(a)*r,Math.cos(a)*r-1,1.93+.43*u-1.74*u*u)
+        const p=view.project(fountain.x+Math.sin(a)*r,fountain.y+Math.cos(a)*r,1.93+.43*u-1.74*u*u)
         if(view.tag[(p.sx|0)+(p.sy|0)*W]===101)draw(p.sx,p.sy,white,.93)
       }
     }

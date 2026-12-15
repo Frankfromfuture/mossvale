@@ -1,3 +1,4 @@
+import {junctions} from './avenues.js'
 import {icon} from './sprites.js'
 
 // The guide uses the same projected streets as the game. Render a small,
@@ -20,14 +21,26 @@ const point=(a,b)=>{
   return [100*x/a.w,100*y/a.h]
 }
 const coords=([x,y])=>'left:'+x+'%;top:'+y+'%'
+function roadGuide(a){
+  const points=junctions.map(p=>{
+    const [x,y]=point(a,p)
+    return [x*4.08,y*2.36]
+  })
+  const line=(k,color)=>'<path d="M'+points[k]+' L'+points[k+1]+'" stroke="'+color+'" stroke-width="3.1"/>'
+  const routes=line(0,'#cb6930')+line(2,'#146358')
+  return '<svg aria-hidden="true" viewBox="0 0 408 236" style="position:absolute;inset:0;width:100%;pointer-events:none" stroke-linecap="round">'+
+    '<g stroke="#fff4cc" stroke-width="5.8"><path d="M'+points[0]+' L'+points[1]+' M'+points[2]+' L'+points[3]+'"/></g>'+
+    routes+points.map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.7" fill="#fff4cc" stroke="#633e29" stroke-width="1.65"/>').join('')+'</svg>'
+}
 export class Atlas{
   constructor(a){
     this.art=a
     this.image=miniature(a)
+    this.guide=roadGuide(a)
   }
-  draw(hero,stars=[]){
+  draw(hero,stars=[],traffic=false){
     return '<div class="atlas"><div class="terrain" role="img" aria-label="青苔镇鸟瞰图，黄箭头是你的位置">'+
-      '<img src="'+this.image+'" draggable="false" alt=""><span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
+      '<img src="'+this.image+'" draggable="false" alt="">'+(traffic?this.guide:'')+'<span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
       stars.map(p=>'<span class="resident-pin" title="'+p.name+'" style="'+coords(point(this.art,p))+'">'+icon('star')+'</span>').join('')+
       '<span class="pin" hidden>'+icon('pin')+'</span></div><div class="destination"></div></div>'
   }

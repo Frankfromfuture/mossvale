@@ -1,3 +1,4 @@
+import {junctions} from './avenues.js'
 import {sites,market,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
@@ -139,10 +140,11 @@ export class Panels{
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
       const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
+      if(tab===2)sorted.unshift(junctions[4],...junctions.slice(0,4))
       if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
       const stops=sorted.map(o=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const sub=tab===5?(o.market?'钟楼广场':'北山 · 节庆与共建'):
+        const sub=o.type==='junction'?o.street:tab===5?(o.market?'钟楼广场':'北山 · 节庆与共建'):
           tab===4?districtName(o):tab===3?this.outingLabel(o):
           tab===0?(o.id==='inn'?'北山 · 屋顶收衣':district(o)):nearest(o)+'附近'
         const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
@@ -151,7 +153,7 @@ export class Panels{
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
         html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+
           this.btn('看晒台',()=>{this.close();this.app.seeTerrace()}))+
-          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.people.filter(p=>this.life.starred(p)))+'<div class="stops">'+stops+'</div></div>',
+          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.people.filter(p=>this.life.starred(p)),tab===2)+'<div class="stops">'+stops+'</div></div>',
         ready:root=>this.atlas.link(root,sorted)}
     })
   }
@@ -279,6 +281,7 @@ export class Panels{
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('点「公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
+      head('沿河与上山')+para('滨河大道东西贯通，在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，在「交通」里点选路口。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点「沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+

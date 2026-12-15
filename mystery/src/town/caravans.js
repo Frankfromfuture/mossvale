@@ -8,8 +8,8 @@ import {farmDay,dateOf} from './farm.js'
 // These are day visitors, outside the permanent roster and its photo slots.
 // Each loop has multiple stops on actual streets, shared with the player.
 const rounds=[
-  ['parade','bistro','seedbar','trade',[7,-4],[3,-4],[-3,-5]],
-  [[-10,-6],[-4,-9],[1,-10],[6,-10],[7,-6],'trade','seedbar','bistro','parade'],
+  ['parade','bistro','seedbar','trade',[9,-6],[3,-6],[-3,-6]],
+  [[-10,-6],[-4,-7],[1,-8],[6,-8],[9,-6],'trade','seedbar','bistro','parade'],
   [[-45,-70],[-36,-70],[-32,-63],[-30,-57],[-23,-58],[-17,-70],[-30,-70]],
   [[-8,-57],[3,-70],[3,-83.6],[-10.4,-83.6],[-10.4,-70],[-16,-68]],
   [[-7,-5],[4,-5],[7,1],[1,5],[-7,4],[-10,-4]],

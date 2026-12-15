@@ -154,7 +154,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
   A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
-  for(const [u,v,x,y] of [[-10.95,-10,-.45,-10],[-.45,-10,10.05,-10],[-14.6,-39.8,-3.7,-39.8],[-5,-63.8,4,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
+  for(const [u,v,x,y] of [[-14.82,-12.33,-4.56,-12.33],[2.39,-13.77,10.47,-13.77],[-14.6,-39.8,-3.7,-39.8],[-4.34,-63.8,2.49,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
   for(let i=0;i<3400;i++){
     const x=hash(i,32)*120-60,y=-61-hash(i,33)*55
     if(edge(x,y)<.4||street(x,y)<.31||onField(x,y,1.16)||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue
