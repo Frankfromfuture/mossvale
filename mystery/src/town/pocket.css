@@ -1,5 +1,6 @@
 /* Shared town controls and sticker artwork. */
 :root{
+  --ui-scale:.9;
   --blue:#075bc7;--deep:#112447;--cream:#fff7e6;--orange:#ff6716;--faint:#e7eef6;
   --ui:ui-rounded,"Arial Rounded MT Bold","Avenir Next","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   --lift:0 3px 0 #12204030,0 6px 17px #10203925
@@ -21,14 +22,22 @@
 [data-sticker=games]{background-position:0 100%}
 [data-sticker=bag]{background-position:50% 100%}
 [data-sticker=settings]{background-position:100% 100%}
+
+/* Scale the panels, not the canvas or the screen coordinates of a speech tail. */
+.hud-clock,.hud-tools,.controls,.dialog.wood,#speech>.caption,#speech>.words,
+#indoors.wood,#camera-bar.wood,#mini .wood,#mini>#scales,#loading.wood{zoom:var(--ui-scale)}
+#heads .overhead :is(svg,.px){scale:var(--ui-scale)}
+#hover,#toast{font-size:14px}
+
 /* Leave the streets draggable between controls. Only the buttons intercept taps. */
 #town-hud{
-  --cell:clamp(52px,6.2vw,78px);--gap:clamp(4px,1vw,17px);
+  --cell:clamp(47px,5.6vw,70px);--gap:clamp(4px,.9vw,15px);
   position:fixed;inset:var(--top) var(--right) var(--base) var(--left);z-index:2;
   display:grid;grid-template-columns:1fr auto 1fr;align-items:start;column-gap:10px;
   pointer-events:none;color:var(--deep);font:700 16px/1.1 var(--ui);font-variant-numeric:tabular-nums
 }
 #town-hud button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:22px}
+#town-hud>div button:before{content:"";position:absolute;inset:-3px 0}
 .hud-clock,.controls,.hud-tools{
   display:flex;align-items:center;padding:2px;
   background:var(--cream);border:2px solid var(--deep);border-radius:28px;box-shadow:var(--lift)
@@ -65,11 +74,11 @@
 }
 .shortcuts [data-sticker]{width:var(--cell);filter:none}
 .shortcuts b{
-  z-index:1;white-space:nowrap;font-size:clamp(13px,1.1vw,16px);font-weight:800;
-  margin-top:calc(var(--cell) * -.15);padding:2px 8px 4px;border-radius:14px;
+  z-index:1;white-space:nowrap;font-size:clamp(12px,1vw,14px);font-weight:800;
+  margin-top:calc(var(--cell) * -.15);padding:2px 7px 3px;border-radius:14px;
   background:#fffcf3;box-shadow:0 -2px #fffcf3
 }
-#dot,#maildot{position:absolute;top:2px;right:0;width:14px;height:14px;border-radius:50%;background:#fc561d;border:2px solid var(--cream)}
+#dot,#maildot{position:absolute;top:2px;right:0;width:12px;height:12px;border-radius:50%;background:#fc561d;border:2px solid var(--cream)}
 #indoors{top:calc(var(--top) + 60px)}
 #town-hud button:focus-visible,.dialog button:focus-visible{outline:3px solid var(--blue);outline-offset:-2px}
 #town-hud .shortcuts button:focus-visible{outline:3px solid white;outline-offset:2px}
@@ -82,10 +91,11 @@
   .shortcuts button:hover{transform:translateY(-4px)}
 }
 @media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
-  #town-hud{display:block;--cell:clamp(46px,min(15.5vw,8.4dvh),66px);--gap:clamp(5px,1.3dvh,12px)}
-  .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:calc(var(--cell) * .85 + 21px + var(--gap))}
+  #town-hud{display:block;--cell:clamp(44px,min(14vw,7.6dvh),59px);--gap:clamp(5px,1.15dvh,11px)}
+  #town-hud>div button{min-width:calc(44px / var(--ui-scale))}
+  .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:calc(var(--cell) * .85 + 19px + var(--gap))}
   .shortcuts>div{flex-direction:column}
-  .shortcuts b{font-size:13px;padding:1px 6px 3px}
+  .shortcuts b{font-size:12px;padding:1px 5px 2px}
   #settings{position:absolute;top:0;right:0}
   .hud-tools{display:none}
   .side-help{display:inline-flex}
@@ -115,7 +125,6 @@
   #indoors button{padding-inline:5px}
 }
 @media(max-width:374px){
-  #town-hud #pace{min-width:39px}
   #town-hud .purse{padding-inline:3px 7px;gap:2px}
   .purse [data-symbol]{width:15px;height:15px}
   .purse [data-sticker]{width:38px}
@@ -126,7 +135,7 @@
   #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 132px)}
 }
 @media(max-height:540px) and (max-width:960px){
-  #town-hud{--cell:clamp(35px,10.7dvh,48px);--gap:3px}
+  #town-hud{--cell:clamp(32px,9.6dvh,43px);--gap:3px}
   .shortcuts{padding-top:max(53px,calc(var(--cell) + 13px))}
   .shortcuts b{font-size:11px;margin-top:-8px;padding:1px 5px 2px}
   .controls #scales{right:54px}
@@ -137,7 +146,7 @@
   padding:0;background:var(--cream);border:3px solid #103968;color:var(--deep);
   border-radius:26px;box-shadow:var(--lift);font:500 16px/1.5 var(--ui);filter:none
 }
-#layer{background:#101e3d6b}
+#layer{background:#101e3d6b;padding-inline:max(var(--left),5vw) max(var(--right),5vw)}
 /* A common edge, navigation and title for town windows. */
 .dialog.wood{overflow:hidden}
 .dialog .heading{
@@ -229,7 +238,8 @@
 }
 #indoors button:before,#camera-bar [data-act=shutter]:before{display:none}
 #storey,#score,#mini header small{color:var(--blue);text-shadow:none}
-#speech{padding:3px}
+#speech{padding:3px;width:calc(350px * var(--ui-scale));max-width:calc((100vw - 20px) * var(--ui-scale))}
+#speech.town-talk{width:calc(388px * var(--ui-scale))}
 #speech .caption,#speech .words{background:var(--cream);box-shadow:none;text-shadow:none;color:var(--deep)}
 #speech .caption{border:0;border-radius:14px 14px 0 0}
 #speech .words{border-radius:0 0 14px 14px}
@@ -246,11 +256,19 @@
 #speech .talk-ink button:before{display:none}
 #speech .cross{color:var(--deep)}
 
+/* Keep the small controls easy to tap and prevent focus zoom on phone keyboards. */
+@media(max-width:767px),(pointer:coarse){
+  .dialog .heading :is(.back,.cross),.mix-actions button,#camera-bar button{
+    min-width:calc(44px / var(--ui-scale));min-height:calc(44px / var(--ui-scale))
+  }
+  #speech .words button{min-height:calc(40px / var(--ui-scale))}
+  #speech input,.dialog :is(input:not([type=range]),textarea,select){font-size:calc(16px / var(--ui-scale))}
+}
 
 /* The version and repository stay independent of game controls. */
 #town-version{
   position:fixed;z-index:9;left:max(12px,var(--left));bottom:var(--base);
-  color:#fffdf5;font:600 12px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
+  color:#fffdf5;font:600 11px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
   text-shadow:0 1px 2px #07172c,0 0 4px #07172c,0 0 2px #07172c
 }
 #town-version a{
@@ -267,4 +285,3 @@
 @media(max-width:740px){
   #camera-bar{bottom:calc(var(--base) + 44px)}
 }
-@media(max-width:350px){#town-version{font-size:11px}}
