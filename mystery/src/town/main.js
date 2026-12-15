@@ -48,7 +48,7 @@ function listen(){
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
-  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.sound,!!s.note,Object.values(s.favours).join()].join('|')
+  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,!!s.note,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
@@ -63,10 +63,6 @@ function refresh(){
   $('pace').setAttribute('aria-label',s.speed?'时间流速 '+s.speed+' 倍，点击切换':'时间已暂停，点击继续')
   $('wallet').textContent=Number(s.wallet)
   $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
-  $('sound').firstElementChild.dataset.symbol=s.sound?'sound':'mute'
-  $('sound').setAttribute('aria-pressed',String(!s.sound))
-  $('sound').title=s.sound?'全部静音':'恢复声音'
-  $('sound').setAttribute('aria-label',$('sound').title)
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
@@ -168,12 +164,7 @@ function arrive(o){
   toast('')
   if(slow.arrive(o))return
   switch(o.type){
-    case 'person':
-      if(!room){
-        view.follow=false
-        view.cx=o.x-4;view.cy=o.y-4
-      }
-      ui.talk(o);break
+    case 'person':ui.talk(o);break
     case 'house':save();break
     case 'furniture':
       if(o.steps)save()
@@ -242,8 +233,7 @@ const acts={
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
   speed:()=>{s.speed=({1:4,4:12,12:0,0:1})[s.speed]??1;refresh();save()},
-  settings:()=>slow.sound(),
-  sound:()=>{s.sound=!s.sound;listen();beep(688);refresh();save()}
+  settings:()=>slow.sound()
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('pointerdown',e=>{
@@ -253,8 +243,8 @@ document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if(view&&action&&acts[action]&&!ui.open){
-    if(ui.anchor&&!zoomStops[action]&&!['sound','speed'].includes(action))ui.close()
-    if(action!=='sound')beep(587,.064)
+    if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
+    beep(587,.064)
     acts[action]()
   }
 })

@@ -44,12 +44,14 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
+    const wasTalking=!!this.life.speaker
     this.disposeScreen()
     this.dialogue?.dispose();this.dialogue=null
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null
     this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
+    if(wasTalking){this.app.focus();this.app.zoom('normal')}
     this.app.save();this.app.refresh();$('c').focus({preventScroll:true})
   }
   back(){
@@ -62,6 +64,7 @@ export class Panels{
     this.anchor=anchor
     if(anchor.type==='person')this.life.speaker=anchor.person||anchor
     this.stack=[fn];this.show()
+    if(this.life.speaker)this.app.zoom('detail')
   }
   push(fn){if(this.anchor)this.close();if(!this.open)this.app.release();this.stack.push(fn);this.show()}
   show(note=''){
@@ -248,7 +251,7 @@ export class Panels{
     })
   }
   help(){
-    this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。村民头顶的气泡可以点开聊天。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+    this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。点街道走过去，点屋顶进门，点屋外的街道走出来。点村民头顶的气泡开始聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
       head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('拖动画面看街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+

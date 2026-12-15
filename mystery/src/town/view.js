@@ -132,6 +132,12 @@ export class View{
       this.cx=person.x+dx;this.cy=person.y+dy
       return
     }
+    if(life.speaker){
+      // Keep the speaker two thirds down the screen, leaving room for the balloon above.
+      const offset=H/6/(Math.SQRT2*S*SIN*this.scale)+this.height(life.speaker)*Z/(2*Y)
+      this.cx=life.speaker.x-offset;this.cy=life.speaker.y-offset
+      return
+    }
     // Move with the walker, then gently frame the floor as the roof clears.
     if(this.drift){
       const t=this.drift.time
@@ -425,7 +431,8 @@ export class View{
     const sz=Math.max(.49*DENSITY,.68*k)
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
-    for(const p of [...life.people,life.hero]){
+    const cast=life.speaker?[...life.people.filter(p=>p!==life.speaker),life.hero,life.speaker]:[...life.people,life.hero]
+    for(const p of cast){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       // Keep the walker on its legal approach cell while sitting on a fixture.
@@ -441,9 +448,11 @@ export class View{
           E.sphere(x+(j*.27-i*.27)*sz,y+(j*.27+i*.27)*sz,z-.23*sz,.34*sz,color((i+j)%2?0xffde9b:0xc3694d),'solid')
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
-      if(this.preview?.person===p)this.outline.begin(foot,sz)
+      const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
+      if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
-      if(this.preview?.person===p)this.outline.trace()
+      if(foreground)this.outline.restoreBackdrop()
+      else if(this.preview?.person===p)this.outline.trace()
       this.heads.set(p,{...head,foot,sz})
     }
   }

@@ -7,7 +7,7 @@ const light=rgb(255,255,206),gold=rgb(255,197,49)
 // follows the actual hat, umbrella, clothes and moving limbs at any zoom.
 export class Silhouette{
   clear(){this.active=false}
-  begin(foot,size){
+  begin(foot,size,foreground=false){
     const left=Math.max(0,Math.floor(foot.sx-15*size)),top=Math.max(0,Math.floor(foot.sy-42*size))
     const w=Math.min(W,Math.ceil(foot.sx+15*size))-left
     const h=Math.min(H,Math.ceil(foot.sy+10*size))-top
@@ -18,7 +18,20 @@ export class Silhouette{
     }
     this.active=true
     this.w=w;this.h=h;this.start=top*W+left
-    for(let y=0,j=this.start;y<h;y++,j+=W)this.before.set(zb.subarray(j,j+w),y*w)
+    for(let y=0,j=this.start;y<h;y++,j+=W){
+      const row=zb.subarray(j,j+w)
+      this.before.set(row,y*w)
+      if(foreground)row.fill(-Infinity)
+    }
+  }
+  // Only the actor's painted pixels should cover a foreground awning or tree.
+  restoreBackdrop(){
+    if(!this.active)return
+    const {start,w,h,before}=this
+    for(let y=0,j=start;y<h;y++,j+=W)for(let x=0;x<w;x++){
+      if(zb[j+x]===-Infinity)zb[j+x]=before[y*w+x]
+    }
+    this.clear()
   }
   trace(){
     if(!this.active)return

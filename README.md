@@ -9,13 +9,15 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.29.3** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.29.4** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-点左上角的时钟调整天气和时间。手机上，右上角的小青蛙打开设置。地图、居民、生活和委托从左上方往下排，公园、沙滩、游乐场和玩法排在右边。点右下角的倍率，选好远近后菜单会自动收起。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号，点下方的 GitHub 地址可打开项目仓库。
+左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
-第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，拖动四个推子，分别调节总音量、音乐、环境音和游戏音效。
+第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在设置里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
+
+和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
 点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
@@ -133,13 +135,15 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.29.3** · [Full changelog](CHANGELOG.md)
+Current version **0.29.4** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-Tap the clock to change the weather or time. On phones, tap the frog at the top right for settings. The map, residents, daily life and requests run down the left, with the park, beach, games and help on the right. Tap the zoom level at the bottom right and choose a view. The menu closes when you pick one. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
+The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
-The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and drag the four faders to adjust the master volume, music, ambience and game effects.
+The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones to mute the game or adjust the master volume, music, ambience and sound effects.
+
+The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
