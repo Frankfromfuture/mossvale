@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.29.2** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.29.3** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-点左上角的时钟调整天气和时间。背包和铜币在右上角。手机上，地图、居民、生活和委托在左侧，公园、沙滩、游乐场和设置在右侧。电脑上，这八个图标排在底部。点顶部的倍数切换远近，点准星回到身边。左下角常驻版本号，点下方的 GitHub 地址可打开项目仓库。
+点左上角的时钟调整天气和时间。手机上，右上角的小青蛙打开设置。地图、居民、生活和委托从左上方往下排，公园、沙滩、游乐场和玩法排在右边。点右下角的倍率，选好远近后菜单会自动收起。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号，点下方的 GitHub 地址可打开项目仓库。
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，拖动四个推子，分别调节总音量、音乐、环境音和游戏音效。
 
@@ -40,11 +40,11 @@
 
 ## English
 
-Current version **0.29.2** · [Full changelog](../CHANGELOG.md)
+Current version **0.29.3** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-Tap the clock to change the weather or time. The backpack and coin balance are at the top right. On phones, the map, residents, daily life and requests are on the left. The park, beach, games and settings are on the right. On desktop, all eight shortcuts run along the bottom. Zoom, recenter and mute controls stay at the top. The version stays in the lower left. Tap the GitHub address below it to open the repository.
+Tap the clock to change the weather or time. On phones, tap the frog at the top right for settings. The map, residents, daily life and requests run down the left, with the park, beach, games and help on the right. Tap the zoom level at the bottom right and choose a view. The menu closes when you pick one. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and drag the four faders to adjust the master volume, music, ambience and game effects.
 
