@@ -1,3 +1,4 @@
+import {parkShift} from './survey.js'
 import {raiseBuildings} from './farm-buildings.js'
 import {farmScene} from './husbandry.js'
 import {sites,ridgeTag} from './highland.js'
@@ -106,7 +107,7 @@ export class View{
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(gate){
     const east=gate.x>0
-    this.cx=east?51.5:-45.25;this.cy=east?-9.5:-4.95;this.follow=false
+    this.cx=east?51.5+parkShift:-45.25-parkShift;this.cy=east?-9.5:-4.95;this.follow=false
   }
   height(p){return p.rise||Math.max(0,ground(p.x,p.y))}
   visible(p){
@@ -234,8 +235,8 @@ export class View{
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
-    this.cx=clamp(this.cx-p.x/this.scale,-74,74)
-    this.cy=clamp(this.cy-p.y/this.scale,-85,55)
+    this.cx=clamp(this.cx-p.x/this.scale,-81,81)
+    this.cy=clamp(this.cy-p.y/this.scale,-95,55)
     this.follow=false
   }
   seeTerrace(){

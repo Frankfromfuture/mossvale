@@ -1,5 +1,5 @@
 import {shopPrice,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
-import {site} from './highland.js'
+import {farmEntry,site} from './highland.js'
 import {byId,objects,dist} from './world.js'
 import {icon} from './sprites.js'
 import {anecdotes} from './caravans.js'
@@ -45,7 +45,7 @@ export class FarmUI {
   ride(o,label,open=true){return this.btn(icon(o.id)+label,()=>this.jump(o,open))}
   trips(){
     return head('搭顺风车')+meta('远行花 15 分钟。也可以打开地图，沿路走过去。')+
-      actions(this.ride(site.soil5,'回农庄',false)+this.ride(site.seedbar,'买种子')+this.ride(site.trade,'逛集市')+
+      actions(this.ride(farmEntry,'回农庄',false)+this.ride(site.seedbar,'买种子')+this.ride(site.trade,'逛集市')+
         this.ride(site.grove,'伐木')+this.ride(site.glen,'采菌')+this.ride(site.lode,'进矿洞')+
         this.ride(objects[0],'去广场',false)+this.ride(byId.home,'河畔小屋',false))
   }
@@ -105,7 +105,7 @@ export class FarmUI {
       actions(this.btn('熄灯睡觉',()=>{
         const r=this.game.sleep()
         ui.app.travel(site.porch);ui.app.beep(590)
-        ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(site.soil5,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
+        ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
       },'strong'))))
   }
   animals(){
@@ -165,7 +165,7 @@ export class FarmUI {
       const goods=food?['bread','apple','soup','pie','herb']:['hay','compost','flower','wood','rock']
       const buy=(k,info,pic=k)=>this.row(pic,title(k)+' · '+shopPrice(this.s,k)+' 币',info,'买一份',()=>this.run(()=>game.buy(k)))
       const stock=seeds.map(c=>buy(c.seed,c.season+' · '+c.days+' 天成熟'+(c.again?'，可再收':'')+' · 现有 '+(this.s.bag[c.seed]||0),c.key)).join('')
-      return this.screen(food?'野餐小铺':'四季种子摊',food?'bread':'seed',actions(this.ride(site.soil5,'回农庄',false)+this.ride(site.trade,'去卖货'))+(food?'':head('当季种子')+stock+head('农用杂货'))+goods.map(k=>buy(k,'背包里有 '+(this.s.bag[k]||0)+' 份')).join(''))
+      return this.screen(food?'野餐小铺':'四季种子摊',food?'bread':'seed',actions(this.ride(farmEntry,'回农庄',false)+this.ride(site.trade,'去卖货'))+(food?'':head('当季种子')+stock+head('农用杂货'))+goods.map(k=>buy(k,'背包里有 '+(this.s.bag[k]||0)+' 份')).join(''))
     })
   }
   shipping(instant=false){
@@ -181,7 +181,7 @@ export class FarmUI {
       return '<div class="farmlot">'+icon(k)+'<span>'+title(k)+' × '+n+'<small>每份 '+p+' 币</small></span>'+this.act((instant?'卖':'装')+' 1',()=>game.ship(k,1,instant))+(n>1?this.act('全部',()=>game.ship(k,n,instant)):'')+'</div>'
     }).join('')
     return meta('今日加价收 '+hot.map(title).join('、')+'。'+(instant?'在摊前卖，现付现结。':'装车后明早收款，发车前可以取回。'))+
-      actions(instant?this.ride(site.seedbar,'去买种子')+this.ride(site.soil5,'回农庄',false):this.ride(site.trade,'集市现卖'))+
+      actions(instant?this.ride(site.seedbar,'去买种子')+this.ride(farmEntry,'回农庄',false):this.ride(site.trade,'集市现卖'))+
       head('街坊订单')+orders+head(instant?'交给摊主':'装车')+(sale||meta('收获作物、采矿或加工之后，来这里卖货。'))+
       (load?head('车上的货')+load:'')
   }
@@ -221,7 +221,7 @@ export class FarmUI {
       }).join('')
       return this.screen('萤石洞 · '+floor+' 层','crystal',meta('从下往上挖，相邻石块会露出纹理。石阶在最上排。每过三层，升降机就能到达下一层。')+
         '<div class="mineshaft">'+cells+'</div>'+meta('普通矿石消耗 '+Math.max(1,3-(f.built.pick?1:0)-(level(f.xp.mine)>=2?1:0))+' 点体力。碎石多花 2 点，泉水补 6 点。')+
-        actions(this.btn('吃点东西',()=>this.snack())+this.btn('打造铜镐',()=>this.project('pick'))+this.ride(site.soil5,'回农庄',false)))
+        actions(this.btn('吃点东西',()=>this.snack())+this.btn('打造铜镐',()=>this.project('pick'))+this.ride(farmEntry,'回农庄',false)))
     })
   }
   visitor(p){
@@ -244,7 +244,7 @@ export class FarmUI {
       const wood=id==='grove'
       return ui.push(()=>this.screen(o.name,wood?'wood':'morel',para(wood?'整理松林倒木，带回木料和干草。':'翻开落叶，能找到菌子、薄荷和时令野味。')+
         actions(this.act(this.life.today('gather-'+id)?'明天再来':wood?'锯木 · 4 体力':'采菌 · 2 体力',()=>game.forage(id),true,this.life.today('gather-'+id))+
-          this.ride(wood?site.glen:site.grove,wood?'去采菌':'去伐木')+this.ride(site.lode,'去矿洞')+this.ride(site.soil5,'回农庄',false))))
+          this.ride(wood?site.glen:site.grove,wood?'去采菌':'去伐木')+this.ride(site.lode,'去矿洞')+this.ride(farmEntry,'回农庄',false))))
     }
     if(id==='trade')return ui.push(()=>this.screen(o.name,'coin',this.shipping(true)))
     if(id==='seedbar'||id==='bistro')return this.market(id==='bistro')

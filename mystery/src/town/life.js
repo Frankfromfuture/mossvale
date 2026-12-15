@@ -4,14 +4,14 @@ import {remember,letters,together,releaseFriend} from './company.js'
 import {landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
 import {items,title,startFarm,advanceFarm,dateOf} from './farm.js'
-import {site} from './highland.js'
+import {farmEntry,resurvey,site} from './highland.js'
 import {weather,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
-export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:-1,y:-65.5},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
+export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:farmEntry.x,y:farmEntry.y},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
 // the current flight, so the walker always rejoins the grid at a landing.
@@ -140,7 +140,8 @@ export class Life {
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
-    const outside=data?.hero&&!data.mapScale?districtPoint(s.hero.x,s.hero.y):s.hero
+    const outside=!data?.hero||data.townPlan===2?s.hero:resurvey(data.mapScale?s.hero:districtPoint(s.hero.x,s.hero.y))
+    s.townPlan=2
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}

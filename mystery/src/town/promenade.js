@@ -1,3 +1,4 @@
+import {parkShift,blockX,blockY,survey} from './survey.js'
 import {timber,brass,stone,cream,deep,iron,tint} from './raster.js'
 import {palm} from './grounds.js'
 import {palms,shore,stream,eastRadius,koiPool,musicWalk,objects,inside} from './world.js'
@@ -115,13 +116,13 @@ function blooms(A,x,y,c,size){
 export function valleyDetails(A,{pennants,skiff,fence,pot,crate}){
   const flowers=[0xffc435,0xf27368,0xfff1d0,0xb891cf]
   for(let i=0;i<1024;i++){
-    const x=39+A.r()*28,y=-25+A.r()*32,r=eastRadius(x,y)
+    const x=39+parkShift+A.r()*28,y=-25+A.r()*32,r=eastRadius(x,y)
     if(r>1||musicWalk(x,y)<.18||koiPool(x,y)<.15||objects.some(o=>inside(o,x,y,.26)))continue
     if(r>.94||i%5===1)blooms(A,x,y,flowers[Math.floor(y/3+24)%4],r>.94?.355:.23)
     else A.tuft(x,y,.13,.18,A.pick([0x628e42,0x91ae49]),.91,.72)
   }
   for(let j=0;j<120;j++){
-    const t=j*2.399,r=.88+.268*A.r(),x=60.3+3.5*cos(t)*r,y=-12.5+3.4*sin(t)*r
+    const t=j*2.399,r=.88+.268*A.r(),x=60.3+parkShift+3.5*cos(t)*r,y=-12.5+3.4*sin(t)*r
     const d=koiPool(x,y)
     if(d<-.14){
       A.round(x,y,-.047,.14+.18*A.r(),.04,A.pick([0x71a944,0x458859,0x82ad4a]),8)
@@ -129,13 +130,16 @@ export function valleyDetails(A,{pennants,skiff,fence,pot,crate}){
     }else if(d>-.02&&d<.11)A.tuft(x,y,.09,.14+A.r()*.21,stone,.23,.71)
   }
   // A floral clock set into the lawn, with two dark wrought-iron hands.
-  for(let j=0;j<34;j++)blooms(A,48+1.5*cos(j*.185),-8.4+1.52*sin(j*.185),j%3===0?cream:red,.26)
-  A.line([48,-8.4,.46],[47.7,-9.49,.46],deep,3)
-  A.line([48,-8.4,.46],[48.78,-8.24,.46],deep,3)
-  for(const [x,y,u,v] of [[45,-17,52,-18],[52,-18,58,-18],[-51,32,-43,32],[-62,-6,-55,-6],[38,31,45,31],[-37,-35,-28,-35]])pennants(A,x,y,u,v)
-  for(const [x,y,n,k] of [[-61,-31,12],[-62,-34,6,1],[-49,-28,9],[-27,-40,6,1],[39,-31,10],[40,-30,8,1],[54,24,10],[-43,23,8],[45,37,7,1],[-33,40,5],[-48,38,8]])fence(A,x,y,n,k)
-  for(const [x,y] of [[-65,-25],[-63,-25],[-50,28],[53,28],[38,-19],[-39,-29],[58,-32],[-4,-51],[63,31]])crate(A,x,y,0,.91)
-  for(const [x,y] of [[-50,-24],[-54,-18],[-26,-32],[45,-3],[62,-4],[40,32],[-45,30],[57,31]])pot(A,x,y,0,A.pick(flowers))
+  for(let j=0;j<34;j++)blooms(A,48+parkShift+1.5*cos(j*.185),-8.4+1.52*sin(j*.185),j%3===0?cream:red,.26)
+  A.line([48+parkShift,-8.4,.46],[47.7+parkShift,-9.49,.46],deep,3)
+  A.line([48+parkShift,-8.4,.46],[48.78+parkShift,-8.24,.46],deep,3)
+  for(const [x,y,u,v] of [[45,-17,52,-18],[52,-18,58,-18],[-51,32,-43,32],[-62,-6,-55,-6],[38,31,45,31],[-37,-35,-28,-35]])pennants(A,blockX(x),blockY(y),blockX(u),blockY(v))
+  for(const [x,y,n,k] of [[-61,-31,12],[-62,-34,6,1],[-49,-28,9],[-27,-40,6,1],[39,-31,10],[40,-30,8,1],[54,24,10],[-43,23,8],[45,37,7,1],[-33,40,5],[-48,38,8]])fence(A,blockX(x),blockY(y),n,k)
+  for(const [x,y] of [[-65,-25],[-63,-25],[-50,28],[53,28],[38,-19],[-39,-29],[58,-32],[-4,-51],[63,31]])crate(A,blockX(x),blockY(y),0,.91)
+  for(const [x,y] of [[-50,-24],[-54,-18],[-26,-32],[45,-3],[62,-4],[40,32],[-45,30],[57,31]]){
+    const p=survey(x,y)
+    pot(A,p.x,p.y,0,A.pick(flowers))
+  }
   for(const x of [-65,-43,47,63])skiff(A,x,stream(x),x>0?red:teal)
   for(const {x,y} of palms){
     palm(A,x,y,3.4+A.r()*2.3)

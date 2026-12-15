@@ -1,3 +1,4 @@
+import {survey} from './survey.js'
 import {closest,route} from './world.js'
 import {look} from './wardrobe.js'
 import {residents} from '../../shared/town-residents.mjs'
@@ -13,7 +14,7 @@ const rounds=[
   [[-7,-5],[4,-5],[7,1],[1,5],[-7,4],[-10,-4]],
   [[-20,32],[-13,35],[-5,34],[4,35],[14,34],[22,32]],
   [[39,-5],[46,-5],[52,-6],[51,5],[41,5],[35,3]]
-]
+].map(loop=>loop.map(([x,y])=>{const p=survey(x,y);return [p.x,p.y]}))
 const names='麦芽 云婶 陶青 松露 芋头 阿绿 小檀 银禾 叶婆婆 荞子 贝安 蓝溪 乔风 陆岩 南星 满枝 初九 文杏 阿槐 桃夭 兰姨 七巧 乌米 季川 飞絮 远山 竹芽 米糕 栗伯 莲生 石榴 星子'.split(' ')
 const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0xe8806b,0x876498,0x80a850,0x614764]
 export const anecdotes=[

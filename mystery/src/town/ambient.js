@@ -1,3 +1,4 @@
+import {parkShift} from './survey.js'
 import * as E from './vendor/engine.js'
 import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
@@ -267,11 +268,11 @@ export class Ambient{
     this.ball(x,y+.52,z,.17,0xf2ae50)
   }
   ducks(t,s){
-    if(!this.near(-46,-5,0,5))return
+    if(!this.near(-46-parkShift,-5,0,5))return
     const f=this.feed
     for(let i=0;i<3;i++){
       const a=t*.48-i*.53,r=i?.69:1
-      const x=E.lerp(-46.84+1.49*cos(a),-45.26-i*.52+.12*sin(a*2),f)
+      const x=E.lerp(-46.84+1.49*cos(a),-45.26-i*.52+.12*sin(a*2),f)-parkShift
       const y=E.lerp(-3.35+.71*sin(a),-3.66+i*.25+.12*cos(a),f)
       const h=.13+.025*sin(4*a),u=E.lerp(-sin(a),.9,f),v=E.lerp(cos(a),.26,f)
       const bob=f>.5?Math.max(0,cos(t*4+i))*.28:0
@@ -287,7 +288,7 @@ export class Ambient{
       this.ball(x+.34*u*r+.068,y+.34*v*r+.085,h+(.36-bob)*r,.051*r,0x302724)
     }
     if(s.ducksUntil>s.minutes)for(let j=0;j<13;j++)
-      this.dot(-45.25-hash(31,j)*.89,-3.81+hash(j,8)*.77,.04+.05*sin(j+t*4),white)
+      this.dot(-45.25-parkShift-hash(31,j)*.89,-3.81+hash(j,8)*.77,.04+.05*sin(j+t*4),white)
   }
   kite(t,wind){
     const {x,y}=kiteRack
@@ -306,12 +307,12 @@ export class Ambient{
     }
   }
   fish(t,dt,s){
-    if(!this.near(60,-12,0,5))return
+    if(!this.near(60+parkShift,-12,0,5))return
     const f=this.schools=E.lerp(this.schools||0,s.koiUntil>s.minutes?1:0,E.STILL?1:Math.min(1,dt*.93))
     for(let j=0;j<8;j++){
       const angle=j*2.4+t*(.59+.08*(j%3)),r=(1.96-j*.12)*(1-.65*f)
       const c=[0xf46838,0xfbbf38,0xffe8bf,0xd64529][j%4]
-      const x=60.4+cos(angle)*r-f*1.28,y=-12.53+sin(angle)*r-f*.85
+      const x=60.4+parkShift+cos(angle)*r-f*1.28,y=-12.53+sin(angle)*r-f*.85
       this.ball(x,y,-.03,.135,c)
       this.ball(x+sin(angle)*.14,y-cos(angle)*.14,-.02,.105,j%2?c:0xffedcb)
       const tail=angle+.33*sin(7*t+j)
@@ -457,7 +458,7 @@ export class Ambient{
         fleck(x,y,(1-f)*tree.h+.07,j%3?rose:white,.91*(1-night*.55),this.k>=1.35&&j%2?1:0)
       }
     }
-    for(const [x,y,n] of [[-46,-5,24],[-42,4,13],[-45,-13,14],[-8.9,-4,6],[8.7,4,6],[-16,8,5],[-2,23,7]]){
+    for(const [x,y,n] of [[-46-parkShift,-5,24],[-42-parkShift,4,13],[-45-parkShift,-13,14],[-8.9,-4,6],[8.7,4,6],[-16,8,5],[-2,23,7]]){
       if(!this.near(x,y,1,8))continue
       for(let j=0;j<n;j++){
         const a=j*2.4+x,d=1.22+hash(j,y)*3.31

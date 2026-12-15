@@ -1,3 +1,4 @@
+import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
 import {sites,posts} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {floorPlan} from './floor-plan.js'
@@ -23,7 +24,7 @@ export function noise(x,y) {
 // in metres. Door centres must stay aligned to the half-metre walking grid.
 export const landScale=Math.sqrt(1.30)
 export const lot=n=>Math.round(n*landScale*2)/2
-export const riverY=15,riverHalf=4.5,railX=39.4
+export const riverY=15,riverHalf=4.5,railX=39.4+parkShift
 export function districtPoint(x,y){
   if(y>=32)return {x:x+(x<0?-1:2),y:y+5}
   return {x:x*landScale,y:y*landScale}
@@ -64,6 +65,12 @@ for(const site of neighbourhoods){
   const {w,x,y}=site,scale=w/13.5,d=10.84*scale
   houses.push({...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
 }
+// Keep the street address in survey coordinates until the approaches are joined.
+const addresses=houses.map(b=>({x:b.x,y:b.y}))
+for(const b of houses){
+  b.x=half(blockX(b.x));b.y=half(blockY(b.y))
+  b.door={x:b.x,y:b.y+b.d/2+1}
+}
 export const rooms=houses.map(floorPlan)
 export function roomAt(p){
   return rooms.find(({house:b})=>inside(b,p.x,p.y))
@@ -73,7 +80,7 @@ export function entrance(p){
   return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
 }
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
-export const bridges=[-26,-1,23,-55,55]
+export const bridges=[-26,-1,23,-55,55].map(x=>half(blockX(x)))
 export function stream(x){
   // Called for every newly visible river pixel. Avoid per-pixel arrays.
   let nearest=Infinity
@@ -92,22 +99,23 @@ export function shore(x){
 export const sand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
   ((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86))
 export const ocean=(x,y)=>y>43&&y>shore(x)
-const oldRidge=x=>-59.5+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
-export const foothill=x=>oldRidge(x)-26*clamp((65-Math.abs(x))/16,0,1)
+const oldRidge=x=>-66+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
+export const foothill=x=>oldRidge(x)-29*clamp((72-Math.abs(x))/18,0,1)
 export function riverside(x,y){
   const t=x<0?1:-1
-  return 72.5+1.73*Math.sin(y*.21+t*1.35)+.68*Math.cos(y*.53-t*.34)
-    -.018*Math.min(22,Math.max(0,-y-37))**2-Math.abs(x)
+  return 79+1.73*Math.sin(y*.21+t*1.35)+.68*Math.cos(y*.53-t*.34)
+    -.018*Math.min(23,Math.max(0,-y-41))**2-Math.abs(x)
 }
 export function edge(x,y){
   return Math.min(riverside(x,y),y-foothill(x),y>42?shore(x)+6.8-y:80)
 }
-export const eastRadius=(x,y)=>Math.sqrt(((x-53)/13.7)**2+((y+9)/16)**2)
-export const eastPark=(x,y)=>x>39&&y>=-25&&y<=7&&eastRadius(x,y)<1
-export const koiPool=(x,y)=>Math.hypot((x-60.3)/3.5,(y+12.5)/3.4)+.11*Math.cos(x*1.15+y*.4)-1
+export const eastRadius=(x,y)=>Math.sqrt(((x-parkShift-53)/13.7)**2+((y+9)/16)**2)
+export const eastPark=(x,y)=>x>39+parkShift&&y>=-25&&y<=7&&eastRadius(x,y)<1
+export const koiPool=(x,y)=>Math.hypot((x-parkShift-60.3)/3.5,(y+12.5)/3.4)+.11*Math.cos((x-parkShift)*1.15+y*.4)-1
 export function musicWalk(x,y){
   const r=eastRadius(x,y)
   if(r>1.14)return 5
+  x-=parkShift
   const stage=Math.hypot((x-52)*.85,y+11)
   return Math.min(Math.abs(r-.866)*14-.88,stage-4.6,
     Math.max(Math.abs(x-52)-1.2,Math.abs(y+3)-9),
@@ -119,14 +127,15 @@ export function musicWalk(x,y){
 }
 // The western park wraps around the old bowls lawn. Water, deck and path
 // masks are shared by the rasteriser, movement and the resident schedule.
-export const parkRadius=(x,y)=>Math.hypot((x+43.65)/7.93,(y+3.48)/13.5)
+export const parkRadius=(x,y)=>Math.hypot((x+parkShift+43.65)/7.93,(y+3.48)/13.5)
 export const inPark=(x,y)=>parkRadius(x,y)<1
-export const pond=(x,y)=>Math.hypot((x+46.83)/2.62,(y+5.62)/4.09)+.056*Math.sin(y*1.67+x*.44)-1
-export const footbridge=(x,y)=>Math.abs(x+46.8)<3.39&&Math.abs(y+5.55)<.87
-export const deckHeight=x=>.13+.46*Math.max(0,1-((x+46.8)/3.39)**2)
+export const pond=(x,y)=>Math.hypot((x+parkShift+46.83)/2.62,(y+5.62)/4.09)+.056*Math.sin(y*1.67+(x+parkShift)*.44)-1
+export const footbridge=(x,y)=>Math.abs(x+parkShift+46.8)<3.39&&Math.abs(y+5.55)<.87
+export const deckHeight=x=>.13+.46*Math.max(0,1-((x+parkShift+46.8)/3.39)**2)
 export function gardenWalk(x,y){
   const r=parkRadius(x,y)
   if(r>1.2)return 10
+  x+=parkShift
   return Math.min(Math.abs(r-.832)*9-.69,
     Math.max(Math.abs(x+43.66)-1.02,Math.abs(y+5)-9),
     Math.max(Math.abs(y-3.42)-.96,Math.abs(x+40.3)-4.26),
@@ -140,11 +149,11 @@ export function rampHeight(x,y){
 }
 export function ground(x,y){
   if(edge(x,y)<0)return -8
-  if(x< -42){
+  if(x< -42-parkShift){
     if(footbridge(x,y))return deckHeight(x)
     if(pond(x,y)<.08)return -.09
   }
-  if(x>56&&x<65&&y< -8&&y> -17&&koiPool(x,y)<.1)return -.12
+  if(x>56+parkShift&&x<65+parkShift&&y< -8&&y> -17&&koiPool(x,y)<.1)return -.12
   if(ocean(x,y))return -.13
   if(bank(x,y)>=0)return rampHeight(x,y)
   const i=bridges.findIndex(v=>Math.abs(v-x)<1.95)
@@ -154,7 +163,7 @@ export function ground(x,y){
 export function bridgeHeight(y,i){
   return Math.max(0,1-((y-riverY)/5.5)**2)*(i===1?2.22:.42)
 }
-export const plaza=(x,y)=> x*x*.81+(y+.5)*(y+.5)<8.2*8.2
+export const plaza=(x,y)=> x*x*.81+(y+.5)*(y+.5)<8.85*8.85
 export const roads=[
  [-36,5,-30,5,1.22],[-33,3,-33,5,1.1],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
  [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],
@@ -172,15 +181,16 @@ roads.push([-46,-15,-38,-15,1.08],[-44,-20,-44,-14,.92],[-44,-20,-37,-20,.9],
   [18,34,28,34,1.18],[-26,34,-21,34,1.08],[-26,30,-26,34,1.1])
 roads.push(...extensions)
 for(const b of houses){
-  const {x,y}=b.door
+  const {x,y:base}=addresses[b.i],y=base+b.d/2+1
   if(b.style){
-    const lane=b.y< -71?-70:b.y< -58?-57:b.y< -47?-46:b.y< -40?(b.x<0?-36:-39):b.y< -27?-25:b.y< -19?-21:b.y< -14?-12:b.y<0?-5:b.y<10?6:b.y<34?32:42
+    const lane=base< -71?-70:base< -58?-57:base< -47?-46:base< -40?(x<0?-36:-39):base< -27?-25:base< -19?-21:base< -14?-12:base<0?-5:base<10?6:base<34?32:42
     roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.12])
     continue
   }
-  const lane=lot(b.y< -19?-17:b.y< -6?-5:b.y<10?5:27)
+  const lane=lot(base< -19?-17:base< -6?-5:base<10?5:27)
   roads.push([x,Math.min(y-1,lane),x,Math.max(y,lane),1.27])
 }
+for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
 // The terrain asks for the nearest kerb at each pixel. Index the same
 // expanded road rectangles used below in eight-metre squares.
 const roadCells=new Map()
@@ -201,7 +211,7 @@ export function street(x,y,original=false) {
   if(!nearby)return m
   for(let i=0;i<nearby.length;i++){
     const [x1,y1,x2,y2,r]=nearby[i]
-    if(original&&y1< -51)continue
+    if(original&&y1< -56)continue
     if(x<x1-r-1||x>x2+r+1||y<y1-r-1||y>y2+r+1)continue
     m=Math.min(m,Math.max(x1-x,x-x2,y1-y,y-y2)-r)
   }
@@ -223,7 +233,7 @@ const fixtures=[
  ['herb','薄荷丛',-21.5,-12.6,.58],['herb','薄荷丛',28,-10,.58],
  ['board','河岸告示栏',17,18.6,.69],['ferry','南岸渡口',-7,17.7,.49],['ferry','北岸渡口',7,8.1,.49]
 ]
-for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[20.99,18.4],[-5.4,-4],[5,-3],[-15,6.9],[10,6.9],[-22,-6.6],[14,-7],[25.55,-4],[-10,26.8],[13,28.4],[-2,-18.5],[-27,6],[27,6.9],[-14,-15],[25,-17.4],[7,-16],[22,26],[-8,18]])fixtures.push(['lamp','铸铁路灯',x,y,.22])
+for(const [x,y] of [[-24.9,8],[-21.1,18],[-3,8],[1,8],[-3,18],[1,18],[18,8],[20.99,18.4],[-5.4,-4],[5,-3],[-15,6.9],[10,6.9],[-22,-6.6],[14,-7],[25.55,-4],[-10,26.8],[13,28.4],[-2,-18.5],[-27,6],[27,6.9],[-14,-15],[25,-17.4],[7,-16],[22,26],[-8.65,18.46]])fixtures.push(['lamp','铸铁路灯',x,y,.22])
 fixtures.push(['beach','椰湾沙滩',18.8,35.7,.54],['shells','潮间带',15.8,40.2,.29],['castle','沙堡',6.2,39.2,.71],['parasol','条纹遮阳伞',21.2,39.2,.75])
 export const seaside=fixtures.findIndex(a=>a[0]==='beach')
 // Append to preserve every older object ID in saves.
@@ -237,13 +247,16 @@ fixtures.push(['park','榉树公园',-38.75,5.43,.32],['duck','睡莲池',-44.06
 const eastIndex=fixtures.length
 fixtures.push(...additions)
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>{
-  const pt=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
+  const q=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
+  const pt=survey(q.x,q.y)
   return {kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
 })
 export const parkGate=objects[parkIndex],windPark=objects[eastIndex]
 export const gatherings=events.map(event=>{
   const site=objects.find(o=>o.kind===event.kind)
-  return Object.assign(site,{event,door:event.door})
+  const move=p=>({x:site.x+(p.x-event.x),y:site.y+(p.y-event.y)})
+  const door=move(event.door),seats=event.seats.map(move)
+  return Object.assign(site,{event:{...event,x:site.x,y:site.y,door,seats},door})
 })
 export const koi=objects[eastIndex+1]
 // The games occupy the park, rooftops and waterfront, not a separate menu map.
@@ -262,7 +275,8 @@ export const games=[
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>{
   const pt=i===0?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
-  return {id,name,x:pt.x,y:pt.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
+  const spot=i===1||roof?pt:survey(pt.x,pt.y)
+  return {id,name,x:spot.x,y:spot.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
 })
 // Half extents, open approach and the street that leads to the playing surface.
 const courts=[
@@ -289,20 +303,21 @@ export function inside(a,x,y,pad=0){
     :(x-a.x)**2+(y-a.y)**2<(a.r+pad)**2
 }
 export function garden(x,y){
+  x/=1.1;y=y<0?y/1.1:y
   return (x+58)**2/27+(y+33)**2/12<1 || (x-41)**2/32+(y+28)**2/8<1 || (x+39)**2/15+(y-26)**2/16<1 || (x+18.2)**2/45+(y+27.4)**2/16<1 || (x-31)**2/39+(y+18.4)**2/19<1
 }
 export const palms=[-63,-55,-45,-39,-31,-21,-16,31,38,44,53,58,64].map(x=>({x,y:shore(x)-7.88+Math.sin(x*1.4),r:.27}))
 export const trees=[]
 // Keep the original planting survey independent of the new northern roads.
-const oldPlaces=places.filter(p=>p.y>=-55)
+const oldPlaces=places.filter(p=>p.y>=-61)
 const rng=random(807)
 for(let i=0;i<9600;i++){
-  const x=rng()*150-75,y=rng()*116-61
+  const x=rng()*162-81,y=rng()*123-68
   const e=Math.min(edge(x,y),y-oldRidge(x)),a=bank(x,y)
   if(sand(x,y)||ocean(x,y)||eastPark(x,y)||onField(x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
   if(e<.38||a<.56||plaza(x,y)||street(x,y,true)<.75||garden(x,y))continue
   if(e>5.5&&a>2.2&&rng()<(y< -33?.41:Math.abs(x)>33||y>32?.64:.89))continue
-  if(gatherings.some(o=>dist(o,{x,y})<4.1)||Math.abs(x-39)<2&&Math.abs(y)<13)continue
+  if(gatherings.some(o=>dist(o,{x,y})<4.1)||Math.abs(x-railX)<2&&Math.abs(y)<13)continue
   if(oldPlaces.some(b=>inside(b,x,y,1.23))||trees.some(t=>inside(t,x,y,1.25)))continue
   const k=rng(),h=(e<6?3.5:2.6)+rng()*2.9
   trees.push({x,y,r:.38,h,kind:y<-30||k<.2?'fir':k<.35?'cypress':k<.47?'amber':k<.54?'blossom':'oak'})
@@ -316,7 +331,7 @@ for(const [x,y,h,kind] of [[43,-8,5.3,'blossom'],[43,-13.6,4.6,'amber'],[47.5,-1
   [-43.91,7.41,3.52,'oak'],[-41.17,7.1,3.45,'blossom'],[-37.41,2.15,3.51,'cypress'],
   [-41.65,-11.18,4.35,'blossom'],[-8.9,-4.08,3.85,'blossom'],[8.72,3.77,3.8,'blossom'],
   [-16,8.27,4.11,'blossom'],[16.88,8.52,4.06,'oak'],[-2,22.95,4.12,'blossom']]){
-  trees.push({x,y,h,r:.36,kind})
+  trees.push({...survey(x,y),h,r:.36,kind})
 }
 
 // Geometry and walking use the same grid outdoors and in the cutaway rooms.
@@ -415,20 +430,21 @@ const beachObstacles=[
 // Shelter belts, orchard borders and shaded clearings on the new hillside.
 for(let i=trees.length-1;i>=0;i--){
   const t=trees[i]
-  if(t.y< -55||t.y<-45&&(street(t.x,t.y)<.6||objects.some(o=>o.y<-55&&dist(o,t)<1.45)))trees.splice(i,1)
+  if(t.y< -61||t.y<-49&&(street(t.x,t.y)<.6||objects.some(o=>o.y<-61&&dist(o,t)<1.45)))trees.splice(i,1)
 }
 for(const [x,y,h,kind] of [
-  [-13.5,-74.4,5.8,'fir'],[-13.6,-71.8,3.7,'fir'],[-2.65,-77.6,4.4,'blossom'],[-2.48,-73.9,3.1,'cypress'],
-  [4.49,-77.7,5.4,'fir'],[4.8,-74.7,3.8,'fir'],[12.4,-77,5.1,'fir'],[12.8,-74.3,3.64,'blossom'],
-  [12.9,-67.5,3.85,'oak'],[8.3,-62.9,3.4,'blossom'],[-13.65,-67.86,3.5,'cypress'],
-  [-12.7,-59.6,3.21,'blossom'],[18.65,-67,4.4,'fir'],[25.5,-68,3.52,'blossom'],[42.2,-67.4,4.7,'cypress'],
-  [48.95,-71.5,3.35,'blossom'],[-18.4,-66.8,5.4,'fir'],[-27.6,-67.3,4.56,'fir'],[-38,-59.8,3.65,'amber']
+  [-14.65,-74.5,5.3,'fir'],[-13.82,-67.2,3.4,'blossom'],[-2.84,-72,3.25,'cypress'],
+  [1.32,-88.95,3.1,'cypress'],[9.35,-89.25,4.37,'fir'],[14.38,-81.41,3.7,'blossom'],
+  [14.2,-66.67,3.75,'fir'],[7.73,-68.3,3.13,'blossom'],[.17,-66.5,3.65,'oak'],
+  [-15.25,-79.5,3.1,'cypress'],[-15.3,-84.3,3.32,'blossom'],[-5.2,-89.86,3.54,'fir'],
+  [20.3,-73.5,4.4,'fir'],[28,-75,3.52,'blossom'],[46.2,-74.4,4.7,'cypress'],
+  [53,-78.8,3.35,'blossom'],[-20.4,-73.8,5.4,'fir'],[-30.6,-74.3,4.56,'fir'],[-41.5,-65.9,3.65,'amber']
 ])trees.push({x,y,h,r:.35,kind})
 const ridgeRandom=random(537)
 for(let i=0;i<1450;i++){
-  const x=ridgeRandom()*116-58,y=-55-ridgeRandom()*30
+  const x=ridgeRandom()*128-64,y=-61-ridgeRandom()*33
   if(edge(x,y)<.5||street(x,y)<1||places.some(b=>inside(b,x,y,1.6)))continue
-  if(y>-80&&Math.abs(x)<52&&!(x<-31&&x>-41&&y<-62||x<-17&&y<-72||Math.abs(x)>13&&y>-58))continue
+  if(y>(Math.abs(x)<18?-92:-88)&&Math.abs(x)<57&&!(x<-34&&x>-45&&y<-68||x<-19&&y<-79||Math.abs(x)>16&&y>-64))continue
   if(sites.some(o=>dist(o,{x,y})<3.2)||trees.some(o=>dist(o,{x,y})<1.95))continue
   trees.push({x,y,r:.38,h:3.2+ridgeRandom()*2.75,kind:x< -20||y< -81?'fir':['blossom','oak','amber'][i%3]})
 }
@@ -442,7 +458,7 @@ for(const b of [...objects,...sites.filter(o=>o.r),...posts,...trees,...beachObs
       solids.get(key).push({x:b.x,y:b.y,rr:r*r})
     }
 }
-export const {canWalk,closest,route}=walkingGrid(89,2,(x,y)=>{
+export const {canWalk,closest,route}=walkingGrid(100,2,(x,y)=>{
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0

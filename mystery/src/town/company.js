@@ -5,7 +5,7 @@ import {residents,pastimes,corners,keepsakes} from '../../shared/town-residents.
 export function corner(life){
   const {x,y}=life.hero,b=life.room?.house.id
   if(b)return ({home:6,cafe:7,books:8,bath:9})[b]||10
-  return inPark(x,y)?3:eastPark(x,y)?4:sand(x,y)?2:y< -34?5:bank(x,y)<4?1:Math.hypot(x,y)<8?11:0
+  return inPark(x,y)?3:eastPark(x,y)?4:sand(x,y)?2:y< -37.4?5:bank(x,y)<4?1:Math.hypot(x,y)<8?11:0
 }
 export const homeDetail=s=>s.cottage.frame?'photo':s.cottage.shelf.find(Boolean)||''
 export const memories=(s,p)=>s.friends[p.id]?.events||[]

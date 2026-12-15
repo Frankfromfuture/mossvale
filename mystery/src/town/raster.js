@@ -1,5 +1,6 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
+import {parkShift} from './survey.js'
 import {hash,clamp,random,noise,street,bank,stream,riverHalf,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
 import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
@@ -11,8 +12,9 @@ export const grain=delta=>.29*delta
 // shoreline profiles for all rows sharing that x, including the sunken bed.
 const terrainTone=(x,y)=>noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
 const riverStep=1.15*Z/(2*Y)
-const bend=Float64Array.from({length:4224},(_,i)=>stream((i-2112+.5)/24))
-const bed=Float64Array.from({length:4224},(_,i)=>stream((i-2112+.5)/24-riverStep))
+const worldShadowSize=1836
+const bend=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24))
+const bed=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24-riverStep))
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
@@ -72,7 +74,7 @@ export class Art{
     const n=w*h
     this.z=new Float32Array(n).fill(-99)
     // An indoor floor and its longest projected shadow fit in ±14 metres.
-    this.shadowSize=w>1000?1602:256
+    this.shadowSize=w>1000?worldShadowSize:256
     this.shadow=new Float32Array(this.shadowSize**2).fill(-99)
     // Rooms have their own diffuse lighting. Only the landscape needs solar passes.
     if(w>1000){
@@ -208,15 +210,15 @@ export class Art{
     for(let u=first;u<end;u++){
       let last=-1
       const diff=(u+.5-ox)/X
-      const start=Math.max(0,Math.floor(oy+Y*Math.max(-174-diff,-196+diff)))
-      const stop=Math.min(h,Math.ceil(oy+Y*Math.min(174-diff,130+diff)))
+      const start=Math.max(0,Math.floor(oy+Y*Math.max(-190-diff,-216+diff)))
+      const stop=Math.min(h,Math.ceil(oy+Y*Math.min(190-diff,130+diff)))
       for(let v=start;v<stop;v++){
         const sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
         const ax=Math.abs(x)
-        if(ax>87||y< -98||y>65)continue
+        if(ax>95||y< -108||y>65)continue
         const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
         if(north<0||coast>7.1)continue
-        const i=v*w+u-origin,section=2113+2*(v-oy)+u-ox
+        const i=v*w+u-origin,section=2305+2*(v-oy)+u-ox
         const river=Math.abs(y-bend[section])-riverHalf
         let c=0
         const speck=hash(u,v)
@@ -275,7 +277,7 @@ export class Art{
             last=v
             continue
           }
-          const east=eastPark(x,y),park=east||x< -35&&x> -52&&y> -17&&y<11&&inPark(x,y)
+          const east=eastPark(x,y),park=east||y> -17&&y<11&&inPark(x,y)
           if(park){
             if(!n)n=terrainTone(x,y)
             const rim=(east?koiPool(x,y):pond(x,y))+(speck-.5)*.052
@@ -300,7 +302,7 @@ export class Art{
             if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
             if(sq&&Math.abs(Math.hypot(x,y+1)-3.6)<.16)c=0xa87957
             if(east){
-              const seat=Math.hypot((x-52)*.85,y+11)
+              const seat=Math.hypot((x-parkShift-52)*.85,y+11)
               if(seat<4.34)c=Math.abs(seat-3.85)<.14||Math.abs(seat-2.72)<.08?0xa65a39:0xf0d4ab
             }
           }else if(garden(x,y)){
@@ -315,7 +317,7 @@ export class Art{
           }
           this.put(i,0,c,mat);last=v
           if(river<.25){
-            if(this.bankShade)this.bankShade.push(dot(x,y,1602))
+            if(this.bankShade)this.bankShade.push(dot(x,y,worldShadowSize))
             else this.shadow[dot(x,y,this.shadowSize)]=0
           }
         }else if(last>0&&v-last<Z*1.15){

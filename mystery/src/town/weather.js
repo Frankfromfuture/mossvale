@@ -1,3 +1,4 @@
+import {parkShift} from './survey.js'
 import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
 import {clamp,mod,hash,noise,stream} from './world.js'
 import {lip,span,tide,outlet} from './watershed.js'
@@ -147,7 +148,7 @@ export class Weather{
           if(w>1.6)paint(i,ripple,.53*light)
           else if(w< -1.09)paint(i,cloud,.25)
           // Broken reflection of the lantern just above the west bank.
-          if(night>.25&&Math.abs(x-d+45.61+.2*w)<.34&&w>.08)paint(i,gold,night*(.33+.4*grain))
+          if(night>.25&&Math.abs(x-d+45.61+parkShift+.2*w)<.34&&w>.08)paint(i,gold,night*(.33+.4*grain))
         }else{
           // Move downstream in river coordinates, following every bend.
           const cross=d*9+.71*Math.sin(x*1.4-t*1.7)

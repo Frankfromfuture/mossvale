@@ -7,7 +7,7 @@ import {byId,rooms,roomAt} from '../src/town/world.js'
 
 test('从旧存档回家，等朋友到场再记下陪伴，告别后恢复日程，记忆只给当事人',()=>{
   const home=rooms[byId.home.i]
-  const life=new Life({minutes:620,mode:2,hero:home.entry,mapScale:1,bag:{shell:2},wallet:51})
+  const life=new Life({minutes:620,mode:2,hero:{x:4.5,y:28},mapScale:1,bag:{shell:2},wallet:51})
   const s=life.s,p=life.people[21],other=life.people[7]
   assert.equal(life.room,home)
   assert.equal(life.people.filter(q=>q.home==='home').length,0)

@@ -1,4 +1,4 @@
-import {rails,sites,ridgeTag} from './highland.js'
+import {rails,sites,beds,ridgeTag} from './highland.js'
 import {tint} from './raster.js'
 import {hash,street,edge,inside,houses} from './world.js'
 
@@ -75,11 +75,12 @@ function cave(A,x,y){
   A.tuft(x,y,3.5,1.74,0x697658,.5,.46)
 }
 export function ridgeArt(A,{fence,pot,pennants,crate}){
+  const farm=houses.find(b=>b.id==='farmstead')
   for(const row of rails)fence(A,...row)
   // Mown paths, granite edging and drifts of geraniums along the sunny fence.
-  for(const [x,y,n,dy] of [[-14,-59.23,15,0],[-2.2,-59.13,17,0],[7.8,-59.09,7,0],
-     [-13.97,-78,16,1],[13.61,-78,17,1],[-4.6,-72.27,6,0],[-11.57,-72.12,7,0],
-     [7.86,-68.79,17,0],[-13.9,-65.33,9,1],[26.55,-67,16,1],[41.47,-66.9,15,1]]){
+  for(const [x,y,n,dy] of [[-15.3,-64.85,16,0],[-6.4,-64.87,6,0],[.2,-64.87,7,0],[5,-64.89,16,0],
+     [-15.62,-90,12,1],[15.2,-89.8,19,1],[-8.7,-89.68,29,0],[4.83,-75.3,18,0],
+     [-15.8,-75.45,11,1],[29.2,-73.7,16,1],[45.64,-73.6,15,1]]){
     for(let j=0;j<n;j++){
       const u=x+(dy?0:j*.32),v=y+(dy?j*.32:0)
       A.tuft(u,v,.06,.226,0xb8ae8b,.31,.53)
@@ -88,28 +89,28 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
       for(let k=0;k<4;k++)A.tuft(u+A.r()*.37-.19,v+A.r()*.33-.16,.48+A.r()*.19,.103,col,.51)
     }
   }
-  for(const [x,y,n] of [[-5.8,-65.8,21],[-5.8,-62.56,21],[-5.8,-59.43,21],[-11.8,-65.98,7],[6.97,-65,11]]){
+  for(const [x,y,n] of [...[0,4,8].map(i=>[beds[i].x-.94,beds[i].y+1.75,24]),[-14.6,-84,6],[4.7,-80.7,11]]){
     for(let j=0;j<n;j++){
       const u=x+j*.48,v=y+.07*Math.sin(j*3.45)
       A.round(u,v,.01,.25+A.r()*.05,.045,j%3?0xd2b993:0xe4cc9e,6)
     }
   }
   for(const s of [-1,1]){
-    const x=-8+s*1.43
-    A.round(x,-72.06,.03,.39,.67,0xb36539,8,.51)
-    A.round(x,-72.06,.6,.55,.16,0xe29761,9)
-    for(let j=0;j<3;j++)A.tuft(x,-72.06,.91+j*.42,.64-j*.125,j===2?0x698c3e:0x316149,.49,1.32)
+    const x=farm.x+s*1.43
+    A.round(x,farm.y+3.94,.03,.39,.67,0xb36539,8,.51)
+    A.round(x,farm.y+3.94,.6,.55,.16,0xe29761,9)
+    for(let j=0;j<3;j++)A.tuft(x,farm.y+3.94,.91+j*.42,.64-j*.125,j===2?0x698c3e:0x316149,.49,1.32)
   }
   // Split pine under a pitched rain cover beside the chalet.
   for(let j=-2;j<=2;j++)for(let k=0;k<4;k++){
-    const y=-76.7+j*.38,z=.27+k*.36
-    A.box(-3.14,y,z-.14,1.13,.34,.34,wood)
-    A.tuft(-2.55,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
+    const y=farm.y-.7+j*.38,z=.27+k*.36
+    A.box(farm.x+4.86,y,z-.14,1.13,.34,.34,wood)
+    A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
-  A.box(-3.13,-76.7,1.6,1.48,2.23,.15,green)
-  for(const [u,v,x,y] of [[26,-68,41,-68],[26,-62,41,-62],[17,-56,27,-56],[-7,-58,5,-58],[-45,-58,-32,-58]])pennants(A,u,v,x,y)
+  A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
+  for(const [u,v,x,y] of [[28.5,-74.8,45,-74.8],[28.5,-68.2,45,-68.2],[18.7,-61.6,29.7,-61.6],[-5,-63.8,4,-63.8],[-49,-63.8,-35,-63.8]])pennants(A,u,v,x,y)
   for(let i=0;i<2300;i++){
-    const x=hash(i,32)*109-54,y=-55-hash(i,33)*28
+    const x=hash(i,32)*120-60,y=-61-hash(i,33)*31
     if(edge(x,y)<.4||street(x,y)<.31||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue
     const bright=hash(i,37),h=.16+bright*.13
     for(const j of [-1,1])A.line([x,y,0],[x+.11*j,y+.08*j,h],bright>.4?0x739139:0x547a41,2)
@@ -190,7 +191,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
   }
   A.id=0
   // A stuffed scarecrow, patched coat and straw hat.
-  const x=4.72,y=-66.7
+  const x=beds[7].x+1.85,y=beds[7].y+.13
   A.box(x,y,0,.18,.17,2.41,wood);A.box(x,y,1.49,1.89,.19,.13,dark)
   A.round(x,y,.93,.58,.85,0x477586,7,.31)
   A.box(x+.25,y+.37,1.19,.2,.06,.22,gold)

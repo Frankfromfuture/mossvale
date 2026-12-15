@@ -1,13 +1,20 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Life,day} from '../src/town/life.js'
-import {site,sites} from '../src/town/highland.js'
+import {site,sites,beds} from '../src/town/highland.js'
 import {houses,rooms,closest,route,dist,objects} from '../src/town/world.js'
 import {Homestead,harvestable,capacity,projects,seam,dig,chamber} from '../src/town/farm.js'
 import {raiseBuildings} from '../src/town/farm-buildings.js'
 import {Art} from '../src/town/raster.js'
 test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   const s0=new Life()
+  const house=houses.find(b=>b.id==='farmstead')
+  assert.ok(beds.every(b=>b.y+1.34<house.y-house.d/2))
+  const moved=new Life({hero:{x:-5.1,y:-67.4},mapScale:1.14,minutes:510,mode:0})
+  assert.ok(dist(moved.hero,beds[0])<.01)
+  const again=new Life(structuredClone(moved.s))
+  assert.deepEqual(again.s.hero,moved.s.hero)
+  assert.deepEqual(again.s.farm.soil,moved.s.farm.soil)
   const paths=[...sites,...houses.slice(-10).map(b=>rooms[b.i].entry),...objects.filter(o=>o.kind==='stop'&&o.y<-55),{x:0,y:2}].map(o=>{
    const dest=closest(o.door||o),path=route(s0.hero,dest)
    return [o.name||o.x,path.length,dist(dest,o.door||o),dist(path.at(-1)||s0.hero,dest)]
@@ -49,7 +56,7 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
    ok(g.build(id))
   }
   ok(g.tend(12,'plant','wheat'));ok(g.cook('mayo'));restored.time(100);ok(g.collect(0))
-  const art=new Art(890,720,365);art.ox-=65*12;art.oy+=65*6;art.sun=new Uint8Array(art.z.length)
+  const art=new Art(890,720,365);art.ox-=79*12;art.oy+=79*6;art.sun=new Uint8Array(art.z.length)
   assert.equal(raiseBuildings(art,g.f),true)
   assert.equal(art.additions.size,6)
   const legacy=new Life({hero:{x:0,y:2},minutes:13000,mapScale:1.3,bag:{book:2},wallet:100,hearts:{p4:6},plots:{o3:{watered:400}},log:[]})

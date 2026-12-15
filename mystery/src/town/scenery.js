@@ -1,3 +1,4 @@
+import {blockX,blockY} from './survey.js'
 import {gallery} from './farm-buildings.js'
 import {ridgeArt} from './ridge-art.js'
 import {grounds,shoreObject} from './grounds.js'
@@ -198,18 +199,18 @@ function fixture(A,o){
 }
 const greenSlate=0x385e58
 function details(A){
-  for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,x*landScale,y*landScale,n,side)
-  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,x*landScale,y*landScale,0,.79)
+  for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,blockX(x*landScale),blockY(y*landScale),n,side)
+  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,3.67],[24.75,3.67],[-15.88,22],[27.6,25.6],[28.42,25.6],[27,2.6]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
   }
-  for(let i=0;i<4;i++)pot(A,-22.38*landScale+i*.64,3.48*landScale,0,A.pick([0xe7525a,0xffca42,cream]))
+  for(let i=0;i<4;i++)pot(A,blockX(-22.38*landScale)+i*.64,3.48*landScale,0,A.pick([0xe7525a,0xffca42,cream]))
   for(let i=0;i<3;i++){
-    const x=-32.4*landScale,y=2-i*1.42
+    const x=blockX(-32.4*landScale),y=2-i*1.42
     for(let k=0;k<4;k++)A.box(x,y,k*.29,.77,.76,.27,k===3?iron:brass)
   }
-  for(const [x,y] of [[-7,-1],[-7,-3],[-13.78,1.56]].map(pair=>pair.map(n=>n*landScale))){
+  for(const [x,y] of [[-7,-1],[-7,-3],[-13.78,1.56]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     A.round(x,y,0,.11,1.18,timber)
     A.round(x,y,.82,.6,.096,0xc79858)
     A.round(x,y,1,.047,1.45,deep)
@@ -233,10 +234,10 @@ function details(A){
     A.box(x+j,y+3.32,1.26,.29,.09,.29,cream)
   }
   skiff(A,-32,stream(-32),red);skiff(A,31,stream(31),0x386957)
-  for(const [x,y] of [[-31,5],[-20,5],[5.2,-16],[16,-16],[26,-5],[29,4.7]].map(pair=>pair.map(n=>n*landScale))){
+  for(const [x,y] of [[-31,5],[-20,5],[5.2,-16],[16,-16],[26,-5],[29,4.7]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     A.box(x,y,0,.136,.136,4.53,timber);A.box(x,y,4.12,.21,1.6,.129,deep)
   }
-  for(const [x,y,u,v] of [[-31,5,-20,5],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,4.7]].map(pair=>pair.map(n=>n*landScale))){
+  for(const [x,y,u,v] of [[-31,5,-20,5],[5.2,-16,16,-16],[16,-16,26,-5],[26,-5,29,4.7]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     const p=t=>[x+(u-x)*t,y+(v-y)*t,4.34-Math.sin(t*Math.PI)*.72]
     for(let j=0;j<15;j++)A.line(p(j/15),p((j+1)/15),iron)
   }
@@ -296,8 +297,8 @@ function riverGarden(A){
   }
   // Granite spurs break up the treeline, with young firs in the gullies.
   for(let i=0;i<615;i++){
-    const x=A.r()*124-62,y=mountainFoot(x)+.63+A.r()*8
-    if(edge(x,y)>.27||lip(x,y)<3.4||x-y>134)continue
+    const x=A.r()*136-68,y=mountainFoot(x)+.63+A.r()*8
+    if(edge(x,y)>.27||lip(x,y)<3.4||x-y>153)continue
     const patch=noise(x*.11,y*.13)
     if(patch<.35)rock(x,y,.12,.26+1.03*A.r())
     else if(patch>.54&&i%3===0)tree(A,{x,y,kind:'fir',h:1.5+4.2*A.r()})
@@ -324,7 +325,7 @@ export async function townArt(){
     await (globalThis.scheduler?.yield?.()??new Promise(done=>setTimeout(done,0)))
     deadline=performance.now()+14
   }
-  const A=new Art(3504,1840,1008)
+  const A=new Art(3840,2048,1116)
   A.crowns=[]
   const background=landscape(A)
   const fill=async start=>{
@@ -336,7 +337,7 @@ export async function townArt(){
   if(!background)await fill(0)
   for(let i=0;i<35480;i++){
     if(!(i%256)&&performance.now()>=deadline)await resume()
-    const x=A.r()*150-75,y=A.r()*116-61,e=edge(x,y),r=bank(x,y)
+    const x=A.r()*162-81,y=A.r()*123-68,e=edge(x,y),r=bank(x,y)
     if(eastPark(x,y)||inPark(x,y)||sand(x,y)||ocean(x,y)||houses.some(b=>inside(b,x,y,.19))||onField(x,y)||e<-.43||r<-.37||street(x,y)<.28||plaza(x,y)||bridges.some(u=>Math.abs(u-x)<2.2&&r<.48))continue
     if(garden(x,y)){
       const c=A.pick([0xd4a840,0xf6c558,0xb08537])
@@ -420,7 +421,7 @@ export async function townArt(){
       if(A.mat[j]===4)fade=ease((y-tide(x)-3.5)/3.2)
       if(Math.abs(x)>67){
         const far=span(x,y)+lip(x,y)
-        fade=Math.max(fade,ease(1-far/4),ease((Math.abs(x)-82)/4.7))
+        fade=Math.max(fade,ease(1-far/4),ease((Math.abs(x)-90)/4.7))
       }
       if(y< -55)fade=Math.max(fade,ease(1-(y-mountainFoot(x))/4.5))
       fade=Math.max(fade,ease(1-Math.min(u,A.w-u,A.h-v)/48))

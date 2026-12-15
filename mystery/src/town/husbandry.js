@@ -119,6 +119,6 @@ export function farmScene(view,s,t,night){
     }
   }
   if((f.gifts[2]||dateOf(farmDay(s)).date===10)&&seen(site.trade)){
-    for(let j=0;j<15;j++)dot(26+j,-62,3.6-Math.sin(j*.21),.17+.04*Math.sin(t*2+j),j%2?straw:red)
+    for(let j=0;j<15;j++)dot(28.5+j*1.18,-68.2,3.6-Math.sin(j*.21),.17+.04*Math.sin(t*2+j),j%2?straw:red)
   }
 }

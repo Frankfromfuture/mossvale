@@ -1,3 +1,4 @@
+import {parkShift} from './survey.js'
 import {cream,deep,timber,brass,tint} from './raster.js'
 import {deckHeight,pond,parkRadius,gardenWalk,street,edge,bank,onField} from './world.js'
 
@@ -5,7 +6,7 @@ const red=0xc4482f,green=0x396a4f,blue=0x32798b
 function deck(A){
   const y=-5.55
   for(let j=0;j<26;j++){
-    const x=-50.18+j*.26,u=x+.26,z=deckHeight(x),v=deckHeight(u)
+    const x=-50.18-parkShift+j*.26,u=x+.26,z=deckHeight(x),v=deckHeight(u)
     A.quad([x,y-.9,z],[u,y-.9,v],[u,y+.9,v],[x,y+.9,z],tint(0xd69557,.94+.17*A.r()))
     A.line([x,y-.9,z],[x,y+.9,z],0x915038)
     for(const s of [-1,1]){
@@ -21,7 +22,7 @@ function deck(A){
   }
 }
 function pergola(A){
-  const x=-45.15,y=-13.16
+  const x=-45.15-parkShift,y=-13.16
   for(let s of [-1,1]){
     for(let j=-1;j<=1;j++){
       A.box(x+2.6*j,y+s*.87,0,.15,.15,2.26,timber)
@@ -43,7 +44,7 @@ function pergola(A){
 function lilies(A){
   for(let i=0;i<85;i++){
     const a=i*2.399,r=.84+.27*A.r()
-    const x=-46.83+Math.cos(a)*r*2.62,y=-5.62+Math.sin(a)*r*4.09
+    const x=-46.83-parkShift+Math.cos(a)*r*2.62,y=-5.62+Math.sin(a)*r*4.09
     if(Math.abs(y+5.55)<1.15)continue
     const d=pond(x,y)
     if(d<-.04){
@@ -53,7 +54,7 @@ function lilies(A){
         for(let j=0;j<5;j++)A.tuft(x+Math.cos(j*1.26)*.09,y+Math.sin(j*1.26)*.09,.062,.078,0xffc0be,.15)
         A.tuft(x,y,.115,.06,cream,0)
       }
-    }else if(x< -45){
+    }else if(x< -45-parkShift){
       A.tuft(x,y,.025,.11+.22*A.r(),A.pick([0xb9aa88,0x88877a,0x737968]),.15,.69)
       for(let j=0;j<4;j++){
         const h=.3+A.r()*.67,u=x+A.r()*.43-.23
@@ -67,7 +68,7 @@ function lilies(A){
 export function parkArt(A){
   deck(A);pergola(A);lilies(A)
   for(let j=0;j<890;j++){
-    const x=-51.6+A.r()*16,y=-16.9+A.r()*27
+    const x=-51.6-parkShift+A.r()*16,y=-16.9+A.r()*27
     if(parkRadius(x,y)>1.015||pond(x,y)<.13||onField(x,y,.1)||gardenWalk(x,y)<.21||bank(x,y)<.51||edge(x,y)<.4)continue
     const rim=parkRadius(x,y)>.93
     A.tuft(x,y,.12,rim?.31:.15,A.pick([0x478040,0x799537,0x87a543]),1,.78)

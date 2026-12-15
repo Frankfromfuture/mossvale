@@ -1,3 +1,4 @@
+import {survey} from './survey.js'
 import {ground,random,clamp,houses} from './world.js'
 import {color,lerp} from './court.js'
 
@@ -27,7 +28,7 @@ export class TownBirds{
     this.rand=random(seed)
     this.still=still
     this.time=0
-    this.spots=[...perches,...lawn.map(([x,y])=>({x,y,z:ground(x,y)+.02}))]
+    this.spots=[...perches,...lawn.map(([x,y])=>survey(x,y)).map(({x,y})=>({x,y,z:ground(x,y)+.02}))]
     this.birds=[]
     const land=spot=>{
       const i=this.birds.length

@@ -14,20 +14,20 @@ test('The original engine drives a connected town, errands, rain and crops',()=>
   const town=new Life(),{s,hero,people}=town
   assert.deepEqual([houses.length,objects.length,people.length,games.filter(g=>g.district).length,games.length],[50,182,24,8,12])
   assert.ok(Math.abs(landScale**2-1.3)<1e-9)
-  assert.equal(Math.max(...roads.map(r=>r[4]))*2,4.4)
-  assert.ok(pond(-47,-4)<0&&!canWalk(-47,-4))
-  const crossing=route({x:-50,y:-5.5},{x:-43,y:-5.5})
+  assert.equal(Math.max(...roads.map(r=>r[4]))*2,4.76)
+  assert.ok(pond(-51,-4)<0&&!canWalk(-51,-4))
+  const crossing=route({x:-54,y:-5.5},{x:-47,y:-5.5})
   assert.ok(crossing.some(p=>footbridge(p.x,p.y)&&ground(p.x,p.y)>.5))
   assert.ok(route(hero,parkGate).length>0)
   assert.ok(route(hero,windPark).length>0)
   assert.equal(bridges.length,5)
-  assert.equal(canWalk(60,-12),false)
-  for(const [x,y] of [[-77,5],[77,5],[10,-89],[23,61]])assert.equal(canWalk(x,y),false)
+  assert.equal(canWalk(64,-12),false)
+  for(const [x,y] of [[-84,5],[84,5],[10,-99],[23,61]])assert.equal(canWalk(x,y),false)
   let cells=0
-  for(let y=-89;y<=60;y+=.5)for(let x=-77;x<=77;x+=.5)if(canWalk(x,y))cells++
-  assert.ok(cells/4>14500&&cells/4<14800)
+  for(let y=-100;y<=60;y+=.5)for(let x=-84;x<=84;x+=.5)if(canWalk(x,y))cells++
+  assert.ok(cells/4>17300&&cells/4<17800)
   console.log('Playable square metres',cells/4)
-  assert.ok(closest(koi).x<58)
+  assert.ok(closest(koi).x<62)
   for(const spot of gatherings){
     const marks=[...spot.event.seats,spot.door]
     for(const p of marks)assert.ok(canWalk(p.x,p.y),spot.name)
