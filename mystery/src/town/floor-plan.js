@@ -1,3 +1,5 @@
+import {furnishing} from './interiors.js'
+
 const details={
   home:['小灶','窗边的床','收好的果子就放在床脚的篮子里。'],
   mill:['石磨','麦袋','两种麦粒分格收好，靠窗的格子留给今年的新麦。'],
@@ -20,41 +22,47 @@ const details={
   bath:['浴池','衣柜','每个格子里都有一双干净的木屐。'],
   boat:['修船台','船架','上面架着一条还没刷桐油的木船。']
 }
-const stopSlots=[[0,-2.65],[3,2.25],[-2.8,1.6],[-2.6,-3],[3,-2.6],[2,3.6],[-2,3.6],[3.68,-.25]]
+const stopSlots=[[0,-3.15],[3,2.25],[-3,1.6],[-3,-3],[3,-2.6],[2,3.6],[-2,3.6],[3.25,-.25],[-3.24,-.34],[0,2.42]]
 export function floorPlan(b){
   const [label,side,story]=details[b.id]||[b.counter,b.side,b.story]
-  const bath=b.id==='bath'
-  const fixtures=[
-    {name:label,x:0,y:-.5,z:1.49,w:4.72,d:bath?3.65:1.64,door:{x:0,y:bath?2.21:1.12}},
-    {name:side,x:-5.07,y:.05,z:1.54,w:2.21,d:4.45,door:{x:-3.25,y:.16}},
-    {name:b.id==='inn'?'上屋顶':'窗边札记',x:5.18,y:.24,z:1.44,w:1.95,d:3.44,door:{x:3.52,y:.55}},
-    {name:'出门',x:0,y:5.07,z:.16,w:2.57,d:.63,door:{x:0,y:4.75}}
-  ].map((o,i)=>({...o,i,id:'r'+i,type:'furniture'}))
-  const blocks=[...fixtures.slice(0,3),{x:0,y:-4.72,w:13,d:1.22},{x:4.93,y:3.84,w:1,d:1}]
+  const count=Math.max(1,Math.round(b.h/2.7)),pitch=b.h/count
+  const plan=furnishing(b,0),hand=plan.hand
+  const note=count>1?{x:5.18*hand,y:0,w:2.1,d:4.32}:plan.desk
+  const corners=[-1,1].map(sign=>({x:sign*5,y:3.76,w:1.82,d:1.52}))
+  // Narrow spaces against the back wall fit a freestanding piece only when
+  // the adjacent cabinet stops short. Keep the cottage photo and shelves free.
+  const niches=b.id==='home'?[]:[plan.side,note].filter(o=>o.y-o.d/2>=-2.43)
+    .map(o=>({x:o.x,y:-3.19,w:1.46,d:1.13}))
+  const blocks=[plan.main,plan.side,note,...niches,{x:0,y:-4.72,w:13,d:1.22},...corners]
+  const approach=o=>Math.abs(o.x)>4?{x:Math.sign(o.x)*3.17,y:o.y}:{x:o.x,y:o.y+o.d/2+.85}
   // One world-space floor for collision, furniture, residents and the cutaway.
   const scale=b.scale
   const world=({x,y})=>({x:b.x+x*scale,y:b.y+y*scale})
   const local=({x,y})=>({x:(x-b.x)/scale,y:(y-b.y)/scale})
   const entry=world({x:0,y:3.4})
-  const seats=stopSlots.map(([x,y])=>world({x,y}))
   function passable(x,y){
     const u=(x-b.x)/scale,v=(y-b.y)/scale
     if(v>4.76)return Math.abs(u)<1.29
     if(Math.abs(u)>6.14||v< -4.08)return false
     return !blocks.some(a=>Math.abs(u-a.x)<a.w*.5+.32&&Math.abs(v-a.y)<a.d*.5+.32)
   }
-  const count=Math.max(1,Math.round(b.h/2.7)),pitch=b.h/count
-  // Both ends open into the clear aisle beside the counter. Upstairs the
-  // desk, bed and stairwell share the downstairs collision footprints.
-  const landings=[2.54,-2.54].map(y=>world({x:3.36,y}))
+  const seats=stopSlots.map(([x,y])=>world({x,y})).filter(p=>passable(p.x,p.y)).slice(0,8)
+  const landings=[2.54,-2.54].map(y=>world({x:3.36*hand,y}))
+  const flightX=low=>hand*(count===3?(low===1?5.66:4.66):5.18)
   const floors=Array.from({length:count},(_,level)=>{
-    const z=level*pitch
-    const props=fixtures.map(o=>({...o,...world(o),id:b.id+'-'+level+'-'+o.i,level,
-      z:z+o.z*scale,w:o.w*scale,d:o.d*scale,door:o.i===3?b.door:world(o.door),house:b}))
+    const z=level*pitch,decor=level?furnishing(b,level):plan
+    const fixtures=[
+      {name:label,...decor.main,z:1.49,door:approach(decor.main)},
+      {name:side,...decor.side,z:1.54,door:approach(decor.side)},
+      {name:'窗边札记',...note,z:1.44,door:approach(note)},
+      {name:'出门',x:0,y:5.07,z:.16,w:2.57,d:.63}
+    ]
+    const props=fixtures.map((o,i)=>({...o,i,type:'furniture',...world(o),id:b.id+'-'+level+'-'+i,level,
+      z:z+o.z*scale,w:o.w*scale,d:o.d*scale,door:i===3?b.door:world(o.door),house:b}))
     const stair=(i,dir)=>{
-      const up=dir>0,paired=count===3&&level===1
+      const up=dir>0
       props[i]={...props[2],i,id:b.id+'-'+level+'-stair'+dir,kind:'stairs',
-        ...world({x:paired?(up?5.7:4.64):5.18,y:up?.65:-.88}),
+        ...world({x:flightX(up?level:level-1),y:up?.65:-.88}),
         z:z+(up?1.74:.52)*scale,steps:dir,name:up?'上楼':'下楼',
         door:landings[up?0:1],landing:{...landings[up?1:0],level:level+dir}}
     }
@@ -65,7 +73,7 @@ export function floorPlan(b){
       stair(2,level<count-1?1:-1)
       if(level<count-1)stair(3,-1)
     }else if(count>1)stair(2,1)
-    return {level,z,fixtures:props}
+    return {level,z,fixtures:props,decor}
   })
-  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,story,passable,entry,world,local,seats}
+  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,flightX,corners,niches,story,passable,entry,world,local,seats}
 }

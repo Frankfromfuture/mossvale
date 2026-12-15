@@ -32,7 +32,7 @@ export function pathTo(a,b,level=b.level||0){
     const flight={to:at+dir,start,from:at}
     for(let i=0;i<=10;i++){
       const f=up?i/10:1-i/10
-      const x=room.floors.length===3?(low===1?5.66:4.66):5.18
+      const x=room.flightX(low)
       path.push({...room.world({x,y:2.14-f*4.28}),flight,rise:(low+f)*room.pitch,level:low})
     }
     at+=dir;here=end

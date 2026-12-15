@@ -151,19 +151,39 @@ test('Every building shares its threshold, walking grid and camera coordinates w
     }
     assert.equal(hit?.id,o.id,o.name)
   }
+  const layouts=new Set(),styles=new Set()
   for(const r of rooms){
     const b=r.house
     approach(b)
     assert.equal(town.room?.house,b,b.name)
-    const art=makeRoom(r)
+    for(const floor of r.floors){
+      const {level,decor}=floor,art=makeRoom(r,level)
+      const where=b.name+' · '+(level+1)
+      styles.add(decor.style)
+      layouts.add(JSON.stringify([decor.main,decor.side,decor.cabinet]))
+      const start=level?r.landings[1]:r.entry
+      for(const spot of floor.fixtures){
+        assert.ok(art.tag.includes(301+spot.i),where+' · '+spot.name)
+        const path=route(closest(start),spot)
+        assert.ok(dist(path.at(-1)||closest(start),spot.door)<.73,where+' · '+spot.name)
+        if(spot.steps)assert.ok(dist(closest(spot.landing),spot.landing)<.4,where+' · landing')
+      }
+      for(const xy of r.corners){
+        const pt=r.world(xy)
+        assert.ok(!canWalk(pt.x,pt.y),where+' · corner')
+      }
+    }
     for(const o of r.fixtures){
       approach(o)
-      assert.ok(dist(town.hero,o.door)<.73,b.name+' · '+o.name)
+      assert.ok(dist(town.hero,o.landing??o.door)<.73,b.name+' · '+o.name)
+      if(o.steps)assert.equal(town.hero.level,o.landing.level,b.name+' · 楼层')
       if(o.i!==3)assert.equal(canWalk(o.x,o.y),false,b.name+' · solid furniture')
-      assert.ok(art.tag.includes(301+o.i),o.name+' · visible')
     }
     assert.ok(!town.s.interior&&!town.room,b.name+' · left by the door')
   }
+  assert.equal(styles.size,7)
+  assert.equal(layouts.size,84)
+  console.log(rooms.length,'buildings,',layouts.size,'layouts,',styles.size,'interior styles')
   const resumed=new Life({interior:{id:'bread',x:0,y:4.25},wallet:47})
   assert.equal(resumed.room?.house.id,'bread')
   assert.equal(resumed.s.wallet,47)

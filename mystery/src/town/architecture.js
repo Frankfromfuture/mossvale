@@ -1,3 +1,4 @@
+import {styleFor,styles} from './interiors.js'
 import {grain,tint,mix,cream,stone,iron,brass,timber,deep} from './raster.js'
 import {hash,noise} from './world.js'
 
@@ -206,18 +207,60 @@ function lighthouse(A,b){
   A.round(x,y,10.45,1.42,1.34,red,12,.14);A.round(x,y,11.76,.1,.75,brass,6)
   A.lights.push(A.at(x,y,9.61))
 }
+// Exterior details sit on the existing sill, lintel and plaster planes.
+// Their colours repeat the fabrics and joinery inside the building.
+function trimHouse(A,b,p,z){
+  const {x,y,w,d}=b,f=y+d/2,r=x+w/2
+  if(p===styles.chalet||p===styles.atelier){
+    const sill=p===styles.chalet?cream:p.wood
+    A.box(x,f+.14,z-.19,w+.19,.18,.18,p.wood)
+    A.box(r+.08,y,z-.19,.19,d,.18,p.wood)
+    for(const sign of [-1,1]){
+      const u=x+sign*(w/2-.25)
+      A.line([u,f+.2,z-1.12],[u-sign*.85,f+.2,z-.21],p.wood,3)
+      A.line([r+.2,y+sign*.8,z-.24],[r+.2,y,z-1.19],p.wood,3)
+      A.box(u,f+.19,z-.34,.26,.22,.29,sill)
+    }
+  }else if(p===styles.garden||p===styles.pastry){
+    for(const sign of [-1,1]){
+      const v=y+sign*d*.22
+      A.box(r+.19,v,.49,.36,1.6,.24,p.trim)
+      for(let j=-3;j<=3;j++){
+        const h=.77+.12*hash(b.i+j,sign)
+        A.round(r+.31,v+j*.21,h-.074,.15,.21,green,6)
+        A.round(r+.32,v+j*.21,h+.08,.105,.14,j%2?p.accent:p.cloth,6,.075)
+      }
+    }
+    A.box(x,f+.08,z-.17,w+.12,.17,.15,p.trim)
+    for(let j=-3;j<=3;j++)A.box(x+j*w*.135,f+.13,z-.36,.17,.24,.21,p.trim)
+  }else if(p===styles.lake||p===styles.spa){
+    for(const h of [.36,.58])A.box(r+.05,y,h,.18,d,.12,p.trim)
+    for(const j of [-1,1]){
+      A.box(x+j*(w*.5-.16),f+.105,.57,.32,.17,1.75,cream)
+      for(const h of [.67,2.13])A.box(x+j*(w*.5-.16),f+.21,h,.33,.11,.13,p.trim)
+    }
+  }else{
+    A.box(r+.12,y,z-.21,.28,d,.21,p.trim)
+    for(let j=-4;j<=4;j++)A.box(r+.2,y+d*j/10,z-.32,.15,.14,.22,brass)
+    if(b.id!=='hall')for(const k of [-1,1]){
+      A.box(x+k*1.01,f+.16,0,.28,.31,2.4,p.wood)
+      A.box(x+k*1.01,f+.16,2.16,.37,.38,.16,brass)
+    }
+  }
+}
 export function house(A,b){
   A.id=1+b.i
+  const p=styleFor(b.id)
   const {x,y,w,d,h,id,wall,roof:c}=b,f=y+d/2,l=x-w/2,r=x+w/2
   if(id==='beacon'){
     lighthouse(A,b)
     A.box(x,y,0,w,d,2.39,wall);A.box(x,y,2.39,w+.26,d+.26,.19,c)
-    for(const k of [-1,1])frame(A,x+k*w*.29,f,.7,.81,1.1,green,false,false)
+    for(const k of [-1,1])frame(A,x+k*w*.29,f,.7,.81,1.1,p.trim,false,true)
     A.box(x,f+.08,0,1.38,.26,2.14,c);A.box(x+.39,f+.25,1,.11,.12,.12,brass)
     A.box(x,f+.36,0,1.82,.66,.15,stone)
     A.id=0;return
   }
-  const shutter=A.pick([green,green,0x426375,0x41565a,0x834836,0x336b69])
+  const shutter=mix(p.trim,c,.12)
   const shop=b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
@@ -252,6 +295,7 @@ export function house(A,b){
     }
     for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)
   }
+  trimHouse(A,b,p,h/floors)
   const rise=w>6?2.28:1.81
   const hip=['hall','clinic','post','station','school','bath'].includes(b.style||id)
   const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(b.style||id)
@@ -270,7 +314,7 @@ export function house(A,b){
   if(shop){
     // A folded valance stays at the wall when the shop closes.
     A.box(x,f+.08,2.93,w-.2,.16,.14,shop)
-    A.fx=10;awning(A,x,f+.05,2.98,w-.2,shop);A.fx=0
+    A.fx=10;awning(A,x,f+.05,2.98,w-.2,mix(shop,p.cloth,.43));A.fx=0
   }
   if(id==='hall'){
     clocktower(A,x+.12,y+.19,h-.22)
