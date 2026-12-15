@@ -17,6 +17,15 @@ import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
+// A broad opening in the clouds splits into narrower shafts. Both axes
+// sample the same seamless profile in map pixels, independent of zoom.
+const sunlight=Float32Array.from({length:1024},(_,i)=>{
+  const a=i*Math.PI/512
+  const band=.44+.31*Math.sin(3*a)+.21*Math.sin(7*a+1.6)+.13*Math.sin(13*a)
+  const gaps=.81+.17*Math.sin(31*a+.6)+.09*Math.sin(55*a)
+  return clamp(band*gaps,0,1)
+})
+
 const factor=X*Math.SQRT2/S, SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:undefined
@@ -423,11 +432,17 @@ export class View{
       // with the architecture so weather, people and speech stay distinct.
       if(sky<2&&night<.81){
         const glow=E.rgb(255,246-night*62,197-night*96)
-        const light=(sky?.43:1)*(1-wet*.6)*(1-Math.max(0,night-.52)*3.45)
-        for(let y=top;y<bottom;y++)for(let x=left,i=y*W+left;x<right;x++,i++){
-          const beam=((x+phaseX)*step-a.ox)-1.17*((y+phaseY)*step-a.oy)
-          const t=Math.abs((beam+3600)%345-165)/150
-          if(t<1&&!air.inside[i])pix[i]=blendPixel(pix[i],glow,Math.round(light*(1-t)*(20+night*22)))
+        const light=(sky?34:54)*(1-wet*.6)*(1-Math.max(0,night-.52)*3.45)
+        for(let y=top;y<bottom;y++){
+          const v=(y+phaseY)*step-a.oy
+          for(let x=left,i=y*W+left;x<right;x++,i++){
+            if(air.inside[i])continue
+            const u=(x+phaseX)*step-a.ox
+            const beam=sunlight[Math.floor(u-1.17*v)&1023]
+            const pool=sunlight[Math.floor(.75*u+1.3*v)&1023]
+            const alpha=Math.round(light*beam*(.51+.64*pool))
+            if(alpha)pix[i]=blendPixel(pix[i],glow,alpha)
+          }
         }
       }
     }

@@ -106,8 +106,8 @@ const plumage=[
   [0xbdc6d3,0xfff7dc,0x344562,0xf7eee2]
 ]
 function drawBird(view,e,b,t,night){
-  const k=view.scale,u=cos(b.turn),v=sin(b.turn)
-  const x=(b.x-view.cx)*k,y=(b.y-view.cy)*k,z=b.z*k
+  const scale=view.scale,k=.75*scale,u=cos(b.turn),v=sin(b.turn)
+  const x=(b.x-view.cx)*scale,y=(b.y-view.cy)*scale,z=b.z*scale
   const point=(a,d,h)=>[x+(a*u-d*v)*k,y+(a*v+d*u)*k,z+h*k]
   const ball=(p,r,c)=>e.sphere(...p,r*k,color(c),'solid')
   const stroke=(a,q,r,h,c)=>e.capsule(a,q,r*k,h*k,()=>color(c),'solid')

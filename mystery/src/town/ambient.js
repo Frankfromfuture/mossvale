@@ -155,26 +155,37 @@ export class GardenWind{
   // direction and breeze with the tree. Only exposed ground receives it.
   canopy(view,t,sky,night){
     const k=view.scale,reach=1.3*view.shadowScale
-    if(night>.62||sky>1||k<1.2||view.openRoom)return
-    const power=(sky?.53:1)*(1-night)*(.9-.48*view.wet)
+    if(night>=.7||sky>1||view.openRoom)return
+    const power=(sky?.76:1)*(1-night/.7)*(1-.52*view.wet)
     const {W,H,ground,zb,bakedZ,pix}=E
-    const wind=gust(t,sky),gold=E.rgb(255,225-night*60,134)
+    const wind=gust(t,sky),gold=E.rgb(255,241-night*60,166)
     for(const b of shadeTrees){
       const h=(b.h||3.9)*.7,u=b.x+reach*h,w=b.y-.12*h*view.shadowScale
       const x=(u-w-view.cx+view.cy)*k*7.071+E.OX
       const y=(u+w-view.cx-view.cy)*k*3.5355+E.OY
-      if(x< -21*k||x>=W+21*k||y< -12*k||y>=H+12*k)continue
-      const phase=b.x*.6+b.y,sway=sin(t*1.61+phase*.19)*1.8*wind
-      for(let j=0;j<14;j++){
-        const a=phase+j*2.4,r=(1.04+hash(j,b.x)*1.5)*k
-        const cx=x+(cos(a)*(4+j*.8)+sway)*k,cy=y+(sin(a)*(3+j*.33)+sway*.33)*k
-        const f=(.5+.5*cos(t*2.3+a))*power
-        for(let v=Math.max(0,Math.floor(cy-.6*r));v<Math.min(H,cy+.6*r);v++){
-          const dy=(v-cy)/(r*.6)
-          for(let p=Math.max(0,Math.floor(cx-r));p<Math.min(W,cx+r);p++){
-            const i=p+v*W,d=((p-cx)/r)**2+dy*dy
-            if(d<1&&ground[i]&&zb[i]===bakedZ[i]&&view.material[i]!==1)
-              pix[i]=blendPixel(pix[i],gold,Math.round(f*96*(1-d)))
+      if(x< -25*k||x>=W+25*k||y< -13*k||y>=H+13*k)continue
+      const phase=b.x*.6+b.y,sway=sin(t*1.61+phase*.19)*1.6*wind
+      // Nearby branches brighten together as a gap in the clouds passes.
+      const sun=power*(sky?.72+.28*cos(t*.53+(u-w)*.21):1)
+      for(let j=0;j<8;j++){
+        const a=phase+j*2.4,r=4+11*hash(j,b.x)
+        const cx=x+(cos(a)*r+sway)*k,cy=y+(sin(a)*r*.52+sway*.33)*k
+        const f=sun*(.7+.3*cos(t*1.86+a))
+        // A pool of light and two smaller, offset flecks. Skew their
+        // footprints along the pavement instead of drawing round dots.
+        for(let n=0;n<3;n++){
+          const seed=hash(j*3+n,b.y),size=(n?1.2+1.4*seed:3.2+2.4*seed)*k
+          const px=cx+(n===1?4:n===2?-3:0)*k,py=cy+(n?(seed-.5)*6:0)*k
+          const intensity=f*(n?141:96)
+          for(let v=Math.max(0,Math.floor(py-size*.52));v<Math.min(H,py+size*.52);v++){
+            const dy=(v-py)/size,m=px+dy*size*.69
+            for(let p=Math.max(0,Math.floor(m-size));p<Math.min(W,m+size);p++){
+              const i=p+v*W,d=((p-m)/size)**2+dy*dy*3.7
+              if(d>=1||!ground[i]||zb[i]!==bakedZ[i]||view.air.inside[i])continue
+              const mat=view.material[i]
+              if(mat!==1&&mat!==4&&mat!==9)
+                pix[i]=blendPixel(pix[i],gold,Math.round(intensity*Math.min(1,(1-d)*1.55)))
+            }
           }
         }
       }
