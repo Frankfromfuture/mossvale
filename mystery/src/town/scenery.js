@@ -1,3 +1,4 @@
+import {crossings,northBank,southBank} from './river.js'
 import {softnessAt} from './outskirts.js'
 import {drawGates} from './town-gates.js'
 import {onAvenue,standards,quay,bridgeHalf,gateRoad} from './avenues.js'
@@ -11,7 +12,7 @@ import {parkArt,parkObject} from './park.js'
 import {horizon,landscape} from './horizon.js'
 import {valleyDetails,eventArt} from './promenade.js'
 import {bankX,lip,span,waterLevel,mountainFoot,tide,ease} from './watershed.js'
-import {hash,inPark,eastPark,sand,ocean,noise,shore,random,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
+import {hash,inPark,eastPark,sand,ocean,noise,shore,random,landScale,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
@@ -69,29 +70,55 @@ function tree(A,{x,y,h=3.9,kind}){
   A.id=tag
 }
 function bridge(A,x,i){
-  const central=i===1
-  if(central)A.id=402
+  const {north,south,mid,radius}=crossings[i],central=i===1
   const height=y=>bridgeHeight(y,i)
-  for(let j=0;j<44;j++){
-    const a=j*.25+riverY-5.5,b=a+.25,z=height(a),v=height(b)
-    const c=central?0xd3bfa2:0xb58053
+  const lower=y=>central?Math.max(-1.24,1.55-(y-mid)**2*.18):height(y)-.29
+  const steps=Math.ceil(radius*4)*2,step=radius*2/steps
+  const c=[0xb78153,0xd3bfa2,0xae7650,0x9e7150,0xbc8f60][i]
+  if(central)A.id=402
+  for(let j=0;j<steps;j++){
+    const a=north+j*step,b=a+step,z=height(a),v=height(b)
     A.quad([x-1.93,a,z],[x+1.93,a,z],[x+1.93,b,v],[x-1.93,b,v],tint(c,.99+A.r()*.105))
     if(!central||j%2===0)A.line([x-1.93,a,z],[x+1.93,a,z],tint(c,.72))
     for(const k of [-1,1]){
       const u=x+1.86*k
-      const lower=y=>central?Math.max(-1.24,1.55-(y-riverY)**2*.18):height(y)-.29
       A.quad([u,a,z],[u,b,v],[u,b,lower(b)],[u,a,lower(a)],tint(c,.61+A.r()*.13))
       if(central){
-        A.box(u,a,z-.04,.29,.27,.56,tint(c,.8+A.r()*.18))
-        A.box(u,a,z+.48,.34,.27,.13,c)
+        A.box(u,a,z-.04,.29,step+.02,.56,tint(c,.8+A.r()*.18))
+        A.box(u,a,z+.48,.34,step+.02,.13,c)
         A.line([u+.02,a,lower(a)],[u+.02,b,lower(b)],0x81715d,2)
       }else{
         if(j%5===0)A.box(u,a,-1.17,.23,.23,z+2,timber)
         for(const m of [.36,.76])A.line([u,a,z+m],[u,b,v+m],timber,3)
+        A.line([u,a,z+.82],[u,b,v+.82],0xd2a172)
       }
     }
   }
   A.id=0
+  // Stone thresholds and short splayed wing walls tie the rail ends to
+  // the apron. Leave the full walking surface clear of flowers and posts.
+  for(const sign of [-1,1]){
+    const y=sign===1?south:north
+    for(let j=-4;j<=4;j++){
+      A.box(x+.428*j,y+sign*.19,-.14,.415,.41,.18,j%2?0xc9bb9e:0xd8ccb3)
+    }
+    for(const side of [-1,1]){
+      const u=x+side*1.93
+      A.box(u,y,-1.26,.5,.58,2.08,0x93856e)
+      A.box(u,y,.78,.63,.66,.15,0xe4d6b7)
+      for(let j=1;j<=3;j++){
+        const a=u+side*j*.29,b=y+sign*j*.24,h=.71-j*.14
+        A.box(a,b,-.16,.48,.44,h+.16,0x9e8d71)
+        A.box(a,b,h,.51,.47,.09,0xdac5a5)
+      }
+      if(central||side===sign){
+        A.box(u,y,.92,.19,.19,.36,iron)
+        A.box(u,y,1.24,.28,.28,.37,0xffd988)
+        A.box(u,y,1.6,.41,.41,.09,iron)
+        A.round(u,y,1.69,.16,.16,brass,6,.03)
+      }else pot(A,u,y,.91,i%2?red:cream)
+    }
+  }
 }
 function fence(A,x,y,n,along=false){
   for(let i=0;i<n;i++)if(onAvenue(x+(along?0:i*.56),y+(along?i*.56:0),.15))return
@@ -180,8 +207,8 @@ function fixture(A,o){
       break
     case 'apple':tree(A,o);break
     case 'pier': case 'ferry':
-      dock(A,x,y,y>riverY?-1:1);A.id=101+i
-      if(kind==='ferry')skiff(A,x,y+(y>riverY?-3.5:3.5),blue)
+      dock(A,x,y,y>stream(x)?-1:1);A.id=101+i
+      if(kind==='ferry')skiff(A,x,y+(y>stream(x)?-3.5:3.5),blue)
       else {A.box(x+.64,y,.02,.42,.4,.36,blue);A.line([x+.64,y,.3],[x+1.2,y+1.1,1.51],timber,2)}
       break
     case 'plot':
@@ -230,7 +257,7 @@ function fixture(A,o){
 const greenSlate=0x385e58
 function details(A){
   for(const [x,y,n,side] of [[-24,-22,9,1],[-19,-27,14],[-12,-26,9,1],[-30,-16,9],[23,-19,14],[9,27.95,9],[-14,29,11],[-19,19.9,7,1],[-31,3,6],[28,1.4,10],[13,7.2,7],[2,-21,6,1],[-19.5,6.99,9],[-12,20.3,9]])fence(A,blockX(x*landScale),blockY(y*landScale),n,side)
-  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,1.31],[24.75,1.31],[-15.88,22],[27.6,25.6],[28.42,25.6],[27.6,.77]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
+  for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,1.31],[24.75,1.31],[-15.88,22],[27.6,27],[28.42,27],[27.6,.77]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
@@ -299,6 +326,17 @@ function riverGarden(A){
     }
   }
   for(const sign of [-1,1]){
+    // Break up the stone edge with irregular bands of sedge and gravel.
+    const side=sign<0?northBank:southBank
+    for(let j=0;j<315;j++){
+      const x=A.r()*143-71.5
+      if(bridges.some(b=>Math.abs(x-b)<3.3)||noise(x*.19,sign*8)<.41)continue
+      const y=side(x)-sign*(.15+A.r()*.66)
+      if(objects.some(o=>Math.abs(o.x-x)<1.84&&Math.abs(o.y-y)<3.6))continue
+      const r=.19+A.r()*.43
+      if(A.r()<.7)rock(x,y,-1.13+r*.34,r)
+      else rushes(x,y,-1.17,.58)
+    }
     for(let j=0;j<253;j++){
       const y=-53+A.r()*101,x=bankX(sign,y)
       if(bank(x,y)<2.9||y>tide(x)-1.5||noise(y*.113,sign*12)<.35)continue

@@ -11,7 +11,7 @@ const rounds=[
   [[28,-68],'seedbar','trade',[39,-68],[39,-59],'bistro','parade',[28,-61]],
   [[21,-70],[28,-72],[34,-70],[42,-70],[40,-63],[34,-63],[33,-68]],
   [[-45,-70],[-36,-70],[-32,-63],[-30,-57],[-23,-58],[-17,-70],[-30,-70]],
-  [[-8,-57],[3,-70],[3,-83.6],[-10.4,-83.6],[-10.4,-70],[-16,-68]],
+  [[-15,-56],[-8,-55.5],[-1,-56],[11,-55.5],[17,-57],[25,-56]],
   [[-7,-5],[4,-5],[7,1],[1,5],[-7,4],[-10,-4]],
   [[-20,32],[-13,35],[-5,34],[4,35],[14,34],[22,32]],
   [[39,-5],[46,-5],[52,-6],[51,5],[41,5],[35,3]]
@@ -34,7 +34,7 @@ const laneFor=i=>i<12?i%2:2+Math.floor((i-12)/4)
 export function visitors(s){
   return names.map((name,i)=>{
     const lane=laneFor(i),base=look(residents[(i*7+4)%24]),r=rounds[lane],index=(i*3+farmDay(s))%r.length
-    const [x,y]=r[index],q=closest({x:x+(i%3-1)*.6,y:y+(i%4-2)*.5})
+    const [x,y]=r[index],q=closest({x:x+(i%3-1)*.6,y:y+(i%4-2)*.5},true)
     return {name,id:'roamer'+i,type:'visitor',i:i+28,style:{...base,trim:colors[(i+2)%8],hatColor:colors[(i+5)%8]},color:colors[i%8],
       ...q,lane,index,level:0,yaw:i,step:0,rise:0,path:[],wait:i%5*.7,walking:false,job:anecdotes[lane][0]}
   })
@@ -51,7 +51,7 @@ export function wander(life,dt,walk){
     const trip=rounds[festival&&p.lane>1&&p.i%2===0?1:p.lane]
     p.index=(p.index+(p.i%3===0?-1:1)+trip.length)%trip.length
     const [x,y]=trip[p.index]
-    p.path=route(p,{x:x+(p.i%4-1.5)*.57,y:y+((p.i+p.index)%3-1)*.61})
+    p.path=route(p,{x:x+(p.i%4-1.5)*.57,y:y+((p.i+p.index)%3-1)*.61},true)
     p.wait=1.5+(p.i+p.index)%5
   }
 }

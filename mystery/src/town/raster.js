@@ -2,7 +2,8 @@
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
 import {hill,quay,fountain,onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
-import {hash,clamp,random,noise,street,bank,stream,riverHalf,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
+import {northBank,southBank} from './river.js'
+import {hash,clamp,random,noise,street,bank,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
 import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 // Height tolerance shared by texture sampling and close-up contours.
@@ -14,8 +15,9 @@ export const grain=delta=>.29*delta
 const terrainTone=(x,y)=>noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
 const riverStep=1.15*Z/(2*Y)
 const worldShadowSize=2430
-const bend=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24))
-const bed=Float64Array.from({length:4608},(_,i)=>stream((i-2304+.5)/24-riverStep))
+const sections=(side,step=0)=>Float64Array.from({length:4608},(_,i)=>side((i-2304+.5)/24-step))
+const near=sections(northBank),far=sections(southBank)
+const wetNear=sections(northBank,riverStep),wetFar=sections(southBank,riverStep)
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
@@ -257,7 +259,7 @@ export class Art{
         const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
         if(north<0||coast>7.1)continue
         const i=v*w+u-origin,section=2305+2*(v-oy)+u-ox
-        const river=Math.abs(y-bend[section])-riverHalf
+        const river=Math.max(near[section]-y,y-far[section])
         let c=0
         const speck=hash(u,v)
         // Cobblestones use their own seams and hash, so skip both noise fields.
@@ -366,7 +368,7 @@ export class Art{
         }
         if(this.z[i]>=-1.15)continue
         const wx=x-1.15*Z/(2*Y),wy=y-1.15*Z/(2*Y)
-        const b=Math.abs(wy-bed[section])-riverHalf
+        const b=Math.max(wetNear[section]-wy,wy-wetFar[section])
         if(b<.02){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
           c=b>-.32?0x92cfb9:b>-.89?0x4caaa0:b>-1.6?0x268d8b:0x1d757b
@@ -400,7 +402,7 @@ export class Art{
       // Moist crevices on the quay, stone bridge and shaded foundations.
       if(this.sun&&mat[i]===0&&h<.62&&h> -1.24){
         const masonry=this.tag[i]===402||this.tag[i]>0&&this.tag[i]<=100||h<0
-        const nearWater=Math.abs(y-15)<7&&Math.abs(bank(x,y))<1
+        const nearWater=y>8&&y<30&&Math.abs(bank(x,y))<1
         if((masonry||nearWater)&&(h<0||ao||shade>1||nearWater)){
           const f=noise(x*1.65,y*1.41+h*4)+hash(u>>1,v>>1)*.36-Math.max(h,0)*.68
           if(f>.63)c=mix(c,f>.94?0x668143:0x465e42,Math.min(.8,(f-.63)*2.1))
@@ -409,7 +411,7 @@ export class Art{
       if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
       if(this.sun&&h>0&&h<11&&mat[i]!==1&&mat[i]!==9){
-        const river=y>2&&y<23,pond=!river&&(x< -39||x>53)&&y> -25&&y<1
+        const river=y>2&&y<30,pond=!river&&(x< -39||x>53)&&y> -25&&y<1
         if(river||pond){
           // Reflect a surface of height h through the water plane. A source
           // outside the viewport still reaches the same point while panning.

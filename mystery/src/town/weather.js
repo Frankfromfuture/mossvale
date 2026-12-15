@@ -1,6 +1,7 @@
 import {fountain} from './avenues.js'
 import {parkShift} from './survey.js'
 import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
+import {halfWidth} from './river.js'
 import {clamp,mod,hash,noise,stream} from './world.js'
 import {lip,span,tide,outlet} from './watershed.js'
 import {raining} from './life.js'
@@ -86,7 +87,7 @@ export class Weather{
     if(mat===9)d=y
     else if(mat===1){
       if(Math.abs(x)>65&&lip(x,y)<1.35){this.offshore(i,x,y);return}
-      d=y-stream(x)
+      d=(y-stream(x))*4.5/halfWidth(x)
     }
     else if(mat===4||mat===5){
       d=y-tide(x)

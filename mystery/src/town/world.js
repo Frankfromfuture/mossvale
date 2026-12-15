@@ -1,6 +1,8 @@
-import {avenues,frontage,verge,onAvenue,quay,hill,standards,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
+import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} from './river.js'
+export {bridges,bank,bridgeHeight,stream} from './river.js'
+import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
-import {sites,posts,upperRoads,farmBounds,snowfield,market} from './highland.js'
+import {sites,posts,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {floorPlan} from './floor-plan.js'
 // In metres. Positive X goes down-right, positive Y down-left.
@@ -25,7 +27,7 @@ export function noise(x,y) {
 // in metres. Door centres must stay aligned to the half-metre walking grid.
 export const landScale=Math.sqrt(1.30)
 export const lot=n=>Math.round(n*landScale*2)/2
-export const riverY=15,riverHalf=4.5,railX=39.4+parkShift
+export const riverY=crossings[1].mid,railX=39.4+parkShift
 export function districtPoint(x,y){
   if(y>=32)return {x:x+(x<0?-1:2),y:y+5}
   return {x:x*landScale,y:y*landScale}
@@ -76,9 +78,9 @@ for(const b of houses){
 }
 // Entrances in older saves are in street coordinates. Inside a house the
 // save already has the room id and local coordinates, which take priority.
-export function oldFrontage(p){
+export function oldFrontage(p,waterOnly=false){
   for(const b of houses){
-    if(!frontage[b.id])continue
+    if(!frontage[b.id]||waterOnly&&!waterfront[b.id])continue
     const a=addresses[b.i],x=half(blockX(a.x)),y=half(blockY(a.y))
     if(Math.abs(p.x-x)<1.18&&Math.abs(p.y-y-b.d/2-1)<1.02)return b.door
   }
@@ -93,17 +95,6 @@ export function entrance(p){
   return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
 }
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
-export const bridges=[-26,-1,23,-55,55].map((x,i)=>i===1?hill.x:half(blockX(x)))
-export function stream(x){
-  // Called for every newly visible river pixel. Avoid per-pixel arrays.
-  let nearest=Infinity
-  for(let i=0;i<bridges.length;i++)nearest=Math.min(nearest,Math.abs(x-bridges[i]))
-  const sway=clamp((nearest-2.3)*.32,0,1)
-  const bend=sway*(Math.sin(x*.35)*1.27+Math.sin(x*.2)*.69)
-  // Keep a grass lip between the promenade and the tightest river bends.
-  return riverY+(bend<0?bend*.56:bend)
-}
-export function bank(x,y){return Math.abs(y-stream(x))-riverHalf}
 // The side streams meander past both quays and empty into the bay. The
 // western half of the beach curves around the original skating ramp.
 const beachWave=x=>.88*Math.sin((x-2)*.32)+.45*Math.sin((x-2)*.74)
@@ -181,24 +172,20 @@ export function ground(x,y){
   if(i<0)return -1.15
   return bridgeHeight(y,i)
 }
-export function bridgeHeight(y,i){
-  return Math.max(0,1-((y-riverY)/5.5)**2)*(i===1?2.22:.42)
-}
 export const plaza=(x,y)=>((x-.5)/12.2)**2+((y+4.38)/8.1)**2<1
 export const roads=[
  [-36,5,-30,5,1.22],[-33,3,-33,5,1.1],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
  [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],
  [-26,-29,21,-29,1.18],[-15,-29,-15,-17,1],[-6,-30,-6,-28,.96],[10,-31,10,-28,1],[21,-29,21,-17,1],
  [-20,30,23,30,1.12],[-19,27,-19,30,.92],[-6,30,-6,33,.9],[13,30,13,33,1],[20,27,20,31,.97],
- [32,5,38,5,1],[38,-12,38,6,1],[-35,19,-22,19,.9],[24,19,33,19,.95],
+ [32,5,38,5,1],[38,-12,38,6,1],
  [-30,-7,31,-7,1.3],[-22,-19,21,-19,1.25],
- [-25,27,23,27,1.3],[-24,19,26,19,1],
+ [-25,27,23,27,1.3],
  [-23,-14,-23,8,1],
- [16,-21,16,5,1.06],[26,-10,26,7,.9],[20,17,20,27,1.15],
- [-20,17,-20,27,1],[-23,5,-23,9,1.25],[20,4,20,9,1.35]
+ [16,-21,16,5,1.06],[26,-10,26,7,.9]
 ].map(([x1,y1,x2,y2,r])=>[lot(x1),lot(y1),lot(x2),lot(y2),Math.round(r*1.375*100)/100])
 roads.push([-46,-15,-38,-15,1.08],[-44,-20,-44,-14,.92],[-44,-20,-37,-20,.9],
-  [33,22,40,22,1.21],[40,16,40,22,1.04],[42,-12,46,-12,1.05],
+  [42,-12,46,-12,1.05],
   [18,34,28,34,1.18],[-26,34,-21,34,1.08],[-26,30,-26,34,1.1])
 roads.push(...extensions)
 for(let i=0;i<roads.length;i++)roads[i]=roadBounds(roads[i])
@@ -206,7 +193,7 @@ roads.push(...upperRoads,...avenues)
 for(const b of houses){
   const {x,y:base}=addresses[b.i],y=base+b.d/2+1
   if(frontage[b.id]){
-    const lane=b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
+    const lane=waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
     roads.push([b.x,Math.min(b.door.y-1,lane),b.x,Math.max(b.door.y,lane),1.3])
     continue
   }
@@ -235,6 +222,7 @@ for(const road of roads){
 export function street(x,y,original=false) {
   if(!original&&gateRoad(x,y))return -1
   let m=x< -34?gardenWalk(x,y):x>38&&y> -26&&y<9?musicWalk(x,y):5
+  if(y>=7&&y<=36)m=Math.min(m,riversideWalk(x,y))
   const nearby=roadCells.get(cell(x,y))
   if(!nearby)return m
   for(let i=0;i<nearby.length;i++){
@@ -274,9 +262,14 @@ fixtures.push(['park','榉树公园',-38.75,5.43,.32],['duck','睡莲池',-44.06
   ['bench','东堤长椅',38.25,22.9,.65],['wild','山坡野花',-19.5,-35,.55])
 const eastIndex=fixtures.length
 fixtures.push(...additions)
+// Keep public landings with their piers, lamps and activity markers.
+const northQuay=new Set([3,12,13,22,26,35,36,38,39,42,46,47,55,121,122])
+const southQuay=new Set([5,33,34,37,40,41,43,60,75,156,163])
 export const objects=fixtures.map(([kind,name,x,y,r],i)=>{
   const q=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
   const pt=verge(i,survey(q.x,q.y))
+  if(northQuay.has(i))pt.y=Math.max(9.12,northBank(pt.x)-(kind==='lamp'||kind==='apple'?1.17:.79))
+  if(southQuay.has(i))pt.y=southBank(pt.x)+(kind==='ferry'?.81:1.18)
   return {kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
 })
 export const parkGate=objects[parkIndex],windPark=objects[eastIndex]
@@ -303,7 +296,7 @@ export const games=[
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>{
   const pt=i===0||id==='snowball-fight'?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
-  const linked={angle:12,orchard:9,chime:22}[id]
+  const linked={angle:12,orchard:9,slalom:34,chime:22}[id]
   const spot=linked?objects[linked]:i===1||roof||id==='snowball-fight'?pt:survey(pt.x,pt.y)
   return {id,name,x:spot.x,y:spot.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
 })
@@ -364,17 +357,22 @@ for(const [x,y,h,kind] of [[43,-8,5.3,'blossom'],[43,-13.6,4.6,'amber'],[47.5,-1
 }
 
 // Geometry and walking use the same grid outdoors and in the cutaway rooms.
-export function walkingGrid(limit,resolution,weight){
+export function walkingGrid(limit,resolution,weight,privateAt){
   const origin=limit*resolution+1,W=2*origin+1,count=W*W,cost=new Float32Array(count)
   const dir=[1,-1,W,-W,W+1,W-1,1-W,-W-1]
   const nx=i=>(i%W-origin)/resolution,ny=i=>((i/W|0)-origin)/resolution
   const index=(x,y)=>(Math.round(y*resolution)+origin)*W+Math.round(x*resolution)+origin
   const point=i=>({x:nx(i),y:ny(i)})
-  for(let i=0;i<count;i++)if(Math.abs(nx(i))<limit&&Math.abs(ny(i))<limit)cost[i]=weight(nx(i),ny(i))
+  const restricted=new Uint8Array(count)
+  for(let i=0;i<count;i++)if(Math.abs(nx(i))<limit&&Math.abs(ny(i))<limit){
+    const x=nx(i),y=ny(i)
+    cost[i]=weight(x,y)
+    if(privateAt?.(x,y))restricted[i]=1
+  }
   function canWalk(x,y){return Math.abs(x)<limit&&Math.abs(y)<limit&&!!cost[index(x,y)]}
-  function closest({x,y}){
+  function closest({x,y},publicOnly=false){
     const i=index(clamp(x,-limit,limit),clamp(y,-limit,limit))
-    if(cost[i])return point(i)
+    if(cost[i]&&!(publicOnly&&restricted[i]))return point(i)
     let nearest=-1,best=Infinity
     const cx=i%W,cy=i/W|0
     for(let r=1;r<W;r++){
@@ -384,7 +382,7 @@ export function walkingGrid(limit,resolution,weight){
         for(let col=cx-r;col<=cx+r;col+=step){
           if(col<1||col>=W-1)continue
           const j=row*W+col
-          if(!cost[j])continue
+          if(!cost[j]||publicOnly&&restricted[j])continue
           const d=(nx(j)-x)**2+(ny(j)-y)**2
           if(d<best||d===best&&j<nearest){nearest=j;best=d}
         }
@@ -419,8 +417,8 @@ export function walkingGrid(limit,resolution,weight){
     if(size)put(i,tail)
     return best
   }
-  function route(a,b) {
-    const to=closest(b.door||b),end=index(to.x,to.y),start=index(a.x,a.y)
+  function route(a,b,publicOnly=false) {
+    const to=closest(b.door||b,publicOnly),end=index(to.x,to.y),start=index(a.x,a.y)
     if(!cost[start]||start===end)return []
     size=1;put(0,start)
     price.fill(Infinity);visited.fill(0);price[start]=0
@@ -433,10 +431,16 @@ export function walkingGrid(limit,resolution,weight){
         return path.reverse()
       }
       visited[here]=1
+      // A dismissed guest may walk out, but cannot re-enter or cut across
+      // a private corner diagonally. Public routes share the same grid.
+      const outside=publicOnly&&!restricted[here]
       for(const offset of dir){
         const j=here+offset,diag=Math.abs(offset)>W/2&&offset%W!==0
-        if(visited[j]||!cost[j])continue
-        if(diag&&(!cost[here+(offset<0?-W:W)]||!cost[j-(offset<0?-W:W)]))continue
+        if(visited[j]||!cost[j]||outside&&restricted[j])continue
+        if(diag){
+          const step=offset<0?-W:W,a=here+step,b=j-step
+          if(!cost[a]||!cost[b]||outside&&(restricted[a]||restricted[b]))continue
+        }
         const v=price[here]+(diag?1.41421356:1)*cost[j]
         if(v>=price[j])continue
         const slot=price[j]===Infinity?size++:position[j]
@@ -525,4 +529,4 @@ export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
   if(obstacles)for(const o of obstacles)if((x-o.x)**2+(y-o.y)**2<o.rr)return 0
   if(onAvenue(x,y))return 1
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1.09:1.38
-})
+},inFarm)

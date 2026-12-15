@@ -4,18 +4,23 @@ import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
 import {items,title,startFarm,advanceFarm,dateOf} from './farm.js'
-import {farmEntry,resurvey,site} from './highland.js'
+import {farmEntry,resurvey,site,inFarm} from './highland.js'
 import {weather,residents,workLines} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
-const stops=objects.filter(o=>['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
+const stops=objects.filter(o=>!inFarm(o.x,o.y)&&['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
 export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:farmEntry.x,y:farmEntry.y},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
 // the current flight, so the walker always rejoins the grid at a landing.
-export function pathTo(a,b,level=b.level||0){
+export function pathTo(a,b,level=b.level||0,publicOnly=false){
+  const target=b.door||b
+  if(publicOnly&&inFarm(target.x,target.y)){
+    b=closest(target,true)
+    level=0
+  }
   const path=[]
   let here=a,at=a.level||0
   if(a.flight){
@@ -28,7 +33,7 @@ export function pathTo(a,b,level=b.level||0){
   const climb=(room,dir)=>{
     const up=dir>0,low=up?at:at-1
     const start=closest(room.landings[up?0:1]),end=closest(room.landings[up?1:0])
-    path.push(...route(here,start))
+    path.push(...route(here,start,publicOnly))
     const flight={to:at+dir,start,from:at}
     for(let i=0;i<=10;i++){
       const f=up?i/10:1-i/10
@@ -40,7 +45,7 @@ export function pathTo(a,b,level=b.level||0){
   }
   if(origin)while(at>(origin===dest?level:0))climb(origin,-1)
   if(dest)while(at<level)climb(dest,1)
-  path.push(...route(here,b))
+  path.push(...route(here,b,publicOnly))
   a.path=path;a.walking=!!path.length
 }
 export function walk(a,amount){
@@ -86,6 +91,8 @@ function meeting(s,p,slot){
   const index=seat<3?seat:(seat+d)%3
   return gatherings[outings[slot][index]]
 }
+export const farmMember=p=>p.home==='farmstead'||p.work==='farmstead'
+const hasPass=(s,p)=>farmMember(p)||s.farmGuests?.includes(p.id)
 export function plan(s,p,slot=programme(s)){
   if(p.i>=residents.length&&p.profile){
     const minute=Math.floor(s.minutes),sky=climate(s)
@@ -108,6 +115,10 @@ export function plan(s,p,slot=programme(s)){
   const turn=(p.i+day(s)*5)%24
   if(dateOf(day(s)).date===10&&h>=10&&h<18&&turn<13)return ['visit','去风谷集看花车',turn%2?site.parade:site.trade]
   if(h>=8&&h<11.5&&turn<6){
+    if(!hasPass(s,p)){
+      if(turn===0)return ['visit','去种行取种子',byId.nursery]
+      if(turn===4)return ['visit','去牧社买牛奶',byId.dairy]
+    }
     const [spot,task]=[[site.ship,'帮农庄装车'],[site.seedbar,'挑选菜种'],[site.grove,'去松林收柴'],[site.trade,'在集市买菜'],[site.well,'来农庄打水'],[site.bistro,'逛野餐摊']][turn]
     return ['visit',task,spot]
   }
@@ -163,9 +174,9 @@ export class Life {
           break
         }
       }
-      if(!(data.townPlan>=4))outside=oldFrontage(outside)
+      if(!(data.townPlan>=6))outside=oldFrontage(outside,data.townPlan>=4)
     }
-    s.townPlan=5
+    s.townPlan=6
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
@@ -179,6 +190,7 @@ export class Life {
     const legacy=s.special||Object.values(savedEdits).find(r=>specialId.test(r?.id))
     const extra=profile(legacy)
     if(extra&&specialId.test(extra.id))roster.push(townPerson(extra))
+    s.farmGuests=roster.filter(p=>Array.isArray(s.farmGuests)&&s.farmGuests.includes(p.id)).map(p=>p.id)
     s.edits={}
     delete s.special
     const names=new Set()
@@ -195,14 +207,14 @@ export class Life {
       const goal=plan(s,p)[2],target=goal.door||goal
       const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
-      return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1})),...blank(),wait:0,social:0,inside:false}
+      return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1},!hasPass(s,p))),...blank(),wait:0,social:0,inside:false}
     })
     s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
     this.assignBedrooms()
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
     for(const p of this.people)if(p.phase==='home'){
-      Object.assign(p,closest(p.destination))
+      Object.assign(p,closest(p.destination,!hasPass(s,p)))
       p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
       p.path=[];p.inside=true;p.walking=false
     }
@@ -303,6 +315,20 @@ export class Life {
     p.friend=other?.name||''
     p.social=other?1:0
   }
+  canEnterFarm(p){
+    return p===this.hero||this.company?.person===p||hasPass(this.s,p)
+  }
+  toggleFarmGuest(p){
+    const {farmGuests}=this.s
+    const i=farmGuests.indexOf(p.id)
+    if(i<0)farmGuests.push(p.id)
+    else farmGuests.splice(i,1)
+    // Replan even when the current destination did not change. A previous
+    // route to the market may have used the farm as a shortcut.
+    p.phase=null
+    this.routeNPCs()
+    return i<0
+  }
   routeNPCs(reset=false){
     const slot=programme(this.s)
     for(const p of this.people){
@@ -332,7 +358,7 @@ export class Life {
       const used=new Set(this.people.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
       p.destination=slots.find(v=>!used.has(v))||slots[p.i%slots.length]
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
-    p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0)
+    p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0,!this.canEnterFarm(p))
   }
   stand(all=false){
     this.appointment=null

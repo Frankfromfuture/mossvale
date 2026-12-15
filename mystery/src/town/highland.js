@@ -26,6 +26,10 @@ export const farmEntry={x:-4,y:-78.5,name:'露珠农庄',id:'farm'}
 // The south gate stays on the old street. A second strip of equal depth
 // continues up the valley, with a gate directly onto the snowfield.
 export const farmBounds={west:-16.1,east:15.6,south:-64.45,north:-116.15}
+export function inFarm(x,y){
+  const {west,east,south,north}=farmBounds
+  return x>=west&&x<=east&&y>=north&&y<=south
+}
 export const snowfield={x:-24,y:-96}
 export const upperEntry={x:-4,y:-94.5,name:'山脚田',id:'farm'}
 export const halfBeds=12,fieldCount=2*halfBeds

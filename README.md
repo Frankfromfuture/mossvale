@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.35.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.36.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -36,6 +36,8 @@
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
 滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图，在「交通」里选滨河大道西口或东口，就能走到门前。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+
+三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
 露珠农庄往北扩了一倍。从农舍往山里走，穿过屋后田就到山脚田。两片田一共能种 24 块，草棚每天可以取两捆干草。出西门就是杉林雪场。新玩家从田边出发，老玩家点「农庄」或按 F，再点「回农庄」。收下第一茬麦子，选一包种子播进空地，浇透水。把收成装上出货车，在农舍睡一晚，第二天早上就能拿到钱。想找木料、菌子和矿石，往西去萤石谷。买种子、卖收成或接订单，去农庄东边的风谷集。按 M 打开地图，点「集市」就能选摊位。攒够材料，可以开新垄，养鸡和羊，建蜂箱、果园、酿造台和玻璃暖房。每季 12 天，初十来会馆参加展会。
 
@@ -143,7 +145,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.35.0** · [Full changelog](CHANGELOG.md)
+Current version **0.36.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -170,6 +172,8 @@ Tap a resident’s speech bubble, type a message and press 发送. Open 更多 t
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
 Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M and choose 交通 to walk to either gate or a junction.
+
+The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
 Dewdrop Farm has doubled in area. Walk north past the original fields to reach the new foothill plots. The two fields have room for 24 beds in all. Pick up two bundles of hay a day from the loft or take the west gate to the snow court. New players start beside the wheat. In an existing save, press F or open 农庄, then choose 回农庄. Harvest your first crop, sow the empty bed and water it. Load the cart and sleep at the farmhouse to collect your earnings in the morning. Head west for timber, mushrooms and ore. To buy seeds, sell produce or fill orders, visit the market just east of the farm. Press M and select 集市 to find the stalls. Expand your fields, raise hens and sheep, tend bees, plant an orchard and build a processing bench and a glasshouse. Each season lasts twelve days, with a fair on the tenth.
 

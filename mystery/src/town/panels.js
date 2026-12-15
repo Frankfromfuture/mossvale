@@ -1,7 +1,7 @@
 import {junctions} from './avenues.js'
-import {sites,market,districtName,halfBeds} from './highland.js'
+import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
-import {title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
+import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
 import {remember,greeting} from './company.js'
 import {attachTalk} from './conversation.js'
@@ -253,7 +253,21 @@ export class Panels{
       if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
       if(page==='more')return this.btn('送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))+
         this.btn('陪坐',()=>this.app.slow.start('sit',p))+this.btn('散步',()=>this.app.slow.start('walk',p))+
-        this.btn('资料',()=>this.app.residents.open(p))+this.btn('返回',()=>onTopic('hello'))
+        this.btn('农庄',()=>onTopic('farm'))+this.btn('资料',()=>this.app.residents.open(p))+this.btn('返回',()=>onTopic('hello'))
+      if(page==='farm'){
+        const invite=this.btn('一起去农庄',()=>{
+          if(life.hero.flight)return this.show('下了楼梯再出发吧。')
+          this.app.slow.start('walk',p)
+          this.app.go({...farmEntry,type:'junction'})
+        },'strong')
+        const pass=farmMember(p)?'':this.btn(s.farmGuests.includes(p.id)?'取消常客':'设为常客',()=>{
+          const added=life.toggleFarmGuest(p)
+          this.app.save()
+          onTopic('farm')
+          this.app.toast(added?p.name+'可以随时来农庄了。':'以后再来农庄，要先邀请'+p.name+'。')
+        })
+        return invite+pass+this.btn('返回',()=>onTopic('more'))
+      }
       const question=this.btn('聊聊近况',news)
       if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
       return ask()+question+this.btn('更多',()=>onTopic('more'),'more')
