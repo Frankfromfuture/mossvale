@@ -31,11 +31,11 @@ function where(life,p){
   const room=roomAt(p)
   return (room?room.house.name+(p.level?' '+(p.level+1)+' 层':''):p.to.name+'附近')+' · '+(p.social>0?'和'+p.friend+'聊天':p.task)
 }
-function banner(d,build){
+function banner(d,build,status=''){
   const t=editDetails(d)
   const bio=[t.tie,Number.isFinite(d.age)?d.age+' 岁':'',t.job].filter(Boolean).join(' · ')
   const about=[t.traits,t.likes].filter(Boolean).join(' · ')||t.features
-  return '<div class="guest-banner"><div class="guest-face">'+face(build)+'</div><div><b data-name>'+escape(d.name||'街坊')+'</b>'+
+  return '<div class="guest-banner"><div class="guest-face">'+face(build)+'</div><div><b data-name>'+escape(d.name||'街坊')+status+'</b>'+
     '<small data-bio>'+escape(bio)+'</small>'+(about?'<small data-traits>'+escape(about)+'</small>':'')+'</div></div>'
 }
 function identity(d){
@@ -133,6 +133,15 @@ function agendaFor(s,p){
   return rows
 }
 
+// A pixel arch behind the same portrait used on the street and in dialogue.
+const windowArt='<svg class="portrait-view" viewBox="0 0 32 34" shape-rendering="crispEdges" aria-hidden="true">'+
+  '<path fill="#a7663d" d="M10 0H22V1H25V3H28V6H30V9H31V12H32V33H30V34H2V33H0V12H1V9H2V6H4V3H7V1H10Z"/>'+
+  '<path fill="#ffcf7f" d="M10 1H22V2H25V4H27V6H29V9H30V12H31V32H1V12H2V9H3V6H5V4H7V2H10Z"/>'+
+  '<path fill="var(--sky)" d="M11 2H21V3H24V5H27V8H29V12H30V30H2V12H3V8H5V5H8V3H11Z"/>'+
+  '<path fill="#fff7d9" d="M3 13H5V11H9V13H12V15H3ZM23 16H26V14H28V16H30V18H23Z"/>'+
+  '<path fill="var(--hill)" d="M2 21H5V19H8V20H11V24H20V22H25V20H28V19H30V30H2Z"/>'+
+  '<path fill="#fff1ae" d="M2 30H30V31H2Z"/><path fill="#cd8148" d="M1 32H31V33H1Z"/></svg>'
+
 export class ResidentUI{
   constructor(ui){this.ui=ui;this.life=ui.life}
   star(p){
@@ -149,18 +158,23 @@ export class ResidentUI{
   }
   list(){
     const {ui,life}=this
+    let last,scroll=0
     ui.push(()=>({
-      title:'镇上居民 · '+life.people.length,big:true,badge:'people',kind:'residents town-roster',
-      html:meta('点头像看日程，点星星在街上和地图上标出这位街坊。')+
-        '<div class="resident-list">'+life.people.map(p=>{
-          const label=p.name+' · '+escape(p.job)
-          const status=life.s.favours[p.id]===1?'有约':icon('heart')+(life.s.hearts[p.id]||0)
-          return '<div class="resident-entry" data-resident="'+p.id+'">'+
-            ui.row(label,where(life,p),status,()=>this.open(p),face(p))+
-            '<div class="resident-tools">'+this.star(p)+
-            '<button class="resident-edit" aria-label="编辑'+p.name+'"'+ui.bind(()=>this.edit(p)) +'>编辑</button>'+
-            '<button class="resident-go" aria-label="去找'+p.name+'"'+ui.bind(()=>ui.app.go(p))+'>去找</button></div></div>'
-        }).join('')+'</div>'
+      title:'镇上居民 · '+life.people.length,big:true,badge:'people',kind:'town-roster'+(life.people.length===25?' five-across':''),
+      html:'<div class="resident-list">'+life.people.map(p=>{
+        const star=life.starred(p)
+        const open=()=>{last=p.id;scroll=ui.layer.querySelector('.body').scrollTop;this.open(p)}
+        return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+
+          '" title="'+escape(p.name+' · '+p.job+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
+          '<span class="portrait-window">'+windowArt+face(p)+(star?icon('star'):'')+'</span>'+
+          '<span class="portrait-name">'+p.name+'</span></button>'
+      }).join('')+'</div>',
+      ready:root=>{
+        if(!last)return
+        root.querySelector('.body').scrollTop=scroll
+        const portrait=root.querySelector('[data-resident="'+last+'"]')
+        queueMicrotask(()=>portrait?.focus({preventScroll:true}))
+      }
     }))
   }
   open(p){
@@ -169,8 +183,9 @@ export class ResidentUI{
       const d=p.profile||residentDraft(p)
       const time=mod(life.s.minutes,1440),agenda=agendaFor(life.s,p),active=agenda.findLast(r=>r.t<=time)
       const recent=memories(life.s,p).slice(0,3)
+      const bond='<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
       return {title:'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p)+meta('住处　'+byId[p.home].name+'　·　'+where(life,p))+
+        html:banner(d,p,bond)+meta('住处　'+byId[p.home].name+'　·　'+where(life,p))+
         '<div class="resident-profile-tools">'+this.star(p)+actions(ui.btn('编辑人物',()=>this.edit(p))+ui.btn('去找'+p.name,()=>ui.app.go(p),'strong'))+'</div>'+
         actions(ui.btn('一起散步',()=>ui.app.slow.start('walk',p))+ui.btn('请来喝茶',()=>ui.app.slow.trip('home',p,byId.home)))+
         head('今天的打算')+'<div class="guest-agenda">'+agenda.map(r=>'<div class="'+(r===active?'now':'')+'"><time>'+clock(r.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>').join('')+'</div>'+

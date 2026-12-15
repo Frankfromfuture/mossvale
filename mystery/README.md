@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.28.0** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.28.1** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-点「居民」或按 N、P 打开名册。每位街坊都能编辑，点头像看日程，点「去找」走到身边。可以同时给几位街坊标星，他们头顶和地图上会出现小金星。旧存档里创建的人也在名册中。
+点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
 在「相识」里写下关系近况、成长背景和外貌。「日常」可以填写职业、性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。「口吻」可以写见面第一句话，或从聊天截图里提炼说话习惯。截图在本机识别，确认过的口吻和人物资料会用于在线对话。
 
@@ -36,11 +36,11 @@
 
 ## English
 
-Current version **0.28.0** · [Full changelog](../CHANGELOG.md)
+Current version **0.28.1** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the day’s plans or choose 去找 to meet up. Star several people to see small gold stars above their heads and on the map. Characters from earlier saves appear in the same directory.
+Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. Write a greeting and speech style, or review one side of a chat screenshot on your device. Online conversations use the profile and the style you confirm.
 
