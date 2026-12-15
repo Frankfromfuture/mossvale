@@ -1,12 +1,18 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
-import {hash,clamp,random,noise,street,bank,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
+import {hash,clamp,random,noise,street,bank,stream,riverHalf,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
 import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 // Height tolerance shared by texture sampling and close-up contours.
 export const SURFACE_STEP=.22
 // Local material variation only. Keep broad planes quiet between seams.
-export const grain=delta=>.38*delta
+export const grain=delta=>.29*delta
+// Orthographic samples advance by multiples of 1/24 m. Reuse the two
+// shoreline profiles for all rows sharing that x, including the sunken bed.
+const terrainTone=(x,y)=>noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
+const riverStep=1.15*Z/(2*Y)
+const bend=Float64Array.from({length:4224},(_,i)=>stream((i-2112+.5)/24))
+const bed=Float64Array.from({length:4224},(_,i)=>stream((i-2112+.5)/24-riverStep))
 export const rgb=(r,g,b)=>clamp(r|0,0,255)*65536+clamp(g|0,0,255)*256+clamp(b|0,0,255)
 export const tint=(c,f)=>rgb((c>>16)*f,(c>>8&255)*f,(c&255)*f)
 export const mix=(a,b,t)=>rgb((a>>16)*(1-t)+(b>>16)*t,(a>>8&255)*(1-t)+(b>>8&255)*t,(a&255)*(1-t)+(b&255)*t)
@@ -84,6 +90,10 @@ export class Art{
       this.sun=new Uint8Array(n)
     }
     this.chimneys=[]
+    this.windows=[]
+    // Only allocate rows that receive an actual reflection.
+    this.mirror=[]
+    this.folded=new Map()
     this.color=new Uint32Array(n)
     this.tag=new Uint16Array(n)
     this.mat=new Uint8Array(n)
@@ -108,6 +118,8 @@ export class Art{
       const j=i&127
       a.z[j]=this.z[i];a.color[j]=tint(this.color[i],.94);a.tag[j]=this.tag[i];a.mat[j]=this.mat[i]
     }
+    if((fx===10||fx===11)&&this.mat[i]!==fx)
+      this.folded.set(i,{z:this.z[i],c:this.color[i],tag:this.tag[i],mat:this.mat[i]})
     this.z[i]=z;this.color[i]=c;this.tag[i]=this.id;this.mat[i]=fx
   }
   // Interpolate height in both projections. Along either viewing ray the
@@ -201,19 +213,25 @@ export class Art{
       this.put(hi*this.w+lo,z-j/19+Math.sqrt(Math.max(0,1-d))*.55*r,col,rough>.3?3:this.fx)
     }
   }
-  terrain(first=0,end=this.w){
+  terrain(first=0,end=this.w,origin=0){
     const {w,h,ox,oy}=this
     for(let u=first;u<end;u++){
       let last=-1
-      for(let v=0;v<h;v++){
-        const diff=(u+.5-ox)/X,sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
+      const diff=(u+.5-ox)/X
+      const start=Math.max(0,Math.floor(oy+Y*Math.max(-174-diff,-146+diff)))
+      const stop=Math.min(h,Math.ceil(oy+Y*Math.min(174-diff,130+diff)))
+      for(let v=start;v<stop;v++){
+        const sum=(v+.5-oy)/Y,x=(sum+diff)*.5,y=(sum-diff)*.5
         const ax=Math.abs(x)
         if(ax>87||y< -73||y>65)continue
         const north=y< -54?y-mountainFoot(x):32,coast=y>34?y-tide(x):-24
         if(north<0||coast>7.1)continue
-        const i=v*w+u,river=bank(x,y)
+        const i=v*w+u-origin,section=2113+2*(v-oy)+u-ox
+        const river=Math.abs(y-bend[section])-riverHalf
         let c=0
-        const speck=hash(u,v),n=noise(x*.9,y*.9)*.6+noise(x*.2,y*.2)*.4
+        const speck=hash(u,v)
+        // Cobblestones use their own seams and hash, so skip both noise fields.
+        let n=ax>61||y>34?terrainTone(x,y):0
         if(ax>61&&coast<=0){
           const side=lip(x,y),rise=2.65+.74*noise(x*.73,y*.68)
           // Ease the quay down at both river mouths. Project the water edge
@@ -267,8 +285,9 @@ export class Art{
             last=v
             continue
           }
-          const east=eastPark(x,y),park=east||x< -34&&inPark(x,y)
+          const east=eastPark(x,y),park=east||x< -35&&x> -52&&y> -17&&y<11&&inPark(x,y)
           if(park){
+            if(!n)n=terrainTone(x,y)
             const rim=(east?koiPool(x,y):pond(x,y))+(speck-.5)*.052
             if(rim<.065){
               const base=rim>-.01?0x9aa679:rim>-.115?0x86c7a1:rim>-.33?0x4bb5a1:rim>-.61?0x318984:0x246f79
@@ -298,13 +317,17 @@ export class Art{
             c=tint(0xc59a52,1.095+grain((speck-.5)*.27)-.35*(Math.sin(x*9)>.55))
           }else{
             mat=8
+            if(!n)n=terrainTone(x,y)
             const f=n+grain((speck-.5)*.22)
             c=f<.24?0x668445:f<.36?0x829b4a:f<.47?0x95ac52:f<.57?0x9eb557:f<.7?0xb3c461:0xc1cc71
             if(speck<.065)c=tint(c,1-grain(.18))
             if(north<7)c=mix(c,n>.52?0x708e43:0x526f3c,.72*ease(1-north/7))
           }
           this.put(i,0,c,mat);last=v
-          if(river<.25)this.shadow[dot(x,y,this.shadowSize)]=0
+          if(river<.25){
+            if(this.bankShade)this.bankShade.push(dot(x,y,1602))
+            else this.shadow[dot(x,y,this.shadowSize)]=0
+          }
         }else if(last>0&&v-last<Z*1.15){
           const l=v-last
           c=l>14?0x57615c:l<3?0x6f695b:0xaa9f88
@@ -312,7 +335,7 @@ export class Art{
         }
         if(this.z[i]>=-1.15)continue
         const wx=x-1.15*Z/(2*Y),wy=y-1.15*Z/(2*Y)
-        const b=bank(wx,wy)
+        const b=Math.abs(wy-bed[section])-riverHalf
         if(b<.02){
           const r=noise(u*.12,v*.43)*.5+noise(wx,wy)*.32+speck*.18
           c=b>-.32?0x92cfb9:b>-.89?0x4caaa0:b>-1.6?0x268d8b:0x1d757b
@@ -330,7 +353,8 @@ export class Art{
     let {x0=w,x1=0,y0=this.h,y1=0}=this.bounds||{}
     const offsets=[1,-1,w,-w,3,-3,3*w,-3*w]
     for(let i=first;i<end;i++)if(z[i]>-90){
-      const u=i%w,v=i/w|0,h=z[i],{x,y}=this.world(u+.5,v+.5,h)
+      const v=i/w|0,u=i-v*w,h=z[i]
+      const d=(u+.5-this.ox)/X,s=(v+.5-this.oy+h*Z)/Y,x=(s+d)*.5,y=(s-d)*.5
       x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
       const p=dot(x+h*LX,y+h*LY,shadowSize),cut=h+(mat[i]===3?.36:.14)
       const shade=shadowAmount(shadow,p,cut,shadowSize)
@@ -341,9 +365,33 @@ export class Art{
       let c=color[i]
       let ao=0
       for(const k of offsets){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
-      c=tint(c,1-ao*(h>.12?1:.35))
+      if(ao)c=tint(c,1-ao*(h>.12?1.05:.78))
+      // Moist crevices on the quay, stone bridge and shaded foundations.
+      if(this.sun&&mat[i]===0&&h<.62&&h> -1.24){
+        const masonry=this.tag[i]===402||this.tag[i]>0&&this.tag[i]<=100||h<0
+        const nearWater=Math.abs(y-15)<7&&Math.abs(bank(x,y))<1
+        if((masonry||nearWater)&&(h<0||ao||shade>1||nearWater)){
+          const f=noise(x*1.65,y*1.41+h*4)+hash(u>>1,v>>1)*.36-Math.max(h,0)*.68
+          if(f>.63)c=mix(c,f>.94?0x668143:0x465e42,Math.min(.8,(f-.63)*2.1))
+        }
+      }
       if(!this.sun&&shade>0)c=mix(c,mix(tint(c,.61),0x394364,.26),shade*(mat[i]===3?.57:1)/4)
       color[i]=c
+      if(this.sun&&h>0&&h<11&&mat[i]!==1&&mat[i]!==9){
+        const river=y>2&&y<23,pond=!river&&(x< -39||x>53)&&y> -25&&y<1
+        if(river||pond){
+          // Reflect a surface of height h through the water plane. A source
+          // outside the viewport still reaches the same point while panning.
+          const dest=i+Math.round(2*Z*(h+(river?1.15:.08)))*w
+          if(mat[dest]===(river?1:9)){
+            const value=tint(c,.96-.035*shade)
+            for(let k=dest;k<=dest+2*w;k+=w){
+              const row=this.mirror[k>>8]??=new Uint32Array(256)
+              row[k&255]=value
+            }
+          }
+        }
+      }
     }
     this.bounds={x0,y0,x1,y1}
     if(end===z.length)this.shadow=this.high=null

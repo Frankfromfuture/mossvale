@@ -143,7 +143,7 @@ function soft(a,b,c){
   return (((a&0xff00ff)+2*(b&0xff00ff)+(c&0xff00ff))>>>2&0xff00ff)|
     (((a&0xff00)+2*(b&0xff00)+(c&0xff00))>>>2&0xff00)
 }
-export async function horizon(pause){
+export async function paintHorizon(pause){
   const data=new Uint32Array(w*h),tmp=new Uint32Array(data.length),softness=new Uint8Array(data.length),forest=[]
   // Draw vertical slices, back to front. Every cell samples a world location,
   // including the part behind the hills when panning at 0.5×.
@@ -191,6 +191,42 @@ export async function horizon(pause){
     }
     await pause()
   }
+  return {data,ink}
+}
+
+export function landscape(art){
+  if(typeof Worker==='undefined'||location.protocol==='file:')return null
+  let job
+  try{job=new Worker('./town-horizon.js')}catch{return null}
+  let groundDone,skyDone
+  const ground=new Promise(r=>{groundDone=r}),sky=new Promise(r=>{skyDone=r})
+  const {w:width,h:height,oy}=art,stride=192
+  let left=0
+  const fail=()=>{job.terminate();groundDone(left);skyDone(null)}
+  job.onerror=e=>{e.preventDefault();fail()}
+  job.onmessageerror=fail
+  job.onmessage=({data})=>{
+    if(data.ink){job.terminate();skyDone(data);return}
+    const {color,z,mat,bankShade}=data
+    // Grass and trees may have been painted while the tile was in flight.
+    // The terrain is the back layer, so equality belongs to the foreground.
+    for(let y=0;y<height;y++){
+      const last=Math.min(width-left,stride)
+      for(let j=y*stride,i=y*width+left,end=i+last;i<end;j++,i++){
+        if(art.z[i]>=z[j]-.0008)continue
+        art.z[i]=z[j];art.color[i]=color[j];art.mat[i]=mat[j];art.tag[i]=0
+      }
+    }
+    for(const p of bankShade)if(art.shadow[p]<0)art.shadow[p]=0
+    left=Math.min(width,left+stride)
+    if(left===width)groundDone(left)
+    job.postMessage({left,width,height,oy,stride,color,z,mat},[color.buffer,z.buffer,mat.buffer])
+  }
+  job.postMessage({left,width,height,oy,stride})
+  return {ground,sky}
+}
+export async function horizon(job,pause){
+  const {data,ink}=(await job)||await paintHorizon(pause)
   return (u,v)=>{
     const k=bankIndex(Math.round(u/2),Math.round(v/2)),paint=k<0?0:ink[k]
     const detail=paint>>>24
@@ -198,6 +234,8 @@ export async function horizon(pause){
     const a=clamp(ox+u/scale,2,w-3),b=clamp(oy+v/scale,2,h-3)
     const i=(a|0)+(b|0)*w,t=a-(a|0)
     const distant=mix(mix(data[i],data[i+1],t),mix(data[i+w],data[i+w+1],t),b-(b|0))
-    return detail?mix(distant,paint&0xffffff,detail/255):distant
+    const air=ease((Math.max(Math.abs(u)*.58,Math.abs(v))-520)/720)
+    const ridge=mix(distant,0x98c7cc,.32*air)
+    return detail?mix(ridge,paint&0xffffff,detail/255):ridge
   }
 }

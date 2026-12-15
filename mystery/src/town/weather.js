@@ -2,6 +2,7 @@ import {W,H,OX,OY,pix,zb,rgb,STILL,bayerAt} from './vendor/engine.js'
 import {clamp,mod,hash,noise,stream} from './world.js'
 import {lip,span,tide,outlet} from './watershed.js'
 import {raining} from './life.js'
+import {blendPixel} from './raster.js'
 import {DENSITY} from './frame.js'
 
 const white=rgb(235,255,249),blue=rgb(172,202,224),foam=rgb(166,235,217)
@@ -39,6 +40,7 @@ export class Weather{
     this.band=grow(Float32Array,this.band)
     this.grain=grow(Float32Array,this.grain)
     this.type=grow(Uint8Array,this.type)
+    this.source=grow(Uint32Array,this.source)
   }
   allocate(){
     if(this.count===this.cells.length)this.reserve(Math.min(W*H,this.count*2))
@@ -57,7 +59,7 @@ export class Weather{
       this.cells[n]=x+y*W
       this.x[n]=this.x[j];this.band[n]=this.band[j]
       this.grain[n]=this.grain[j];this.type[n]=this.type[j]
-      this.colors[n]=this.colors[j]
+      this.colors[n]=this.colors[j];this.source[n]=this.source[j]
       n++
     }
     this.count=this.cached=n
@@ -77,7 +79,7 @@ export class Weather{
   }
   // Store only pixels where the actual visible surface is wet. Bridge decks,
   // boats, quays, room floors and the edge of the map stay out of the current.
-  surface(i,x,y,mat){
+  surface(i,x,y,mat,atlas,shade){
     let d
     if(mat===9)d=y
     else if(mat===1){
@@ -95,10 +97,12 @@ export class Weather{
     const n=this.allocate()
     this.cells[n]=i;this.x[n]=x;this.band[n]=d;this.type[n]=mat
     this.grain[n]=hash(x*9,y*13)
+    this.source[n]=atlas*8+Math.round(4*shade)
   }
-  flow(t,sky,night){
+  flow(t,sky,night,art,wet,dawn){
     const wind=gust(t,sky),chop=sky===4?1.25:sky===2?.99:.6
     const shine=(1-night*.42)*(raining(sky)?.77:1)
+    const dusk=1-Math.abs(2*night-1),mist=dawn?rgb(218,242,237):0
     const ripple=night>.7?moonbeam:night>.2?sunset:white
     // Water steps at the engine's wind rate. Between ticks only the exposed
     // strips need fresh trigonometry, even when the camera is walking.
@@ -116,23 +120,45 @@ export class Weather{
       }else if(m===7){
         // Little pools catch the light between paving stones.
         const glint=Math.cos(x*2.5+d*12+t*4.8)
-        paint(i,glint>.9?white:blue,glint>.9?.41+.09*grain:.18)
-      }else if(m===9){
-        const w=Math.sin((x+d)*14+t*2.2)+.62*Math.sin((x-d)*3.7-t*1.8)+grain*.42
-        if(w>1.6)paint(i,ripple,.58*shine)
-        else if(w< -1.09)paint(i,cloud,.25)
-        // Broken reflection of the lantern just above the west bank.
-        if(night>.25&&Math.abs(x-d+45.61+.2*w)<.34&&w>.08)paint(i,gold,night*(.33+.4*grain))
-      }else if(m===1){
-        // Move downstream in river coordinates, following every bend.
-        const cross=d*9+.71*Math.sin(x*1.4-t*1.7)
-        const crest=Math.cos(cross)+.66*Math.sin(x*3.16-3.7*t+Math.floor(d*3)*5.7)+.28*grain
-        if(crest>1.53)paint(i,ripple,shine*(crest>1.72?.74:.41))
-        else if(crest< -1.08)paint(i,cloud,.24)
-        const eddy=Math.sin(d*17-x*4+t*5.5)
-        if(Math.abs(d)>3.95&&eddy>.55)paint(i,foam,.46*shine)
-        const trail=mod(x-t*1.9+Math.floor(d*2.7)*15.3,8.6)
-        if(trail<.83&&mod(d*2.7+.14*Math.sin(x*3-t*4),1)<.24)paint(i,white,shine*(.79-trail*.72))
+        paint(i,glint>.93?white:blue,wet*(glint>.93?.2+.05*grain:.10))
+      }else if(m===9||m===1){
+        const packed=this.source[j],shade=(packed&7)*.25
+        const light=shine*(1-.93*shade)
+        const run=x+d,drift=run*6.5-t*(2.05+.42*wind)
+        const wave=Math.sin(drift)+.62*Math.cos(2.17*drift+.21*x+t)
+        const at=(packed>>>3)+Math.round(wave*2.35+grain)+(Math.round(wave)*art.w)
+        const reflected=art.mirror[at>>8]?.[at&255]
+        if(reflected){
+          const v=.91-.49*night,b=.98-.29*night
+          const c=rgb((reflected>>16)*v+night*9,(reflected>>8&255)*b,(reflected&255)*b+night*29)
+          pix[i]=blendPixel(pix[i],c,54+Math.round((wave+1.65)*14))
+        }
+        if(dusk>.04){
+          const sun=1-Math.min(1,Math.abs(x-d-10+.38*wave)/7.8)
+          if(sun)paint(i,sunset,dusk*light*sun*(.35+.13*wave))
+        }
+        if(mist){
+          const drift=Math.sin(x*.46+t*.16)+.5*Math.cos(x*.87+d*.82-t*.28)
+          const bank=clamp(.65+.24*drift-.13*Math.abs(d-1.5*drift),0,1)
+          paint(i,mist,dawn*(m===9?.18:.46)*bank)
+        }
+        if(m===9){
+          const w=Math.sin((x+d)*14+t*2.2)+.62*Math.sin((x-d)*3.7-t*1.8)+grain*.42
+          if(w>1.6)paint(i,ripple,.53*light)
+          else if(w< -1.09)paint(i,cloud,.25)
+          // Broken reflection of the lantern just above the west bank.
+          if(night>.25&&Math.abs(x-d+45.61+.2*w)<.34&&w>.08)paint(i,gold,night*(.33+.4*grain))
+        }else{
+          // Move downstream in river coordinates, following every bend.
+          const cross=d*9+.71*Math.sin(x*1.4-t*1.7)
+          const crest=Math.cos(cross)+.66*Math.sin(x*3.16-3.7*t+Math.floor(d*3)*5.7)+.28*grain
+          if(crest>1.68)paint(i,ripple,light*(crest>1.81?.68:.32))
+          else if(crest< -1.08)paint(i,cloud,.24)
+          const eddy=Math.sin(d*17-x*4+t*5.5)
+          if(Math.abs(d)>3.95&&eddy>.55)paint(i,foam,.46*shine)
+          const trail=mod(x-t*1.9+Math.floor(d*2.7)*15.3,8.6)
+          if(trail<.51&&mod(d*2.7+.14*Math.sin(x*3-t*4),1)<.24)paint(i,ripple,light*(.58-trail*.68))
+        }
       }else{
         // Each band runs up onto the sand, foams and thins as it drains back.
         const phase=t*1.71+x*.29+.53*Math.cos(x*1.26+t*.52)
@@ -167,7 +193,8 @@ export class Weather{
       const i=(x|0)+(y|0)*W
       if(!this.inside[i]&&zb[i]>-1e8)paint(i,color,alpha)
     }
-    if(sky===1||sky===4||sky===5){
+    const clearing=sky===0?view.wet:0
+    if(sky===1||sky===4||sky===5||clearing){
       // Soft banks move over the landscape on a coarse world-aligned grid.
       const fog=sky===5,light=sky===4&&!STILL?Math.max(0,1-mod(t+6,10.75)*2.3)*.35:0
       const dx=(view.cx-view.cy)*.074+t*(fog?.17:.28)
@@ -175,7 +202,7 @@ export class Weather{
       // Keep the original spacing of the noise field in world units. The
       // seven opacity levels still dither per detail pixel, even in fog.
       const k=1/view.scale,bw=4*DENSITY,bh=3*DENSITY
-      const strength=(fog?.52:sky===4?.36:.25)*(1-night*.43)
+      const strength=(clearing?.23*clearing:fog?.52:sky===4?.36:.25)*(1-night*.43)
       const tint=light?white:fog?mist:cloud,alpha=this.opacity
       for(let j=0;j<=6;j++)alpha[j]=Math.round(256*(light||j*strength/6))
       for(let y=0;y<H;y+=bh)for(let x=0;x<W;x+=bw){

@@ -13,12 +13,13 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
       const a=j/rows,b=(j+1)/rows
       const p=(u,f)=>pos(u*(W-hip*(1-f)),D*s*f,rise*(1-f))
       const cols=Math.ceil(w/.28)
-      const col=tint(c,(turned?.91:1.14)*(.995+grain((A.r()-.5)*.13)))
+      const tile=mix(c,c>>16>(c>>8&255)*1.45?0xcd8761:0x387678,.23)
+      const col=tint(tile,(turned?.91:1.11)*(.995+grain((A.r()-.5)*.12)))
       for(let i=0;i<cols;i++){
         const u=2*i/cols-1,v=u+2/cols
-        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.98+grain((hash(i,j)-.5)*.24)))
+        A.quad(p(u,a),p(v,a),p(v,b),p(u,b),tint(col,.99+grain((hash(i,j)-.5)*.16)))
       }
-      A.line(p(-1,b),p(1,b),tint(col,1-grain(.21)))
+      A.line(p(-1,b),p(1,b),tint(col,1-grain(.15)))
     }
     if(hip){
       A.tri(pos(W*s,-D,0),pos(W*s,D,0),pos((W-hip)*s,0,rise),tint(c,turned?1.16:.72))
@@ -41,6 +42,9 @@ export function roof(A,x,y,z,w,d,rise,c,turned=false,hip=0){
 function frame(A,x,y,z,w,h,c,side=false,shutter=true){
   const panel=(u,s,b,width,d,h,t)=>side?A.box(x+s,y+u,z+b,d,width,h,t):A.box(x+u,y+s,z+b,width,d,h,t)
   panel(0,.035,0,w+.22,.1,h+.18,timber)
+  const id=A.id
+  A.windows.push({id,x:x+(side?.1:0),y:y+(side?0:.1),z:z+.09+h*.5,w,h,side,
+    level:Math.min(2,Math.floor(z/2.6)),seed:hash(x*43+y*51,z*53)})
   A.fx=2;panel(0,.09,.09,w,.04,h,glass);A.fx=0
   panel(0,.137,.09,.055,.07,h,cream)
   panel(0,.15,h*.65,w,.06,.065,cream)
@@ -163,7 +167,11 @@ export function house(A,b){
   const turned=['home','inn','bread','fish','wood','flower','bee','books'].includes(b.style||id)
   roof(A,x,y,h,w+.73,d+.74,rise,c,turned,hip?1.5:0)
   if(!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
-  if(shop)awning(A,x,f+.05,2.98,w-.2,shop)
+  if(shop){
+    // A folded valance stays at the wall when the shop closes.
+    A.box(x,f+.08,2.93,w-.2,.16,.14,shop)
+    A.fx=10;awning(A,x,f+.05,2.98,w-.2,shop);A.fx=0
+  }
   if(id==='hall'){
     clocktower(A,x+.12,y+.19,h-.22)
     for(let k of [-1,1]){

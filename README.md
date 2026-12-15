@@ -9,9 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.29.5** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.30.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
+
+清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走一段，看看夕阳和窗灯映在水里的样子。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -135,9 +137,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.29.5** · [Full changelog](CHANGELOG.md)
+Current version **0.30.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
+
+Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. Walk along the river at dusk to see the last light on the water. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
 The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 

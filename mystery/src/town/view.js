@@ -8,7 +8,8 @@ import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
-import {GardenWind,Ambient,lampPool,lampReflection} from './ambient.js'
+import {GardenWind,Ambient,lampReflection} from './ambient.js'
+import {StreetLamps,lampOn,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,farTexture,textureGrain} from './raster.js'
 import {streetLight} from './light.js'
 import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
@@ -49,6 +50,7 @@ function glow(x,y,r,strength=1){
 export class View{
   constructor(art){
     this.art=art
+    this.lamps=new StreetLamps(art)
     this.cut=0
     this.closeup=0
     this.prepared=[]
@@ -210,7 +212,8 @@ export class View{
     this.follow=true
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
-  sample(s){
+  sample(life){
+    const s=life.s
     const a=this.art,k=this.scale,night=evening(s),sky=this.game?.weather??climate(s)
     const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
     if(room)this.shell??=new Uint32Array(W*H)
@@ -222,12 +225,20 @@ export class View{
     const hour=mod(s.minutes,1440)/60
     const noon=Math.round(clamp(1-Math.abs(hour-12.6)/5.8,0,1)*16)/16
     this.shadowScale=1-.59*noon
-    const key=[k,night,noon,sky,night>0&&hour<12,this.game?.id].join('/')
+    const closed=!shuttersOpen(hour),nap=catNap(hour)
+    const wet=raining(sky)?1:sky===3?0:Math.round(clamp(1-(s.minutes-(s.lastRain??-100))/45,0,1)*8)/8
+    this.lamps.update(life,night,hour)
+    const lamps=JSON.stringify(s.lamps)
+    this.nap=nap
+    this.wet=wet
+    this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
+    const key=[k,night,noon,sky,night>0&&hour<12,this.game?.id,wet,lamps,closed,nap].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
     const changing=prev?.plane!==plane
-    if(reusable&&!changing&&!dx&&!dy){
+    const relight=reusable&&this.lamps.patch(this,W,H)
+    if(reusable&&!changing&&!relight&&!dx&&!dy){
       pix.set(bakedPix);zb.set(bakedZ)
       return
     }
@@ -238,7 +249,7 @@ export class View{
     this.cache={key,x:phaseX,y:phaseY,room,plane,step}
     const fresh=[]
     let retained
-    const shade=streetLight(this.pal,sky,night,hour<12)
+    const shade=streetLight(this.pal,sky,night,hour<12,wet)
     const {heights,material,tag,air,shell}=this
     const strip=(left,top,right,bottom)=>{
       fresh.push([left,top,right,bottom])
@@ -289,14 +300,16 @@ export class View{
           bakedPix[i]=shade(c,moving?4:0,.5,0,0)
           continue
         }
-        const interior=surface===deck,z=interior?surface.z[idx]*b.scale+lift:surface.z[idx]
-        const mat=interior?6:surface.mat[idx],g=interior?z-lift<.12:z<.12||mat===1
-        heights[i]=z;tag[i]=surface.tag[idx]
+        const interior=surface===deck,kind=surface.mat[idx]
+        const folded=surface===a&&(kind===10&&closed||kind===11&&nap)?a.folded.get(idx):null
+        const z=interior?surface.z[idx]*b.scale+lift:folded?.z??surface.z[idx]
+        const mat=interior?6:folded?.mat??kind,g=interior?z-lift<.12:z<.12||mat===1
+        heights[i]=z;tag[i]=folded&&kind===10?folded.tag:surface.tag[idx]
         floor[i]=+g
         const stamp=surface===a?a.sun[idx]:0
         const occlusion=E.lerp(stamp&7,stamp>>3,noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
-        let color=wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
+        let color=folded?folded.c:wide&&surface===a?this.far(x+phaseX,y+phaseY,idx):surface.color[idx]
         let tone=dither
         if(!this.game&&surface===a&&(mat===0||mat===3||mat===5||mat===8)){
           // Anchor the larger grain and its Bayer pattern to the map. Geometry,
@@ -307,9 +320,9 @@ export class View{
         }
         bakedPix[i]=shade(color,mat,tone,occlusion,tag[i])
         if(interior)air.inside[i]=1
-        else if(mat===1||mat===4||mat===5||mat===9||raining(sky)&&g){
+        else if(mat===1||mat===4||mat===5||mat===9||wet&&g&&mat===0){
           const world=a.world(u+.5,v+.5,z)
-          air.surface(i,world.x,world.y,mat)
+          air.surface(i,world.x,world.y,mat,j,occlusion)
         }
       }
     }
@@ -326,10 +339,17 @@ export class View{
       let patch
       if(changing){
         const roof=room||prev.room
-        const x0=Math.max(left,Math.floor(roof.left/step)-phaseX-guard)
-        const x1=Math.min(right,Math.ceil(roof.right/step)-phaseX+guard)
+        const x0=Math.max(left,Math.floor(roof.left/step)-phaseX-guard-Math.ceil(20*k))
+        const x1=Math.min(right,Math.ceil(roof.right/step)-phaseX+guard+Math.ceil(20*k))
         const y0=Math.max(top,Math.floor(roof.top/step)-phaseY-guard)
-        const y1=Math.min(bottom,Math.ceil(roof.bottom/step)-phaseY+guard)
+        const y1=Math.min(bottom,Math.ceil(roof.bottom/step)-phaseY+guard+Math.ceil(45*k))
+        if(x0<x1&&y0<y1)patch=[x0,y0,x1,y1]
+      }
+      if(relight){
+        const x0=Math.max(left,Math.min(patch?.[0]??W,relight[0]))
+        const y0=Math.max(top,Math.min(patch?.[1]??H,relight[1]))
+        const x1=Math.min(right,Math.max(patch?.[2]??0,relight[2]))
+        const y1=Math.min(bottom,Math.max(patch?.[3]??0,relight[3]))
         if(x0<x1&&y0<y1)patch=[x0,y0,x1,y1]
       }
       const keep=(x,y)=>x>=left&&x<right&&y>=top&&y<bottom&&
@@ -339,6 +359,9 @@ export class View{
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
+      if(!dy&&offset){
+        for(const buffer of [bakedZ,groundZ])buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
+      }
       air.retain(...retained)
       if(patch)strip(...patch)
       if(top)strip(0,0,W,top)
@@ -351,14 +374,15 @@ export class View{
     }
     // The camera changes the depth origin. Compute it from the original
     // height, never by adding frame-to-frame deltas to a rounded depth.
-    for(let y=0,i=0;y<H;y++){
+    const depthRects=retained&&!dy?fresh:[[0,0,W,H]]
+    for(const [left,top,right,bottom] of depthRects)for(let y=top;y<bottom;y++){
       const base=(y+.5-OY)*E.GRADIENT_Y
-      for(let x=0;x<W;x++,i++){
+      for(let x=left,i=y*W+left;x<right;x++,i++){
         const z=heights[i],depth=z< -90?-1e9:base+z*k/SIN
         bakedZ[i]=depth;groundZ[i]=floor[i]?depth:-1e9
       }
     }
-    if(retained)this.wind.retain(...retained)
+    if(retained)this.wind.retain(...retained,changing||relight)
     pix.set(bakedPix);zb.set(bakedZ)
     for(const rect of fresh){
       const [left,top,right,bottom]=rect
@@ -371,6 +395,18 @@ export class View{
       }
       E.bakeOcclusion(rect)
       E.shadeEdges(rimLimit(k),material,rect)
+      this.lamps.bake(this,rect,s,night,wet)
+      // Broad, world-anchored shafts across the sunlit street. Cache these
+      // with the architecture so weather, people and speech stay distinct.
+      if(sky<2&&night<.81){
+        const glow=E.rgb(255,246-night*62,197-night*96)
+        const light=(sky?.43:1)*(1-wet*.6)*(1-Math.max(0,night-.52)*3.45)
+        for(let y=top;y<bottom;y++)for(let x=left,i=y*W+left;x<right;x++,i++){
+          const beam=((x+phaseX)*step-a.ox)-1.17*((y+phaseY)*step-a.oy)
+          const t=Math.abs((beam+3600)%345-165)/150
+          if(t<1&&!air.inside[i])pix[i]=blendPixel(pix[i],glow,Math.round(light*(1-t)*(20+night*22)))
+        }
+      }
     }
     bakedPix.set(pix)
   }
@@ -453,6 +489,16 @@ export class View{
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
       if(foreground)this.outline.restoreBackdrop()
       else if(this.preview?.person===p)this.outline.trace()
+      // A narrow sun-facing rim keeps clothes legible against the pavement.
+      if(p===life.hero||p===life.speaker){
+        const a=Math.max(1,Math.floor(foot.sx-10*sz)),b=Math.min(W,Math.ceil(foot.sx+10*sz))
+        const color=E.rgb(255,220,143)
+        for(let y=Math.max(1,Math.floor(head.sy-5*sz));y<Math.min(H,foot.sy);y++)
+          for(let i=y*W+a;i<y*W+b;i++){
+            if(zb[i]===bakedZ[i])continue
+            if(zb[i-1]===bakedZ[i-1]||zb[i-W]===bakedZ[i-W])pix[i]=blendPixel(pix[i],color,68)
+          }
+      }
       this.heads.set(p,{...head,foot,sz})
     }
   }
@@ -491,11 +537,11 @@ export class View{
   draw(life,time,dt=0,session=null){
     this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),night=evening(s),p=life.hero
-    this.sample(s)
+    this.sample(life)
     E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
-    this.air.flow(tick,sky,night)
-    const beat=this.wind.draw(tick,sky,this)
+    this.air.flow(tick,sky,night,this.art,this.wet,this.dawn)
+    const beat=this.wind.draw(tick,sky,this,night)
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
     const to=life.target
@@ -513,16 +559,16 @@ export class View{
           E.sphere(a,b,(grown?.57:.34)*k,.24*k,color(grown?0xf1ba46:t.watered!=null?0x469442:0x7b9529),'rough')
         }
       }
-      if(o.kind==='lamp'&&(s.lamps[o.id]??night>.29)){
+      if(o.kind==='lamp'&&lampOn(s,o,night)){
         const q=this.project(o.x,o.y,2.8)
         const range=k*44
         if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
         if(night){
-          lampPool(this,o,night,raining(sky))
           lampReflection(this,o,tick,night)
         }
         E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k,[255,223,112],'gloss')
-        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*10),1.13)
+        const x=Math.round(q.sx),y=Math.round(q.sy)
+        if(inFrame(x,y)&&zb[x+y*W]<=q.d+.52*k)glow(x,y,Math.ceil(k*14),1.16)
       }
     }
     if(s.festival&&night>.08){
@@ -540,7 +586,9 @@ export class View{
       if(i===this.openRoom?.house.i)continue
       const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
       const y=OY+(v-this.art.oy-(this.cx+this.cy)*X*.5)*k/factor
-      glow(Math.round(x),Math.round(y),Math.ceil(k*10),night*.68)
+      const ix=Math.round(x),iy=Math.round(y)
+      if(inFrame(ix,iy)&&this.tag[ix+iy*W]===i+1&&this.heights[ix+iy*W]<3.3)
+        glow(ix,iy,Math.ceil(k*10),night*.55)
     }
     if(this.room?.cottage&&!s.cottage.dark){
       for(const [i,item] of s.cottage.shelf.entries())if(item==='lamp'){

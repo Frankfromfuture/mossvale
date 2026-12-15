@@ -1,4 +1,4 @@
-import {W,H,S,SIN,COS,pix,zb,project,rampOf} from './vendor/engine.js'
+import {W,H,S,SIN,COS,pix,zb,markEdge,project,rampOf} from './vendor/engine.js'
 import {color} from './court.js'
 
 // Thin brims, hems and collars need a real top and side. Join elliptical
@@ -21,7 +21,7 @@ function triangle(a,i,b,j,c,k,paint){
     for(let px=x0,id=py*W+px;px<=x1;px++,id++,f+=s,g-=v){
       if(f<-.00001||g<-.00001||f+g>area+.00001)continue
       const depth=z+(f*dz+g*ez)/area
-      if(depth>zb[id]){zb[id]=depth;pix[id]=paint}
+      if(depth>zb[id]){markEdge(id);zb[id]=depth;pix[id]=paint}
     }
   }
 }

@@ -1,0 +1,137 @@
+import {W,pix,rgb,ground} from './vendor/engine.js'
+import {clamp,houses,mod,objects,hash} from './world.js'
+import {blendPixel} from './raster.js'
+
+const lamps=objects.filter(o=>o.kind==='lamp')
+const opening={bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
+const closing={bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
+const limit=x=>clamp(x,0,1)
+export const lampOn=(s,o,night)=>s.lamps[o.id]??night>.29
+export const shuttersOpen=h=>h>=8&&h<20
+export const catNap=h=>h>=11.5&&h<15.5
+
+// A person on the way home has not reached the bedroom yet. Use the room
+// and floor they actually occupy, including custom routines and visitors.
+export function occupants(life){
+  const occupied=new Uint8Array(houses.length+1)
+  const h=mod(life.s.minutes,1440)/60
+  for(const p of life.people){
+    if(!p.inside||p.to?.type!=='house')continue
+    if(p.phase==='home'&&(h>=22.08+hash(p.i,17)*1.72||h<5+hash(p.i,8)*.65))continue
+    occupied[p.to.i+1]|=1<<p.level
+  }
+  if(life.room&&(!life.room.cottage||!life.s.cottage?.dark))occupied[life.room.house.i+1]|=1<<life.hero.level
+  return occupied
+}
+
+export function litPane(p,occupied,h,night){
+  const style=houses[p.id-1].style||houses[p.id-1].id
+  const home=occupied[p.id]&(1<<p.level)
+  const gallery=p.level===1&&(style==='books'||style==='inn'||style==='stars')&&p.seed>.47
+  const open=(!p.level||gallery)&&h>=(opening[style]??8)&&h<(closing[style]??20.5)
+  const early=style==='bread'&&h>=5&&h<7.3
+  const beacon=style==='beacon'&&p.z>7
+  if(!(home||open||beacon))return 0
+  const f=early?1:limit((night-.12-p.seed*.27)*5)
+  return Math.round(f*(home||beacon?1:.95)*8)/8
+}
+
+// Screen blend in the small area a lamp reaches. A dark roof in front of a
+// light keeps its own pigment. Rain only stretches the spill on exposed paving.
+function glow(c,v){
+  const r=c&255,g=c>>8&255,b=c>>16&255
+  return rgb(r+(255-r)*v,g+(255-g)*v*.59,b+(255-b)*v*.16)
+}
+function windowLight(v,p,rect){
+  const k=v.scale,{sx,sy}=v.project(p.x,p.y,p.z),r=k*16
+  const [x0,y0,x1,y1]=rect
+  if(sx+r<x0||sx-r>=x1||sy+r<y0||sy-r>=y1)return
+  const id=p.id,hue=161+p.seed*44
+  for(let y=Math.max(y0,Math.floor(sy-r));y<Math.min(y1,sy+r);y++){
+    const dy=(y-sy)/r
+    for(let x=Math.max(x0,Math.floor(sx-r));x<Math.min(x1,sx+r);x++){
+      const i=x+y*W
+      if(v.tag[i]!==id||v.air.inside[i])continue
+      const dx=(x-sx)/r,d=dx*dx+dy*dy
+      if(d>=1)continue
+      if(v.material[i]===2&&Math.abs(v.heights[i]-p.z)<p.h*.5+.1&&Math.abs(dx)<p.w*.23+.03){
+        const a=limit((v.heights[i]-p.z)/p.h+.5)
+        pix[i]=blendPixel(pix[i],rgb(255,hue+31*a,57+p.seed*42+20*a),256*p.f)
+      }else{
+        const l=1-Math.sqrt(d)
+        pix[i]=glow(pix[i],l*l*p.f*.52)
+      }
+    }
+  }
+}
+function pool(v,p,rect,wet){
+  const k=v.scale,{sx,sy}=v.project(p.x,p.y)
+  const win=p.kind!=='lamp'
+  const r=k*(win?19:wet?29:24),length=wet?45*k:r*.5
+  const [x0,y0,x1,y1]=rect
+  if(sx+r<x0||sx-r>=x1||sy+length<y0||sy-r*.5>=y1)return
+  for(let y=Math.max(y0,Math.floor(sy-r*.5));y<Math.min(y1,sy+length);y++){
+    const dy=(y-sy)/k,jitter=wet?1.8*Math.sin(dy*1.04+p.x)+Math.cos(dy*.46):0
+    for(let x=Math.max(x0,Math.floor(sx-r));x<Math.min(x1,sx+r);x++){
+      const i=y*W+x
+      if(!ground[i]||v.air.inside[i]||v.material[i]!==0)continue
+      const dx=(x-sx)/k
+      const local=limit(1-(dx*dx+4*dy*dy)*k*k/(r*r))
+      let light=local*local*(win?.43:.81)
+      if(wet&&dy>0){
+        const h=hash(Math.floor(dx),Math.floor(dy*2))
+        const line=limit(1-Math.abs(dx+jitter)/(3+4*h))
+        light+=wet*line*limit(1-Math.abs(dy-19)/26)*(.14+.51*h)*(.72+.25*jitter)
+      }
+      if(light>0)pix[i]=glow(pix[i],Math.min(.96,light*p.f))
+    }
+  }
+}
+
+export class StreetLamps{
+  constructor(art){
+    this.windows=art.windows.map(p=>({...p,f:0}))
+    this.list=[]
+    this.changed=[]
+  }
+  update(life,night,h){
+    const {s}=life
+    this.changed.length=0
+    const active=night>.09||h>=5&&h<7.3
+    if(active||this.active){
+      const occupied=occupants(life)
+      const minute=Math.floor(s.minutes)
+      if(this.minute===minute&&this.night===night&&this.occupied?.every((x,i)=>x===occupied[i]))return
+      this.minute=minute;this.night=night;this.occupied=occupied
+      this.list.length=0
+      for(const p of this.windows){
+        const f=active?litPane(p,occupied,h,night):0
+        if(f!==p.f){this.changed.push(p);p.f=f}
+        if(f)this.list.push(p)
+      }
+    }
+    this.active=active
+  }
+  // A neighbour going to bed changes the window and its pool of light,
+  // not the colour of every other street. Clip the affected patch to view.
+  patch(v,w,h){
+    let left=w,top=h,right=0,bottom=0
+    const r=Math.ceil(v.scale*22)+5
+    for(const p of this.changed){
+      const {sx,sy}=v.project(p.x,p.y,p.z)
+      const end=p.level?sy+r:v.project(p.x,p.y).sy+v.scale*46+5
+      if(sx+r<0||sx-r>w||end<0||sy-r>h)continue
+      left=Math.min(left,sx-r);top=Math.min(top,sy-r)
+      right=Math.max(right,sx+r);bottom=Math.max(bottom,end)
+    }
+    if(right>left)return [Math.floor(left),Math.floor(top),Math.ceil(right),Math.ceil(bottom)]
+  }
+  bake(v,rect,s,night,wet){
+    for(const p of this.list){
+      if(p.id===v.openRoom?.house.i+1)continue
+      windowLight(v,p,rect)
+      if(p.level===0&&p.z<3)pool(v,p,rect,wet)
+    }
+    if(night)for(const p of lamps)if(lampOn(s,p,night))pool(v,{...p,f:night},rect,wet)
+  }
+}

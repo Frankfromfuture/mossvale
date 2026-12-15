@@ -2,7 +2,7 @@ import {grounds,terrace,shoreObject} from './grounds.js'
 import {Art,TREE,Z,tint,mix,cream,stone,iron,timber,brass,deep} from './raster.js'
 import {house,awning} from './architecture.js'
 import {parkArt,parkObject} from './park.js'
-import {horizon} from './horizon.js'
+import {horizon,landscape} from './horizon.js'
 import {valleyDetails,eventArt} from './promenade.js'
 import {bankX,lip,span,waterLevel,mountainFoot,tide,ease} from './watershed.js'
 import {hash,inPark,eastPark,sand,ocean,noise,shore,random,landScale,riverY,railX,onField,bank,bridges,bridgeHeight,edge,garden,inside,objects,places,houses,trees,plaza,street,stream} from './world.js'
@@ -40,7 +40,7 @@ function tree(A,{x,y,h=3.9,kind}){
   A.crowns.push({tag,u,v,height:h*Z,phase:hash(u,v)*Math.PI*2,
     delay:.22*Math.sin(u*.021)+.16*hash(v,u),tilt:hash(u+31,v)*.54-.27,
     flex:(.64+.38*hash(v-19,u))*h*(fir?.17:slim?.18:.21)})
-  const c=slim?0x355c39:fir?A.pick([0x315533,0x325e46,0x325d49,0x425f40]):kind==='blossom'?0xe98981:kind==='amber'?0xb8802f:A.pick([0x63832b,0x476e29,0x54792d,0x779536,0x3e712e])
+  const c=slim?0x376344:fir?A.pick([0x275843,0x326653,0x325e50,0x425f40]):kind==='blossom'?0xf39088:kind==='amber'?0xbf8431:A.pick([0x698834,0x447539,0x567f34,0x7a9d3a,0x39763b])
   if(fir||slim){
     for(let j=0;j<9;j++){
       const t=j/8,r=s*(slim?(.47-.22*t):1.17-t*.94)
@@ -55,7 +55,7 @@ function tree(A,{x,y,h=3.9,kind}){
       const a=j*2.4,t=j/22,r=(1-t*t)*s*(.6+A.r()*.48),z=h*(.52+.44*t)
       const u=x+Math.sin(a)*r,v=y+Math.cos(a)*r
       if(j<6)A.line([x,y,h*.24],[u,v,z],timber,3)
-      A.tuft(u,v,z,s*(.41+A.r()*.41),tint(c,.87+.26*t+A.r()*.19),1.15)
+      A.tuft(u,v,z,s*(.41+A.r()*.41),tint(c,.82+.37*t+A.r()*.14),.96)
       if(kind==='blossom')A.tuft(u-.21,v+.26,z+.36,.21,A.pick([cream,0xffcec4,0xffb8a3]),.78,.68)
       if(kind==='apple')A.tuft(u+.37,v+.38,z+.24,.136,red,.25)
     }
@@ -179,12 +179,13 @@ function fixture(A,o){
       for(let j=0;j<5;j++)A.box(x,y+(j%2)*.4,Math.floor(j/2)*.31,2.14,.38,.26,tint(timber,1+j*.14))
       break
     case 'cat':
+      A.fx=11
       A.tuft(x,y,.28,.33,0xcf7736,.05,.79);A.tuft(x+.19,y+.17,.55,.245,0xf39b46,.01)
       for(let k of [-1,1]){
         A.box(x+.19+k*.14,y+.17,.68,.09,.12,.16,0xce7129)
         A.box(x+.19+k*.114,y+.39,.55,.05,.046,.06,iron)
       }
-      A.line([x-.3,y,.24],[x-.64,y,.74],0xd2843b,3);break
+      A.line([x-.3,y,.24],[x-.64,y,.74],0xd2843b,3);A.fx=0;break
     default:
       for(let j=0;j<18;j++){
         const u=x+A.r()*1.53-.76,v=y+A.r()*1.21-.61
@@ -323,10 +324,14 @@ export async function townArt(){
   }
   const A=new Art(3264,1744,912)
   A.crowns=[]
-  for(let u=0;u<A.w;u+=20){
-    if(performance.now()>=deadline)await resume()
-    A.terrain(u,Math.min(u+20,A.w))
+  const background=landscape(A)
+  const fill=async start=>{
+    for(let u=start;u<A.w;u+=20){
+      if(performance.now()>=deadline)await resume()
+      A.terrain(u,Math.min(u+20,A.w))
+    }
   }
+  if(!background)await fill(0)
   for(let i=0;i<35480;i++){
     if(!(i%256)&&performance.now()>=deadline)await resume()
     const x=A.r()*150-75,y=A.r()*116-61,e=edge(x,y),r=bank(x,y)
@@ -358,6 +363,10 @@ export async function townArt(){
   // Keep the plaza post clear of the starting silhouette in projection.
   pennants(A,-7,3.4,-.4,3.4)
   pennants(A,7,-5,16,-5)
+  if(background){
+    const loaded=await background.ground
+    if(loaded<A.w)await fill(loaded)
+  }
   for(const o of objects)fixture(A,o)
   A.keepStreet()
   for(const b of houses){
@@ -377,7 +386,7 @@ export async function townArt(){
   await resume()
   // Record the actual projected extent, including tall spires and overhangs.
   A.roofs=houses.map(()=>({left:A.w,top:A.h,right:0,bottom:0}))
-  A.horizon=await horizon(async()=>{if(performance.now()>=deadline)await resume()})
+  A.horizon=await horizon(background?.sky,async()=>{if(performance.now()>=deadline)await resume()})
   // Resolve the seam at bake time, sharing colour and the light transition
   // with the guide map. Preserve plants, buildings and all pickable pixels.
   for(let v=0;v<A.h;v++){
@@ -390,6 +399,8 @@ export async function townArt(){
         b.top=Math.min(b.top,v);b.bottom=v+1
       }
       if(z< -90||id&&id<TREE)continue
+      // The inner diamond cannot touch the banks or the distant forest.
+      if(Math.abs(u-A.ox)+Math.abs(v-A.oy)*2<900&&z<1)continue
       const {x,y}=A.world(u+.5,v+.5,z)
       if(y> -55&&y<40&&Math.abs(x)<61)continue
       // Break up the long fir shadows on moving water. Smear across the

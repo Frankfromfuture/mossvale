@@ -148,7 +148,7 @@ export function ground(x,y){
 export function bridgeHeight(y,i){
   return Math.max(0,1-((y-riverY)/5.5)**2)*(i===1?2.22:.42)
 }
-export const plaza=(x,y)=> Math.hypot(x*.9,y+.5)<8.2
+export const plaza=(x,y)=> x*x*.81+(y+.5)*(y+.5)<8.2*8.2
 export const roads=[
  [-36,5,-30,5,1.22],[-33,3,-33,5,1.1],[-37,-10,-32,-10,.92],[-33,-21,-33,-6,1],
  [-34,-17,-22,-17,1.05],[-26,-26,-26,-17,1.16],[-29,-21,-26,-21,1.1],

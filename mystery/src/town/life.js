@@ -215,7 +215,15 @@ export class Life {
   }
   time(n){
     const s=this.s,old=s.minutes
-    s.minutes+=n
+    // The stones dry over 45 game minutes. Keep the end of the most recent
+    // shower with the clock, including jumps across a forecast boundary.
+    const end=old+n
+    if(raining(climate(s,end)))s.lastRain=end
+    else if(s.mode<0){
+      const boundary=Math.floor(end/180)*180
+      if(old<boundary&&raining(climate(s,boundary-1)))s.lastRain=boundary
+    }
+    s.minutes=end
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
       for(let t=Math.floor(old/180)*180;t<=s.minutes;t+=180){

@@ -245,7 +245,7 @@ export class Panels{
         '<div class="almanac">'+skyline(hour,sky)+'<div><b>'+clock(t)+'</b>第 '+day(s)+' 天 · '+weather[sky]+'</div></div>'+
         para('雨会浇透菜圃，街坊会进屋避雨。想看潮水和风浪，去南边的椰湾沙滩。')+
         meta(s.mode<0?'下一段预报　'+clock(h)+' '+weather[climate(s,h)]+'　'+clock(h+180)+' '+weather[climate(s,h+180)]:'天气已固定，选“自然变化”恢复预报。')+
-        actions(['自然变化',...weather].map((n,i)=>this.btn(icon(i?weatherIcon(i-1):'leaf')+n,()=>{s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'')).join(''))+
+        actions(['自然变化',...weather].map((n,i)=>this.btn(icon(i?weatherIcon(i-1):'leaf')+n,()=>{if(raining(climate(s)))s.lastRain=s.minutes;s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'')).join(''))+
         head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(icon(h===21?'moon':h===18.5?'lantern':h===12?'sun':'leaf')+'<span>'+n+'<small>'+clock(h*60)+'</small></span>',()=>{life.time(mod(h*60-t,1440)||1440);this.close()})).join(''))+
         head('时间流速')+actions([0,1,4,12].map(n=>this.btn(n?n+'×':'暂停',()=>{s.speed=n;this.close()},s.speed===n?'strong':'')).join(''))}
     })

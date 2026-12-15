@@ -1,11 +1,13 @@
 import * as E from './vendor/engine.js'
-import {byId,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
+import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
 
+const cat=objects.find(o=>o.kind==='cat')
+const shadeTrees=trees.filter(o=>o.kind!=='cypress')
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
 const chimneyIds=new Set(['home','fish','bread','cafe','bath','wood','clinic'].map(id=>byId[id]?.i+1))
@@ -18,17 +20,20 @@ export class GardenWind{
   constructor(){
     this.patches=new Map()
     this.sways=[]
+    this.shift=null
     this.time=0
     this.last=0
   }
   reset(){
     this.patches.clear()
+    this.shift=null
     E.kinds.fill(1)
     E.tufts.length=E.leaves.length=0
   }
   // Retain the existing wind phase and the pixels belonging to each leaf
   // cluster when the camera pans. Only seed the incoming strips.
-  retain(dx,dy,keep){
+  retain(dx,dy,keep,changing){
+    this.shift=changing?null:{dx,dy}
     let n=0
     for(const tuft of E.tufts){
       const x=tuft.ix-dx,y=tuft.iy-dy
@@ -80,10 +85,28 @@ export class GardenWind{
     const {W,H,bakedPix,bakedZ,pix,zb}=E
     const moves=this.sways
     if(this.map!==cache||this.tick!==t){
-      this.map=cache;this.tick=t;moves.length=0
+      // Until the next wind tick, pan the leaf displacements with the street.
+      // Recompute the outer strips where a branch can cross the frame edge.
+      const shift=this.tick===t&&this.shift
+      this.map=cache;this.tick=t;this.shift=null
+      let left=0,right=0,top=0,bottom=0
+      if(shift){
+        const {dx,dy}=shift,guard=Math.ceil(view.scale*5)+3
+        left=guard+Math.max(0,-dx);right=W-guard-Math.max(0,dx)
+        top=guard+Math.max(0,-dy);bottom=H-guard-Math.max(0,dy)
+        let n=0
+        for(let j=0;j<moves.length;j+=4){
+          const a=moves[j+3],y=(a/W|0)-dy,x=a%W-dx
+          if(x<left||x>=right||y<top||y>=bottom)continue
+          moves[n++]=moves[j]-dx-dy*W;moves[n++]=moves[j+1]
+          moves[n++]=moves[j+2]-dy*E.GRADIENT_Y;moves[n++]=a-dx-dy*W
+        }
+        moves.length=n
+      }else moves.length=0
       const strength=scale*Math.min(1.55,.45+.58*gust(t,sky)),direction=.13+.16*sin(t*.71)
       const step=cache.step
-      for(let i=0;i<tag.length;i++){
+      for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){
+        if(x===left&&right>left&&y>=top&&y<bottom){i+=right-left;x=right}
         const id=tag[i]
         if(id<TREE)continue
         const tree=art.crowns[id-TREE]
@@ -95,7 +118,6 @@ export class GardenWind{
           tree.dy=power*(push*(direction+tree.tilt)+.14*local)
           tree.tick=t;tree.frame=cache
         }
-        const y=i/W|0,x=i-y*W
         const h=clamp((tree.v-(cache.y+y)*step)/tree.height,0,1.28)
         const side=((x+cache.x)*step-tree.u)/tree.height
         // A slight rotation lifts the windward edge and lowers the other.
@@ -118,42 +140,56 @@ export class GardenWind{
             const hi=bakedZ[b]*(1-fx)+bakedZ[b+1]*fx
             z=lo*(1-fy)+hi*fy+dy*E.GRADIENT_Y
           }
-          moves.push(i,c,z)
+          moves.push(i,c,z,i)
         }
         if(tag[dst]!==id&&!view.air.inside[dst]&&bakedZ[i]+iy*E.GRADIENT_Y>bakedZ[dst])
-          moves.push(dst,bakedPix[i],bakedZ[i]+iy*E.GRADIENT_Y)
+          moves.push(dst,bakedPix[i],bakedZ[i]+iy*E.GRADIENT_Y,i)
       }
     }
-    for(let n=0;n<moves.length;n+=3){
+    for(let n=0;n<moves.length;n+=4){
       const i=moves[n],z=moves[n+2]
-      if(zb[i]===bakedZ[i]||z>zb[i]){pix[i]=moves[n+1];zb[i]=z}
+      if(zb[i]===bakedZ[i]||z>zb[i]){E.markEdge(i);pix[i]=moves[n+1];zb[i]=z}
     }
   }
-  draw(t,sky,view){
+  // Light filtering through the outer canopy. Each spot shares the sun
+  // direction and breeze with the tree. Only exposed ground receives it.
+  canopy(view,t,sky,night){
+    const k=view.scale,reach=1.3*view.shadowScale
+    if(night>.62||sky>1||k<1.2||view.openRoom)return
+    const power=(sky?.53:1)*(1-night)*(.9-.48*view.wet)
+    const {W,H,ground,zb,bakedZ,pix}=E
+    const wind=gust(t,sky),gold=E.rgb(255,225-night*60,134)
+    for(const b of shadeTrees){
+      const h=(b.h||3.9)*.7,u=b.x+reach*h,w=b.y-.12*h*view.shadowScale
+      const x=(u-w-view.cx+view.cy)*k*7.071+E.OX
+      const y=(u+w-view.cx-view.cy)*k*3.5355+E.OY
+      if(x< -21*k||x>=W+21*k||y< -12*k||y>=H+12*k)continue
+      const phase=b.x*.6+b.y,sway=sin(t*1.61+phase*.19)*1.8*wind
+      for(let j=0;j<14;j++){
+        const a=phase+j*2.4,r=(1.04+hash(j,b.x)*1.5)*k
+        const cx=x+(cos(a)*(4+j*.8)+sway)*k,cy=y+(sin(a)*(3+j*.33)+sway*.33)*k
+        const f=(.5+.5*cos(t*2.3+a))*power
+        for(let v=Math.max(0,Math.floor(cy-.6*r));v<Math.min(H,cy+.6*r);v++){
+          const dy=(v-cy)/(r*.6)
+          for(let p=Math.max(0,Math.floor(cx-r));p<Math.min(W,cx+r);p++){
+            const i=p+v*W,d=((p-cx)/r)**2+dy*dy
+            if(d<1&&ground[i]&&zb[i]===bakedZ[i]&&view.material[i]!==1)
+              pix[i]=blendPixel(pix[i],gold,Math.round(f*96*(1-d)))
+          }
+        }
+      }
+    }
+  }
+  draw(t,sky,view,night){
     if(!E.STILL){
       this.bend(view,t,sky)
       this.time+=Math.max(0,t-this.last)*(.57+.57*gust(t,sky))
       this.last=t
     }
     const beat=Math.floor(this.time*E.WIND_FPS)/E.WIND_FPS
+    this.canopy(view,t,sky,night)
     E.drawTufts(beat);E.drawLeaves(beat)
     return beat
-  }
-}
-
-// Warm lamplight follows the ground plane. Mask by visible ground/depth so it
-// cannot colour a roof, the other side of a bridge or a cutaway room.
-export function lampPool(view,o,night,wet){
-  const {sx,sy}=view.project(o.x,o.y),r=view.scale*(wet?29:24)
-  for(let y=Math.max(0,Math.floor(sy-r/2));y<=Math.min(E.H-1,sy+r/2);y++){
-    for(let x=Math.max(0,Math.floor(sx-r));x<=Math.min(E.W-1,sx+r);x++){
-      const i=x+y*E.W
-      if(!E.ground[i]||view.air.inside[i]||E.zb[i]!==E.bakedZ[i])continue
-      const d=((x-sx)**2+4*(y-sy)**2)/(r*r)
-      if(d>=1)continue
-      const v=night*Math.floor(6*(1-d)**2+E.bayerAt(x,y))/6,c=E.pix[i]
-      E.pix[i]=E.rgb((c&255)+161*v,(c>>8&255)+87*v,(c>>16&255)*(1-.29*v)+8*v)
-    }
   }
 }
 
@@ -321,6 +357,7 @@ export class Ambient{
     }
   }
   draw(view,life,t,beat,sky,night){
+    this.minutes=life.s.minutes
     this.view=view;this.k=view.scale
     const dt=Math.max(0,t-this.last),s=life.s
     this.last=t
@@ -333,6 +370,22 @@ export class Ambient{
     const wind=gust(t,sky)
     if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)
     this.footprints(t,life,sky)
+    if(view.nap&&this.near(cat.x,cat.y,0)){
+      const x=(cat.x-view.cx)*this.k,y=(cat.y-view.cy)*this.k,k=this.k
+      const fur=color(0xde853d),paws=color(0xffd79b)
+      E.castShadow(x,y,.2*k,.5*k)
+      E.sphere(x-.12*k,y,.23*k,.36*k,fur)
+      E.sphere(x+.21*k,y+.15*k,.27*k,.24*k,fur)
+      E.sphere(x+.21*k,y+.31*k,.19*k,.14*k,paws)
+      for(const a of [-1,1]){
+        E.sphere(x+(.21+a*.13)*k,y+.13*k,.46*k,.082*k,fur)
+        E.box(x+(.16+a*.1)*k,y+.36*k,.31*k,x+(.25+a*.1)*k,y+.39*k,.34*k,color(0x563832))
+      }
+      for(let j=0;j<11;j++){
+        const a=j*.25
+        E.sphere(x-(.09+.4*cos(a))*k,y+.36*sin(a)*k,.15*k,.097*k,j>8?paws:fur)
+      }
+    }
   }
   // Translucent particles are composited after edge shading. All positions are
   // world coordinates and use the same depth test as geometry.
@@ -350,7 +403,31 @@ export class Ambient{
         E.pix[i]=E.rgb(E.lerp(b&255,c&255,f),E.lerp(b>>8&255,c>>8&255,f),E.lerp(b>>16&255,c>>16&255,f))
       }
     }
+    const h=mod(this.minutes,1440)/60
+    if(view.wet>0&&sky!==3){
+      const wet=view.wet
+      const drip=(x,y,z,j)=>{
+        const f=mod(t*.82+hash(j,33),1)
+        const position=z*(1-f*f)
+        if(f<.94)fleck(x,y,position,white,wet*.73)
+        else for(const d of [-1,1])fleck(x+d*(f-.93)*3,y,.035,white,.58*wet)
+      }
+      for(const b of houses){
+        if(!this.near(b.x,b.y,b.h,10)||b===view.openRoom?.house)continue
+        const f=b.y+b.d/2+.44
+        for(let j=0;j<5;j++){
+          if(hash(b.i,j)>.15+.77*wet)continue
+          drip(b.x+(hash(j+3,b.i)-.5)*b.w,f,b.h,j+b.i*13)
+        }
+      }
+      for(let j=0;j<trees.length;j+=3){
+        const b=trees[j]
+        const h=b.h||3.9
+        if(this.near(b.x,b.y,h)&&hash(j,71)<wet)drip(b.x+.39,b.y+.58,h*.56,j)
+      }
+    }
     for(const p of view.art.chimneys){
+      if(h<5||h>=22||h<6&&p.id!==byId.bread.i+1)continue
       if(!chimneyIds.has(p.id)||p.id===view.openRoom?.house.i+1||!this.near(p.x,p.y,p.z))continue
       for(let j=0;j<9;j++){
         const f=mod(t*.29+j*.111+p.id*.18,1)

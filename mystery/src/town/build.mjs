@@ -10,7 +10,7 @@ const dir=import.meta.dirname
 const engineApi=`W,H,S,OX,OY,COS,SIN,GRADIENT_Y,INK,SIGNAL,PAPER,KIND_GRASS,STILL,WIND_FPS,
 canvas,pix,zb,groundZ,ground,bakedPix,bakedZ,image,ctx,fit,rgb,rampOf,bayerAt,lerp,
 project,unproject,sphere,box,capsule,castShadow,applyShadows,shadeEdges,drawDots,
-haloDots,drawArrow,figure,dynamicAdd,flushShadows,pendingShadows,tufts,leaves,
+haloDots,drawArrow,figure,dynamicAdd,flushShadows,pendingShadows,tufts,leaves,markEdge,
 shadowMask,staticShadow,kinds,growGrass,growTree,bakeOcclusion,drawLeaves,drawTufts,plot,noise`
 function engineModule(source){
   const dimensions='W = 360, H = 280'
@@ -30,7 +30,29 @@ function engineModule(source){
   }
   // The map keeps static rim colours. Moving leaves and raised geometry
   // get a separate pass each frame, without applying the static tint twice.
+  // Dynamic silhouettes are local. Track the 32-pixel spans that actually
+  // receive a new depth, and queue a shadow cell once even if feet overlap.
+  const spans=`
+    const spansPerRow=Math.ceil(W/32),dirty=new Uint8Array(spansPerRow*H)
+    function markEdge(i){const y=i/W|0;dirty[y*spansPerRow+((i-y*W)>>5)]=1}
+    const shadeCells=[]
+  `
   const engine=region(region(source,1),4).replace(dimensions,'W = width, H = height')
+    .replace('const shadowMask =',spans+'const shadowMask =')
+    .replaceAll('zb[i] = ','markEdge(i); zb[i] = ')
+    .replace('if (shadowMask[i] < strength)', 'if (!shadowMask[i]) shadeCells.push(i); if (shadowMask[i] < strength)')
+    .replace('for (let i = 0; i < pix.length; i++) {\n    const s = shadowMask[i];',
+      'while(shadeCells.length){const i=shadeCells.pop(); const s=shadowMask[i];')
+    .replace('const i = iy * W + ix, d = zb[i];',`
+      if(!rect){
+        const region=iy*spansPerRow+(ix>>5)
+        if(!dirty[region]){ix|=31;continue}
+        if((ix&31)===31||ix===x1-1)dirty[region]=0
+      }
+      const i = iy * W + ix, d = zb[i];`)
+    .replace('offsets.push([Math.round(Math.cos(k * Math.PI / 4) * r), Math.round(Math.sin(k * Math.PI / 4) * r * .7)]);',
+      'offsets.push(Math.round(Math.cos(k*Math.PI/4)*r)+W*Math.round(Math.sin(k*Math.PI/4)*r*.7));')
+    .replace('for (const [ox, oy] of offsets) {\n      const j = (iy + oy) * W + ix + ox;', 'for (let k=0;k<offsets.length;k++){const j=i+offsets[k];')
     .replace('function bakeOcclusion() {','function bakeOcclusion(rect) {')
     .replace(outline,'function shadeEdges(mapEdge = EDGE, material, rect) {')
     .replaceAll('> EDGE','> rimLimit')
@@ -62,6 +84,8 @@ async function readerSource(){
 }
 export async function buildTown(dist){
   const reader=await readerSource()
+  const horizon=await build({entryPoints:[path.join(dir,'horizon-worker.js')],bundle:true,
+    format:'iife',target:'es2022',write:false,minify:true,charset:'utf8'})
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
   const [symbols,controls,stickers]=await Promise.all([
@@ -86,6 +110,7 @@ export async function buildTown(dist){
   const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script id="local-reader" type="text/plain">'+reader.replace(/<\/script/gi,'<\\/script')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
   await Promise.all([
     writeFile(path.join(dist,'town-ocr.js'),reader),
+    writeFile(path.join(dist,'town-horizon.js'),horizon.outputFiles[0].text),
     writeFile(path.join(dist,'town-theme.m4a'),theme),
     writeFile(path.join(dist,'town.html'),page),writeFile(path.join(dist,'town.js'),js),
     writeFile(path.join(out,'Mossvale-Town.html'),standalone)
