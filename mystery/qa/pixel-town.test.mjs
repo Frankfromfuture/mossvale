@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
 import {Outskirts,softnessAt} from '../src/town/outskirts.js'
 import {bankX,mountainFoot,tide} from '../src/town/watershed.js'
-import {hill,quay,junctions,onAvenue,townGates} from '../src/town/avenues.js'
+import {farmGate,pathLights,farmEntry,sites,inFarm} from '../src/town/highland.js'
+import {curbLights,standards,hill,quay,junctions,onAvenue,townGates} from '../src/town/avenues.js'
 import {Arcade} from '../src/town/arcade.js'
 import {makeRoom} from '../src/town/room.js'
 import {Life,climate} from '../src/town/life.js'
@@ -244,3 +245,19 @@ for(const g of games){
     assert.equal(life.s.wallet,wallet)
   })
 }
+
+test('Lanterns flank the farm entrance and leave the paths to every plot clear',()=>{
+  const [left,right]=farmGate
+  assert.ok(left.x<hill.x-hill.half&&right.x>hill.x+hill.half&&left.y===right.y)
+  assert.ok(standards.length&&curbLights.length&&pathLights.length)
+  for(const p of pathLights)assert.ok(inFarm(p.x,p.y)&&p.z<left.z*.5)
+  for(const p of [...curbLights,...standards,...farmGate])
+    assert.ok(!onAvenue(p.x,p.y,p.r)&&ground(p.x,p.y)>=0)
+  const origin=closest(junctions[2])
+  for(const o of [farmEntry,...sites.filter(s=>inFarm(s.x,s.y))]){
+    const target=o.door||o,path=route(origin,target)
+    assert.ok(path.length&&dist(path.at(-1),target)<.76,o.name)
+    assert.ok(path.every(q=>[...pathLights,...farmGate].every(p=>dist(p,q)>=p.r+.23)),o.name)
+  }
+  console.log('Standard, curb, gate and path lights:',standards.length,curbLights.length,farmGate.length,pathLights.length)
+})

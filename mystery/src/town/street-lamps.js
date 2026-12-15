@@ -2,15 +2,31 @@ import {W,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel} from './raster.js'
 import {fadeBetween} from './daylight.js'
-import {gatePillars} from './avenues.js'
+import {standards,curbLights,gatePillars} from './avenues.js'
+import {farmGate,pathLights} from './highland.js'
 
-const lamps=objects.filter(o=>o.kind==='lamp').concat(gatePillars)
+// Share the exact locations and brightness between the ground pass and
+// the depth-tested glass. Decorative posts never consume a saved object ID.
+const farmhouse=houses.find(b=>b.id==='farmstead')
+const porch=[-1,1].map(side=>({x:farmhouse.x+side*1.08,y:farmhouse.y+farmhouse.d/2+.21,z:2.04}))
+export const lamps=objects.filter(o=>o.kind==='lamp')
+function group(key,points,z,bulb,halo,power,spread=1){
+  for(const p of points)lamps.push({kind:'lamp',id:key+'-'+p.x+'-'+p.y,i:lamps.length+500,
+    x:p.x,y:p.y,z:p.z??z,bulb,halo,power,spread,group:key})
+}
+group('standard',standards,3.85,.32,15,1)
+group('gate',gatePillars,2.87,.51,19,1.04,1.2)
+group('street',curbLights,2.86,.34,14,.92)
+group('entrance',farmGate,2.94,.47,19,1.12,1.22)
+group('porch',porch,2.04,.22,10,.68,.67)
+group('garden',pathLights,1.03,.205,10,.51,.62)
+
 const opening={bluehour:11,fondue:10,pizzeria:10,quaygrill:10,bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
 const closing={bluehour:24,fondue:22,pizzeria:22,quaygrill:23,bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
 const limit=x=>clamp(x,0,1)
 export function lampStrength(s,o,night){
   if(s.lamps[o.id]!=null)return +s.lamps[o.id]
-  const start=.17+.09*hash(o.x*10,o.y*10)
+  const start=o.group==='entrance'?.16:.17+.09*hash(o.x*10,o.y*10)
   return fadeBetween(start,start+.19,night)
 }
 export const shuttersOpen=h=>h>=8&&h<20
@@ -74,7 +90,8 @@ function windowLight(v,p,rect){
 function pool(v,p,rect,wet){
   const k=v.scale,{sx,sy}=v.project(p.x,p.y)
   const win=p.kind!=='lamp'
-  const r=k*(win?19:wet?29:24),length=wet?45*k:r*.5
+  const size=p.spread??1
+  const r=k*size*(win?19:wet?29:24),length=wet?45*k*size:r*.5
   const [x0,y0,x1,y1]=rect
   if(sx+r<x0||sx-r>=x1||sy+length<y0||sy-r*.5>=y1)return
   for(let y=Math.max(y0,Math.floor(sy-r*.5));y<Math.min(y1,sy+length);y++){
@@ -87,8 +104,8 @@ function pool(v,p,rect,wet){
       let light=local*local*(win?.43:.81)
       if(wet&&dy>0){
         const h=hash(Math.floor(dx),Math.floor(dy*2))
-        const line=limit(1-Math.abs(dx+jitter)/(3+4*h))
-        light+=wet*line*limit(1-Math.abs(dy-19)/26)*(.14+.51*h)*(.72+.25*jitter)
+        const line=limit(1-Math.abs(dx+jitter)/(size*(3+4*h)))
+        light+=wet*line*limit(1-Math.abs(dy/size-19)/26)*(.14+.51*h)*(.72+.25*jitter)
       }
       if(light>0)pix[i]=glow(pix[i],Math.min(.96,light*p.f))
     }
@@ -169,8 +186,8 @@ export class StreetLamps{
     }
     if(night>.04)for(const b of signs)if(b!==v.openRoom?.house)signSpill(v,b,rect,night,wet)
     if(night)for(const p of lamps){
-      const f=night*lampStrength(s,p,night)
-      if(f)pool(v,{...p,f},rect,wet)
+      const f=night*lampStrength(s,p,night)*(p.power??1)
+      if(f&&(p.group!=='porch'||v.openRoom?.house!==farmhouse))pool(v,{...p,f},rect,wet)
     }
   }
 }

@@ -1,7 +1,8 @@
 import {crossings,northBank,southBank} from './river.js'
 import {softnessAt} from './outskirts.js'
 import {drawGates} from './town-gates.js'
-import {onAvenue,standards,quay,bridgeHalf,gateRoad} from './avenues.js'
+import {farmGate,pathLights} from './highland.js'
+import {onAvenue,standards,curbLights,quay,bridgeHalf,gateRoad} from './avenues.js'
 import {blockX,blockY} from './survey.js'
 import {gallery} from './farm-buildings.js'
 import {ridgeArt} from './ridge-art.js'
@@ -153,6 +154,47 @@ function standard(A,{x,y,side}){
   A.box(x,y,3.62,.38,.39,.46,0xffda89)
   A.round(x,y,4.06,.42,.33,iron,6,.05)
   A.tuft(x,y,4.43,.104,brass,.02)
+}
+// A copper roof and brass collar unite the high lanterns with the low
+// timber path lights. The centre of the glass is also the light source.
+function lantern(A,{x,y,z},size){
+  const base=z-.29*size,top=z+.29*size
+  const band=(h,w,d,c)=>A.box(x,y,h,w*size,w*size,d*size,c)
+  band(base-.1*size,.61,.11,iron)
+  band(base,.44,.58,0xe5c688)
+  for(const a of [-1,1])for(const b of [-1,1])
+    A.box(x+a*.23*size,y+b*.23*size,base,.045*size,.045*size,.58*size,deep)
+  band(top,.74,.065,brass)
+  band(top+.06*size,.8,.09,deep)
+  for(let j=0;j<3;j++)band(top+(.14+j*.075)*size,.62-j*.17,.08,j===1?0x3b6961:0x295349)
+  A.round(x,y,top+.36*size,.09*size,.17*size,brass,6,.028*size)
+}
+function waysideLights(A){
+  for(const p of curbLights){
+    const {x,y}=p
+    A.round(x,y,0,.28,.21,stone,8,.23)
+    A.round(x,y,.2,.19,.43,iron,8,.1)
+    A.box(x,y,.59,.13,.13,1.94,iron)
+    for(const z of [.56,2.25,2.45])A.round(x,y,z,.145,.075,brass,8)
+    lantern(A,p,1)
+  }
+  for(const p of farmGate){
+    const {x,y}=p
+    A.box(x,y,0,1.04,1.04,.28,stone)
+    for(let j=0;j<6;j++)A.box(x,y,.28+j*.32,.83,.83,.31,j%2?0xb29979:0xc6af8d)
+    A.box(x,y,2.19,1.06,1.06,.14,cream)
+    A.box(x,y,2.33,.95,.95,.12,timber)
+    A.box(x,y+.43,.98,.65,.08,.77,brass)
+    A.box(x,y+.48,1.03,.55,.05,.67,0x245748)
+    A.box(x,y+.51,1.31,.4,.04,.12,cream)
+    A.box(x,y+.51,1.16,.12,.04,.4,cream)
+    lantern(A,p,1.42)
+  }
+  for(const p of pathLights){
+    A.box(p.x,p.y,0,.25,.25,.84,timber)
+    A.box(p.x,p.y,.69,.29,.29,.075,brass)
+    lantern(A,p,.58)
+  }
 }
 function dock(A,x,y,s){
   for(let i=0;i<9;i++)A.box(x,y+s*i*.285,-.16,2.45,.27,.2,tint(0xb28050,A.r()*.23+.9))
@@ -445,6 +487,7 @@ export async function townArt(){
   ridgeArt(A,{pennants,crate,pot,fence})
   A.r=townRandom
   drawGates(A)
+  waysideLights(A)
   A.keepStreet()
   for(const b of houses){
     if(performance.now()>=deadline)await resume()

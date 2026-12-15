@@ -1,5 +1,5 @@
 import {roof} from './architecture.js'
-import {rails,sites,beds,marketFlags,ridgeTag} from './highland.js'
+import {rails,sites,beds,farmGate,marketFlags,ridgeTag} from './highland.js'
 import {tint} from './raster.js'
 import {hash,street,edge,inside,houses,onField} from './world.js'
 
@@ -148,7 +148,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
   A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
-  for(const [x,y,end] of [...marketFlags,[-4.34,-63.8,2.49],[-49,-63.8,-35]])pennants(A,x,y,end,y)
+  for(const [x,y,end] of [...marketFlags,[farmGate[0].x,farmGate[0].y,farmGate[1].x],[-49,-63.8,-35]])pennants(A,x,y,end,y)
   for(let i=0;i<3400;i++){
     const x=hash(i,32)*120-60,y=-61-hash(i,33)*55
     if(edge(x,y)<.4||street(x,y)<.31||onField(x,y,1.16)||houses.some(b=>inside(b,x,y,.4))||sites.some(o=>Math.hypot(x-o.x,y-o.y)<1.8+o.r))continue

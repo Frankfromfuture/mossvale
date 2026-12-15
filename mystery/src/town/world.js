@@ -1,8 +1,8 @@
 import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} from './river.js'
 export {bridges,bank,bridgeHeight,stream} from './river.js'
-import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
+import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,curbLights,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
-import {sites,posts,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
+import {sites,posts,farmGate,pathLights,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {diningRooms} from './dining.js'
 import {floorPlan} from './floor-plan.js'
@@ -516,7 +516,7 @@ for(let i=trees.length-1;i>=0;i--){
      standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
 }
 const solids=new Map()
-for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...trees,...beachObstacles,...palms]){
+for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...curbLights,...farmGate,...pathLights,...trees,...beachObstacles,...palms]){
   const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
   for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
     for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){

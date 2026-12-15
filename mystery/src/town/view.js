@@ -17,7 +17,7 @@ import {Weather,gust} from './weather.js'
 import {washing} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
-import {StreetLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
+import {StreetLamps,lamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
@@ -283,11 +283,11 @@ export class View{
     this.shadowScale=1-.59*noon
     const closed=!shuttersOpen(hour),nap=catNap(hour)
     this.lamps.update(life,light,hour)
-    const lamps=JSON.stringify(s.lamps)
+    const switches=JSON.stringify(s.lamps)
     this.nap=nap
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
-    const key=[k,light.key,this.game?.id,lamps,closed,nap].join('/')
+    const key=[k,light.key,this.game?.id,switches,closed,nap].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
@@ -646,19 +646,21 @@ export class View{
           E.sphere(a,b,(grown?.57:.34)*k,.24*k,color(grown?0xf1ba46:t.watered!=null?0x469442:0x7b9529),'rough')
         }
       }
-      if(o.kind==='lamp'){
-        const intensity=lampStrength(s,o,night)
-        if(!intensity)continue
-        const q=this.project(o.x,o.y,2.8)
-        const range=k*44
-        if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
-        if(night){
-          lampReflection(this,o,tick,night*intensity)
-        }
-        E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,2.8*k,.33*k*Math.sqrt(intensity),[255,223,112],'gloss')
-        const x=Math.round(q.sx),y=Math.round(q.sy)
-        if(inFrame(x,y)&&zb[x+y*W]<=q.d+.52*k)glow(x,y,Math.ceil(k*14),1.16*intensity)
-      }
+    }
+    for(const o of lamps){
+      if(o.group==='porch'&&this.openRoom?.house.id==='farmstead')continue
+      const z=o.z??2.8,q=this.project(o.x,o.y,z),range=k*44
+      if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
+      const intensity=lampStrength(s,o,night)
+      if(!intensity)continue
+      const power=intensity*(o.power??1)
+      if(night)lampReflection(this,o,tick,night*power)
+      const radius=(o.bulb??.33)*k*Math.sqrt(intensity)
+      E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,z*k,radius,o.group==='garden'?[246,190,97]:[255,223,112],'gloss')
+      const x=Math.round(q.sx),y=Math.round(q.sy)
+      // Include the near corner of the glass and the pixel rounding of the depth map.
+      if(inFrame(x,y)&&zb[x+y*W]<=q.d+(o.bulb?o.bulb*1.55+.23:.52)*k)
+        glow(x,y,Math.ceil(k*(o.halo??14)),1.16*power)
     }
     if(s.festival&&night>.08){
       const flame=fadeBetween(.08,.26,night)

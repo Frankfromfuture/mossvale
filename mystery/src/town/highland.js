@@ -20,8 +20,15 @@ export const ridgeRoads=[
  [-8,-61,-8,-57,.8],[-1,-70,-1,-57,.79],[3,-81,3,-57,.85],[34,-70,34,-57,.86],
  [-15,-70,-15,-59,.76],[-10.4,-81,-10.4,-70,.64],[8.6,-81,8.6,-70,.71]
 ]
-// Farm plots have stable IDs. Keep their addresses in the new survey,
-// including the walk between the grain rows and the farmhouse.
+// The two stone pillars also anchor the garland at the south entrance.
+export const farmGate=[-4.34,2.49].map(x=>({x,y:-63.8,z:2.94,r:.45}))
+export const pathLights=[
+  [-2.85,-68.45],[-11.5,-66],[2.13,-73.82],[-2.8,-76.86],[2.1,-80.15],
+  [-10.65,-85.8],[2.1,-86],[-10.48,-90.7],[2.06,-93.35],[-10.54,-95.7],
+  [2.07,-100],[-10.53,-104.5],[7.9,-107.94],[8.03,-83.2],[8.5,-75.2],[8.45,-90.45]
+].map(([x,y])=>({x,y,z:1.03,r:.15}))
+
+// Keep the original plot IDs and the walk between the grain rows and the farmhouse.
 export const farmEntry={x:-4,y:-78.5,name:'露珠农庄',id:'farm'}
 // The south gate stays on the old street. A second strip of equal depth
 // continues up the valley, with a gate directly onto the snowfield.
