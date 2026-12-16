@@ -140,10 +140,7 @@ function syncPace(){
   button.innerHTML=icon(paused?'pause':'play')
   button.title=paused?'已暂停，点击播放':'一倍速播放中，点击暂停'
   button.setAttribute('aria-label',button.title)
-  canvas.inert=heads.layer.inert=$('indoors').inert=$('speech').inert=paused
-  for(const control of $('town-hud').querySelectorAll('[data-act]')){
-    if(!['speed','weather','help','settings'].includes(control.dataset.act))control.disabled=paused
-  }
+  heads.layer.inert=$('indoors').inert=$('speech').inert=paused
   lastFrame=nextFrame=0
 }
 function setSpeed(speed){
@@ -170,7 +167,11 @@ function stepZoom(direction){
   const next=modes.findIndex(id=>zoomStops[id]===view.mapZoom)+direction
   if(modes[next])zoom(modes[next])
 }
-function focus(){endPreview();view.focus(life.hero)}
+let cameraMoved=false
+function focus(){
+  endPreview();view.focus(life.hero)
+  cameraMoved=!s.speed
+}
 function seeTerrace(){
   endPreview();view.seeTerrace()
   zoom('normal')
@@ -197,6 +198,13 @@ function exitRoom(){
 }
 let requestOnArrival
 function go(b,direct=false,invitation){
+  if(!s.speed){
+    if(b===objects[seaside]){
+      if(ui.open)ui.close()
+      view.beach();cameraMoved=true
+    }else toast('点双竖线继续，再出发。')
+    return
+  }
   if(mini)leaveGame(true)
   endPreview()
   if(ui.open||ui.anchor)ui.close()
@@ -272,6 +280,7 @@ function leaveGame(here=false){
   }else view.mapZoom=streetZoom
   syncZoom()
   $('activity').hidden=true;$('indoors').hidden=!room
+  cameraMoved=!s.speed
   address();save();refresh();canvas.focus({preventScroll:true})
 }
 function matchUI(){
@@ -284,6 +293,7 @@ function matchUI(){
   if(mini.over&&!mini.saved){save();mini.saved=true}
 }
 function play(g,direct=false){
+  if(!s.speed)return toast('点双竖线继续，再开始比赛。')
   if(ui.open||ui.anchor)ui.close()
   life.stand(true)
   release()
@@ -328,6 +338,7 @@ function showTitle(resume,pan){
   lastFrame=nextFrame=0
 }
 function returnToTitle(){
+  if(mini)leaveGame()
   captureView(s,view,elapsed)
   ui.close()
   showTitle(true)
@@ -343,12 +354,14 @@ function enterTown(){
   finishEntry()
 }
 function finishEntry(){
-  const firstVisit=!opening.resume
+  const firstVisit=!opening.resume,wasPaused=!s.speed
   opening.close()
   opening=null
   title.hidden=true
   title.inert=false
   $('stage').inert=false
+  // Start the clock only after the title camera reaches the player.
+  s.speed=1
   syncPace()
   view.layout(view.mapZoom===.5)
   syncZoom()
@@ -358,10 +371,8 @@ function finishEntry(){
   view.draw(life,elapsed)
   heads.update(view,life)
   lastFrame=nextFrame=0
-  if(firstVisit){
-    s.saveId=crypto.getRandomValues(new Uint32Array(4)).join('-')
-    save()
-  }
+  if(firstVisit)s.saveId=crypto.getRandomValues(new Uint32Array(4)).join('-')
+  if(firstVisit||wasPaused)save()
   lastSave=performance.now()
   canvas.focus({preventScroll:true})
 }
@@ -423,11 +434,18 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();start.click()}
     return
   }
-  if(!s.speed)return
   endPreview()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
   if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
+  const action={KeyF:'farm',KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
+  if(!s.speed){
+    if(action&&!e.repeat){e.preventDefault();acts[action]()}
+    else if(c==='KeyC'&&!e.repeat)slow.camera()
+    else if(c==='Escape'&&ui.anchor)ui.close()
+    else if(c==='Escape'&&mini)leaveGame()
+    return
+  }
   if(mini){
     if(c==='Escape'){leaveGame();return}
     const motion=[...left,...right,...up,...down].includes(c)
@@ -456,7 +474,6 @@ window.addEventListener('keydown',e=>{
   }
   if(e.repeat)return
   if(c==='KeyC'){slow.camera();return}
-  const action={KeyF:'farm',KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
@@ -490,7 +507,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||!s.speed||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
+  if(!view||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -510,8 +527,8 @@ function press(e){
   canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
   clearTimeout(hoverTimer);waiting=null
-  const local=mini&&!mini.over&&!pointers.size&&!e.target.closest('.overhead')&&mini.contains(view,canvasXY(e))
-  const hit=!local&&!slow.mode&&!pointers.size?pointAt(e):null
+  const local=s.speed&&mini&&!mini.over&&!pointers.size&&!e.target.closest('.overhead')&&mini.contains(view,canvasXY(e))
+  const hit=s.speed&&!local&&!slow.mode&&!pointers.size?pointAt(e):null
   const entry=e.target.closest('.overhead')?hit?.chatter:null
   pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:!local})
   showHover(hit)
@@ -531,7 +548,7 @@ function drag(e,p){
     // first stretch in the pan, even if the browser delivered only an up.
     if(Math.hypot(dx,dy)<(e.pointerType==='mouse'?4:8))return
     p.moved=true;endPreview()
-    if(mini){
+    if(s.speed&&mini){
       leaveGame(true)
       if(e.type!=='pointerup')pointers.set(e.pointerId,p)
     }
@@ -541,6 +558,7 @@ function drag(e,p){
   if(dx||dy){
     const ratio=W/canvas.getBoundingClientRect().width
     view.pan(dx*ratio,dy*ratio)
+    cameraMoved=!s.speed
   }
 }
 function move(e){
@@ -552,14 +570,14 @@ function move(e){
     if(spread&&Math.abs(d-spread)>33){stepZoom(d<spread?-1:1);spread=0}
     return
   }
-  if(mini&&!mini.over&&(e.pointerId===mini.pointer||!p&&e.pointerType==='mouse'&&mini.contains(view,canvasXY(e)))){
+  if(s.speed&&mini&&!mini.over&&(e.pointerId===mini.pointer||!p&&e.pointerType==='mouse'&&mini.contains(view,canvasXY(e)))){
     mini.move(mini.point(view,canvasXY(e)))
     canvas.style.cursor='crosshair'
     if(view.pointed)showHover(null)
     return
   }
   if(p)return drag(e,p)
-  if(slow.mode||e.pointerType!=='mouse')return
+  if(!s.speed||slow.mode||e.pointerType!=='mouse')return
   const hit=pointAt(e)
   if(!mini)preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
   showHover(hit)
@@ -580,6 +598,7 @@ function lift(e){
   drag(e,p)
   canvas.style.cursor='grab'
   endPreview()
+  if(!s.speed)return
   if(!p.moved&&mini)leaveGame(true)
   if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);activateBadge(p.hit,p.entry)}
 }
@@ -600,10 +619,12 @@ function animate(now){
     lastFrame=now
     return
   }
-  // Keep the last rendered frame intact. No actor, bird or arcade clock
-  // should consume wall time during a pause, including on the first frame back.
+  // Coalesce drag events into a single camera redraw. The world keeps
+  // its exact animation time and the paused frame stays idle between gestures.
   if(!s.speed){
-    if(!lastFrame)heads.update(view,life)
+    if(cameraMoved)view.draw(life,elapsed,0,mini)
+    if((cameraMoved||!lastFrame)&&!slow.mode)heads.update(view,life)
+    cameraMoved=false
     lastFrame=now
     return
   }

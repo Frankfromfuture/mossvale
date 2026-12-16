@@ -22,6 +22,7 @@ export class FarmUI {
     return {title:name,badge,kind:'farmbook',html:'<div class="farmstrip"><span>'+calendarName(game.d)+'　'+clock(s.minutes)+'</span><span>'+icon('leaf')+f.energy+' / '+capacity(f)+'</span><span>'+icon('coin')+s.wallet+'</span></div>'+html}
   }
   run(fn,exit=false){
+    if(!this.s.speed)return this.ui.show('恢复播放后再干活。')
     const {ui}=this,r=fn()
     if(!r.ok){ui.show(r.msg);return}
     this.life.record(r.msg);ui.app.save();ui.app.refresh();ui.app.beep(816)
@@ -37,6 +38,7 @@ export class FarmUI {
   }
   row(k,name,sub,side,fn){return this.ui.row(name,sub,side,fn,icon(k))}
   jump(o,open=true){
+    if(!this.s.speed)return this.ui.show('恢复播放后再出发。')
     const local=dist(o,this.life.hero)<5
     if(!local)this.life.time(this.f.gifts[0]&&['lode','grove','glen'].includes(o.id)?0:15)
     this.ui.app.travel(o)
@@ -110,6 +112,7 @@ export class FarmUI {
     ui.push(()=>this.screen('在农舍过夜','bed',para('一觉睡到明早七点。体力会回满，货车会带走装好的货。')+
       meta('还有 '+f.soil.filter(b=>b.key&&!harvestable(b)&&!b.wet).length+' 块田缺水，'+Object.values(f.care).filter(a=>!a.fed).length+' 处食槽空着。')+
       actions(this.btn('熄灯睡觉',()=>{
+        if(!this.s.speed)return ui.show('恢复播放后再睡觉。')
         const r=this.game.sleep()
         ui.app.travel(site.porch);ui.app.beep(590)
         ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))

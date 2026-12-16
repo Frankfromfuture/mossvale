@@ -103,6 +103,7 @@ export class SlowLife{
     return true
   }
   trip(act,p,goal){
+    if(!this.s.speed)return this.ui.show('恢复播放后再出发。')
     if(goal&&(goal.type==='house'?this.life.room?.house!==goal:dist(this.life.hero,goal.door||goal)>1.52)){
       this.life.stand(true)
       this.ui.app.go(goal)
@@ -110,6 +111,7 @@ export class SlowLife{
     }else this.start(act,p,goal?.kind==='bench'?goal:null)
   }
   start(act,p,seat){
+    if(!this.s.speed)return this.ui.show('恢复播放后再开始活动。')
     const {ui,life}=this
     if(life.hero.flight){ui.show('走完这段楼梯再歇脚吧。');return}
     ui.close()

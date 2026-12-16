@@ -727,7 +727,7 @@ export class View{
     // A temporary hover changes the camera only, never the frame buffers.
     const wide=(this.preview?.mapZoom??this.mapZoom)===.5
     if(wide!==this.wideFrame)this.layout(wide)
-    this.frameCourt(life,dt,session)
+    if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=climate(s),p=life.hero
     const light=this.daylight.sample(s,sky,dt),{night}=light
     if(raiseBuildings(this.art,s.farm)){this.cache=null;this.destination.source=null}
@@ -790,8 +790,10 @@ export class View{
       state.breeze=.67+.34*gust(windTime,sky)
       washing.draw(state,washingNow?court:new Court(this,games[2],E))
     }
-    this.birds.update(life,dt)
-    this.birds.overhead(this,E,life,dt,night,sky)
+    if(life.s.speed){
+      this.birds.update(life,dt)
+      this.birds.overhead(this,E,life,dt,night,sky)
+    }
     this.birds.draw(this,E,night)
     edges(this.shadowScale,k,this.material)
     this.outskirts.draw(pix,zb,bakedZ)
