@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.32** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.33** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -28,7 +28,7 @@
 
 32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。其中 25 人住山雀旅店，另外 7 人分别住在松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑，每人独住一间。
 
-山雀旅店共四层，墨绿金边的 HOTEL 竖牌挂在街角。前台和等候区在一楼，二至四楼每层四间客房，共 12 间。点登记台的「查看入住簿」，可以看到住客和空房。点房号，角色会沿木梯走到那间房。
+山雀旅店共四层。街角挂着墨绿金边的 HOTEL 竖牌，牌顶与晒台边缘齐平。前台和等候区在一楼，二至四楼每层四间客房，共 12 间。点登记台的「查看入住簿」，可以看到住客和空房。点房号，角色会沿木梯走到那间房。
 
 名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
 
@@ -88,7 +88,7 @@
 
 ## English
 
-Current version **0.7.32** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.33** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -116,7 +116,7 @@ The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 
 
 Four of the 32 visitors arrive each day through the east and west gates. Each visitor stays in a private room for one to three nights. Twenty-five stay at the hotel and seven stay at the mountain lodge and six other guest houses.
 
-Look for the green and gold HOTEL sign above the nearby rooftops. The hotel has a ground-floor lobby and 12 rooms spread evenly across the three floors above it. Open the guest register at reception to see who is staying in each room. Select a room number to walk upstairs to it.
+The green and gold HOTEL sign reaches the edge of the rooftop terrace. The hotel has a ground-floor lobby and 12 rooms spread evenly across the three floors above it. Open the guest register at reception to see who is staying in each room. Select a room number to walk upstairs to it.
 
 The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
 

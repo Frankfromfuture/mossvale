@@ -1,4 +1,5 @@
 import {mix,tint,X,Y,Z,brass,iron,cream} from './raster.js'
+import {roof} from './rooftop.js'
 
 // Five-column cast letters. Each row is a bit mask, read from the left.
 const type={
@@ -36,17 +37,19 @@ function plaque(A,x,y,z,w,h,base,blade=false){
   return dot
 }
 
-// Keep the bottom of the blade above the chimney across the street.
-export const hotelSignHeight=5.95
+// Project the top of the enamel onto the front corner of the terrace.
+// The sign stands out from the wall, so its mount needs the same vertical lift.
+const inset=.33,projection=1.19,rows=104
+export const hotelSignHeight=roof.z+((inset+projection)*Y-(rows-1)/2)/Z
 function hotel(A,b){
-  const x=b.x-b.w/2+.33,y=b.y+b.d/2,z=hotelSignHeight
+  const x=b.x-b.w/2+inset,y=b.y+b.d/2,z=hotelSignHeight
   // A pair of scrolled iron brackets hold the projecting enamel blade.
-  for(const h of [z-2.81,z+2.85]){
+  for(const h of [z-2.81,Math.min(z+2.85,b.h-.51)]){
     A.box(x,y+.6,h,.15,1.35,.16,iron)
     A.line([x,y+.1,h-.58],[x,y+1.1,h],brass,2)
     A.box(x,y+.1,h-.22,.37,.22,.73,iron)
   }
-  const dot=plaque(A,x,y+1.19,z,23,104,0x123e43,true)
+  const dot=plaque(A,x,y+projection,z,23,rows,0x123e43,true)
   for(const [i,c] of [...'HOTEL'].entries()){
     letter(dot,7,18+16*i,c,0x74392d)
     letter((x,y)=>dot(x,y,0xffe5a0,12),6,17+16*i,c,cream)
@@ -56,7 +59,7 @@ function hotel(A,b){
     dot(11,95+i,brass);dot(9+i,97,brass)
   }
   for(const x of [2,20])for(let j=8;j<99;j+=6)dot(x,j,0xffc456,12)
-  A.round(x,y+1.19,z+3.51,.12,.29,brass,7,.04)
+  A.round(x,y+projection,z+3.51,.12,.29,brass,7,.04)
 }
 
 function neon(A,b,y){
