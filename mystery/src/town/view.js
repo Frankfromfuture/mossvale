@@ -351,7 +351,8 @@ export class View{
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
     const venue=this.game?.id==='orchard'?this.game.game.fixture.id:this.game?.bounds?this.game.id:null
-    const key=[k,light.key,venue,switches,closed,nap].join('/')
+    const live=!E.canvas.parentElement.inert
+    const key=[k,light.key,venue,switches,closed,nap,live].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
@@ -365,7 +366,7 @@ export class View{
     const grid=room?roomGrid(room,plane,step):null
     this.cache={key,x:phaseX,y:phaseY,room,plane,step,grid}
     // Native room colours are reused for both the depth pass and display.
-    const detail=grid&&!wide&&grid.unit<1?(this.indoor.detail??=new RoomDetail(deck)):null
+    const detail=grid&&!wide&&live?(this.indoor.detail??=new RoomDetail(deck)):null
     detail?.light(this.indoor,dual)
     this.cache.detail=detail
     const fresh=[]
@@ -377,9 +378,26 @@ export class View{
     const {heights,material,tag,air,shell}=this
     const focus=this.outskirts.amount
     const blockers=courtOccluders(a,this.game)
+    const doubled=step===.5&&!room
     const strip=(left,top,right,bottom)=>{
       fresh.push([left,top,right,bottom])
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
+        // In a 2× street each terrain texel occupies a 2×2 block. Reuse
+        // its unlit geometry and daylight pair within this new strip only.
+        // Water and wet ground still register each animated receiver.
+        if(doubled){
+          const prev=x>left&&((x+phaseX)&1)?i-1:y>top&&((y+phaseY)&1)?i-W:-1
+          if(prev>=0){
+            const mat=material[prev]&127
+            if(mat!==1&&mat!==4&&mat!==5&&mat!==9&&!(mat===0&&floor[prev]&&(first.wet||last.wet))){
+              heights[i]=heights[prev];tag[i]=tag[prev];material[i]=material[prev]
+              floor[i]=floor[prev];focus[i]=focus[prev];air.inside[i]=0
+              lo[i]=lo[prev]
+              if(dual)hi[i]=hi[prev]
+              continue
+            }
+          }
+        }
         const u=Math.floor((x+phaseX)*step),v=Math.floor((y+phaseY)*step)
         const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
         const dither=wide?E.bayerAt(x+phaseX,y+phaseY):.5

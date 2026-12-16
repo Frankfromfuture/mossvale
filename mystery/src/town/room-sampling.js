@@ -25,8 +25,8 @@ function receivers(mask){
   return groups
 }
 
-// Keep both light samples at the original resolution whenever the room
-// contains more detail than the street depth grid can hold.
+// Keep both light samples at the original resolution at either zoom.
+// The depth pass may sample the same texel twice, the colour layer never does.
 export class RoomDetail{
   constructor(art){
     const {w,h,z}=art
@@ -38,10 +38,10 @@ export class RoomDetail{
     this.first=new Uint32Array(w*h)
     this.last=new Uint32Array(w*h)
     this.source=new Uint32Array(w*h)
-    this.columns=new Int32Array(w)
-    this.rows=new Int32Array(h)
     this.count=0
     for(let i=0;i<z.length;i++)if(z[i]>=-.03)this.source[this.count++]=i
+    this.screenX=new Int32Array(this.count)
+    this.screenY=new Int32Array(this.count)
   }
   light(room,dual){
     const {art,key,dark}=room
@@ -57,14 +57,22 @@ export class RoomDetail{
   draw(view,E,time){
     const {x,y,grid}=view.cache,{W,H,pix,bakedPix,zb,bakedZ}=E
     const {w,h}=view.indoor.art
-    const {columns,rows,pixels,source,first,last}=this
+    const {screenX,screenY,pixels,source,first,last}=this
     const left=grid.left-x,top=grid.top-y
     if(left>=W||top>=H||left+w*grid.unit<=0||top+h*grid.unit<=0)return null
-    for(let col=0;col<w;col++)columns[col]=Math.floor(left+(col+.5)*grid.unit)
-    for(let row=0;row<h;row++)rows[row]=Math.floor(top+(row+.5)*grid.unit)
+    // The camera moves in whole scene cells. Cache the projection for
+    // the current floor and zoom, even while the player walks.
+    if(this.unit!==grid.unit||this.originX!==grid.left||this.originY!==grid.top){
+      this.originX=grid.left;this.originY=grid.top
+      for(let n=0;n<this.count;n++){
+        const i=source[n],row=i/w|0
+        screenX[n]=Math.floor(grid.left+(i-row*w+.5)*grid.unit)
+        screenY[n]=Math.floor(grid.top+(row+.5)*grid.unit)
+      }
+    }
     const alpha=this.dual?Math.round(view.indoor.alpha*256):0
     for(let n=0;n<this.count;n++){
-      const i=source[n],row=i/w|0,u=columns[i-row*w],v=rows[row]
+      const i=source[n],u=screenX[n]-x,v=screenY[n]-y
       if(u<0||u>=W||v<0||v>=H){pixels[i]=0;continue}
       const j=v*W+u
       // Leave moving actors, outlines, shadows and feedback in the live

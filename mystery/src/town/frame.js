@@ -1,14 +1,32 @@
 import {W,H,S,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
 import {X} from './raster.js'
+import {displayGrid,roomRect} from './display-grid.js'
 import {titleFocus} from './title-focus.js'
 
 // Render samples per world cell. The camera and pointer coordinates share it.
 export let DENSITY=2
 export const streetUnit=X*Math.SQRT2/S
+let outputWidth=0,outputHeight=0
+function place(w,h,dpr,width,height){
+  canvas.style.width=width/dpr+'px'
+  canvas.style.height=height/dpr+'px'
+  canvas.style.left=Math.round((w*dpr-width)/2)/dpr+'px'
+  canvas.style.top=Math.round((h*dpr-height)/2)/dpr+'px'
+}
 export function resizeViewport(wide,near=false){
   const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
   if(!w||!h)return false
   const dpr=window.devicePixelRatio||1
+  if(!wide&&!canvas.parentElement.inert){
+    const grid=displayGrid(w,h,dpr,streetUnit)
+    DENSITY=streetUnit
+    outputWidth=grid.width;outputHeight=grid.height
+    const changed=resizeFrame(grid.cols,grid.rows)
+    place(w,h,dpr,outputWidth,outputHeight)
+    return changed
+  }
+  // Preserve the distant map and the opening camera's existing framing.
+  outputWidth=outputHeight=0
   const pitch=Math.max(1,Math.round(Math.max(w/480,h/420)*dpr))
   // Fit up to three samples in the same distant cell, each covering a whole
   // number of device pixels. Retain the lighter grid on touch screens so
@@ -29,25 +47,20 @@ export function resizeViewport(wide,near=false){
   const margin=canvas.parentElement.inert?2:0
   const cols=2*(Math.ceil(w*dpr/(2*pixel))+margin),rows=2*(Math.ceil(h*dpr/(2*pixel))+margin)
   const changed=resizeFrame(cols,rows)
-  canvas.style.width=cols*pixel/dpr+'px'
-  canvas.style.height=rows*pixel/dpr+'px'
-  canvas.style.left=Math.round((w*dpr-cols*pixel)/2)/dpr+'px'
-  canvas.style.top=Math.round((h*dpr-rows*pixel)/2)/dpr+'px'
+  place(w,h,dpr,cols*pixel,rows*pixel)
   return changed
 }
-// The depth and movement grid stays the same size on entry. Only the
-// final nearest-neighbour blit and the room-sized colour layer use the
-// extra display pixels. The camera, album and screenshot share one canvas.
+
+// Geometry, movement, depth and picking stay on the economical world grid.
+// The two source canvases go straight to device pixels in the same pass.
 let street
 export function present(frame=image,detail=null){
-  const title=canvas.parentElement.inert
-  const ratio=detail&&!title?Math.ceil(1/detail.unit):1
-  if(canvas.width!==W*ratio||canvas.height!==H*ratio){
-    canvas.width=W*ratio;canvas.height=H*ratio
-    ctx.imageSmoothingEnabled=false
+  const width=outputWidth||W,height=outputHeight||H
+  if(canvas.width!==width||canvas.height!==height){
+    canvas.width=width;canvas.height=height
   }
-  if(ratio===1){
-    ctx.putImageData(title?titleFocus(frame):frame,0,0)
+  if(!outputWidth){
+    ctx.putImageData(canvas.parentElement.inert?titleFocus(frame):frame,0,0)
     return
   }
   street??=document.createElement('canvas').getContext('2d')
@@ -55,9 +68,9 @@ export function present(frame=image,detail=null){
     street.canvas.width=W;street.canvas.height=H
   }
   street.putImageData(frame,0,0)
-  ctx.drawImage(street.canvas,0,0,canvas.width,canvas.height)
-  const {canvas:layer,left,top,unit}=detail
-  ctx.drawImage(layer,left*ratio,top*ratio,layer.width*unit*ratio,layer.height*unit*ratio)
+  ctx.imageSmoothingEnabled=false
+  ctx.drawImage(street.canvas,0,0,width,height)
+  if(detail)ctx.drawImage(detail.canvas,...roomRect(detail,width/W,height/H))
 }
 export function inFrame(sx,sy){return sx>=0&&sx<W&&sy>=0&&sy<H}
 export function canvasXY(ev){

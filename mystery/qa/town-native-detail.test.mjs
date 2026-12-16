@@ -5,6 +5,7 @@ import {makeRoom} from '../src/town/room.js'
 import {RoomLight} from '../src/town/room-light.js'
 import {Daylight} from '../src/town/daylight.js'
 import {roomGrid,packed} from '../src/town/room-sampling.js'
+import {displayGrid,roomRect} from '../src/town/display-grid.js'
 import {X} from '../src/town/raster.js'
 
 test('杉树小学在两档倍率的显示网格都覆盖整张室内图，窗光仍随时间变化',()=>{
@@ -24,17 +25,29 @@ test('杉树小学在两档倍率的显示网格都覆盖整张室内图，窗�
   }
   assert.ok(varied>0)
   const pitch=X*Math.SQRT2/10
-  for(const zoom of [1,2])for(const density of [2,zoom===1?pitch:4/3]){
-    const step=pitch/(zoom*density)
-    assert.ok(step<=1)
-    const grid=roomGrid({...room,center:[1843.625,1086.375]},plane,step)
-    const ratio=Math.ceil(1/grid.unit),hits=new Set()
-    const x0=Math.floor(grid.left*ratio),y0=Math.floor(grid.top*ratio)
-    const x1=Math.ceil((grid.left+w*grid.unit)*ratio),y1=Math.ceil((grid.top+h*grid.unit)*ratio)
-    for(let y=y0;y<y1;y++)for(let x=x0;x<x1;x++){
-      const col=grid.col((x+.5)/ratio-.5),row=grid.row((y+.5)/ratio-.5)
-      if(col>=0&&col<w&&row>=0&&row<h&&z[row*w+col]>=-.03)hits.add(row*w+col)
+  for(const zoom of [1,2])for(const [vw,vh,dpr] of [[1200,800,2],[390,844,2],[411,923,2.625]]){
+    const {width,height,cols,rows}=displayGrid(vw,vh,dpr,pitch)
+    assert.ok(width>=Math.round(vw*dpr)&&height>=Math.round(vh*dpr))
+    const grid=roomGrid({...room,center:[1843.625,1086.375]},plane,1/zoom)
+    const [x0,y0,dw,dh]=roomRect({...grid,canvas:{width:w,height:h}},width/cols,height/rows)
+    assert.ok(Number.isInteger(x0)&&Number.isInteger(y0))
+    if(vw===1200){
+      assert.equal(dw,w*zoom*2)
+      assert.equal(dh,h*zoom*2)
+    }
+    const hits=new Set()
+    for(let y=0;y<dh;y++)for(let x=0;x<dw;x++){
+      const col=Math.floor((x+.5)*w/dw),row=Math.floor((y+.5)*h/dh)
+      if(z[row*w+col]>=-.03)hits.add(row*w+col)
     }
     assert.equal(hits.size,count)
+  }
+})
+
+test('街景采用整格取样，移动镜头不改变相邻窗格的宽度',()=>{
+  const {width,height,cols,rows}=displayGrid(1200,800,2,X*Math.SQRT2/10)
+  for(const zoom of [1,2]){
+    assert.equal(width/cols*zoom,3*zoom)
+    assert.equal(height/rows*zoom,3*zoom)
   }
 })

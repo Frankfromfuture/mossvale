@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.39** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.40** · [完整版本记录](../CHANGELOG.md)
 
-1× 和 2× 都直接读取室内图册里的像素。进屋后屋顶完全隐去，阳光仍会沿着地板移动。街边窗框、砖缝和树叶也保留原图的细节。
+在 1× 和 2× 下，室内和街道都按屏幕的实际像素绘制。看杉树小学黑板上的粉笔线和窗户上的细框，放大后线条依然匀整。阳光会沿着地板移动，炉火和霓虹也会照亮附近的家具。
 
 走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛染坊门口能看到三口深浅不同的染缸。楼上是街坊的家，书桌上有人摊着画纸，有人放着刚采的叶子。
 
@@ -100,9 +100,9 @@
 
 ## English
 
-Current version **0.7.39** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.40** · [Full changelog](../CHANGELOG.md)
 
-At 1× and 2×, rooms draw directly from the same artwork as the gallery. The roof disappears as you step inside, and sunlight still moves across the floor. Outside, window frames, brickwork and leaves keep their original detail.
+At 1× and 2×, rooms and streets render directly to the screen’s pixel grid. Look for the fine chalk lines and window frames at the school. Sunlight moves across the floor, while firelight and neon play over nearby furniture.
 
 A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and three vats of indigo at the dye works. Upstairs, residents leave sketches and fresh leaves on their desks.
 
