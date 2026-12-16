@@ -3,7 +3,7 @@
 import {hill,quay,fountain,onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
 import {northBank,southBank} from './river.js'
-import {hash,clamp,random,noise,street,bank,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
+import {hash,clamp,random,noise,street,bank,bridges,garden,plaza,sand,pond,inPark,eastPark,koiPool} from './world.js'
 import {ease,lip,span,waterLevel,mountainFoot,tide,shoal,outlet} from './watershed.js'
 export const X=12,Y=6,Z=6*Math.sqrt(6)
 // Height tolerance shared by texture sampling and close-up contours.
@@ -72,9 +72,28 @@ const noon=.41
 function shadowAmount(map,p,cut,shadowSize){
   return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
 }
-// The quay uses curved courses of warm granite. The mountain road uses
-// smaller grey setts. A light footway and a stone gutter frame both streets.
-function paving(x,y,speck){
+function flagstones(x,y,speck,lane,sq,park,shore){
+  if(park)return tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
+  const k=sq?.47:shore?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
+  const m=hash(f,Math.floor(a))
+  if(!sq&&!shore&&lane>-.27)return tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
+  const seam=a-Math.floor(a)<.065||y/k*1.8-f<.12
+  return tint(sq?0xe2d8c4:shore?0xb7ae9c:0xe1d4b8,.99+grain((m-.5)*.14-(seam?.12:0)))
+}
+function kerb(s,t,rim,inner,fleck){
+  const block=Math.floor(s/.78)
+  if(rim<.105)return 0x937d65
+  if(inner<-.29){
+    const n=hash(block,Math.floor(t*2))
+    return tint(0xead5b3,.97+fleck+(n-.5)*.078-(s/.78-block<.06?.13:0))
+  }
+  if(inner<-.165)return tint(0xffebc9,.97+fleck)
+  if(inner<.1)return tint(0x736957,1+fleck+(block%2?.11:0))
+  return tint(0xc8aa78,.99+fleck)
+}
+// Sample just beyond the pavement, where the avenue itself cannot mask a
+// side street, doorway, plaza or riverside walk. Flare the mouth inwards.
+function paving(x,y,speck,park){
   const dx=x-hill.x,dy=y-quay.y,u=Math.abs(dx),v=Math.abs(dy)
   const cross=u<hill.half&&v<quay.half
   const along=v<quay.half&&(!cross||u>v)
@@ -93,20 +112,24 @@ function paving(x,y,speck){
       return tint(c,1+fleck)
     }
   }
-  const block=Math.floor(s/.78)
-  if(rim<.105)return 0x937d65
-  if(inner<-.29){
-    const n=hash(block,Math.floor(t*2))
-    return tint(0xead5b3,.97+fleck+(n-.5)*.078-(s/.78-block<.06?.13:0))
+  let edge=0,opening=0
+  if(inner<.25){
+    const across=quay.half-v>=hill.half-u
+    const px=across?x:hill.x+Math.sign(dx)*(hill.half+.4)
+    const py=across?quay.y+Math.sign(dy)*(quay.half+.4):y
+    const mouth=street(px,py)
+    opening=plaza(px,py)?1:ease((.15+.2*ease(rim/1.3)-mouth)/.46)
+    edge=kerb(s,t,rim,inner,fleck)
+    if(!opening)return edge
   }
-  if(inner<-.165)return tint(0xffebc9,.97+fleck)
-  if(inner<.1)return tint(0x736957,1+fleck+(block%2?.11:0))
-  if(inner<.25)return tint(0xc8aa78,.99+fleck)
   const f=along?s/.32+1.16*Math.cos(t*1.38):s/.36
   const i=Math.floor(f),g=t/(along?.44:.39)+(i&1)*.5,j=Math.floor(g)
   const light=(hash(i,j)-.5)*.13+fleck
   const joint=f-i<.10||g-j<.095
-  return tint(along?0xbcb1a0:0xa6aaa2,1+light-(joint?.111:0))
+  const setts=tint(along?0xbcb1a0:0xa6aaa2,1+light-(joint?.111:0))
+  if(!opening)return setts
+  const apron=flagstones(x,y,speck,-1,plaza(x,y),park,false)
+  return mix(edge,mix(apron,setts,ease(rim/1.08)),opening)
 }
 
 export class Art{
@@ -371,18 +394,11 @@ export class Art{
             }
           }
           let mat=0
-          const lane=street(x,y),sq=plaza(x,y)
-          if(onAvenue(x,y))c=paving(x,y,speck)
+          const avenue=onAvenue(x,y),lane=avenue?-1:street(x,y),sq=plaza(x,y)
+          if(avenue)c=paving(x,y,speck,park)
           else if(sq||lane<(speck-.6)*.28||river<.34){
-            const k=sq?.47:river<.34?.41:.55,f=Math.floor(y/k*1.8),a=x/k+(f%2)*.5
-            const m=hash(f,Math.floor(a))
-            c=sq?0xe2d8c4:river<.34||lane>-.16?0xb7ae9c:0xe1d4b8
-            const seam=a-Math.floor(a)<.065||y/k*1.8-f<.12
-            c=tint(c,.99+grain((m-.5)*.14-(seam?.12:0)))
-            // A two-course kerb runs along the broad streets. Warm gravel replaces
-            // cut stone on the garden loop.
-            if(!sq&&lane>-.27&&river>.34)c=tint(lane>-.095?0x9c896c:0xf4ddba,.98+grain((m-.5)*.2))
-            if(park)c=tint(lane>-.17?0xb5926b:0xeac88e,.985+grain((speck-.5)*.13-(speck<.057?.15:0)))
+            const shore=river<.34&&!bridges.some(b=>Math.abs(x-b)<1.93)
+            c=flagstones(x,y,speck,lane,sq,park,shore)
             if(sq&&Math.abs(Math.hypot(x-fountain.x,y-fountain.y)-3.18)<.16)c=0xa87957
             if(east){
               const seat=Math.hypot((x-parkShift-52)*.85,y+11)

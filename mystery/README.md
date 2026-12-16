@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.27** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.28** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -60,7 +60,7 @@
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图，在「交通」里选滨河大道西口或东口，就能走到门前。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。桥头立着一对石灯柱，沿街店门前的石板一直铺到大路上。按 M 打开地图，在「交通」里选滨河大道西口或东口，就能走到门前。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
@@ -88,7 +88,7 @@
 
 ## English
 
-Current version **0.7.27** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.28** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -145,7 +145,7 @@ Choose 问心愿 to hear a resident’s request before you agree. Preset topics,
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M and choose 交通 to walk to either gate or a junction.
+Riverside Avenue follows the north bank. A pair of stone lanterns marks each bridge out of town at the east and west gates. Stone paths lead from the shop doors onto the avenue. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M and choose 交通 to walk to either gate or a junction.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 

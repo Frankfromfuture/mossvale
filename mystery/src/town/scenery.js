@@ -80,7 +80,7 @@ function bridge(A,x,i){
   for(let j=0;j<steps;j++){
     const a=north+j*step,b=a+step,z=height(a),v=height(b)
     A.quad([x-1.93,a,z],[x+1.93,a,z],[x+1.93,b,v],[x-1.93,b,v],tint(c,.99+A.r()*.105))
-    if(!central||j%2===0)A.line([x-1.93,a,z],[x+1.93,a,z],tint(c,.72))
+    if(j>0&&(!central||j%2===0))A.line([x-1.93,a,z],[x+1.93,a,z],tint(c,.72))
     for(const k of [-1,1]){
       const u=x+1.86*k
       A.quad([u,a,z],[u,b,v],[u,b,lower(b)],[u,a,lower(a)],tint(c,.61+A.r()*.13))
@@ -96,13 +96,9 @@ function bridge(A,x,i){
     }
   }
   A.id=0
-  // Stone thresholds and short splayed wing walls tie the rail ends to
-  // the apron. Leave the full walking surface clear of flowers and posts.
+  // Keep the wing walls to either side. The paved apron runs right to the deck.
   for(const sign of [-1,1]){
     const y=sign===1?south:north
-    for(let j=-4;j<=4;j++){
-      A.box(x+.428*j,y+sign*.19,-.14,.415,.41,.18,j%2?0xc9bb9e:0xd8ccb3)
-    }
     for(const side of [-1,1]){
       const u=x+side*1.93
       A.box(u,y,-1.26,.5,.58,2.08,0x93856e)
