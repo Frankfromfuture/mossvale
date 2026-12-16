@@ -95,6 +95,7 @@ export function plan(s,p){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
+    s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
     this.conversations=[]
     startFarm(s)
     s.accounts={...data?.accounts}
@@ -465,9 +466,10 @@ export class Life {
     wander(this,sim,walk)
   }
   stepTown(dt){
-    if(this.s.speed)this.time(dt*this.s.speed*1.6)
+    if(this.s.speed)this.time(dt*1.6)
   }
   update(dt,dx=0,dy=0){
+    if(!this.s.speed)return null
     if(dx||dy)this.stand()
     this.stepTown(dt)
     if((dx||dy)&&!this.hero.flight)this.manual(dx,dy,dt)

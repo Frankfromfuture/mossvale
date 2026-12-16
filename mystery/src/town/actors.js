@@ -269,6 +269,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
   if(item)carry(item,right,left,{dot,line,fine,idle,step,beat,t,pause,chat,trim})
 
   if(rain){
+    if(carrying&&!act)carry('basket',left,right,{dot,line})
     const canopy=head+hatTop+.27
     line(right,[jaw,-.36,canopy],.045,leather)
     for(let j=0;j<8;j++)dot(jaw+cos(j*Math.PI/4)*.39,sin(j*Math.PI/4)*.39,canopy,.355,shirt)
@@ -288,7 +289,6 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
   shape(f,s,h,[
     [-.291,.136,r*.57,null,.05],[-.236,.205,r*.82,skin,.041],
     [-.081,.27,r,skin,.018],[.092,.28,r,skin],[.214,.231,r*.84,skin],
-    if(carrying&&!act)carry('basket',left,right,{dot,line})
     [.293,0,0,skin,-.025]])
   const back=front=>front<.38?locks:null
   shape(f,s,h,[

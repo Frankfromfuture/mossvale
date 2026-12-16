@@ -131,7 +131,8 @@ test('Paired neighbourhood outings use real paths, share a venue and disperse in
 })
 
 test('Every building shares its threshold, walking grid and camera coordinates with the street',()=>{
-  const town=new Life({speed:0})
+  const town=new Life()
+  town.stepTown=()=>{} // Isolate the walking grid from the daily schedule.
   function approach(o){
     town.visit(o)
     const path=town.hero.path

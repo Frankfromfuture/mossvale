@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.17** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.18** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -14,7 +14,7 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
+左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。再点双竖线，从刚才那一刻继续。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
@@ -80,7 +80,7 @@
 
 ## English
 
-Current version **0.7.17** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.18** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -94,7 +94,7 @@ Mist hangs under the bridge at dawn. The café rolls out its awning in the morni
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
+The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. Tap the pause icon to resume. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 

@@ -85,8 +85,6 @@ function refresh(){
   $('forecast').textContent=calendarName(day(s))+' · '+weather[sky]
   $('energy').textContent=s.farm.energy+' / '+capacity(s.farm)
   $('farm-toggle').style.setProperty('--charge',s.farm.energy/capacity(s.farm)*100+'%')
-  $('pace').textContent=s.speed===0?'Ⅱ':s.speed+'×'
-  $('pace').setAttribute('aria-label',s.speed?'时间流速 '+s.speed+' 倍，点击切换':'时间已暂停，点击继续')
   $('wallet').textContent=Number(s.wallet)
   $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
   $('maildot').hidden=!s.note
@@ -137,6 +135,23 @@ function release(){
   canvas.style.cursor='grab';toast('')
 }
 const zoomStops={wide:.5,normal:1,detail:2}
+function syncPace(){
+  const paused=!s.speed,button=$('pace')
+  button.innerHTML=icon(paused?'pause':'play')
+  button.title=paused?'已暂停，点击播放':'一倍速播放中，点击暂停'
+  button.setAttribute('aria-label',button.title)
+  canvas.inert=heads.layer.inert=$('indoors').inert=$('speech').inert=paused
+  for(const control of $('town-hud').querySelectorAll('[data-act]')){
+    if(!['speed','weather','help','settings'].includes(control.dataset.act))control.disabled=paused
+  }
+  lastFrame=nextFrame=0
+}
+function setSpeed(speed){
+  if(speed===s.speed)return
+  s.speed=speed
+  if(!speed)release()
+  syncPace()
+}
 function zoom(mode){
   closeZoomMenu()
   endPreview()
@@ -288,7 +303,7 @@ function play(g,direct=false){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -334,6 +349,7 @@ function finishEntry(){
   title.hidden=true
   title.inert=false
   $('stage').inert=false
+  syncPace()
   view.layout(view.mapZoom===.5)
   syncZoom()
   $('town-hud').hidden=false
@@ -359,7 +375,7 @@ const acts={
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
-  speed:()=>{s.speed=({1:4,4:12,12:0,0:1})[s.speed]??1;refresh();save()},
+  speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
   settings:()=>slow.settings()
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
@@ -368,10 +384,10 @@ document.addEventListener('pointerdown',e=>{
 },{passive:true})
 document.addEventListener('click',e=>{
   if(!title.hidden&&!title.contains(e.target))return
-  const action=e.target.closest('[data-act]')?.dataset.act
+  const action=e.target.closest('[data-act]:enabled')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if((view||!title.hidden)&&action&&acts[action]&&!ui.open){
-    if(mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
+    if(s.speed&&mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
     if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
     beep(587,.064)
     acts[action]()
@@ -407,6 +423,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();start.click()}
     return
   }
+  if(!s.speed)return
   endPreview()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
@@ -473,7 +490,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
+  if(!view||!s.speed||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -583,18 +600,25 @@ function animate(now){
     lastFrame=now
     return
   }
+  // Keep the last rendered frame intact. No actor, bird or arcade clock
+  // should consume wall time during a pause, including on the first frame back.
+  if(!s.speed){
+    if(!lastFrame)heads.update(view,life)
+    lastFrame=now
+    return
+  }
   // Keep input, camera settling and conversations responsive. At rest,
   // residents still move at 30 Hz, with weather and water on their own clock.
   if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor)
     activeUntil=now+400
-  const interval=1000/(now<activeUntil?60:s.speed?30:8)
+  const interval=1000/(now<activeUntil?60:30)
   if(period!==interval){period=interval;nextFrame=0}
   if(now+.8<nextFrame)return
   nextFrame=(Math.abs(nextFrame-now)<interval*.5?nextFrame:now)+interval
   const dt=lastFrame?Math.min(.1,(now-lastFrame)/1000):.016
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)
-  if(s.speed)elapsed+=dt
+  elapsed+=dt
   if(mini){
     life.stepTown(dt)
     mini.advance(dt,keys)

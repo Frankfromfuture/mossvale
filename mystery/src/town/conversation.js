@@ -47,7 +47,16 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     words.append(live)
   }else words.append(form)
   const actions=words.querySelector('.actions')
-  let request,frame,complete,timer,composing=false,busy=false,closed=false
+  let request,frame,complete,composing=false,busy=false,closed=false
+  // Dialogue and the action following it use the same clock as the town.
+  function later(ms,fn){
+    const end=app.elapsed+ms/1000
+    const tick=()=>{
+      if(life.s.speed&&app.elapsed>=end)fn()
+      else frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+  }
   const edit=()=>{
     if(input.value)drafts.set(p.id,input.value)
     else drafts.delete(p.id)
@@ -79,13 +88,13 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     const said=node('span',''),rest=node('span','unsaid',line)
     reply.setAttribute('aria-label',line)
     reply.append(said,rest)
-    const start=performance.now(),delay=Math.min(33,1350/chars.length)
+    const start=app.elapsed,delay=Math.min(33,1350/chars.length)
     let shown=0
     complete=()=>{
       cancelAnimationFrame(frame);reply.textContent=line;complete=null;done()
     }
-    const step=now=>{
-      const n=1+Math.floor((now-start)/delay)
+    const step=()=>{
+      const n=1+Math.floor((app.elapsed-start)*1000/delay)
       if(n>=chars.length){complete();return}
       if(n>shown){
         said.textContent=chars.slice(0,n).join('')
@@ -111,12 +120,13 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
   // Scripted offers and free speech share the balloon. Only the selected
   // button supplies a game action. Closing this conversation cancels it.
   function answer(reply,text,line,after,depart=false){
+    if(!life.s.speed)return later(0,()=>answer(reply,text,line,after,depart))
     reply.className='town-answer'
     reply.replaceChildren()
     app.beep(714,.052)
     reveal(reply,line,()=>{
       history.scrollTop=history.scrollHeight
-      timer=setTimeout(()=>{
+      later(depart?820:120,()=>{
         if(closed||life.speaker!==p)return
         locked(false)
         last.set(p.id,{text,line,at:Date.now()})
@@ -126,13 +136,13 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
         if(heart)heart.lastChild.textContent=String(life.s.hearts[p.id]||0)
         if(note){status.textContent=note;status.hidden=false}
         app.save();app.refresh()
-      },depart?820:120)
+      })
     })
   }
   function exchange(text,line,after,depart){
     if(closed||busy)return
     const reply=begin(text)
-    timer=setTimeout(()=>answer(reply,text,line,after,depart),230)
+    later(230,()=>answer(reply,text,line,after,depart))
   }
   async function speak(topic,fallback,followUp=false){
     const text=topic==='wish'?'最近有什么我能帮忙的吗？':topic==='news'?(followUp?'后来呢？我还想听。':'这两天过得怎么样？'):input.value.trim()
@@ -183,7 +193,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     dispose(){
       closed=true
       const pending=request;request=null;pending?.abort()
-      cancelAnimationFrame(frame);clearTimeout(timer)
+      cancelAnimationFrame(frame)
     }
   }
 }
