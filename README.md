@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.6.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.6.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -159,7 +159,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.6.0** · [Full changelog](CHANGELOG.md)
+Current version **0.6.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
