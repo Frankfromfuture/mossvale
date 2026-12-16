@@ -106,6 +106,8 @@ export class Life {
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
+    // The old fifth floor has the same corridors as the new top floor.
+    if(saved?.id==='inn'&&saved.level>=room.floors.length)saved.level=room.floors.length-1
     let outside=s.hero
     if(data?.hero&&!(data.townPlan>=2))outside=resurvey(data.mapScale?s.hero:districtPoint(s.hero.x,s.hero.y))
     if(data?.hero&&!(data.townPlan>=3)){

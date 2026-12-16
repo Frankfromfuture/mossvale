@@ -5,10 +5,10 @@ import {rooms,byId,canStand,dist,roomAt} from '../src/town/world.js'
 import {makeRoom} from '../src/town/room.js'
 import {dayVisitors,hotelKeys,guestHouses} from '../shared/town-visitors.mjs'
 
-test('山雀旅店四层客房可达，八天轮住一人一间，读档保留房号',()=>{
+test('山雀旅店二至四楼客房可达，八天轮住一人一间，读档保留房号',()=>{
   const inn=rooms[byId.inn.i],decks=inn.floors.slice(1),beds=decks.flatMap(f=>f.suites)
   assert.deepEqual(beds.map(o=>o.number),hotelKeys)
-  assert.equal(beds.length,16)
+  assert.equal(beds.length,12)
   assert.equal(inn.floors[0].decor.feature,'lounge')
   let life=new Life({mode:0,minutes:0,hero:inn.entry,interior:{id:'inn',level:0,x:0,y:3.4},townPlan:7})
   for(const {level,fixtures,suites} of decks){
@@ -66,6 +66,28 @@ test('山雀旅店四层客房可达，八天轮住一人一间，读档保留�
   assert.equal(seen.size,dayVisitors.length)
   assert.equal(stays.size,25)
   assert.equal(satellites.size,7)
-  assert.ok(peak<16)
-  console.log({nights,hotel:stays.size,specialty:satellites.size,peak,free:16-peak})
+  assert.ok(peak<beds.length)
+  console.log({nights,hotel:stays.size,specialty:satellites.size,peak,free:beds.length-peak})
+})
+
+test('旧档五楼玩家落在四楼，原住客改住空房，其他人的房号保留',()=>{
+  const inn=rooms[byId.inn.i],life=new Life({minutes:1430,mode:0,townPlan:7})
+  life.savePositions()
+  const state=structuredClone(life.s)
+  state.interior={id:'inn',level:4,x:0,y:0}
+  const [removed,...others]=life.visitors.filter(p=>p.room)
+  const old=state.visits[removed.id]
+  old.room=501
+  old.position.level=4
+  const restored=new Life(state)
+  assert.equal(restored.room,inn)
+  assert.equal(restored.hero.level,3)
+  const guest=restored.visitors.find(p=>p.id===removed.id)
+  assert.ok(hotelKeys.includes(guest.room))
+  assert.equal(guest.level,guest.bedroom)
+  assert.ok(dist(guest,inn.floors[guest.level].suites.find(o=>o.number===guest.room).door)<.17)
+  for(const p of others){
+    assert.notEqual(p.room,guest.room)
+    assert.equal(restored.visitors.find(q=>q.id===p.id).room,p.room)
+  }
 })

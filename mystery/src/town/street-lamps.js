@@ -1,6 +1,7 @@
 import {W,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel,LAMP_GLASS} from './raster.js'
+import {hotelSignHeight} from './shop-signs.js'
 import {fadeBetween} from './daylight.js'
 import {standards,curbLights,gatePillars} from './avenues.js'
 import {farmGate,pathLights} from './highland.js'
@@ -120,13 +121,14 @@ const signs=houses.filter(b=>b.menu||b.id==='inn')
 function signSpill(v,b,rect,night,wet){
   const hotel=b.id==='inn',bar=b.id==='bluehour',k=v.scale
   const x=b.x+(hotel?.33-b.w/2:0),y=b.y+b.d/2+(hotel?1.19:.83)
-  const {sx,sy}=v.project(x,y,hotel?4.63:bar?4.17:3.91+(b.signLift??0))
+  const {sx,sy}=v.project(x,y,hotel?hotelSignHeight:bar?4.17:3.91+(b.signLift??0))
   const [left,top,right,bottom]=rect
   const rx=(hotel?17:32)*k,ry=(hotel?46:22)*k
-  if(sx+rx<left||sx-rx>=right||sy+ry+46*k<top||sy-ry>=bottom)return
+  if(sx+rx<left||sx-rx>=right||sy-ry>=bottom)return
+  const paving=v.project(x,y+.48)
+  if(paving.sy+18*k<top)return
   const tint=bar?rgb(255,46,107):rgb(255,174,69)
   const intensity=fadeBetween(.04,.68,night)*(bar?.59:hotel?.46:.32)
-  const paving=v.project(x,y+.48)
   for(const p of [{x:sx,y:sy,w:rx,h:ry},{x:paving.sx,y:paving.sy,w:rx*.87,h:(wet?18:10)*k,ground:true}]){
     for(let row=Math.max(top,Math.floor(p.y-p.h));row<Math.min(bottom,p.y+p.h);row++){
       for(let col=Math.max(left,Math.floor(p.x-p.w));col<Math.min(right,p.x+p.w);col++){

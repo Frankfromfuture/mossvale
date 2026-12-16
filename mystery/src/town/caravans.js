@@ -9,8 +9,7 @@ import {stroll} from './stroll.js'
 
 const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0x80a850,0x614764]
 const cycle=8*1440
-// Four staggered arrivals per day. The second booking for a room starts
-// four days later, after the longest (three-night) stay has ended.
+// Four staggered arrivals per day, with a mix of hotel and guest-house stays.
 const bookings=dayVisitors.map((guest,i)=>({
   guest,i,offset:Math.floor(i/4)*1440+456+(i%4)*90+(i%7)*6,
   gate:townGates[(i+Math.floor(i/4))%2]
@@ -19,7 +18,11 @@ export function checkIns(life){
   const {s}=life
   if(s.minutes<life.nextArrival)return
   life.nextArrival=Infinity
-  for(const {guest,i,offset,gate} of bookings){
+  // On upgrade, restore valid keys before relocating former fifth-floor guests.
+  const retired=({guest})=>(s.visits[guest.id]?.room??0)>hotelKeys.at(-1)
+  const arrivals=!life.visitors.length&&bookings.some(retired)?
+    [...bookings].sort((a,b)=>retired(a)-retired(b)):bookings
+  for(const {guest,i,offset,gate} of arrivals){
     const arrival=offset+Math.floor((s.minutes-offset)/cycle)*cycle
     life.nextArrival=Math.min(life.nextArrival,arrival+cycle)
     const departure=arrival+guest.nights*1440+108+(i%3)*42

@@ -1,5 +1,5 @@
 import {roomNumber,roomsPerFloor} from '../../shared/town-visitors.mjs'
-// The four floors share a corridor and stairwell. All dimensions below are
+// The guest floors share a corridor and stairwell. All dimensions below are
 // in local room coordinates, also used by furniture and pedestrian routing.
 const width=4.5
 export const cabins=Array.from({length:roomsPerFloor},(_,i)=>{

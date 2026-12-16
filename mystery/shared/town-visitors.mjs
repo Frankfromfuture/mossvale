@@ -1,9 +1,9 @@
 // Upper floors only. Street-level business remains open to everyone.
 export const guestHouses=['inn','lodge','almanac','print','chimes','sails','lens','kiln']
-// One booking per satellite per cycle. The other guests share neither
-// rooms nor keys: guests 16 slots apart arrive four days apart.
+// One booking per satellite per cycle. Hotel rooms here are preferences.
+// The front desk assigns a free key and holds it until the visitor leaves.
 const specialty={1:'lodge',6:'almanac',10:'kiln',15:'chimes',18:'sails',23:'lens',29:'print'}
-export const guestFloors=4
+export const guestFloors=3
 export const roomsPerFloor=4
 export const roomNumber=(level,index)=>(level+1)*100+index+1
 export const hotelKeys=Array.from({length:guestFloors*roomsPerFloor},(_,i)=>roomNumber(1+Math.floor(i/roomsPerFloor),i%roomsPerFloor))

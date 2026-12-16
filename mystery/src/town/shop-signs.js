@@ -36,10 +36,12 @@ function plaque(A,x,y,z,w,h,base,blade=false){
   return dot
 }
 
+// Keep the bottom of the blade above the chimney across the street.
+export const hotelSignHeight=5.95
 function hotel(A,b){
-  const x=b.x-b.w/2+.33,y=b.y+b.d/2,z=4.63
+  const x=b.x-b.w/2+.33,y=b.y+b.d/2,z=hotelSignHeight
   // A pair of scrolled iron brackets hold the projecting enamel blade.
-  for(const h of [1.82,7.48]){
+  for(const h of [z-2.81,z+2.85]){
     A.box(x,y+.6,h,.15,1.35,.16,iron)
     A.line([x,y+.1,h-.58],[x,y+1.1,h],brass,2)
     A.box(x,y+.1,h-.22,.37,.22,.73,iron)
