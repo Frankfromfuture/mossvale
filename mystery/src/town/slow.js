@@ -165,19 +165,19 @@ export class SlowLife{
         b('回忆册',icon('book'),()=>this.album())+b('布置小屋',icon('house'),()=>this.decorate())+
         b('回家',icon('lamp'),()=>this.backHome())+b('请客喝茶',restIcon('home'),()=>this.choose('home'))+
         b('街坊闲聊',actionIcon('chat'),()=>ui.app.residents.conversations())+
-        b('游戏设置',icon('settings'),()=>this.settings(true))
+        b('游戏设置',icon('settings'),()=>this.settings({fromLife:true}))
       return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }
-  settings(fromLife=false){
+  settings({fromLife=false,initialTab='game-sound'}={}){
     const {ui,s}=this
     const tracks=[['volume','总音量'],['music','音乐'],['nature','环境'],['effects','音效']]
     ui.push(()=>({
       title:'游戏设置',badge:'settings',kind:'game-settings',
       html:'<div class="setting-tabs" role="group" aria-label="设置分类">'+
-        '<button aria-pressed="true" aria-controls="game-sound">声音</button>'+
-        '<button aria-pressed="false" aria-controls="game-api">API 接入</button>'+
-        '<button aria-pressed="false" aria-controls="game-test">测试模式</button></div>'+
+        '<button aria-controls="game-sound">声音</button>'+
+        '<button aria-controls="game-api">API 接入</button>'+
+        '<button aria-controls="game-test">测试模式</button></div>'+
         '<section id="game-sound"><div class="mixer">'+tracks.map(([key,label])=>'<label class="fader">'+
         '<input type="range" min="0" max="100" aria-orientation="vertical" data-level="'+key+'" id="mix-'+key+'">'+
         label+'<output for="mix-'+key+'" aria-hidden="true"></output></label>').join('')+'</div>'+
@@ -190,12 +190,15 @@ export class SlowLife{
       ready:root=>{
         ui.app.editor.pane(root.querySelector('#game-test'))
         const tabs=root.querySelectorAll('.setting-tabs button')
-        for(const tab of tabs)tab.onclick=()=>{
+        function selectTab(id){
           for(const item of tabs){
-            item.setAttribute('aria-pressed',String(item===tab))
-            $(item.getAttribute('aria-controls')).hidden=item!==tab
+            const pane=item.getAttribute('aria-controls')
+            item.setAttribute('aria-pressed',String(pane===id))
+            $(pane).hidden=pane!==id
           }
         }
+        for(const tab of tabs)tab.onclick=()=>selectTab(tab.getAttribute('aria-controls'))
+        selectTab(initialTab)
         const mute=root.querySelector('[data-mute]'),sliders=root.querySelectorAll('[data-level]')
         function paint(input){
           const value=Math.round(s[input.dataset.level]*100)

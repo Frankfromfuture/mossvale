@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.46** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.47** · [完整更新记录](CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -35,7 +35,7 @@
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
-在线对话默认使用青苔镇提供的 DeepSeek Flash。要接入自己的 OpenAI 兼容接口，打开「游戏设置 → API 接入」，填写公网 HTTPS 地址（Base URL）、模型名和 API Key，点「启用个人 API」。点「恢复默认 API」即可清除个人密钥，继续使用小镇的接口。
+在线对话默认使用青苔镇提供的 DeepSeek Flash。点主菜单右下角的「AI 模拟经营小镇」可直接打开「游戏设置 → API 接入」。要接入自己的 OpenAI 兼容接口，填写公网 HTTPS 地址（Base URL）、模型名和 API Key，点「启用个人 API」。点「恢复默认 API」即可清除个人密钥，继续使用小镇的接口。
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
@@ -195,7 +195,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.46** · [Full changelog](CHANGELOG.md)
+Current version **0.7.47** · [Full changelog](CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -221,7 +221,7 @@ The play icon beside the clock means time is moving at normal speed. Tap it to f
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
-Online dialogue uses the town’s DeepSeek Flash account by default. To connect an OpenAI-compatible service, open 游戏设置 → API 接入, enter the public HTTPS Base URL, model ID and API key, then click 启用个人 API. Click 恢复默认 API to clear your key and return to the town’s account.
+Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driven Township Experience at the bottom right of the main menu to open 游戏设置 → API 接入. To connect an OpenAI-compatible service, enter the public HTTPS Base URL, model ID and API key, then click 启用个人 API. Click 恢复默认 API to clear your key and return to the town’s account.
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 

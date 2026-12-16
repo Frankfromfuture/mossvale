@@ -83,6 +83,7 @@ export async function buildTown(dist){
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
+    .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
     controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))

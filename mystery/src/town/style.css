@@ -48,29 +48,29 @@ body.night #town-title{color:#fff;--halo:#100e0b;--haze:#0a0e15d9}
   filter:drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 3px var(--halo)) drop-shadow(0 0 8px var(--haze))
 }
 body.night #town-title img{filter:brightness(0) invert(1) drop-shadow(0 2px 3px var(--haze))}
-#town-title button{
+#town-title nav button{
   display:flex;width:100%;height:54px;font-size:25px;letter-spacing:.13em;text-indent:.13em;
   text-shadow:0 0 2px var(--halo),0 0 4px var(--halo),0 0 8px var(--halo),0 0 12px var(--haze)
 }
 #title-play:disabled{filter:none;opacity:1}
 #loading{font-size:.78em}
-#town-title button:focus-visible{outline:none}
-#town-title button:is(:focus-visible,:active){
+#town-title nav button:focus-visible{outline:none}
+#town-title nav button:is(:focus-visible,:active){
   text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px
 }
 @media(hover:hover){
-  #town-title button:enabled:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
+  #town-title nav button:enabled:hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 }
 @media(max-width:600px),(max-height:640px){
   #town-title nav{width:min(100%,408px)}
   #town-title h1{margin-bottom:18px}
-  #town-title button{height:48px;font-size:22px}
+  #town-title nav button{height:48px;font-size:22px}
 }
 @media(max-height:470px){
   #town-title{padding-block:8px calc(var(--base) + 40px)}
   #town-title h1{margin-bottom:8px}
   #town-title img{max-height:max(60px,calc(100dvh - var(--base) - 184px));object-fit:contain}
-  #town-title button{height:42px}
+  #town-title nav button{height:42px}
 }
 #hover,#toast,.overhead[data-kind=prop]{
   color:var(--light);background:#302333f5;clip-path:var(--notch);padding:7px 12px;

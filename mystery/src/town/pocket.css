@@ -382,18 +382,29 @@
   #speech input,.dialog :is(input:not([type=range]),textarea,select){font-size:calc(16px / var(--ui-scale))}
 }
 
-/* The version and repository stay independent of game controls. */
-#town-version{
-  position:fixed;z-index:9;left:max(12px,var(--left));bottom:var(--base);
-  color:#fffdf5;font:700 12px/1.35 var(--ui);white-space:nowrap;pointer-events:none;
+/* Both footer lines share the same baseline and safe-area inset. */
+#town-version,#title-api{
+  position:fixed;bottom:var(--base);
+  color:#fffdf5;font:700 12px/1.35 var(--ui);white-space:nowrap;
   text-shadow:0 1px 2px #07172c,0 0 4px #07172c,0 0 2px #07172c
 }
-#town-version a{
-  display:block;color:inherit;text-decoration:underline;text-underline-offset:2px;
-  padding:2px 0 6px;margin-bottom:-4px;pointer-events:auto
+#town-version{z-index:9;left:var(--left);pointer-events:none}
+#title-api{
+  right:var(--right);min-height:44px;flex-direction:column;align-items:flex-end;
+  justify-content:flex-end;gap:0;text-align:right
 }
-#town-version a:is(:hover,:focus-visible){color:#ffe79b}
-#town-version a:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#town-version a{color:inherit;pointer-events:auto}
+#town-version a,#title-api span:last-child{
+  display:block;text-decoration:underline;text-underline-offset:2px;
+  padding:2px 0 6px;margin-bottom:-4px
+}
+#town-version a:is(:hover,:focus-visible),#title-api:is(:hover,:focus-visible){color:#ffe79b}
+#town-version a:focus-visible,#title-api:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+#town-version .repo-short{display:none}
+@media(max-width:520px){
+  #town-title:not([hidden])~#town-version .repo-url{display:none}
+  #town-title:not([hidden])~#town-version .repo-short{display:inline}
+}
 @media(max-width:1200px){
   #layer{padding-bottom:calc(var(--base) + 42px)}
   #layer .dialog{max-height:min(91dvh,100dvh - var(--top) - var(--base) - 48px)}

@@ -415,7 +415,7 @@ const acts={
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
   speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
-  settings:()=>slow.settings()
+  settings:()=>slow.settings(),apiSettings:()=>slow.settings({initialTab:'game-api'})
 }
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('pointerdown',e=>{

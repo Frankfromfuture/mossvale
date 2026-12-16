@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
 <meta name="theme-color" content="#fff9e9">
-<title>青苔镇 · Mossvale · 像素小镇</title>
-<link rel="icon" type="image/png" href="./town-icon.png">
+<title>青苔镇 · Mossvale（AI模拟经营小镇）</title>
+<link rel="icon" type="image/png" href="data:image/png;base64,TOWN_FAVICON">
 <link rel="apple-touch-icon" sizes="180x180" href="./town-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="青苔镇 · Mossvale">
+<meta property="og:title" content="青苔镇 · Mossvale（AI模拟经营小镇）">
 <meta property="og:url" content="https://www.iambrizo.com/mossvale/">
 <meta property="og:image" content="https://www.iambrizo.com/mossvale/town-share.png">
 <meta property="og:image:width" content="1200">
@@ -32,6 +32,10 @@
     <button data-act="help">玩法指南</button>
     <button data-act="settings">游戏设置</button>
   </nav>
+  <button id="title-api" data-act="apiSettings" aria-haspopup="dialog" title="打开游戏设置中的 API 接入">
+    <span lang="en">AI-Driven Township Experience</span>
+    <span>AI 模拟经营小镇</span>
+  </button>
 </section>
 <div id="heads"></div>
 <section id="speech" hidden aria-live="polite"></section>
@@ -94,7 +98,7 @@
 <div id="layer" hidden></div>
 <aside id="town-version" aria-label="青苔镇版本与源码">
   <span>v{{TOWN_VERSION}}</span>
-  <a href="https://github.com/Frankfromfuture/mossvale" target="_blank" rel="noopener noreferrer">github.com/Frankfromfuture/mossvale</a>
+  <a href="https://github.com/Frankfromfuture/mossvale" target="_blank" rel="noopener noreferrer"><span class="repo-url">github.com/Frankfromfuture/mossvale</span><span class="repo-short">GitHub</span></a>
 </aside>
 <noscript>打开浏览器的 JavaScript 即可进入青苔镇。</noscript>
 <script src="./town.js" defer></script>

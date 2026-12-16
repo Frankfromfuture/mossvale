@@ -114,6 +114,8 @@
 
 ### 游戏设置里的 API 接入
 
+点主菜单右下角的「AI-Driven Township Experience」或「AI 模拟经营小镇」，即可直接打开「API 接入」。从「游戏设置」进入时仍先显示「声音」。
+
 网页版的对话默认使用小镇提供的 DeepSeek Flash。想接入自己的 [OpenAI 兼容接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)，打开「游戏设置 → API 接入」，填写 Base URL、模型名和 API Key，点「启用个人 API」。第一次对话时才调用模型。自由发言、「聊天」和「问心愿」共用这项设置。
 
 Base URL 使用公网 HTTPS 地址，保留服务商给出的路径前缀。例如填写 `https://api.example.com/v1`，小镇就会请求 `https://api.example.com/v1/chat/completions`。填完整的对话地址也可以。角色资料和对话会发往该地址。
