@@ -1,6 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.43** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.44** · [完整版本记录](../CHANGELOG.md)
+
+切到 0.5× 远景，人物和街景一起缩小到一半。
 
 在 1× 和 2× 下，室内和街道都按屏幕的实际像素绘制。沿桥走动或拖动画面时，桥栏和路沿的细线保持原来的粗细，屏幕边缘新露出的街景也和画面中央一样亮。看杉树小学黑板上的粉笔线和窗户上的细框，放大后线条依然匀整。阳光会沿着地板移动，炉火和霓虹也会照亮附近的家具。
 
@@ -100,7 +102,9 @@
 
 ## English
 
-Current version **0.7.43** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.44** · [Full changelog](../CHANGELOG.md)
+
+At 0.5×, characters and streets both appear half as large.
 
 At 1× and 2×, rooms and streets render directly to the screen’s pixel grid. Bridge rails and street edges keep their line widths as you walk or pan. Newly visible strips at the screen edges use the same daylight as the rest of the scene. Look for the fine chalk lines and window frames at the school. Sunlight moves across the floor, while firelight and neon play over nearby furniture.
 

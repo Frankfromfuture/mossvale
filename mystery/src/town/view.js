@@ -44,6 +44,8 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
 })
 
 const SHADED=128
+// One world-space scale for walkers, warmups and matches at every zoom.
+const ACTOR_SCALE=.68
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
 export function edges(sun,scale,material,heights,lamps){
@@ -609,13 +611,13 @@ export class View{
   court(g,life,time){
     const match=this.game?.game===g?this.game:null
     const moving=match?.rule.footwork
-    const k=this.scale,sz=match?.68*k:Math.max(.49*DENSITY,.68*k)
+    const sz=ACTOR_SCALE*this.scale
     return new Court(this,g,E,(slot,at,x,y,z,pose)=>{
       const p=slot?life.people[squads[g.id][slot-1]]:life.hero
       this.onCourt.add(p)
       pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
       const first=E.pendingShadows.length
-      const head=drawActor(p,x,y,z,sz,time,false,false,0,sz/k,pose)
+      const head=drawActor(p,x,y,z,sz,time,false,false,0,ACTOR_SCALE,pose)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       return head
     })
@@ -649,9 +651,7 @@ export class View{
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
     this.outline.clear()
-    // The same scale on both sides of every door. Individual heights still
-    // come from the skeleton; the wide view keeps a readable minimum.
-    const sz=Math.max(.49*DENSITY,.68*k)
+    const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
     const cast=[...life.visitors,...life.people,life.hero]
@@ -681,7 +681,7 @@ export class View{
       if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const first=E.pendingShadows.length
-      const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
+      const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,ACTOR_SCALE)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(furniture)this.cover.afterActor(E)
       else if(foreground)this.outline.restoreBackdrop()
