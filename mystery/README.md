@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.1** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.2** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -34,7 +34,7 @@
 
 黄箭头标出你的位置。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
-点居民或来客，走到身边就能说话。可以直接打字，或点「聊天」问近况。点「销售」听报价，选好物品，等对方确认成交，铜币就会到账。点「喝茶」或「散步」，等对方答应再一起行动。收起气泡会取消尚未执行的动作。切换选项时，写到一半的话会留在输入框。
+点居民或来客，走到身边就能说话。点对话框左上角的头像就能查看人物资料，返回后可接着聊。两人闲聊时，点谁的头像就看谁的资料。可以直接打字，或点「聊天」问近况。点「销售」听报价，选好物品，等对方确认成交，铜币就会到账。点「喝茶」或「散步」，等对方答应再一起行动。收起气泡会取消尚未执行的动作。切换选项时，写到一半的话会留在输入框。
 
 每人每天买一份。来客挑自己想要的东西，比当天的收购价多给 3 枚铜币。居民按当天的收购价买心仪的物品或口粮。销售和送礼各算各的，帮忙办心愿时选「交给对方」。
 
@@ -70,7 +70,7 @@
 
 ## English
 
-Current version **0.7.1** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.2** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -101,7 +101,7 @@ Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机
 
 A yellow arrow marks your position. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
 
-Tap a resident or visitor to walk over and talk. Type a message or choose 聊天 to ask how they are. Choose 销售 to hear an offer, then pick one item to sell. The payment goes through after the buyer answers. Select 喝茶 for tea or 散步 for a walk. Closing the bubble cancels a pending action. The message box keeps your draft as you browse options.
+Tap a resident or visitor to walk over and talk. Tap their portrait to open their profile, then return to the conversation with your draft intact. In a conversation between two neighbors, each portrait opens its own profile. Type a message or choose 聊天 to ask how they are. Choose 销售 to hear an offer, then pick one item to sell. The payment goes through after the buyer answers. Select 喝茶 for tea or 散步 for a walk. Closing the bubble cancels a pending action. The message box keeps your draft as you browse options.
 
 Each character buys one item per day. Visitors pay three coins above the daily price for a specific item. Residents buy a favorite item or food at the daily price. Gifts and errands have their own dialogue choices.
 

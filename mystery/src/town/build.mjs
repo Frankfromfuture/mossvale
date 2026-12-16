@@ -77,7 +77,7 @@ export async function buildTown(dist){
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
   const [symbols,controls,stickers,logo]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
-    readFile(path.join(dir,'town-logo.webp'))
+    html.includes('TOWN_LOGO')?readFile(path.join(dir,'town-logo.webp')):null
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))

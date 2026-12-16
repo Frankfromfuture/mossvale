@@ -10,7 +10,7 @@ const node=(name,style,text='')=>{
   return el
 }
 
-export function attachTalk(box,p,life,app,onTopic){
+export function attachTalk(box,p,life,app,onTopic,savedLines){
   const words=box.querySelector('.words'),greeting=words.querySelector('p')
   const history=node('div','talk-lines'),status=node('div','talk-notice')
   history.setAttribute('role','log')
@@ -23,7 +23,10 @@ export function attachTalk(box,p,life,app,onTopic){
     while(history.childElementCount>11)history.firstChild.remove()
   }
   const previous=last.get(p.id)
-  if(previous&&Date.now()-previous.at<7200000){
+  if(savedLines){
+    history.replaceChildren(...savedLines)
+    history.scrollTop=history.scrollHeight
+  }else if(previous&&Date.now()-previous.at<7200000){
     history.replaceChildren()
     showQuestion(previous.text);history.append(node('p','',previous.line))
   }
@@ -170,6 +173,7 @@ export function attachTalk(box,p,life,app,onTopic){
   form.addEventListener('submit',e=>{e.preventDefault();speak()})
   return {
     ask:speak,exchange,
+    get lines(){return busy?null:[...history.childNodes]},
     dispose(){
       closed=true
       const pending=request;request=null;pending?.abort()

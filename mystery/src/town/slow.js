@@ -1,7 +1,6 @@
 import {actionIcon,restIcon} from './action-icons.js'
 import {byId,rooms,objects,dist,seaside} from './world.js'
 import {day,title,climate,weather} from './life.js'
-import {face} from './wardrobe.js'
 import {icon} from './sprites.js'
 import {defaults} from './town-audio.js'
 import {$,meta,actions,para,grid} from './panels.js'
@@ -126,7 +125,7 @@ export class SlowLife{
     const {ui,life,s}=this
     ui.push(()=>({title:act==='home'?'请朋友来家里':'想和谁一起？',badge:'heart',kind:'residents',
       html:grid([...life.people].sort((a,b)=>(s.hearts[b.id]||0)-(s.hearts[a.id]||0)||dist(a,life.hero)-dist(b,life.hero))
-        .map(p=>ui.row(p.name,p.job,'邀请',()=>ui.app.go(p,false,{act,goal:act==='home'?byId.home:goal||seat}),face(p))).join(''))}))
+        .map(p=>ui.personRow(p,p.job,'邀请',()=>ui.app.go(p,false,{act,goal:act==='home'?byId.home:goal||seat}))).join(''))}))
   }
   outings(){
     const {ui}=this
@@ -143,7 +142,7 @@ export class SlowLife{
     const gift=n.gift?ui.btn(icon(n.gift)+'收下'+title(n.gift),()=>{
       life.add(n.gift);s.friends[p.id].given=true;n.gift=null;ui.done('收到了'+p.name+'带来的小礼物。')
     }):''
-    return '<div class="letter">'+face(p)+'<b>'+p.name+'的字条</b>'+para(p.profile?.tie==='仇人'?'到河边说两句？':invitationLines[n.plan])+actions(gift+ui.btn(where,()=>{
+    return '<div class="letter">'+ui.portrait(p)+'<b>'+p.name+'的字条</b>'+para(p.profile?.tie==='仇人'?'到河边说两句？':invitationLines[n.plan])+actions(gift+ui.btn(where,()=>{
       if(n.gift){life.add(n.gift);s.friends[p.id].given=true}
       delete s.note;this.trip(act,p,goal)
     },'strong')+ui.btn('改天吧',()=>{delete s.note;ui.app.save();ui.show()}))+'</div>'

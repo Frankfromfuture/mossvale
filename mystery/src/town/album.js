@@ -1,6 +1,5 @@
 import {canvas} from './vendor/engine.js'
 import {clock,day,weather,climate,title} from './life.js'
-import {face} from './wardrobe.js'
 import {icon} from './sprites.js'
 import {actions,para,head,meta,grid} from './panels.js'
 import {corner,remember,memories} from './company.js'
@@ -82,10 +81,10 @@ export function album(slow,tab='photos'){
     const prints=s.album.filter(m=>tab==='photos'||m.mail)
     if(tab==='friends'){
       const list=life.people.filter(p=>memories(s,p).length)
-      content=list.map(p=>ui.row(p.name,memoryText(memories(s,p)[0]),'翻看',()=>{
+      content=list.map(p=>ui.personRow(p,memoryText(memories(s,p)[0]),'翻看',()=>{
         ui.push(()=>({title:'我和'+p.name,badge:'heart',html:memories(s,p).map(m=>para(memoryText(m))).join('')+
           actions(ui.btn('约来坐坐',()=>slow.start('sit',p))+ui.go(p,'去找'+p.name))}))
-      },face(p))).join('')||para('约位街坊来坐坐。你们一起做过的事会留在这里。')
+      })).join('')||para('约位街坊来坐坐。你们一起做过的事会留在这里。')
     }else if(prints.length){
       content='<div class="prints">'+prints.map(p=>{
         const mail=p.mail?life.people[p.mail.who].name+(p.mail.due<=day(s)?'的回信':' · 已寄出'):corners[p.place]
@@ -102,11 +101,11 @@ function showPrint(slow,p){
     const data=read(p.id),person=p.mail&&life.people[p.mail.who],arrived=person&&day(s)>=p.mail.due
     const who=p.friends.map(i=>life.people[i].name).join('、')
     const onWall=s.cottage.frame===p.id
-    const send=()=>ui.push(()=>({title:'寄给哪位街坊？',badge:'paper',html:meta('用一张明信片，明天到回忆册收信。')+grid(life.people.map(v=>ui.row(v.name,v.job,'寄出',()=>{
+    const send=()=>ui.push(()=>({title:'寄给哪位街坊？',badge:'paper',html:meta('用一张明信片，明天到回忆册收信。')+grid(life.people.map(v=>ui.personRow(v,v.job,'寄出',()=>{
       if(p.mail||!life.change({paper:1},{}))return
       p.mail={who:v.i,due:day(s)+1};life.bond(v,2);remember(life,v,'mail')
       ui.stack.pop();ui.done('寄给了'+v.name+'。明天来收信吧。')
-    },face(v))).join(''))}))
+    })).join(''))}))
     const hang=()=>{
       const img=ui.layer.querySelector('.snapshot')
       if(!img?.naturalWidth&&!onWall)return

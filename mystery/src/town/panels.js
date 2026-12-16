@@ -39,7 +39,7 @@ export class Panels{
     this.stack=[];this.seq=0;this.handlers=new Map()
     this.speech=$('speech')
     const select=e=>{
-      if(e.target===this.layer){this.close();return}
+      if(e.target===this.layer){this.dismiss();return}
       const key=e.target.closest('[data-ui]')?.dataset.ui
       if(key){this.app.beep(570,.052);this.handlers.get(+key)?.()}
     }
@@ -54,6 +54,31 @@ export class Panels{
   row(label,sub,side,fn,front=''){
     return this.btn(front+'<span><b>'+label+'</b>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</span><em>'+side+'</em>',fn,'row')
   }
+  portrait(p){
+    const name=esc(p.name).replaceAll('"','&quot;')
+    return '<button type="button" class="profile-face" aria-label="查看'+name+'的资料"'+
+      this.bind(()=>this.profile(p))+'>'+face(p)+'</button>'
+  }
+  personRow(p,sub,side,fn){
+    const label='<span><b>'+esc(p.name)+'</b><small>'+esc(sub)+'</small></span><em>'+side+'</em>'
+    return '<div class="row person-row">'+this.portrait(p)+this.btn(label,fn,'person-action')+'</div>'
+  }
+  profile(p){
+    if(this.anchor&&this.life.speaker){
+      // Keep the speaker and the current choice page, but stop any unfinished action.
+      this.savedLines=this.dialogue?.lines
+      this.dialogue?.dispose();this.dialogue=null
+      this.speech.hidden=true
+      this.anchor=null
+    }
+    this.app.residents.open(p)
+  }
+  dismiss(){
+    if(this.open&&this.life.speaker){
+      this.stack.length=2
+      this.back()
+    }else this.close()
+  }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
     const wasTalking=!!this.life.speaker
@@ -61,14 +86,20 @@ export class Panels{
     this.dialogue?.dispose();this.dialogue=null
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
-    this.anchor=null;this.life.speaker=null
+    this.anchor=null;this.life.speaker=null;this.savedLines=null
     this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
     if(wasTalking){this.app.focus();this.app.zoom('normal')}
     this.app.save();this.app.refresh();$('c').focus({preventScroll:true})
   }
   back(){
     if(this.stack.length<2){this.close();return}
-    this.stack.pop();this.show()
+    this.stack.pop()
+    if(this.life.speaker&&this.stack.length===1){
+      this.anchor=this.life.speaker
+      this.layer.hidden=true;this.layer.replaceChildren()
+      this.show()
+      this.speech.querySelector('.profile-face')?.focus({preventScroll:true})
+    }else this.show()
   }
   at(anchor,fn){
     if(this.anchor||this.open)this.close()
@@ -87,11 +118,12 @@ export class Panels{
     if(this.anchor){
       this.dialogue?.dispose();this.dialogue=null
       this.speech.classList.toggle('town-talk',!!this.life.speaker)
-      const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
+      const portrait=this.life.speaker?this.portrait(this.life.speaker):icon(placeArt(this.anchor))
       const caption=portrait+'<b>'+title+(detail?'<small>'+esc(detail)+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'><span data-symbol="close"></span></button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
-      if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.onTopic)
       this.speech.hidden=false
+      if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.onTopic,this.savedLines)
+      this.savedLines=null
       this.app.refresh()
       return
     }
@@ -99,7 +131,7 @@ export class Panels{
       ?'<span data-sticker="'+badge+'"></span>':icon(badge)
     const back=this.stack.length>1?'<button class="back" aria-label="返回"'+this.bind(()=>this.back())+'><span data-symbol="back"></span></button>':''
     this.layer.innerHTML='<section class="dialog wood '+(big?'big ':'')+kind+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle">'+
-      '<div class="heading">'+back+badgeArt+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.close())+'><span data-symbol="close"></span></button></div>'+
+      '<div class="heading">'+back+badgeArt+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.dismiss())+'><span data-symbol="close"></span></button></div>'+
       '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
     this.cleanScreen=screen.ready?.(this.layer)
     this.layer.hidden=false;$('hover').hidden=true
@@ -178,7 +210,7 @@ export class Panels{
       const lamps=Array.from({length:6},(_,i)=>'<span'+(i<n?'':' class="unlit"')+'>'+icon('lantern')+'</span>').join('')
       return {title:'河灯会 · '+n+' / '+life.people.length,badge:'jobs',kind:'quests',html:'<div class="lanterns">'+lamps+'</div>'+para(s.festival?'河灯已经挂好。天气晴好时，傍晚六点来喷泉边看灯。':'帮 6 位街坊办完心愿，就能点亮两岸的河灯。')+actions(this.btn('看足迹',()=>this.log())+this.go(objects[0],'去广场'))+
         head('答应过的事')+(pending.map(p=>this.row(p.name+'想要'+title(p.want),items[p.want][2],s.bag[p.want]?'去交给对方':'找材料',()=>s.bag[p.want]?this.app.go(p):this.item(p.want))).join('')||meta('手头正好有空。'))+
-        (open.length?head('街坊的心愿')+open.map(p=>this.row(p.name,p.request,'去聊聊',()=>this.app.go(p),face(p))).join(''):'')+
+        (open.length?head('街坊的心愿')+open.map(p=>this.personRow(p,p.request,'去聊聊',()=>this.app.go(p))).join(''):'')+
         (n?head('已经帮过')+para(life.people.filter(p=>s.favours[p.id]===2).map(p=>p.name).join('、')):'')}
     })
   }
@@ -311,7 +343,7 @@ export class Panels{
       if(page==='farm')return farm()
       if(page==='more')return button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
-        button('人物资料',()=>app.residents.open(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
+        button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
       return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
         button(actionIcon('cash')+'销售',sell,'talk-main')+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main')+
         button('送礼',offerGift)+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')

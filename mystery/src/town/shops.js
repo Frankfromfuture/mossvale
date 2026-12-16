@@ -3,7 +3,6 @@ import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
 import {byId,objects,games,mod} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
-import {face} from './wardrobe.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
 
 const stops=[byId.station,...objects.filter(o=>o.kind==='stop')]
@@ -272,10 +271,10 @@ export class TownUI extends Panels{
     })
   }
   send(o){
-    this.push(()=>({title:'寄一张明信片',badge:'paper',html:meta('送达后好感 +2')+grid(this.life.people.map(p=>this.row(p.name,p.job,'寄出',()=>{
+    this.push(()=>({title:'寄一张明信片',badge:'paper',html:meta('送达后好感 +2')+grid(this.life.people.map(p=>this.personRow(p,p.job,'寄出',()=>{
       if(!this.s.bag.paper){this.item('paper');return}
       if(!this.life.once(o.id))return
       remember(this.life,p,'mail');this.life.add('paper',-1);this.life.bond(p,2);this.stack.pop();this.done('明信片寄给了'+p.name+'。')
-    },face(p))).join(''))}))
+    })).join(''))}))
   }
 }

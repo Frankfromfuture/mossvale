@@ -179,7 +179,7 @@ export class ResidentUI{
     if(!life.conversations.includes(conversation))return ui.app.toast('他们已经聊完了。')
     const c=p.chatter
     if(joined)life.hero.yaw=Math.atan2((p.y+q.y)/2-life.hero.y,(p.x+q.x)/2-life.hero.x)
-    const say=(person,line)=>'<div class="street-line'+(person===life.hero?' mine':'')+'">'+face(person)+
+    const say=(person,line)=>'<div class="street-line'+(person===life.hero?' mine':'')+'">'+(person===life.hero?face(person):ui.portrait(person))+
       '<div><strong>'+escape(person===life.hero?'我':person.name)+'</strong><p>'+escape(line)+'</p></div></div>'
     const reply=i=>{
       speakUp(life,conversation,i)

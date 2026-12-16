@@ -251,6 +251,19 @@
 #speech .words{border-radius:0 0 14px 14px}
 #speech .caption :is(b,em,small){color:var(--deep)}
 #speech .caption .face{box-shadow:none;border-radius:12px;background:#ffdfa1}
+.profile-face{flex:none;align-self:flex-start;min-width:44px;min-height:44px;border-radius:12px}
+.caption .profile-face,.person-row .profile-face{align-self:center}
+.profile-face:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+@media(hover:hover){.profile-face:hover{filter:brightness(1.08);box-shadow:0 0 0 2px var(--blue)}}
+.profile-face:active{transform:translateY(1px)}
+.letter .profile-face{float:left;margin-right:12px}
+.letter .profile-face .face{margin:0}
+.dialog .row.person-row{display:flex;align-items:stretch;gap:6px}
+.person-action{flex:1;min-width:0;text-align:left;line-height:1.4}
+.person-action>span{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}
+@media(max-width:635px){
+  .residents .person-action{flex-direction:column;align-items:flex-start;gap:3px;font-size:14px}
+}
 #speech:before{background:var(--deep)}
 #speech:after,#speech.below:after{background:var(--cream)}
 #speech .cross{background:none;box-shadow:none;clip-path:none;border-radius:50%}
