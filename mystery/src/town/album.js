@@ -7,10 +7,10 @@ import {corners,memoryText} from '../../shared/town-residents.mjs'
 
 // Keep image bytes apart from the frequently written movement save. One
 // photograph is shared between the album, its postcard and the wall frame.
-const key=id=>'mossvale.print.v1.'+id
-const read=id=>{
+const key=(s,id)=>'mossvale.print.v1.'+(s.saveId?s.saveId+'.':'')+id
+const read=(s,id)=>{
   try{
-    const data=localStorage.getItem(key(id))
+    const data=localStorage.getItem(key(s,id))
     if(/^data:image\/(webp|png|jpeg);base64,[a-zA-Z0-9+/=]+$/.test(data))return data
   }catch{}
   return ''
@@ -56,12 +56,12 @@ export function takePhoto(slow){
   const friends=life.people.filter(visible).map(p=>p.i)
   const entry={id:Date.now(),place:corner(life),day:day(s),minute:s.minutes,sky:climate(s),friends}
   try{
-    localStorage.setItem(key(entry.id),bytes)
+    localStorage.setItem(key(s,entry.id),bytes)
     s.album.unshift(entry)
     if(!ui.app.save())throw Error('full')
   }catch{
     if(s.album[0]===entry)s.album.shift()
-    try{localStorage.removeItem(key(entry.id))}catch{}
+    try{localStorage.removeItem(key(s,entry.id))}catch{}
     ui.app.toast('照片没存下。请检查浏览器存储空间，或先导出几张旧照。')
     return
   }
@@ -88,7 +88,7 @@ export function album(slow,tab='photos'){
     }else if(prints.length){
       content='<div class="prints">'+prints.map(p=>{
         const mail=p.mail?life.people[p.mail.who].name+(p.mail.due<=day(s)?'的回信':' · 已寄出'):corners[p.place]
-        return ui.btn('<img loading="lazy" alt="" src="'+read(p.id)+'"><span>'+mail+'</span><small>'+date(p)+'</small>',()=>showPrint(slow,p),'print')
+        return ui.btn('<img loading="lazy" alt="" src="'+read(s,p.id)+'"><span>'+mail+'</span><small>'+date(p)+'</small>',()=>showPrint(slow,p),'print')
       }).join('')+'</div>'
     }else content=para(tab==='photos'?'挑一处喜欢的风景，拍下第一张照片。':'把照片寄给街坊，第二天来这里拆信。')
     return {title:'回忆册',badge:'book',kind:'memories',html:nav+content+actions(ui.btn('拿起相机',()=>slow.camera())+ui.btn('看足迹',()=>ui.log()))}
@@ -98,7 +98,7 @@ function showPrint(slow,p){
   const {s,ui,life}=slow
   let confirm=false
   ui.push(()=>{
-    const data=read(p.id),person=p.mail&&life.people[p.mail.who],arrived=person&&day(s)>=p.mail.due
+    const data=read(s,p.id),person=p.mail&&life.people[p.mail.who],arrived=person&&day(s)>=p.mail.due
     const who=p.friends.map(i=>life.people[i].name).join('、')
     const onWall=s.cottage.frame===p.id
     const send=()=>ui.push(()=>({title:'寄给哪位街坊？',badge:'paper',html:meta('用一张明信片，明天到回忆册收信。')+grid(life.people.map(v=>ui.personRow(v,v.job,'寄出',()=>{
@@ -117,7 +117,7 @@ function showPrint(slow,p){
       if(!confirm){confirm=true;ui.show('取下照片并删除这页回忆？');return}
       if(onWall){delete s.cottage.frame;delete s.cottage.print;slow.refurnish()}
       s.album.splice(s.album.indexOf(p),1)
-      localStorage.removeItem(key(p.id));ui.app.save();ui.back()
+      localStorage.removeItem(key(s,p.id));ui.app.save();ui.back()
     }
     const drawing=arrived&&person.i===21
     const mail=person?head(person.name+(arrived?'的回信':' · 路上的信'))+para(arrived?(person.i>=replies.length?(person.profile.tie==='仇人'?'照片收到了。先放我这儿。':'收到你寄的照片了。下次一起去看看？'):replies[person.i]):'明天再翻到这一页看看。')+(drawing?'<canvas class="study" aria-label="街坊寄回的画"></canvas>':''):''

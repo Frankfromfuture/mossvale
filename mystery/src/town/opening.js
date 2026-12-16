@@ -2,9 +2,18 @@ import {STILL,W,H,ctx,canvas} from './vendor/engine.js'
 import {DENSITY,streetUnit,resizeViewport,present} from './frame.js'
 import {setTitleFocus} from './title-focus.js'
 
-export const randomPan=()=>({x:(Math.random()-.5)*1.7,y:(Math.random()-.5)*1.7})
-const panX=x=>345*Math.sin(x)
-const panY=y=>148*Math.sin(y)
+// Street life at 08:24, in pixels of the 1040 × 780 sunny opening still.
+// The bridge, stalls, clock tower, fountain and inn all fit the live pan.
+const corners=[[389,436],[459,375],[542,333],[582,418],[653,342]]
+const spanX=345,spanY=148
+const panX=x=>spanX*Math.sin(x)
+const panY=y=>spanY*Math.sin(y)
+export function randomPan(){
+  const [u,v]=corners[Math.floor(Math.random()*corners.length)]
+  // Start both renderers at the same point on the slow, continuous pan.
+  const phase=(offset,span)=>Math.asin((offset+Math.random()*12-6)*streetUnit/span)
+  return {x:phase(u-520,spanX),y:phase(v-390,spanY)}
+}
 
 // Street geometry stays snapped to its pixel grid. Move the finished frame
 // (including both soft edges) by the remaining fraction on every refresh.

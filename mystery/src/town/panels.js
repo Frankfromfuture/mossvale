@@ -380,7 +380,8 @@ export class Panels{
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，在「交通」里点选路口。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点「沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
-      head('时间与存档')+para('点左上角调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。进度自动保存在浏览器里。')+
+      head('时间与存档')+para('点左上角调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。')+
+      para('进度、照片、街坊回忆和比赛成绩都自动保存在这台设备的浏览器里。换设备或浏览器会有一份独立存档。')+
       meta('Mossvale · '+$('town-version').firstElementChild.textContent+'　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','秋叶圆体 16 · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))

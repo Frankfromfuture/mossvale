@@ -27,6 +27,7 @@ if(window.FontFace){
   document.fonts.add(face)
   face.load().catch(()=>document.fonts.delete(face))
 }
+// One slot in this browser's local storage. Older saves keep their original photo keys.
 const slot='mossvale.pixel-town.v1'
 const title=$('town-title'),start=$('title-play')
 const firstPan=randomPan(),still=$('opening-still')
@@ -309,7 +310,7 @@ function returnToTitle(){
 }
 function enterTown(){
   if(!opening||opening.trip)return
-  if(opening.resume&&opening.glide()){
+  if(opening.glide()){
     title.inert=true
     lastFrame=0
     return
@@ -317,6 +318,7 @@ function enterTown(){
   finishEntry()
 }
 function finishEntry(){
+  const firstVisit=!opening.resume
   opening.close()
   opening=null
   title.hidden=true
@@ -330,6 +332,10 @@ function finishEntry(){
   view.draw(life,elapsed)
   heads.update(view,life)
   lastFrame=nextFrame=0
+  if(firstVisit){
+    s.saveId=crypto.getRandomValues(new Uint32Array(4)).join('-')
+    save()
+  }
   lastSave=performance.now()
   canvas.focus({preventScroll:true})
 }

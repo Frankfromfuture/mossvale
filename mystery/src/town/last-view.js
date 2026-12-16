@@ -18,7 +18,8 @@ export function captureView(s,view,time){
   const frame=view?.cache
   if(!frame||view.game)return
   // Record the grid actually drawn, including a drag that hasn't settled.
-  const {x,y,step}=frame,id=Date.now()
+  const {x,y,step}=frame
+  const id=s.saveId?s.saveId+'.'+Date.now():Date.now()
   s.lastView={id,u:(x+W/2)*step,v:(y+H/2)*step,zoom:view.streetStep/step,
     roof:!!view.lookingAtRoof,time}
   try{
