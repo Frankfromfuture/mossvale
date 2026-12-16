@@ -33,11 +33,7 @@ a{color:#1d6152;text-decoration:underline;text-underline-offset:3px}
   box-shadow:inset 0 0 0 2px #2a1a27,inset 0 0 0 3px #c69159;text-shadow:0 2px #241a25
 }
 #hover,#toast{position:fixed;z-index:3;pointer-events:none;max-width:calc(100vw - 20px);font-size:15px}
-#hover{
-  top:calc(var(--top) + 58px);left:50%;transform:translateX(-50%);
-  max-width:calc(100vw - 142px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
-}
-body:has(#indoors:not([hidden])) #hover{top:calc(var(--top) + 108px)}
+#hover{width:max-content;transform:translate(-50%,-100%);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #toast{bottom:calc(var(--base) + 98px);left:50%;transform:translateX(-50%);color:var(--gold);width:max-content;text-align:center;z-index:8;padding:9px 18px}
 #toast:empty{display:none}
 /* Keep the middle of the map open. Transparent parts of the HUD pass taps on to the streets. */
@@ -407,7 +403,7 @@ body[data-mode=quiet] #c{cursor:none!important}
 #camera-bar [data-act=shutter] .px{width:32px;height:32px}
 .moments,.prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .moments button,.print{--rim:#ad6b3d;background:#fff0c9;box-shadow:inset 0 -6px #ce8e55,inset 0 4px #fffceb;clip-path:var(--notch);padding:10px 4px 13px;flex-direction:column;gap:6px}
-.moments .px{width:38px;height:38px;filter:drop-shadow(0 2px #b1614855)}
+.moments :is(.px,.action-art){width:38px;height:38px;filter:drop-shadow(0 2px #b1614855)}
 .letter{background:#fff6d7;border:2px dashed #c79263;padding:10px 12px;margin-bottom:12px}
 .letter .face{float:left;margin-right:12px}
 .letter p{margin:2px 0 6px;font-size:15px}
@@ -421,7 +417,7 @@ body[data-mode=quiet] #c{cursor:none!important}
 .study{width:70%;object-fit:contain}
 .memories a{display:inline-block;margin-top:10px;font-size:14px}
 @media(hover:hover){.moments button:hover,.print:hover{background-color:#ffda84}}
-@media(max-width:760px){.moments{gap:5px}.moments button{font-size:14px}.moments .px{width:33px;height:33px}.print small{font-size:12px}.prints{gap:6px}}
+@media(max-width:760px){.moments{gap:5px}.moments button{font-size:14px}.moments :is(.px,.action-art){width:33px;height:33px}.print small{font-size:12px}.prints{gap:6px}}
 
 /* Leave the portraits in their familiar order, including after starring. */
 .dialog.town-roster{width:min(100%,672px);max-height:min(91dvh,800px)}
@@ -451,8 +447,14 @@ body[data-mode=quiet] #c{cursor:none!important}
 .resident-star[aria-pressed=true] .px{filter:drop-shadow(0 1px #6d2d20);opacity:1}
 .resident-pin{position:absolute;transform:translate(-50%,-95%);filter:drop-shadow(1px 2px #452536)}
 .resident-pin .px{width:22px;height:22px}
-.overhead[data-kind=star]{align-items:end;padding-bottom:2px}
-.overhead[data-kind=star] .px{width:18px;height:18px;filter:drop-shadow(0 2px #502b2d)}
+.action-art{width:22px;height:22px;flex:none;vertical-align:middle;pointer-events:none}
+.overhead[data-kind=action]{min-width:30px;min-height:29px;display:inline-grid;place-items:center;padding:3px;z-index:1}
+.overhead.self{pointer-events:none}
+.overhead.self:after{content:"";position:absolute;top:calc(100% - 3px);border:6px solid transparent;border-top:6px solid #ffcd37;filter:drop-shadow(0 1px 1px #452827)}
+.overhead.starred:before,.overhead.wish:after{position:absolute;top:0;color:#ffd052;font:bold 12px/1 var(--ui);-webkit-text-stroke:2px #55382c;paint-order:stroke fill}
+.overhead.starred:before{content:"★";left:0}
+.overhead.wish:after{content:"!";right:0;color:#fff6c5;background:#d6502b;border-radius:50%;width:11px}
+
 @media(hover:hover){
   .resident-star:hover,.resident-entry:hover .portrait-window{filter:brightness(1.08)}
   .resident-entry:hover .portrait-name{color:var(--moss);text-decoration:underline;text-underline-offset:3px}
@@ -563,10 +565,10 @@ body[data-mode=quiet] #c{cursor:none!important}
   .guest-steps{padding-top:5px}
 }
 
-/* The roster and the three views of a personal diary share the editor tabs. */
+/* The roster and the personal diary share the editor tabs. */
 .town-roster .roster-tabs{grid-template-columns:1fr 1fr;margin:0 0 14px;padding:0}
 .resident-job{font-size:12px;line-height:1.25;color:#79462d;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.guest-card .diary-tabs{grid-template-columns:1.2fr 1fr .8fr;margin-bottom:9px}
+.guest-card .diary-tabs{grid-template-columns:1.3fr 1.1fr .8fr .8fr;margin-bottom:9px}
 .pocket-totals{display:flex;align-items:center;justify-content:space-around;gap:4px;color:#315444;font-size:14px;background:#ffe5b1;padding:8px 3px;clip-path:var(--notch)}
 .pocket-totals span{display:flex;align-items:center;gap:4px}
 .pocket-totals .px{width:19px;height:19px}
@@ -579,3 +581,11 @@ body[data-mode=quiet] #c{cursor:none!important}
   .pocket-totals .px{width:16px;height:16px}
   .guest-card .diary-tabs button{padding-inline:2px}
 }
+
+.chat-history{display:grid;gap:10px;margin-top:10px}
+.chat-history article{padding:11px 13px;background:#fffaf0;border:1px solid #d6bd93;border-radius:12px;color:#3f302b}
+.chat-history b{display:flex;align-items:center;gap:6px;font-size:16px;color:#234a48}
+.chat-history small{display:block;font-size:13px;color:#79593d;margin:4px 0 8px}
+.chat-history p{font-size:15px;line-height:1.45;margin:4px 0 0}
+.chat-history strong{color:#1a5e75}
+.guest-agenda .action-art,.meta .action-art{width:19px;height:19px;margin-right:4px}

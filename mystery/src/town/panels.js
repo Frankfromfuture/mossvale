@@ -12,7 +12,6 @@ import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const costText=cost=>Object.entries(cost).map(([k,n])=>title(k)+(n>1?' × '+n:'')).join('、')
-const where=p=>p.to?.name==='你身边'?(p.path.length?'在来找你的路上':'在你身边'):p.to?.event?(p.path.length?'去'+p.to.name:p.friend?'和'+p.friend+p.to.event.activity:p.task):p.social>0?'和'+p.friend+'聊天':p.inside?p.to.name+(p.level?' · '+(p.level+1)+' 层卧室':'内'):p.path.length?'去'+p.to.name:p.to!==p.goal?'在'+p.to.name+'附近':p.task
 const purse=n=>'<span class="money">'+icon('coin')+n+'</span>'
 const meta=t=>'<div class="meta">'+t+'</div>'
 const para=t=>'<p>'+t+'</p>'
@@ -247,7 +246,7 @@ export class Panels{
       const first=life.once('chat'+p.id)
       if(first)life.bond(p,1)
       const visits=byId[p.visit].name
-      const info=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.social>0?'刚才和'+p.friend+'说起了你。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
+      const info=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.book.chats?.length?'前阵子和'+p.book.chats[0].name+'聊起了'+p.book.chats[0].topic+'。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
       say(page==='news'?p.line:info,page==='news'?'hello':'news',first?'好感 +1':'')
     }
     const choices=()=>{
@@ -291,7 +290,8 @@ export class Panels{
     })
   }
   help(){
-    this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。鼠标悬停或用手指按住建筑、物件，上方会显示名称。金色轮廓勾出全貌，物件旁还有提示圈。轻点目标，走到跟前就能互动。点屋外的街道走出来。点村民头顶的气泡开始聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+    this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。鼠标悬停或按住物件，名称会浮在它上方。金色轮廓勾出全貌，物件旁还有提示圈。轻点目标，走到跟前就能互动。点屋外的街道走出来。头顶图标跟着动作变化，交谈时才显示气泡。点街坊的动作图标就能聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+      head('街坊闲聊')+para('空闲的街坊碰面时会聊上几句。在「生活 → 街坊闲聊」里可以翻看话题、开关自动闲聊，或随机挑一对碰面的街坊聊聊。点「居民」选一个人，进「闲聊」就能读到他最近的对话。')+
       head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。从农庄南门往东走就到风谷集，可以买种子、卖收成。每季 12 天，初十有花车。')+actions(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+

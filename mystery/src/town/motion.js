@@ -8,7 +8,7 @@ export const smooth=t=>t*t*(3-2*t)
 // Keep visual inertia out of the route, hit positions and saved game. A turn
 // from +π to −π follows the short arc even on a low refresh rate display.
 export function motion(p,dt,talking,still=false){
-  const walk=Number(p.walking),chat=Number(talking||p.social>0)
+  const walk=Number(p.walking),chat=Number(talking||!!p.chatter)
   const play=Number(!walk&&!chat&&p.phase==='play'&&p.to===p.goal)
   let m=states.get(p)
   if(!m){

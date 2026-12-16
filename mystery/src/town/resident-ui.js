@@ -1,3 +1,5 @@
+import {action,actionIcon,plannedIcon} from './action-icons.js'
+import {randomChat,endChat} from './smalltalk.js'
 import {careers,detailLimits,editDetails,genders,interpret,profile,placesOfStay,residentDraft,storyLimits,townPerson,validName} from '../../shared/town-special.mjs'
 import {memoryText,residents} from '../../shared/town-residents.mjs'
 import {byId,roomAt,mod} from './world.js'
@@ -28,10 +30,10 @@ function genderOptions(gender){
     '<button type="button" aria-pressed="'+(gender===v)+'">'+v+'</button>').join('')+'</fieldset>'
 }
 function where(life,p){
-  if(life.company?.person===p)return life.company.joined?'和你在一起':'正往你这边来'
-  if(p.path.length)return '正去'+p.to.name
+  const [,verb]=action(life,p)
+  if(p.chatter||life.company?.person===p||p.path.length)return verb
   const room=roomAt(p)
-  return (room?room.house.name+(p.level?' '+(p.level+1)+' 层':''):p.to.name+'附近')+' · '+(p.social>0?'和'+p.friend+'聊天':p.task)
+  return (room?room.house.name+(p.level?' '+(p.level+1)+' 层':''):p.to.name+'附近')+' · '+verb
 }
 function banner(d,build,status=''){
   const t=editDetails(d)
@@ -131,8 +133,17 @@ function connectReader(root,sample,d){
   return ()=>ctrl.abort()
 }
 
+function chatRows(entries){
+  if(!entries.length)return meta('还没聊过。空闲时，遇见的街坊会停下来聊几句。')
+  return '<div class="chat-history">'+entries.map(({person,c})=>{
+    const [first,second]=c.started?[person.name,c.name]:[c.name,person.name]
+    return '<article><b>'+actionIcon('chat')+escape(c.topic)+'</b><small>第 '+(Math.floor(c.at/1440)+1)+' 天 · '+clock(c.at)+' · '+escape(c.place)+'</small>'+
+      '<p><strong>'+escape(first)+'</strong>　'+escape(c.first)+'</p><p><strong>'+escape(second)+'</strong>　'+escape(c.reply)+'</p></article>'
+  }).join('')+'</div>'
+}
 function diary(ui,p,tab){
   const {life}=ui,b=p.book
+  if(tab===3)return chatRows((b.chats||[]).map(c=>({person:p,c})))
   const a=itinerary(life.s,p,shelter(climate(life.s)))
   if(tab===1){
     const stock=Object.entries(b.stock).map(([k,n])=>escape(title(k))+' × '+n).join('、')||'空'
@@ -160,7 +171,8 @@ function diary(ui,p,tab){
   const active=a.rows.findLast(r=>r.t<=t)
   return '<div class="guest-agenda">'+a.rows.map(row=>{
     const now=row===active,r=now&&row.kind===p.activity?{...row,place:p.to,task:p.task}:row
-    return '<div class="'+(now?'now':'')+'"><time>'+clock(row.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+escape(r.task)+'</span></div>'
+    const [code,verb]=now?action(life,p):[plannedIcon(p,r.kind,r.place,r.task),r.task]
+    return '<div class="'+(now?'now':'')+'"><time>'+clock(row.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+actionIcon(code)+escape(verb)+'</span></div>'
   }).join('')+'</div>'
 }
 
@@ -186,6 +198,26 @@ export class ResidentUI{
       ui.layer.querySelector('.body').scrollTop=scroll
       ui.layer.querySelector('[data-star="'+p.id+'"]')?.focus({preventScroll:true})
     })+' data-star="'+p.id+'">'+icon('star')+'</button>'
+  }
+  conversations(){
+    const {life,ui}=this,{s}=life
+    ui.push(()=>{
+      const entries=life.townsfolk.flatMap(person=>(person.book.chats||[]).filter(c=>c.started).map(c=>({person,c})))
+        .sort((a,b)=>b.c.at-a.c.at).slice(0,24)
+      const enabled=s.smallTalk!==false
+      const toggle=()=>{
+        s.smallTalk=!enabled
+        if(enabled)while(life.conversations.length)endChat(life,life.conversations[0].p)
+        ui.app.save();ui.show()
+      }
+      const roll=()=>{
+        if(!randomChat(life,climate(s)))return ui.show('眼下没有两位空闲的街坊碰面，过会儿再试。')
+        ui.app.save();ui.show()
+      }
+      return {title:'街坊闲聊',kind:'town-chats',badge:'people',html:
+        '<div class="actions">'+ui.btn('自动闲聊 · '+(enabled?'开':'关'),toggle)+ui.btn('随机聊聊',roll,'strong')+'</div>'+
+        meta('从碰面的街坊中挑两位聊几句。每个人的资料里会留下最近 12 次闲聊。')+chatRows(entries)}
+    })
   }
   list(){
     const {ui,life}=this
@@ -219,14 +251,14 @@ export class ResidentUI{
       const bond=guest?'':'<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
       const b=p.book
       return {title:guest?'来客资料':'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+escape(where(life,p)))+
+        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+actionIcon(action(life,p)[0])+escape(where(life,p)))+
         '<div class="actions resident-profile-tools">'+(guest?'':this.star(p))+
           ui.btn(icon('pencil')+'<span>编辑'+(guest?'职业':'<span class="extra">人物</span>')+'</span>',()=>guest?this.changeTrade(p):this.edit(p))+
           (guest?'':ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+
           ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.slow.trip('home',p,byId.home)))+
           ui.btn('<span>去找'+escape(p.name)+'</span>',()=>ui.app.go(p),'strong')+'</div>'+
         '<div class="pocket-totals"><span>'+icon('coin')+b.coins+' 币</span><span>'+icon('bread')+'饱腹 '+Math.round(b.full)+'</span><span>'+icon('heart')+'心情 '+Math.round(b.mood)+'</span></div>'+
-        '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本','朋友'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+
+        '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本','朋友','闲聊'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+
         diary(ui,p,tab)+(tab===2&&recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
     })
   }

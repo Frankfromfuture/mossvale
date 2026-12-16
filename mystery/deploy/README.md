@@ -1,5 +1,11 @@
 # 青苔镇 Mossvale 云端发布
 
+## 2026-12-16 像素小镇 · 0.5.0
+
+[青苔镇](https://www.iambrizo.com/mossvale/) 游戏内显示 v0.5。网页和对话服务共用 `/srv/mossvale-town/releases/20261216-0.5.0`，静态站监听本机 8796，对话服务监听本机 8797。人物间的闲聊在浏览器内完成。12 项文件清单见 `SHA256SUMS`，已核对五项公开资源和对话接口的空参数校验。外层网关和其他服务保持原样。
+
+回退前核对 `/srv/mossvale-town/backups/before-20261216-0.5.0.json`。先将新版对话容器改名留存，恢复 `mossvale-town-chat-0.30.0` 的原名并启动，核对本机 8799。再停止新版静态站并改名留存，恢复 `mossvale-town-0.30.0` 的原名并启动。将 `current` 切回 `releases/20261215-0.30.0`，核对首页、脚本和对话接口后，停止已改名的新版对话容器。
+
 ## 2026-12-15 像素小镇 · 0.30.0
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 的街景和对话服务共用发布目录 `/srv/mossvale-town/releases/20261215-0.30.0`。静态站 `mossvale-town` 监听本机 8796，对话服务 `mossvale-town-chat` 监听本机 8799，继续只读挂载既有配置。对话服务支持居民资料和共同经历。原有外层网关及其他服务保持原样。

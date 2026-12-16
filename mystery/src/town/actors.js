@@ -33,7 +33,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   }
 
   const {walk,run,chat,play}=m
-  const event=!talking&&!p.walking?(p.performing||(p.social>0?p.to?.kind:null)):null
+  const event=!talking&&!p.chatter&&!p.walking?(p.performing||(p.social>0?p.to?.kind:null)):null
   const dance=event==='dance'?sin(time*5+p.i%2*Math.PI):0
   const cycle=m.phase*Math.PI*2,step=cos(cycle-.22)*walk
   const t=time*(.9+stride*.12)+p.i*2.37

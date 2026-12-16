@@ -770,14 +770,8 @@ export class View{
     this.destination.shown=false
     if(court)court.overlay(session.age)
     else{
-      this.marker(p)
       if(!this.hideMarker)this.indicate(this.pointed??to)
     }
     present()
-  }
-  marker(p){
-    if(this.hideMarker)return
-    const q=this.heads.get(p)
-    if(q&&inFrame(q.foot.sx,q.foot.sy))E.drawArrow(q.sx,q.sy-2*DENSITY,0)
   }
 }

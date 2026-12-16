@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.40.1** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.5.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -17,7 +17,7 @@
 
 入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。沿路走动时，灯光稳稳地落在灯柱上，河里的倒影随水波晃动。
 
-鼠标悬停或用手指按住建筑、物件时，屏幕上方会显示名称。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
+鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -37,9 +37,11 @@
 
 在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「发呆模式」，听一阵雨，轻点画面回来。
 
-黄箭头标出你的位置。点村民头顶的气泡聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+人物头顶的细线图标跟着动作变，交谈时才显示气泡。在「生活 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
-点街坊头顶的气泡，写一句话，点「发送」。想送礼、陪坐、散步或看资料，点「更多」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
+黄箭头标出你的位置。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+
+点街坊头顶的动作图标，写一句话，点「发送」。想送礼、陪坐、散步或看资料，点「更多」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
@@ -155,7 +157,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.40.1** · [Full changelog](CHANGELOG.md)
+Current version **0.5.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -163,7 +165,7 @@ At dusk, follow the red banners along Riverside Avenue to the square. Green bann
 
 Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
-Hover or press and hold to see the name at the top of the screen. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
+Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
 The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
@@ -181,9 +183,11 @@ Open 生活 with L to sit by the river, invite someone for a walk or a boat ride
 
 Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
-A yellow arrow marks your position. Tap a speech bubble to chat. Help six neighbors to light the river lanterns at dusk.
+The icon above each character shows their current activity. A speech bubble appears only during a conversation. Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
-Tap a resident’s speech bubble, type a message and press 发送. Open 更多 to give a gift, sit together, take a walk or view their profile. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
+A yellow arrow marks your position. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
+
+Tap a resident’s activity icon, type a message and press 发送. Open 更多 to give a gift, sit together, take a walk or view their profile. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 

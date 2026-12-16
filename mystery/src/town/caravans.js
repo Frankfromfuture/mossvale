@@ -49,7 +49,7 @@ export function visitors(s){
 export function wander(life,dt,walk){
   const {s}=life,festival=dateOf(farmDay(s)).date===10
   for(const p of life.visitors){
-    if(p.activity!=='tour'||!p.book.done.tour)continue
+    if(p.chatter||p.activity!=='tour'||!p.book.done.tour)continue
     if(life.target===p){p.walking=false;continue}
     if(p.path.length){walk(p,dt*(1.36+p.i%5*.17));continue}
     p.walking=false;p.wait-=dt

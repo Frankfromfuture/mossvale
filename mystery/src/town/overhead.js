@@ -1,3 +1,4 @@
+import {action,actionIcon} from './action-icons.js'
 import {sites} from './highland.js'
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
@@ -7,8 +8,6 @@ import {dist,clamp,games,objects,seaside,parkIndex,koi,gatherings} from './world
 // Position HTML controls on the same projected head/prop as the canvas. The
 // triangle moves independently if the balloon hits a screen edge.
 const glyph={
-  talk:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#ffefb9" stroke="#362333"/><path d="M4 5h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z"/>',
-  wish:'<path d="M2 1h12v1h1v8h-1v1H9l-3 3H5v-3H2v-1H1V2h1Z" fill="#ffcd57" stroke="#362333"/><path d="M7 2h2v5H7zm0 6h2v2H7z"/>',
   game:'<path d="M3 2v12H1V1h11v2h3v2h-2v2h-2v2H3Z" stroke="#2b2b26" fill="#ffce4d"/><path fill="#c35035" d="M4 2h6v3H4z"/>'
 }
 const svg=k=>'<svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">'+glyph[k]+'</svg>'
@@ -24,7 +23,7 @@ export class Overhead{
   }
   point(item){
     const {view,rect}=this
-    const point=item.type==='person'?view.head(item):view.project(item.x,item.y,item.z??(item.roof?12.1:view.height(item)+1.1))
+    const point=view.heads.has(item)?view.head(item):view.project(item.x,item.y,item.z??(item.roof?12.1:view.height(item)+1.1))
     return {x:rect.left+point.sx*rect.width/W,y:rect.top+point.sy*rect.height/H}
   }
   anchor(scene){
@@ -45,21 +44,43 @@ export class Overhead{
     const at=clamp(x-w/2,8,innerWidth-w-8)
     const head=subject.type==='person'&&this.view.head(subject)
     const gap=head?.foot?(head.foot.sy-head.sy)*this.rect.height/H:9
-    const below=y-17-h<top&&y+gap+18+h<bottom
-    const yy=clamp(below?y+gap+17:y-h-17,top,Math.max(top,bottom-h))
+    const above=head?38:17
+    const below=y-above-h<top&&y+gap+18+h<bottom
+    const yy=clamp(below?y+gap+17:y-h-above,top,Math.max(top,bottom-h))
     box.classList.toggle('below',below)
     box.classList.toggle('tucked',writing&&(y>=yy-16&&y<=yy+h+16||y>bottom))
     box.style.left=Math.round(at)+'px';box.style.top=Math.round(yy)+'px'
     box.style.setProperty('--tip',Math.round(clamp(x-at,13,w-13))+'px')
   }
-  mark(b,p,kind,label,half){
+  hover(scene){
+    const {view,rect}=this,obj=view.pointed,t=document.getElementById('hover')
+    if(!obj||t.hidden)return
+    const badge=this.active.get(obj.id)
+    const dest=view.destination
+    let x,y
+    if(view.heads.has(obj)&&badge){
+      x=badge.px;y=badge.py-32
+      const label=badge.getAttribute('aria-label')
+      if(t.textContent!==label)t.textContent=label
+    }else if(dest.shown){
+      x=rect.left+(dest.left+dest.w/2-view.cache.x)*rect.width/W
+      y=rect.top+(dest.top-view.cache.y)*rect.height/H-6
+    }else{
+      const at=this.point(obj)
+      x=at.x;y=at.y-16
+    }
+    const half=t.offsetWidth/2+6
+    t.style.left=Math.round(clamp(x,half,innerWidth-half))+'px'
+    t.style.top=Math.round(clamp(y,48,innerHeight-10))+'px'
+  }
+  mark(b,p,kind,label,half,code='',self=false){
     let button=this.active.get(b.id)
     if(!button){
-      button=document.createElement('button')
-      button.className='overhead'
+      button=document.createElement(self?'span':'button')
+      button.className='overhead'+(self?' self':'')
       button.setAttribute('aria-label',label)
       // Pointer gestures are handled with the street. Keep native keyboard activation.
-      button.onclick=e=>{if(!e.detail)this.go(button.subject,true)}
+      if(!self)button.onclick=e=>{if(!e.detail)this.go(button.subject,true)}
       this.layer.append(button)
       this.active.set(b.id,button)
     }
@@ -69,45 +90,56 @@ export class Overhead{
     const across=view.destination.crosses(view.cache,(x-half)*k,(y-39)*k,(x+half)*k,y*k)
     button.classList.toggle('across-outline',across)
     if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
-    if(button.dataset.kind!==kind){
-      button.dataset.kind=kind
-      if(kind==='star')button.innerHTML=icon('star')
-      else if(glyph[kind])button.innerHTML=svg(kind)
-      else button.innerHTML=icon(placeArt(b))+label
+    if(button.dataset.kind!==kind||button.dataset.action!==code){
+      button.dataset.kind=kind;button.dataset.action=code
+      button.innerHTML=code?actionIcon(code):glyph[kind]?svg(kind):icon(placeArt(b))+label
     }
-    button.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y)+'px) translate(-50%,-100%)'
+    const px=Math.round(p.x),py=Math.round(p.y)
+    if(px!==button.px||py!==button.py){
+      button.px=px;button.py=py
+      button.style.transform='translate('+px+'px,'+py+'px) translate(-50%,-100%)'
+    }
+    return button
   }
   update(view,scene){
     this.view=view;this.rect=canvas.getBoundingClientRect()
     if(this.ui.open){this.clear();return}
-    if(this.ui.anchor){this.clear();this.anchor(scene);return}
+    if(this.ui.anchor)this.anchor(scene)
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
-      const p=this.point(b),half=kind==='star'?11:kind==='prop'?(b.name.length===2?38:52):19
+      const p=this.point(b),half=kind==='prop'?(b.name.length===2?38:52):19
       const foot=view.project(b.x,b.y,b.roof?11:b.type==='furniture'?view.plane.z:view.height(b))
       if(!inFrame(foot.sx,foot.sy))return
       const compact=innerWidth<=635,short=innerHeight<=620
       if(p.x<half||p.x>innerWidth-half)return
-      if(kind==='star'?p.y<20||p.y>innerHeight:p.y<(short?86:compact&&view.room?151:107)||p.y>innerHeight-(short?60:compact?152:110))return
+      if(p.y<(short?86:compact&&view.room?151:107)||p.y>innerHeight-(short?60:compact?152:110))return
       const crowded=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35)
       if(view.level&&b.kind==='bed'&&crowded())p.y-=22
-      if(kind!=='star'&&crowded())return
+      if(crowded())return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label,half)
     }
-    for(const p of scene.people)if(scene.starred(p)&&view.visible(p)&&view.heads.has(p))
-      add(p,'star','和'+p.name+'聊天（已标星）')
-    if(view.room&&!scene.hero.flight){
-      const items=view.plane.fixtures
-      for(const o of items)add(o,'prop',o.name)
+    // Reserve one marker for every on-screen actor. Stagger coincident
+    // heads vertically instead of dropping the quieter people in a crowd.
+    for(const [person,head] of view.heads){
+      if(head.sx<0||head.sx>=W||head.foot.sy<0||head.sy>=H)continue
+      const p=this.point(person),self=person===scene.hero
+      const [code,verb]=action(scene,person)
+      const label=(self?'我':person.name)+' · '+verb
+      p.x=clamp(p.x,14,innerWidth-14)
+      p.y=clamp(p.y-(self?6:0),28,innerHeight)
+      const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<21&&Math.abs(v.y-p.y)<21)
+      while(p.y>49&&taken())p.y-=22
+      if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-22:22),14,innerWidth-14)
+      occupied.push({...p,half:12});visible.add(person.id)
+      const button=this.mark(person,p,'action',label,13,code,self)
+      const wish=scene.s.favours[person.id]===1&&scene.s.bag[person.want]
+      button.classList.toggle('wish',!!wish)
+      button.classList.toggle('starred',!self&&scene.starred(person))
     }
-    const nearby=scene.people.filter(p=>!scene.starred(p)&&view.visible(p)&&view.heads.has(p)&&(!scene.target||scene.target.type!=='person'||scene.target.id===p.id))
-      .sort((a,b)=>dist(a,scene.hero)-dist(b,scene.hero))
-    const count=view.room?3:2
-    for(const p of nearby.slice(0,count)){
-      const favour=scene.s.favours[p.id]
-      add(p,favour===1&&scene.s.bag[p.want]?'wish':'talk','和'+p.name+'聊天')
+    if(!this.ui.anchor&&view.room&&!scene.hero.flight){
+      for(const o of view.plane.fixtures)add(o,'prop',o.name)
     }
-    if(!view.room){
+    if(!this.ui.anchor&&!view.room){
       for(const o of sites){
         if(o.kind==='soil'||dist(o,scene.hero)>(o.market?2.8:7))continue
         if(!scene.s.farm.built[o.id]&&['hive','fold','coop','press','glass','orchard'].includes(o.id)&&dist(o,scene.hero)>3.8)continue
@@ -119,6 +151,7 @@ export class Overhead{
       if(view.cx< -32)for(const o of objects.slice(parkIndex+1,parkIndex+4))add(o,'prop',o.name)
       if(view.cy>25)for(const o of objects.slice(seaside+1,parkIndex))add(o,'prop',o.name)
     }
+    this.hover(scene)
     for(const [id,el] of this.active)if(!visible.has(id)){el.remove();this.active.delete(id)}
   }
 }

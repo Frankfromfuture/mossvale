@@ -1,3 +1,4 @@
+import {actionIcon,restIcon} from './action-icons.js'
 import {byId,rooms,objects,dist,seaside} from './world.js'
 import {day,title,climate,weather} from './life.js'
 import {face} from './wardrobe.js'
@@ -137,7 +138,7 @@ export class SlowLife{
       ui.row(name,goal?.name||'沿着街灯走','出发',()=>{
         ui.push(()=>({title:name,badge:art,html:para('想自己去，还是约个伴？')+
           actions(ui.btn('自己去',()=>this.trip(act,null,goal),'strong')+ui.btn('约街坊一起',()=>this.choose(act,null,goal)))}))
-      },icon(art))).join(''))}))
+      },restIcon(act))).join(''))}))
   }
   note(){
     const {s,ui,life}=this,n=s.note
@@ -158,14 +159,15 @@ export class SlowLife{
       const label=c?c.person.name+(c.joined?'在你身边':'正往这边来'):life.hero.lantern?'提灯散步':'歇一会儿'
       const active=(c||resting||life.hero.lantern)?actions(ui.btn(label+' · 结束',()=>{life.stand(true);ui.close()},'strong')):''
       const date=corners[corner(life)]+' · '+weather[climate(s)]+' · 第 '+day(s)+' 天'
-      const b=(name,art,fn)=>ui.btn(icon(art)+'<span>'+name+'</span>',fn)
-      const list=b('坐一会儿','tea',()=>this.start('sit'))+b('躺下休息','leaf',()=>this.start('nap'))+
-        b('约人陪坐','heart',()=>this.choose(resting?.act||'sit',resting?.seat))+
-        b('结伴散步','people',()=>this.choose('walk'))+b('出去走走','park',()=>this.outings())+
-        b('发呆模式','moon',()=>this.quiet())+b('拿起相机','camera',()=>this.camera())+
-        b('回忆册','book',()=>this.album())+b('布置小屋','house',()=>this.decorate())+
-        b('回家','lamp',()=>this.backHome())+b('请客喝茶','teaLeaf',()=>this.choose('home'))+
-        b('声音设置','settings',()=>this.sound(true))
+      const b=(name,art,fn)=>ui.btn(art+'<span>'+name+'</span>',fn)
+      const list=b('坐一会儿',restIcon('sit'),()=>this.start('sit'))+b('躺下休息',restIcon('nap'),()=>this.start('nap'))+
+        b('约人陪坐',restIcon('sit'),()=>this.choose(resting?.act||'sit',resting?.seat))+
+        b('结伴散步',restIcon('walk'),()=>this.choose('walk'))+b('出去走走',icon('park'),()=>this.outings())+
+        b('发呆模式',icon('moon'),()=>this.quiet())+b('拿起相机',icon('camera'),()=>this.camera())+
+        b('回忆册',icon('book'),()=>this.album())+b('布置小屋',icon('house'),()=>this.decorate())+
+        b('回家',icon('lamp'),()=>this.backHome())+b('请客喝茶',restIcon('home'),()=>this.choose('home'))+
+        b('街坊闲聊',actionIcon('chat'),()=>ui.app.residents.conversations())+
+        b('声音设置',icon('settings'),()=>this.sound(true))
       return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }

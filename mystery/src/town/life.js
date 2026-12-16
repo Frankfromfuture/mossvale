@@ -5,6 +5,7 @@ import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,g
 import {visitors,wander} from './caravans.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
 import {farmEntry,resurvey,site,inFarm} from './highland.js'
+import {smallTalk,endChat} from './smalltalk.js'
 import {openBook,current,rollDay,payroll,attend,befriend} from './livelihood.js'
 import {weather,residents} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
@@ -92,6 +93,7 @@ export function plan(s,p){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
+    this.conversations=[]
     startFarm(s)
     s.accounts={...data?.accounts}
     this.visitors=visitors(s)
@@ -323,6 +325,7 @@ export class Life {
     }
   }
   go(p,dest){
+    endChat(this,p)
     const to=dest.door||dest
     const enter=dest.type==='house'
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
@@ -352,6 +355,7 @@ export class Life {
     if(all)this.hero.lantern=false
   }
   visit(dest){
+    endChat(this,dest)
     this.stand(dest===this.company?.person)
     this.target=dest
     let goal=dest.landing||(dest.type==='acre'&&dest.door)||dest
@@ -402,9 +406,10 @@ export class Life {
   }
   advancePeople(minutes){
     this.routeNPCs()
+    smallTalk(this,climate(this.s))
     const sim=minutes/1.6
     for(const p of this.townsfolk){
-      if(p===this.company?.person)continue
+      if(p.chatter||p===this.company?.person)continue
       if(this.target===p||this.speaker===p){p.walking=false;continue}
       if(p.activity==='tour'&&p.book.done.tour)continue
       let present=minutes

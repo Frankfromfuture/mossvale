@@ -53,7 +53,7 @@ const dishes={...menus,fish:['soup'],bread:['bread']}
 const outings=[[0,1,3],[2,4,1],[0,2,3],[4,5,0]]
 const indoor=['books','tea','go','cafe','inn','bath']
 const meetingTime=[450,630,810,1050]
-const pastimes=['听人读故事','围坐喝茶','对弈','喝一杯咖啡','在门厅聊天','泡温泉']
+const pastimes=['听人读故事','围坐喝茶','对弈','喝一杯咖啡','在门厅小聚','泡温泉']
 function diner(p,day,meal){
   const origin=byId[meal?p.home:p.work]
   const choices=restaurants.map(id=>byId[id]).sort((a,b)=>dist(origin,a)-dist(origin,b))
@@ -177,7 +177,7 @@ function groceries(s,p){
   if(n)b.stock[k]=(b.stock[k]||0)+n
   postEntry(p,s.minutes,n?'买了'+title(k)+' × '+n+' · '+p.to.name:count(b)>=2?'家中存粮充足':'钱不够，改天再买',-price*n)
 }
-export function befriend(p,q,minute){
+export function befriend(p,q,minute,place){
   const a=p.book,b=q.book
   if(a.done['talk-'+q.id]||b.done['talk-'+p.id])return
   for(const [who,friend] of [[p,q],[q,p]]){
@@ -185,12 +185,12 @@ export function befriend(p,q,minute){
     book.done['talk-'+friend.id]=true
     book.links[friend.id]=Math.min(100,(book.links[friend.id]||0)+3)
     book.mood=Math.min(100,book.mood+9)
-    postEntry(who,minute,'和'+friend.name+'在'+who.to.name+'相聚')
+    postEntry(who,minute,'和'+friend.name+'在'+(place||who.to.name)+'相聚')
   }
 }
 function social(life,p){
   const q=life.townsfolk.find(q=>q!==p&&q.activity==='meet'&&p.agenda.meet.group===q.agenda?.meet.group&&
-    q.to===p.to&&!q.path.length&&q!==life.company?.person&&q!==life.target&&q!==life.speaker&&
+    q.to===p.to&&!q.path.length&&q!==life.company?.person&&!q.chatter&&q!==life.target&&q!==life.speaker&&
     roomAt(q)===roomAt(p)&&q.level===p.level)
   if(!q)return
   p.friend=q.name;p.social=1;p.yaw=Math.atan2(q.y-p.y,q.x-p.x)
