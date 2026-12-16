@@ -58,7 +58,8 @@ export class Overhead{
       button=document.createElement('button')
       button.className='overhead'
       button.setAttribute('aria-label',label)
-      button.onclick=()=>this.go(button.subject)
+      // Pointer gestures are handled with the street. Keep native keyboard activation.
+      button.onclick=e=>{if(!e.detail)this.go(button.subject,true)}
       this.layer.append(button)
       this.active.set(b.id,button)
     }

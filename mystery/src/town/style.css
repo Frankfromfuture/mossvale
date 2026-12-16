@@ -175,7 +175,7 @@ small,.meta{color:var(--muted);font-size:14px}
 
 /* Interaction labels, heads and speech are positioned in map space. */
 #heads{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
-.overhead{position:absolute;left:0;top:0;min-width:40px;min-height:39px;pointer-events:auto;padding:5px;touch-action:manipulation}
+.overhead{position:absolute;left:0;top:0;min-width:40px;min-height:39px;pointer-events:auto;padding:5px;touch-action:none}
 .overhead svg{width:22px;height:22px;filter:drop-shadow(0 2px #332030b3)}
 .overhead[data-kind=prop]{min-height:33px;white-space:nowrap;font-size:14px;gap:4px;padding:4px 9px}
 .overhead[data-kind=prop] svg{width:19px;height:19px}

@@ -9,7 +9,7 @@ import {DENSITY,resizeViewport,courtFit,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {drawActor} from './actors.js'
-import {Silhouette} from './silhouette.js'
+import {Silhouette,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
@@ -70,6 +70,7 @@ export class View{
     this.closeup=0
     this.prepared=[]
     this.outline=new Silhouette()
+    this.destination=new Destination()
     this.wind=new GardenWind()
     this.ambient=new Ambient()
     this.birds=new TownBirds(art.perches,E.STILL)
@@ -145,6 +146,12 @@ export class View{
     else setTimeout(warm,0)
   }
   track(life,dt){
+    if(this.followAt){
+      const a=this.followAt
+      if(this.follow||!life.target?.type||Math.hypot(a.x-life.hero.x,a.y-life.hero.y)<3){
+        this.followAt=null;this.follow=true
+      }
+    }
     if(this.follow)this.lookingAtRoof=false
     const outside=this.lookingAtRoof||this.game?.game.roof
     const p=life.hero,near=outside?null:life.threshold
@@ -240,7 +247,7 @@ export class View{
     const p=E.unproject(OX+dx,OY+dy)
     this.cx=clamp(this.cx-p.x/this.scale,townGates[0].outside.x-2,townGates[1].outside.x+2)
     this.cy=clamp(this.cy-p.y/this.scale,-122,55)
-    this.follow=false
+    this.follow=false;this.followAt=null
   }
   seeTerrace(){
     const g=games[2]
@@ -584,10 +591,34 @@ export class View{
       this.heads.set(p,{...head,foot,sz})
     }
   }
+  indicate(item){
+    if(!item?.type)return
+    if(item.type==='furniture'){
+      if(item.house!==this.openRoom?.house)item=item.house
+      else if(item.level!==this.level)return
+    }
+    const id=item.type==='house'?item.i+1:item.type==='object'?101+item.i:
+      item.type==='furniture'?301+item.i:item.type==='game'&&!item.roof?401+item.i:
+      item.type==='acre'?ridgeTag+sites.indexOf(item):item.tag
+    this.destination.draw(this,item,id)
+  }
+  nearbyProp(x,y){
+    // Extend small visible props into blank pixels only. A finger on a
+    // different building, floor or fixture still selects that exact surface.
+    const r=Math.ceil(5*DENSITY),inside=this.air.inside[x+y*W]
+    let best=r*r,near=0
+    for(let v=Math.max(0,y-r);v<=Math.min(y+r,H-1);v++)
+      for(let u=Math.max(0,x-r);u<=Math.min(x+r,W-1);u++){
+        const i=u+v*W,id=this.tag[i],d=(u-x)**2+(v-y)**2
+        if(d>=best||this.air.inside[i]!==inside||id<=100||id>=TREE||id>=401&&id<ridgeTag)continue
+        near=id;best=d
+      }
+    return near
+  }
   hit(life,{sx,sy},touch=false){
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,raw=this.tag[j]
-    const id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw
+    const id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw||(touch?this.nearbyProp(Math.floor(sx),Math.floor(sy)):0)
     let best=Infinity,near=null
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
@@ -668,7 +699,9 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k),flame)
       }
     }
-    this.streetPlay(life,tick);this.people(life,E.STILL?0:time,dt,sky)
+    this.streetPlay(life,tick)
+    if(!session&&!this.hideMarker)this.indicate(to?.type?to:this.pointed)
+    this.people(life,E.STILL?0:time,dt,sky)
     const court=session&&new Court(this,session.game,E)
     this.roofAt=null
     this.roofTime+=dt

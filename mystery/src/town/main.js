@@ -14,7 +14,7 @@ import {View} from './view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
-import {dist,mod,places,games,closest,objects,seaside,windPark} from './world.js'
+import {dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -85,6 +85,7 @@ function syncZoom(){
 }
 function endPreview(){
   clearTimeout(hoverTimer);waiting=null
+  if(view)view.pointed=null
   if(view?.preview){view.restore();syncZoom()}
   $('hover').hidden=true
 }
@@ -152,15 +153,20 @@ function stairs(dir){
 function exitRoom(){
   if(room)go(room.house.door)
 }
-function go(b){
+function go(b,direct=false){
   endPreview()
   if(ui.open||ui.anchor)ui.close()
-  if(b.type==='game'&&b.roof)return play(b)
+  if(b.type==='game'&&b.roof&&!direct)return play(b)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b);return
   }
-  if(b.type)view.follow=true
-  life.visit(b)
+  // After a pan, keep the selected destination in sight until the walker
+  // catches up. A fresh drag can still take over the camera at any point.
+  view.followAt=direct&&b.type&&!view.follow?(b.door||b):null
+  if(b.type&&!view.followAt)view.follow=true
+  // A street tap takes the walker through the door to the first service
+  // point. Map directions still stop at the entrance.
+  life.visit(direct&&b.type==='house'?rooms[b.i].fixtures[0]:b)
   if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
 }
@@ -347,26 +353,49 @@ $('stage').addEventListener('wheel',e=>{
 },{passive:false})
 let spread=0
 const pinch=()=>{const [a,b]=pointers.values();return Math.hypot(a.x-b.x,a.y-b.y)}
-canvas.addEventListener('pointerdown',e=>{
+// A label and the scene underneath it share one gesture. Capture on the
+// canvas so the gesture survives a floating label moving out of the way.
+function pointAt(e){
+  return e.target.closest('.overhead')?.subject??view.hit(life,canvasXY(e),e.pointerType!=='mouse')
+}
+function press(e){
   if(!view||ui.open||e.button!==0)return
   if(slow.mode==='quiet'){slow.exitMode();return}
   if(ui.anchor)ui.close()
-  e.currentTarget.setPointerCapture(e.pointerId)
+  canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
   clearTimeout(hoverTimer);waiting=null
-  pointers.set(e.pointerId,{x,y,startX:x,startY:y,moved:false,pan:true})
+  const hit=!mini&&!slow.mode&&!pointers.size?pointAt(e):null
+  pointers.set(e.pointerId,{x,y,hit,moved:false,pan:true})
+  view.pointed=hit?.type?hit:null
   $('hover').hidden=true
-  if(pointers.size===2){
+  if(pointers.size>=2){
     spread=pinch()
     for(const p of pointers.values()){p.moved=true;p.pan=false}
     if(mini){mini.cancel();mini.pointer=null}
-  }else if(mini&&pointers.size===1){
+  }else if(mini){
     mini.pointer=e.pointerId;mini.down(mini.point(view,canvasXY(e)))
   }
-})
-canvas.addEventListener('pointermove',e=>{
+}
+function drag(e,p){
+  if(!p.pan)return
+  const dx=e.clientX-p.x,dy=e.clientY-p.y
+  if(!p.moved){
+    // Keep the original press until motion is deliberate. Include that
+    // first stretch in the pan, even if the browser delivered only an up.
+    if(Math.hypot(dx,dy)<(e.pointerType==='mouse'?4:8))return
+    p.moved=true;endPreview()
+    canvas.style.cursor='grabbing'
+  }
+  p.x=e.clientX;p.y=e.clientY
+  if(dx||dy){
+    const ratio=W/canvas.getBoundingClientRect().width
+    view.pan(dx*ratio,dy*ratio)
+  }
+}
+function move(e){
   if(!view||ui.open)return
-  const p=pointers.get(e.pointerId),pos=canvasXY(e)
+  const p=pointers.get(e.pointerId)
   if(p&&pointers.size>=2){
     p.x=e.clientX;p.y=e.clientY
     const d=pinch()
@@ -374,34 +403,29 @@ canvas.addEventListener('pointermove',e=>{
     return
   }
   if(mini){
-    if(e.pointerId===mini.pointer||e.pointerType==='mouse')mini.move(mini.point(view,pos))
+    if(e.pointerId===mini.pointer||e.pointerType==='mouse')mini.move(mini.point(view,canvasXY(e)))
     return
   }
-  if(!p){
-    if(slow.mode||e.pointerType!=='mouse')return
-    const hit=view.hit(life,pos)
-    preview(hit?.type==='person'?hit:null,pos)
-    canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
-    const t=$('hover')
-    t.hidden=!hit?.type
-    if(hit?.type){
-      t.textContent=hit.name+(hit.job?' · '+hit.job:'')
-      t.style.left=Math.max(82,Math.min(innerWidth-82,e.clientX))+'px'
-      t.style.top=Math.max(58,e.clientY-15)+'px'
-    }
-    return
+  if(p)return drag(e,p)
+  if(slow.mode||e.pointerType!=='mouse')return
+  const hit=pointAt(e)
+  preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
+  view.pointed=hit?.type?hit:null
+  canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
+  const t=$('hover')
+  t.hidden=!hit?.type
+  if(hit?.type){
+    t.textContent=hit.name+(hit.job?' · '+hit.job:'')
+    t.style.left=Math.max(82,Math.min(innerWidth-82,e.clientX))+'px'
+    t.style.top=Math.max(58,e.clientY-15)+'px'
   }
-  const dx=e.clientX-p.x,dy=e.clientY-p.y
-  p.x=e.clientX;p.y=e.clientY
-  if(Math.hypot(p.x-p.startX,p.y-p.startY)>5)p.moved=true
-  if(p.moved&&p.pan){
-    endPreview()
-    const scale=canvas.getBoundingClientRect().width/W
-    view.pan(dx/scale,dy/scale);canvas.style.cursor='grabbing'
-  }
-})
-canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);if(mini?.pointer===e.pointerId)mini.cancel()})
-canvas.addEventListener('pointerup',e=>{
+}
+function cancelPress(e){
+  if(!pointers.delete(e.pointerId))return
+  if(mini?.pointer===e.pointerId)mini.cancel()
+  if(!mini){endPreview();canvas.style.cursor='grab'}
+}
+function lift(e){
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
   if(mini){
@@ -409,14 +433,19 @@ canvas.addEventListener('pointerup',e=>{
     return
   }
   if(!p||ui.open)return
+  drag(e,p)
   canvas.style.cursor='grab'
-  if(!p.moved&&!slow.mode){
-    const hit=view.hit(life,canvasXY(e),e.pointerType!=='mouse')
-    endPreview()
-    if(hit){beep(465,.05);go(hit)}
-  }
-})
-canvas.addEventListener('pointerleave',endPreview)
+  endPreview()
+  if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);go(p.hit,true)}
+}
+for(const surface of [canvas,heads.layer]){
+  surface.addEventListener('pointerdown',press)
+  surface.addEventListener('pointermove',move)
+  surface.addEventListener('pointerup',lift)
+  surface.addEventListener('pointercancel',cancelPress)
+  surface.addEventListener('pointerleave',()=>{if(!pointers.size)endPreview()})
+}
+canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
