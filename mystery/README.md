@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.35** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.36** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -68,7 +68,9 @@
 
 白桦诊所的灰色雨棚下是药房入口。进门能看到白瓷地砖、玻璃药柜和带护栏的诊床。
 
-钟楼广场喷泉北边是蓝调小酒吧。顺着玫红色的 BAR 招牌进门，酒架上的灯带和霓虹酒杯交替亮起。吧台镶着黄铜，靠墙是丝绒卡座。
+钟楼广场喷泉北边是蓝调小酒吧。顺着玫红色的 BAR 招牌进门，酒架上的灯带和霓虹酒杯交替亮起。吧台镶着黄铜，靠墙是丝绒卡座。霓虹灯也会映在吧台、瓶身和走近的人身上。
+
+白天，窗格的影子慢慢扫过木地板，碰到书架就断开了。入夜后，餐厅的吊灯照着桌面，旅店每张床头都留了一盏阅读灯。走进露珠农舍或河畔小屋，点房名旁的「关灯」就能看月光。农舍的柴炉还亮着，点「开灯」能恢复照明。
 
 雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，选「餐饮」就能带路。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
 
@@ -92,7 +94,7 @@
 
 ## English
 
-Current version **0.7.35** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.36** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -157,7 +159,9 @@ Dewdrop Farm has doubled in area. Walk north past the original fields to reach t
 
 A grey canopy marks the entrance to Birch Clinic. Inside, white tiles lead to a glass-fronted dispensary and an examination bed with side rails.
 
-Follow the pink BAR sign just north of the fountain in Clock Tower Square. Inside, neon lights pulse across the bottle shelves and a cocktail glass glows above the brass-trimmed bar. Velvet booths line the wall.
+Follow the pink BAR sign just north of the fountain in Clock Tower Square. Inside, neon lights pulse across the bottle shelves and a cocktail glass glows above the brass-trimmed bar. Velvet booths line the wall. Neon spills across bottles, the counter and anyone passing by.
+
+By day, light from the windowpanes moves across the floor and breaks against bookshelves. After dark, pendants light the restaurant tables and each hotel bed has a reading lamp. In the farmhouse or riverside cottage, tap 关灯 beside the room name to see the moonlight. The farmhouse stove keeps glowing. Tap 开灯 to turn the lamps back on.
 
 Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M and choose 餐饮 for directions. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
 

@@ -197,8 +197,7 @@ export function interiorShell(a,decor,cottage,hotel=false){
   for(const i of [-1,1])a.box(0,4.08+i*.31,.101,1.61,.056,.01,cream)
 }
 
-// Warm pools stay on the floor atlas, including in the furnishing preview.
-// Light is local to the wall lamps, firebox and shaded casements.
+// Keep a faint skylight tint in the furnishing preview.
 export function lightRoom(a,decor){
   a.finish()
   const glow=(x,y,z,r,c,power)=>{
@@ -213,8 +212,5 @@ export function lightRoom(a,decor){
     }
   }
   for(let i=-1;i<=1;i++)glow(-6.12,i*3.44,2.2,28,0xc3ebe7,.22)
-  for(const y of [-1.83,1.61])glow(-6.04,y,2.53,22,0xffc462,.31)
-  const hearth=decor.wall.indexOf('f')
-  if(hearth>=0)glow((hearth-2)*2.5,-4.43,.75,33,0xff903d,.35)
   return a
 }

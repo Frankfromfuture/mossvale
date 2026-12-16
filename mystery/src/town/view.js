@@ -18,6 +18,7 @@ import {Silhouette,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
+import {RoomLight} from './room-light.js'
 import {lightBar} from './venue-light.js'
 import {Weather,gust} from './weather.js'
 import {washing,roof} from './laundry.js'
@@ -45,6 +46,7 @@ const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
 export function edges(sun,scale,material,heights,lamps){
   E.applyShadows(bakedZ)
   lamps.cast(E,heights,material,scale)
+  sun.indoor?.cast(E,heights,material,scale)
   actorShadows(E,heights,material,scale,sun)
   // An enlarged atlas texel spans several columns. Test the change in world
   // height, in the same depth units used by sample(), at walking zoom and closer.
@@ -316,6 +318,8 @@ export class View{
     const lo=dual?this.beginLight:bakedPix,hi=this.endLight
     const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
     if(room)this.shell??=new Uint32Array(W*H)
+    if(this.indoor?.art!==deck)this.indoor=deck?new RoomLight(room,plane):null
+    this.indoor?.prepare(light,s)
     const step=factor/k
     // Snap the map to a world pixel grid. A one-pixel pan now changes only
     // the incoming edge instead of resampling every roof and cobblestone.
@@ -347,7 +351,7 @@ export class View{
     let retained
     const paint=p=>streetLight(this.pal,p.sky,p.night,p.dawn,p.wet)
     const shade=paint(first),shadeEnd=dual?paint(last):shade
-    const roomLight=deck?.fixedLight&&streetLight(this.pal,0,0,0)
+    const roomLight=deck&&streetLight(this.pal,0,0,0)
     const fromSun=exposure(first.solar),toSun=exposure(last.solar)
     const sameSun=first.night===last.night&&first.wet===last.wet&&first.sky===last.sky
     const {heights,material,tag,air,shell}=this
@@ -421,10 +425,15 @@ export class View{
           // reduce the contrast of the pattern rather than merging outlines.
           tone=wide?.5+(dither-.5)*.44:E.bayerAt(u,v)
         }
-        lo[i]=(interior&&roomLight?roomLight:shade)(color,mat,tone,occlusion)
-        if(dual){
-          const endShadow=toSun(stamp)
-          hi[i]=(interior&&roomLight)||(sameSun&&occlusion===endShadow)?lo[i]:shadeEnd(color,mat,tone,endShadow)
+        if(interior){
+          lo[i]=roomLight(this.indoor.colour(idx,color,0),mat,tone,0)
+          if(dual)hi[i]=deck.fixedLight?lo[i]:roomLight(this.indoor.colour(idx,color,1),mat,tone,0)
+        }else{
+          lo[i]=shade(color,mat,tone,occlusion)
+          if(dual){
+            const endShadow=toSun(stamp)
+            hi[i]=sameSun&&occlusion===endShadow?lo[i]:shadeEnd(color,mat,tone,endShadow)
+          }
         }
         focus[i]=0
         if(interior)air.inside[i]=1
@@ -643,7 +652,8 @@ export class View{
       if(foreground)this.outline.restoreBackdrop()
       else if(this.preview?.person===p)this.outline.trace()
       // A narrow sun-facing rim keeps clothes legible against the pavement.
-      if(p===life.hero||p===life.speaker){
+      if(this.indoor&&this.room)this.indoor.actor(this,E,foot,head,sz,x,y,z,first,E.pendingShadows.length)
+      else if(p===life.hero||p===life.speaker){
         const a=Math.max(1,Math.floor(foot.sx-10*sz)),b=Math.min(W,Math.ceil(foot.sx+10*sz))
         const color=E.rgb(255,220,143)
         for(let y=Math.max(1,Math.floor(head.sy-5*sz));y<Math.min(H,foot.sy);y++)
@@ -759,6 +769,7 @@ export class View{
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     this.air.flow(tick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
     const beat=this.wind.draw(tick,sky,this,night)
+    this.indoor?.begin(this,E,tick)
     if(this.plane?.art?.neon)lightBar(this,E,tick)
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)

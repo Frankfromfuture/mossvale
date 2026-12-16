@@ -8,7 +8,7 @@ const touched=[]
 export function actorShadows(frame,heights,material,scale,sun){
   const {S,SIN,COS,OX,OY,W,H,pix,zb,bakedZ,shadowMask,rgb,pendingShadows:bones}=frame
   if(!bones.length)return
-  const dark=sun.strength<.015,unit=Math.SQRT1_2
+  const dark=sun.strength<.015||sun.indoor?.bar,unit=Math.SQRT1_2
   const lx=dark?0:(sun.x-sun.y)*unit,ly=dark?0:(sun.x+sun.y)*unit
   const norm=1+lx*lx+ly*ly,inv=1/norm,up=COS/SIN+ly
   const wide=Math.sqrt(1+lx*lx),deep=Math.sqrt(1+ly*ly)
@@ -44,6 +44,7 @@ export function actorShadows(frame,heights,material,scale,sun){
         const z=heights[i]*scale
         if(z<low||z>high)continue
         const m=material[i]
+        if(sun.indoor&&m!==6)continue
         if(m===1||m===4||m===9||m===3||m===12||m===LAMP_GLASS)continue
         const px=(u+.5-OX)*step+lx*z-x,py=base+up*z
         const t=Math.max(0,Math.min(1,(px*tx+py*ty)*reciprocal))
@@ -70,7 +71,7 @@ export function actorShadows(frame,heights,material,scale,sun){
   // for the next frame, including after a camera pan or a change of floor.
   while(touched.length){
     const i=touched.pop(),c=pix[i],contact=shadowMask[i]===2
-    const direct=material[i]===6?.54:sun.strength
+    const direct=material[i]===6?(sun.indoor?.direct(i)??.54):sun.strength
     const weight=contact?.73+.27*direct:direct
     if(weight)pix[i]=rgb((c&255)*(1-weight*(contact?.64:.46)),(c>>8&255)*(1-weight*(contact?.66:.48)),(c>>16&255)*(1-weight*(contact?.44:.28)))
     shadowMask[i]=0

@@ -178,11 +178,27 @@ function seeTerrace(){
   zoom('normal')
   toast('北山 · 山雀旅店　点屋顶收衣')
 }
+function toggleRoomLamp(){
+  if(room?.house.id==='farmstead')s.lamps.farmstead=s.lamps.farmstead===false
+  else if(room?.cottage){
+    s.cottage.dark=!s.cottage.dark
+    slow.invalidate()
+  }else return
+  save()
+  address()
+}
 function address(){
+  const id=life.room?.house.id
+  if(id==='farmstead'||id==='home'){
+    const dark=id==='farmstead'?s.lamps.farmstead===false:s.cottage.dark
+    const btn=$('room-lamp'),text=dark?'开灯':'关灯'
+    if(btn.textContent!==text)btn.textContent=text
+  }
   if(room===life.room&&storey===life.hero.level)return
   room=life.room;storey=life.hero.level
   $('indoors').hidden=!room
   $('address').textContent=room?.house.name||''
+  $('room-lamp').hidden=id!=='farmstead'&&id!=='home'
   const count=room?.floors.length||0
   $('storey').hidden=count<2
   $('storey').textContent=(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
@@ -383,7 +399,7 @@ const acts={
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
-  upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
+  roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},

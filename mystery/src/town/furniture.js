@@ -10,6 +10,7 @@ function fitted(a,o){
   const u=(vertical?o.d:o.w)/4.4,v=(vertical?o.w:o.d)/2
   const at=(x,y,z)=>vertical?[o.x+y*v,o.y+x*u,z]:[o.x+x*u,o.y+y*v,z]
   return {
+    bulb:(kind,x,y,z)=>a.bulbs?.push({kind,at:at(x,y,z)}),
     box:(x,y,z,w,d,h,c)=>a.box(...at(x,y,z),vertical?d*v:w*u,vertical?w*u:d*v,h,c),
     round:(x,y,z,r,h,c,t=r)=>a.round(...at(x,y,z),r*Math.min(u,v),h,c,10,t*Math.min(u,v)),
     tuft:(x,y,z,r,c,aspect=1)=>a.tuft(...at(x,y,z),r*Math.min(u,v),c,.18,aspect),
@@ -18,6 +19,7 @@ function fitted(a,o){
 }
 const ceramic=0xf6ebcf,honey=0xe59232,blue=0x397481,green=0x44724a
 function lamp(m,x,y,z,p){
+  m.bulb('reading',x,y,z+.9)
   m.round(x,y,z,.28,.075,p.wood)
   m.round(x,y,z+.07,.07,.6,brass)
   m.round(x,y,z+.64,.42,.52,0xffd682,.25)
@@ -94,6 +96,7 @@ function base(m,p,kind){
   m.box(0,.98,1.14,4.38,.074,.061,wood)
 }
 function range(m,p,kind){
+  m.bulb('fire',0,1.28,.73)
   m.box(0,0,.06,4.24,1.92,1.16,kind==='stove'?stone:0xa05d43)
   m.box(0,0,1.22,4.35,1.98,.16,iron)
   m.box(-1.71,-.48,1.38,.63,.63,2.33,iron)
@@ -459,6 +462,7 @@ function kitchenette(a,{counter,table,tag},p,hand){
   for(let i=-1;i<=1;i++)m.tuft((1.79+.17*i)*hand,-.57,2.03,.17,green,1.6)
   a.id=tag+1
   const {x,y}=table
+  a.bulbs?.push({kind:'table',at:[x,y,3.5]})
   for(const i of [-1,1])for(const j of [-1,1])a.box(x+i*.69,y+j*.52,.06,.14,.14,1,p.wood)
   a.box(x,y,1.04,1.87,1.53,.15,tint(p.wood,1.42))
   a.box(x,y,1.2,.82,1.57,.04,p.cloth)
@@ -579,6 +583,7 @@ export function furnish(a,room,level,beddingColor){
       a.box(x,y+.16,.39,.97,.09,2.34,0x80acb2)
       for(let j=0;j<2;j++)a.line([x-.4,y+.22,1.14+j*.36],[x+.4,y+.22,1.89+j*.36],cream,2)
     }else if(k===2){
+      a.bulbs?.push({kind:'standing',at:[x,y,2.12]})
       a.round(x,y,.02,.43,1.26,p.wood,8,.52)
       a.round(x,y,1.29,.63,.12,brass,8)
       a.round(x,y,1.43,.29,.56,p.cloth,8,.5)

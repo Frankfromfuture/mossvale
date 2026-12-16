@@ -1,3 +1,4 @@
+import {placeLights} from './room-light.js'
 import {venueShell} from './venue-decor.js'
 import {finishVenue} from './venue-light.js'
 import {cottageWalls,ornaments,fabric} from './cottage.js'
@@ -35,6 +36,7 @@ export function makeRoom(room,level=0){
   const {decor}=room.floors[level]
   const home=room.house.id==='home'?(room.cottage??{shelf:[],table:0,wall:2,rug:0,curtains:1,bedding:1}):null
   const a=new Art(380,248,147,room.house.i+1041+level*83)
+  a.captureFloor()
   const bar=room.house.id==='bluehour',clinic=room.house.id==='clinic'
   if(clinic||bar)venueShell(a,decor.scheme,bar)
   else interiorShell(a,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites)
@@ -57,5 +59,10 @@ export function makeRoom(room,level=0){
     a.box(0,5.05,.02,2.77,1.05,.11,bar?0xa12556:clinic?0xc5d6e0:0xd4bd8e)
     a.box(0,5.72,-.32,2.98,.47,.27,stone)
   }
+  a.id=0
+  // A hanging shade is above its bulb. Do not turn it into a solid
+  // floor-to-ceiling column in the furniture height field.
+  a.retainFloor()
+  placeLights(a,room,level,home)
   return bar||clinic?finishVenue(a,bar):lightRoom(a,decor)
 }

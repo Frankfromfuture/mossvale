@@ -48,17 +48,19 @@ export function castPoint(p,frame,heights,material,k,art){
   const {W,H,S,COS,SIN,OX,OY,pix,zb,bakedZ,shadowMask,pendingShadows:bones,rgb}=frame
   const x=p.sx,y=p.sy,unit=S*Math.SQRT1_2,h=p.z*k,r=p.radius*S*k
   const base=y+h*COS*S,inv=1/(S*k),cut=h*.93
+  const room=p.indoor,lift=room?.floor??0,offset=lift*k
   const casters=p.casters
   for(let pair=0;pair<casters.length;pair+=2){
     for(let j=casters[pair];j<casters[pair+1];j+=4){
       const a=bones[j],b=bones[j+2]
-      if(Math.min(a[2],b[2])>=cut)continue
+      const az=a[2]-offset,bz=b[2]-offset
+      if(Math.min(az,bz)>=cut)continue
       const ax=OX+unit*(a[0]-a[1])-x,ay=OY+unit*SIN*(a[0]+a[1])-a[2]*S*COS-y
       const bx=OX+unit*(b[0]-b[1])-x,by=OY+unit*SIN*(b[0]+b[1])-b[2]*S*COS-y
-      const fa=h/Math.max(h*.19,h-a[2]),fb=h/Math.max(h*.19,h-b[2])
+      const fa=h/Math.max(h*.19,h-az),fb=h/Math.max(h*.19,h-bz)
       const gx=ax*fa,gy=ay*fa,dx=bx*fb-gx,dy=(by*fb-gy)/SIN
       const ra=bones[j+1]*S*fa,rb=bones[j+3]*S*fb
-      const pad=Math.max(ra,rb)+1,topZ=Math.max(a[2]+bones[j+1],b[2]+bones[j+3])
+      const pad=Math.max(ra,rb)+1,topZ=Math.max(az+bones[j+1],bz+bones[j+3])
       const left=Math.max(0,Math.floor(x+Math.max(-r,Math.min(ax,bx,gx,gx+dx)-pad)))
       const right=Math.min(W,Math.ceil(x+Math.min(r,Math.max(ax,bx,gx,gx+dx)+pad)))
       const top=Math.max(0,Math.floor(y+Math.min(ay,by,gy,gy+dy*SIN)-pad))
@@ -66,12 +68,13 @@ export function castPoint(p,frame,heights,material,k,art){
       const invLength=1/Math.max(.00001,dx*dx+dy*dy)
       for(let row=top;row<bottom;row++)for(let col=left,i=row*W+left;col<right;col++,i++){
         if(shadowMask[i]===255||zb[i]!==bakedZ[i])continue
-        const z=heights[i]*k
-        if(z<0||z>=cut||z>topZ||material[i]!==0&&material[i]!==5&&material[i]!==8)continue
+        const z=(heights[i]-lift)*k
+        if(z<-.001||z>=cut||z>topZ)continue
+        if(room?material[i]!==6:material[i]!==0&&material[i]!==5&&material[i]!==8)continue
         const f=z?h/(h-z):1
         const rx=(col+.5-x)*f-gx,ry=((row+.5-y)*f-gy)/SIN
         const t=Math.min(1,Math.max(0,(rx*dx+ry*dy)*invLength)),radius=ra+(rb-ra)*t
-        if(z>a[2]+(b[2]-a[2])*t+radius/(S*f))continue
+        if(z>az+(bz-az)*t+radius/(S*f))continue
         const ex=rx-t*dx,ey=ry-t*dy,d=ex*ex+ey*ey
         if(d>(radius+1)*(radius+1))continue
         const shade=Math.min(255,Math.round(255*(radius+1-Math.sqrt(d))/(1.5+radius*.19)))
@@ -85,7 +88,12 @@ export function castPoint(p,frame,heights,material,k,art){
   // shadow and two limbs or two passers-by never subtract the same light twice.
   while(touched.length){
     const i=touched.pop(),col=i%W,row=i/W|0
-    const dx=(col+.5-x)*inv,dy=((row+.5-base)*inv+COS*heights[i])/SIN
+    const dx=(col+.5-x)*inv,dy=((row+.5-base)*inv+COS*(heights[i]-lift))/SIN
+    if(room){
+      room.shadow(p,frame,i,dx,dy,heights[i]-lift,shadowMask[i])
+      shadowMask[i]=0
+      continue
+    }
     if(p.window&&(p.side?dy+dx:dy-dx)<0){shadowMask[i]=0;continue}
     const step=12*Math.SQRT2*inv
     const reach=transmission(art,p,p.u+(col+.5-x)*step,p.v+(row+.5-y)*step,heights[i])

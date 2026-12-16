@@ -3,7 +3,7 @@ import {blendPixel,mix,tint} from './raster.js'
 // The material follows the geometry through the room's depth test. A bottle
 // in front of a tube blocks that section before we compute the light spill.
 const channel=16
-const colours=[0xff208b,0x18d5fa,0xab48ff]
+export const neonColours=[0xff208b,0x18d5fa,0xab48ff]
 export function tube(a,group,draw){
   const old=a.fx
   a.fx=channel+group
@@ -24,7 +24,7 @@ export function finishVenue(a,bar){
   const mask=a.neon=new Uint8Array(w*h)
   for(let i=0;i<mat.length;i++){
     const group=mat[i]-channel
-    if(group<0||group>=colours.length)continue
+    if(group<0||group>=neonColours.length)continue
     const x=i%w,y=i/w|0
     for(let j=Math.max(0,y-10);j<=Math.min(h-1,y+10);j++)for(let u=x-10;u<=x+10;u++){
       const k=j*w+u
@@ -36,7 +36,7 @@ export function finishVenue(a,bar){
     }
   }
   for(let i=0;i<mask.length;i++)if(mask[i]){
-    const c=colours[mask[i]>>6],power=mask[i]&63
+    const c=neonColours[mask[i]>>6],power=mask[i]&63
     color[i]=power===63?tint(c,.74):mix(color[i],c,power/138)
   }
   return a
@@ -63,12 +63,15 @@ function projectLights(view,E,deck){
   return groups
 }
 
+export function neonLevel(n,time,still){
+  const t=time*3.45+n*2.09
+  return still?.78:.14+.86*(.5+.5*Math.sin(t))*(.86+.14*Math.sin(2.17*t))
+}
 export function lightBar(view,E,time){
   const groups=view.cache.barLights??=projectLights(view,E,view.plane.art)
   for(let n=0;n<groups.length;n++){
-    const t=time*3.45+n*2.09
-    const f=E.STILL?.78:.14+.86*(.5+.5*Math.sin(t))*(.86+.14*Math.sin(2.17*t))
-    const c=colours[n],glow=E.rgb(c>>16,c>>8&255,c&255)
+    const f=neonLevel(n,time,E.STILL)
+    const c=neonColours[n],glow=E.rgb(c>>16,c>>8&255,c&255)
     const core=blendPixel(glow,E.rgb(255,251,246),Math.round(60+144*f))
     for(const code of groups[n]){
       const i=code>>>6,amount=code&63

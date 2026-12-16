@@ -135,6 +135,19 @@ export class Art{
     this.mat=new Uint8Array(n)
     this.id=0;this.fx=0;this.lights=[]
   }
+  // A second vertical projection captures even furniture hidden from the
+  // camera. Keep its height plane separate from the baked ambient shade.
+  captureFloor(){
+    this.rays=[...this.rays,{x:0,y:0}]
+    this.maps.push(new Uint8Array(this.shadowSize**2))
+    this.centres=new Int32Array(this.maps.length)
+    this.bulbs=[]
+  }
+  retainFloor(){
+    const size=this.shadowSize,map=this.maps.pop()
+    this.rays.pop()
+    this.obstacle=(x,y)=>map[dot(x,y,size)]/12-2
+  }
   pick(a){return a[Math.floor(this.r()*a.length)]}
   at(x,y,z=0){return [this.ox+(x-y)*X,this.oy+(x+y)*Y-z*Z]}
   world(u,v,z=0){
