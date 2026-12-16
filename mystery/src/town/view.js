@@ -311,7 +311,7 @@ export class View{
         const start=this.beginLight,end=this.endLight
         if(patches){
           for(const [left,top,right,bottom] of patches)for(let y=top;y<bottom;y++){
-            for(let i=y*W+left,end=y*W+right;i<end;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
+            for(let i=y*W+left,rowEnd=y*W+right;i<rowEnd;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
           }
         }else if(!alpha)bakedPix.set(start)
         else if(alpha===256)bakedPix.set(end)
