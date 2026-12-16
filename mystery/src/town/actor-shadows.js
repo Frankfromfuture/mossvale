@@ -1,4 +1,4 @@
-import {LX,LY,LAMP_GLASS} from './raster.js'
+import {LAMP_GLASS} from './raster.js'
 
 // Actor bones and visible receivers are in the same orthographic frame.
 // Project both along the sunlight onto z=0, then test the distance to the
@@ -8,7 +8,8 @@ const touched=[]
 export function actorShadows(frame,heights,material,scale,sun){
   const {S,SIN,COS,OX,OY,W,H,pix,zb,bakedZ,shadowMask,rgb,pendingShadows:bones}=frame
   if(!bones.length)return
-  const unit=Math.SQRT1_2,lx=(LX-LY)*unit*sun,ly=(LX+LY)*unit*sun
+  const dark=sun.strength<.015,unit=Math.SQRT1_2
+  const lx=dark?0:(sun.x-sun.y)*unit,ly=dark?0:(sun.x+sun.y)*unit
   const norm=1+lx*lx+ly*ly,inv=1/norm,up=COS/SIN+ly
   const wide=Math.sqrt(1+lx*lx),deep=Math.sqrt(1+ly*ly)
   const slope=lx/(up*SIN),pad=Math.hypot(1,slope)
@@ -24,9 +25,9 @@ export function actorShadows(frame,heights,material,scale,sun){
     const r=Math.max(ra,rb),low=Math.max(0,Math.min(a[2],b[2])-2.5*scale)
     const high=Math.max(a[2],b[2])+r
     const va=ay*SIN-a[2]*COS,vb=by*SIN-b[2]*COS
-    const left=Math.max(0,Math.floor(OX+S*(Math.min(ax,bx)-r)))
+    const left=Math.max(0,Math.floor(OX+S*(Math.min(ax,bx,x-lx*low,x+dx-lx*low)-r*wide)))
     const top=Math.max(0,Math.floor(OY+S*(Math.min(va,vb)-r)))
-    const right=Math.min(W,Math.ceil(OX+S*(x+Math.max(0,dx)+r*wide-lx*low)))
+    const right=Math.min(W,Math.ceil(OX+S*(Math.max(ax,bx,x-lx*low,x+dx-lx*low)+r*wide)))
     const bottom=Math.min(H,Math.ceil(OY+S*SIN*(y+Math.max(0,dy)+r*deep-up*low)))
     const along=(dx*lx+dy*ly)*inv,tx=dx-lx*along,ty=dy-ly*along
     const length=tx*dx+ty*dy,reciprocal=length>1e-8?1/length:0
@@ -56,7 +57,7 @@ export function actorShadows(frame,heights,material,scale,sun){
         // Trace only elevated hits back toward the bone, in short world steps.
         if(z>0)for(let rise=.24*scale;rise<drop;rise+=.24*scale){
           const col=u-Math.round(lx*S*rise),line=v-Math.round(up*SIN*S*rise)
-          if(col<0||line<0)break
+          if(col<0||col>=W||line<0)break
           if(heights[line*W+col]*scale>z+rise+.10*scale)continue pixel
         }
         if(!shadowMask[i])touched.push(i)
@@ -69,7 +70,9 @@ export function actorShadows(frame,heights,material,scale,sun){
   // for the next frame, including after a camera pan or a change of floor.
   while(touched.length){
     const i=touched.pop(),c=pix[i],contact=shadowMask[i]===2
-    pix[i]=rgb((c&255)*(contact?.36:.54),(c>>8&255)*(contact?.34:.52),(c>>16&255)*(contact?.56:.72))
+    const direct=material[i]===6?.54:sun.strength
+    const weight=contact?.73+.27*direct:direct
+    if(weight)pix[i]=rgb((c&255)*(1-weight*(contact?.64:.46)),(c>>8&255)*(1-weight*(contact?.66:.48)),(c>>16&255)*(1-weight*(contact?.44:.28)))
     shadowMask[i]=0
   }
 }

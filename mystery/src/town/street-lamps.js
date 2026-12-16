@@ -1,4 +1,5 @@
-import {W,pix,rgb,ground} from './vendor/engine.js'
+import {emitter,falloff,transmission,castPoint} from './lamp-shadows.js'
+import {W,H,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel,LAMP_GLASS} from './raster.js'
 import {hotelSignHeight} from './shop-signs.js'
@@ -90,27 +91,30 @@ function windowLight(v,p,rect){
     }
   }
 }
-function pool(v,p,rect,wet,at=v.project(p.x,p.y)){
-  const k=v.scale,{sx,sy}=at
-  const win=p.kind!=='lamp'
-  const size=p.spread??1
-  const r=k*size*(win?19:wet?29:24),length=wet?45*k*size:r*.5
-  const [x0,y0,x1,y1]=rect
-  if(sx+r<x0||sx-r>=x1||sy+length<y0||sy-r*.5>=y1)return
-  for(let y=Math.max(y0,Math.floor(sy-r*.5));y<Math.min(y1,sy+length);y++){
-    const dy=(y-sy)/k,jitter=wet?1.8*Math.sin(dy*1.04+p.x)+Math.cos(dy*.46):0
-    for(let x=Math.max(x0,Math.floor(sx-r));x<Math.min(x1,sx+r);x++){
-      const i=y*W+x
-      if(!ground[i]||v.air.inside[i]||v.material[i]!==0)continue
-      const dx=(x-sx)/k
-      const local=limit(1-(dx*dx+4*dy*dy)*k*k/(r*r))
-      let light=local*local*(win?.43:.81)
-      if(wet&&dy>0){
+function pool(v,p,rect,wet){
+  const k=v.scale,{x:ox,y:oy,step}=v.cache
+  const sx=p.u/step-ox,sy=p.base/step-oy,r=p.radius*k*10
+  const size=p.spread??1,length=wet?Math.max(46*k*size,r*.5):r*.5
+  const [x0,y0,x1,y1]=rect,top=p.v/step-oy-r*.5
+  if(sx+r<x0||sx-r>=x1||sy+length<y0||top>=y1)return
+  const left=Math.max(x0,Math.floor(sx-r)),right=Math.min(x1,Math.ceil(sx+r))
+  for(let y=Math.max(y0,Math.floor(top));y<Math.min(y1,sy+length);y++){
+    const dy=(y+.5-sy)/k,jitter=wet?1.8*Math.sin(dy*1.04+p.x)+Math.cos(dy*.46):0
+    for(let x=left,i=y*W+left;x<right;x++,i++){
+      const m=v.material[i]&127,z=v.heights[i]
+      if(z<0||z>p.z||v.air.inside[i]||m!==0&&m!==5&&m!==8)continue
+      const dx=(x+.5-sx)/k,dv=2*dy+17.320508*z
+      if(p.window&&(p.side?dv+dx:dv-dx)<0)continue
+      let light=falloff(p,(dx*dx+dv*dv)*.01,z)
+      if(wet&&dy>0&&z<.14&&!m&&Math.abs(dx)<11){
         const h=hash(Math.floor(dx),Math.floor(dy*2))
         const line=limit(1-Math.abs(dx+jitter)/(size*(3+4*h)))
         light+=wet*line*limit(1-Math.abs(dy/size-19)/26)*(.14+.51*h)*(.72+.25*jitter)
       }
-      if(light>0)pix[i]=glow(pix[i],Math.min(.96,light*p.f))
+      if(light>.003){
+        const reach=transmission(v.art,p,(ox+x+.5)*step,(oy+y+.5)*step,z)
+        pix[i]=glow(pix[i],Math.min(.96,light*p.f*reach))
+      }
     }
   }
 }
@@ -148,9 +152,9 @@ function signSpill(v,b,rect,night,wet){
 function source(art,p){
   const z=p.z??2.8,[u,v]=art.at(p.x,p.y,z),base=art.at(p.x,p.y)[1]
   const surface=art.z[Math.floor(u)+Math.floor(v)*art.w]
-  return {...p,u,v,base,visible:surface<=z+Math.max(.4,(p.bulb??.33)*1.25),
+  return emitter({...p,visible:surface<=z+Math.max(.4,(p.bulb??.33)*1.25),
     z,bulb:p.bulb??.33,halo:p.halo??14,power:p.power??1,
-    start:p.group==='entrance'?.16:.17+.09*hash(p.x*10,p.y*10)}
+    start:p.group==='entrance'?.16:.17+.09*hash(p.x*10,p.y*10)},u,v,base)
 }
 function lightGlass(view,p,sx,sy,rect,intensity){
   const [left,top,right,bottom]=rect,k=view.scale,r=p.halo*k
@@ -179,10 +183,58 @@ function lightGlass(view,p,sx,sy,rect,intensity){
 
 export class StreetLamps{
   constructor(art){
+    this.art=art
     this.sources=lamps.map(p=>source(art,p))
-    this.windows=art.windows.map(p=>({...p,from:0,to:0}))
+    this.windows=art.windows.map(p=>{
+      const [u,v]=art.at(p.x,p.y,p.z)
+      return emitter({...p,from:0,to:0},u,v,art.at(p.x,p.y)[1],true)
+    })
+    this.visible=[]
+    this.single=!!globalThis.matchMedia?.('(pointer: coarse)').matches&&
+      (navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4)
     this.list=[]
     this.changed=[]
+  }
+  invalidate(){
+    for(const p of this.sources)p.grid=null
+    for(const p of this.windows)p.grid=null
+  }
+  begin(view,s,light){
+    const active=this.visible
+    active.length=0
+    if(view.openRoom||light.night<.09&&!this.list.length)return
+    const {step,x,y}=view.cache
+    const include=(p,power)=>{
+      if(power<.04)return
+      const sx=p.u/step-x,sy=p.v/step-y,r=p.radius*10*view.scale
+      if(sx+r<0||sx-r>=W||p.base/step-y+r*.5<0||sy-r*.5>=H)return
+      p.sx=sx;p.sy=sy;p.powerNow=power
+      p.casters.length=0
+      active.push(p)
+    }
+    if(light.night>.09)for(const p of this.sources){
+      const power=lampStrength(s,p,light.night)*light.night*p.power
+      include(p,power)
+    }
+    for(const p of this.list)if(!p.level&&p.z<3)include(p,p.from+(p.to-p.from)*light.alpha/256)
+  }
+  actor(view,x,y,z,start,end){
+    if(!this.visible.length||start===end)return
+    const wx=x/view.scale+view.cx,wy=y/view.scale+view.cy
+    let best,other,first=.015,second=.015
+    for(const p of this.visible){
+      const dx=wx-p.x,dy=wy-p.y
+      if(z/view.scale>p.z-.24||p.window&&(p.side?dx:dy)<0)continue
+      const weight=p.powerNow*falloff(p,dx*dx+dy*dy)
+      if(weight>first){
+        other=best;second=first;best=p;first=weight
+      }else if(weight>second){other=p;second=weight}
+    }
+    best?.casters.push(start,end)
+    if(!this.single)other?.casters.push(start,end)
+  }
+  cast(frame,heights,material,k){
+    for(const p of this.visible)if(p.casters.length)castPoint(p,frame,heights,material,k,this.art)
   }
   update(life,light,h){
     const {a,b}=light
@@ -207,7 +259,7 @@ export class StreetLamps{
   // not the colour of every other street. Clip the affected patch to view.
   patch(v,w,h){
     let left=w,top=h,right=0,bottom=0
-    const r=Math.ceil(v.scale*22)+5
+    const r=Math.ceil(v.scale*28)+5
     for(const p of this.changed){
       const {sx,sy}=v.project(p.x,p.y,p.z)
       const end=p.level?sy+r:v.project(p.x,p.y).sy+v.scale*46+5
@@ -229,13 +281,13 @@ export class StreetLamps{
     for(const p of this.sources){
       if(p.group==='porch'&&v.openRoom?.house===farmhouse)continue
       const sx=p.u/step-x,sy=p.v/step-y,base=p.base/step-y
-      const margin=36*v.scale
+      const margin=(p.radius*10+1)*v.scale
       if(sx+margin<rect[0]||sx-margin>=rect[2]||base+margin*1.6<rect[1]||sy-margin>=rect[3])continue
       const intensity=lampStrength(s,p,night)
       if(!intensity)continue
       if(night){
         p.f=night*intensity*p.power
-        pool(v,p,rect,wet,{sx,sy:base})
+        pool(v,p,rect,wet)
       }
       if(p.visible)lightGlass(v,p,sx,sy,rect,intensity)
     }

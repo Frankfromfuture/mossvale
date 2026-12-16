@@ -1,3 +1,4 @@
+import {fadeSun} from './solar.js'
 import {crossings,northBank,southBank} from './river.js'
 import {softnessAt} from './outskirts.js'
 import {drawGates} from './town-gates.js'
@@ -523,9 +524,7 @@ export async function townArt(){
       if(A.mat[j]===1&&Math.abs(x)>63){
         const f=noise(u*.12,v*.65),j2=j+Math.round((f-.5)*31)
         const stamp=A.sun[j],refl=A.mat[j2]===1?A.sun[j2]:stamp
-        const low=(stamp&7)+(refl&7),high=(stamp>>3)+(refl>>3)
-        const a=.22+.15*f
-        A.sun[j]=Math.round(low*a)+8*Math.round(high*a)
+        A.sun[j]=fadeSun(stamp,refl,.22+.15*f)
         const depth=lip(x,y)
         if(depth<1.5)A.color[j]=tint(A.color[j],.94+f*.11-.16*ease(1-Math.abs(depth)*.76))
       }
@@ -540,7 +539,7 @@ export async function townArt(){
       if(fade){
         A.color[j]=mix(A.color[j],A.horizon(u+.5-A.ox,v+.5-A.oy),fade)
         const stamp=A.sun[j]
-        A.sun[j]=Math.round((stamp&7)*(1-fade))+8*Math.round((stamp>>3)*(1-fade))
+        A.sun[j]=fadeSun(stamp,0,1-fade)
       }
     }
   }

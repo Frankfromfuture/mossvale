@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.33** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.34** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -17,9 +17,9 @@
 
 这台设备的浏览器会自动保存一份进度，连同相册、街坊回忆和比赛成绩一起留在本地。换设备或浏览器，存档各自独立。
 
-清晨，石桥下浮着一层薄雾。走过拱桥，脚边的影子顺着桥面起伏。贴墙走时，影子会沿墙脚折上去。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
+清晨，石桥下浮着一层薄雾。走过拱桥，脚边的影子顺着桥面起伏。贴墙走时，影子会沿墙脚折上去。早上人影朝西，正午缩回脚边，到傍晚又往东拉长。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
-入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。路灯的铜檐下，两面玻璃一明一暗。暖光落在石板上，河里的倒影随水波晃动。
+入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。路灯的铜檐下，两面玻璃一明一暗。从灯下走过，影子会绕着脚边转。两盏路灯之间，有时能看到一深一浅两道人影。雨后的石板路上，灯光拖出一条金色的倒影。
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
@@ -181,17 +181,17 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.33** · [Full changelog](CHANGELOG.md)
+Current version **0.7.34** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. Under each copper cap, one pane of glass glows a little brighter than the other. Warm light falls on the paving stones and ripples in the river.
+At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. Under each copper cap, one pane of glass glows a little brighter than the other. Your shadow turns as you pass a lamp. Between two lamps, you may see a second, fainter shadow. After rain, streaks of gold run along the paving stones.
 
 Your first visit opens on a sunny morning, with a street scene chosen at random. You might see the fountain or the stalls near the bridge. Tap 开始游戏 and the camera glides over to your character. On your next visit, the view pans slowly from the spot where you left off. Tap 继续游戏 to glide back to your character. To return to the menu, open 游戏设置 and choose 返回主菜单.
 
 Each browser on each device keeps one local save, including your photos, memories with residents and high scores.
 
-Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge and folds up nearby walls. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
+Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge and folds up nearby walls. It stretches west in the morning, tucks under your feet at noon and reaches east by evening. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 

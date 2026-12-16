@@ -1,8 +1,9 @@
+import {combineSun} from './solar.js'
 import {Art,cream,timber,stone,iron,deep,tint} from './raster.js'
 import {roof} from './architecture.js'
 import {site,sites,ridgeTag} from './highland.js'
 
-// Permanent additions use the town's tile courses, two sun angles and actual
+// Permanent additions use the town's tile courses, the same sun angles and actual
 // world depth. A small local stamp avoids rebuilding the town after a purchase.
 const spruce=0x315d52,ochre=0xe0a044,red=0xab4736,glaze=0x5e9d9f
 const bloom=(a,x,y,z,j)=>{
@@ -132,11 +133,9 @@ export function raiseBuildings(art,f){
   art.additions??=new Set()
   for(const id of ['coop','fold','glass','orchard','hive','press']){
     if(!f.built[id]||art.additions.has(id))continue
-    const o=site[id],a=new Art(244,180,110,100+sites.indexOf(o))
-    a.high=new Float32Array(a.shadow.length).fill(-99)
-    a.sun=new Uint8Array(a.z.length)
+    const o=site[id],a=new Art(244,180,110,100+sites.indexOf(o),true)
     a.id=ridgeTag+sites.indexOf(o)
-    // The empty ground at z=0 receives both low and midday shadows.
+    // The empty ground at z=0 receives every outdoor sun angle.
     a.z.fill(0)
     if(id==='glass')winterGarden(a)
     else if(id==='coop'||id==='fold')alpineBarn(a,id==='coop')
@@ -150,7 +149,7 @@ export function raiseBuildings(art,f){
         for(const k of ['z','tag','mat','sun','color'])art[k][j]=a[k][i]
       }else if(a.sun[i]&&art.z[j]<.17){
         const other=art.sun[j]
-        art.sun[j]=Math.max(other&7,a.sun[i]&7)+8*Math.max(other>>3,a.sun[i]>>3)
+        art.sun[j]=combineSun(other,a.sun[i])
       }
     }
     art.additions.add(id);added=true

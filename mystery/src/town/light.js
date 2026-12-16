@@ -16,9 +16,9 @@ function skyLight(c,water,shade,dawn){
     lerp(56+.47*b+.05*l,20+.43*b+(dawn?.28:.14)*l,light))
 }
 
-function moonLight(c,water,shade){
+function moonLight(c,water){
   const r=c>>16,g=c>>8&255,b=c&255
-  const light=1-shade*.36
+  const light=.94
   if(water)return paint(3+.12*r,12+.39*g,27+.52*b)
   return paint(5+(.29*r+.024*b)*light,14+(.42*g+.09*b)*light,29+(.37*b+.065*r+.11*g)*light)
 }
@@ -26,7 +26,7 @@ function moonLight(c,water,shade){
 export function streetLight(palette,sky,night,dawn,wet=0){
   const dusk=fadeBetween(0,.55,night),moon=fadeBetween(.42,1,night)
   const fog=[0,.12,.21,.23,.38,.28][sky]*(1-.48*night)
-  const sun=1-fog*1.67,rain=raining(sky)?1:wet
+  const sun=[1,.74,.31,.66,.19,.38][sky],rain=raining(sky)?1:wet
   const mist=mix(0x7490a1,0x284867,moon),glass=mix(0x30465e,0x0b2038,moon)
   return (col,mat,dither,occlusion)=>{
     let c=col
@@ -51,8 +51,8 @@ export function streetLight(palette,sky,night,dawn,wet=0){
         else c=paint(r+12,g*1.045+7,b*.97+7)
         if(shadow)c=mix(c,mix(tint(c,.59),0x334677,.26),shadow*sun)
       }
-      if(dusk&&moon<1)c=mix(c,skyLight(base,water,shadow,dawn),dusk)
-      if(moon)c=mix(c,moonLight(base,water,shadow),moon)
+      if(dusk&&moon<1)c=mix(c,skyLight(base,water,shadow*sun,dawn),dusk)
+      if(moon)c=mix(c,moonLight(base,water),moon)
       if(fog)c=mix(c,mist,fog)
       if(mat===2)c=mix(c,glass,.52)
     }

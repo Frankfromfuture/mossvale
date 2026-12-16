@@ -225,7 +225,7 @@ export function landscape(art){
         art.z[i]=z[j];art.color[i]=color[j];art.mat[i]=mat[j];art.tag[i]=0
       }
     }
-    for(const p of bankShade)if(art.shadow[p]<0)art.shadow[p]=0
+    for(const p of bankShade)art.bankShadow(p)
     left=Math.min(width,left+stride)
     if(left===width)groundDone(left)
     job.postMessage({left,width,height,oy,stride,color,z,mat},[color.buffer,z.buffer,mat.buffer])

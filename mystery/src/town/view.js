@@ -1,3 +1,4 @@
+import {direction,exposure} from './solar.js'
 import {Outskirts,softnessAt} from './outskirts.js'
 import {gateTag,townGates,gateRoad} from './avenues.js'
 import {parkShift} from './survey.js'
@@ -40,8 +41,9 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
 const SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
-export function edges(sun,scale,material,heights){
+export function edges(sun,scale,material,heights,lamps){
   E.applyShadows(bakedZ)
+  lamps.cast(E,heights,material,scale)
   actorShadows(E,heights,material,scale,sun)
   // An enlarged atlas texel spans several columns. Test the change in world
   // height, in the same depth units used by sample(), at walking zoom and closer.
@@ -308,7 +310,7 @@ export class View{
   }
   sample(life,light){
     const s=life.s
-    const a=this.art,k=this.scale,{noon,wet,sky,dual,a:first,b:last}=light
+    const a=this.art,k=this.scale,{wet,sky,dual,a:first,b:last}=light
     // When both light samples agree, pan the finished colours directly.
     const lo=dual?this.beginLight:bakedPix,hi=this.endLight
     const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
@@ -319,7 +321,8 @@ export class View{
     const phaseX=Math.round((a.ox+(this.cx-this.cy)*X)/step-OX)
     const phaseY=Math.round((a.oy+(this.cx+this.cy)*X*.5)/step-OY)
     const hour=mod(s.minutes,1440)/60
-    this.shadowScale=1-.59*noon
+    this.sun=direction(light.solar)
+    this.sun.strength=(1-light.night)*[1,.72,.32,.62,.2,.38][sky]
     const closed=!shuttersOpen(hour),nap=catNap(hour)
     this.lamps.update(life,light,hour)
     const switches=JSON.stringify(s.lamps)
@@ -343,6 +346,7 @@ export class View{
     let retained
     const paint=p=>streetLight(this.pal,p.sky,p.night,p.dawn,p.wet)
     const shade=paint(first),shadeEnd=dual?paint(last):shade
+    const fromSun=exposure(first.solar),toSun=exposure(last.solar)
     const sameSun=first.night===last.night&&first.wet===last.wet&&first.sky===last.sky
     const {heights,material,tag,air,shell}=this
     const focus=this.outskirts.amount
@@ -366,7 +370,7 @@ export class View{
           // contributes depth, furniture ids and indoor weather masking.
           shell[i]=0
           if(a.tag[j]===1+b.i&&a.z[j]>=lift-.04){
-            const stamp=a.sun[j],shadow=E.lerp(stamp&7,stamp>>3,first.noon)*.25
+            const stamp=a.sun[j],shadow=fromSun(stamp)
             const c=shade(a.color[j],a.mat[j],dither,shadow,a.tag[j])
             shell[i]=((a.z[j]>=b.h-.12?68:21)<<24)|(c&0xffffff)
             surface=a.behind
@@ -404,7 +408,7 @@ export class View{
         heights[i]=z;tag[i]=folded&&kind===10?folded.tag:surface.tag[idx]
         floor[i]=+g
         const stamp=surface===a?a.sun[idx]:0
-        const occlusion=E.lerp(stamp&7,stamp>>3,first.noon)*.25
+        const occlusion=fromSun(stamp)
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
         let color=folded?folded.c:surface.color[idx]
         if(facade)color=blendPixel(color,a.color[j],facade)&0xffffff
@@ -417,7 +421,7 @@ export class View{
         }
         lo[i]=shade(color,mat,tone,occlusion)
         if(dual){
-          const endShadow=E.lerp(stamp&7,stamp>>3,last.noon)*.25
+          const endShadow=toSun(stamp)
           hi[i]=sameSun&&occlusion===endShadow?lo[i]:shadeEnd(color,mat,tone,endShadow)
         }
         focus[i]=0
@@ -567,7 +571,10 @@ export class View{
       const p=slot?life.people[squads[g.id][slot-1]]:life.hero
       this.onCourt.add(p)
       pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
-      return drawActor(p,x,y,z,sz,time,false,false,0,sz/k,pose)
+      const first=E.pendingShadows.length
+      const head=drawActor(p,x,y,z,sz,time,false,false,0,sz/k,pose)
+      this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
+      return head
     })
   }
   streetPlay(life,tick){
@@ -628,7 +635,9 @@ export class View{
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
       if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
+      const first=E.pendingShadows.length
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
+      this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(foreground)this.outline.restoreBackdrop()
       else if(this.preview?.person===p)this.outline.trace()
       // A narrow sun-facing rim keeps clothes legible against the pavement.
@@ -741,9 +750,10 @@ export class View{
     if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=climate(s),p=life.hero
     const light=this.daylight.sample(s,sky,dt,!!session),{night}=light
-    if(raiseBuildings(this.art,s.farm)){this.cache=null;this.destination.source=null}
+    if(raiseBuildings(this.art,s.farm)){this.lamps.invalidate();this.cache=null;this.destination.source=null}
     this.sample(life,light)
     E.pendingShadows.length=0
+    this.lamps.begin(this,s,light)
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
     this.air.flow(tick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
     const beat=this.wind.draw(tick,sky,this,night)
@@ -806,7 +816,7 @@ export class View{
       this.birds.overhead(this,E,life,dt,night,sky)
     }
     this.birds.draw(this,E,night)
-    edges(this.shadowScale,k,this.material,this.heights)
+    edges(this.sun,k,this.material,this.heights,this.lamps)
     this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue

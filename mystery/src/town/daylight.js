@@ -1,3 +1,4 @@
+import {sunIndex} from './solar.js'
 import {mod,clamp} from './world.js'
 import {raining} from './life.js'
 
@@ -13,9 +14,9 @@ export function lightAt(minutes,sky,lastRain){
   const night=1-fadeBetween(4.9,7.5,hour)+fadeBetween(17,20.2,hour)
   const noon=fadeBetween(7.5,12.5,hour)*(1-fadeBetween(12.5,17,hour))
   const wet=raining(sky)?1:sky===3||lastRain==null?0:1-fadeBetween(0,45,minutes-lastRain)
-  return {night,noon,wet,sky,dawn:hour<12}
+  return {night,noon,wet,sky,dawn:hour<12,solar:sunIndex(hour)}
 }
-const key=p=>[p.night,p.noon,p.wet,p.sky,p.dawn&&p.night>0&&p.night<1].join(':')
+const key=p=>[p.night,p.solar,p.wet,p.sky,p.dawn&&p.night>0&&p.night<1].join(':')
 const lerp=(a,b,f)=>a+(b-a)*f
 
 // Cache two lighting passes for the same surfaces. The clock drives the
@@ -45,12 +46,13 @@ export class Daylight{
       a=at(start);b=at(start+span);f=(minutes-start)/span
     }
     const night=lerp(a.night,b.night,f),noon=lerp(a.noon,b.noon,f),wet=lerp(a.wet,b.wet,f)
-    this.current={night,noon,wet,sky,dawn:f<.5?a.dawn:b.dawn}
-    // Between sunrise and sunset the two shadow maps differ only in
-    // solar elevation. Keep their endpoints stable during a rally, and
-    // drive the blend with the same clock as the rest of the town.
+    const solar=lerp(a.solar,b.solar,f)
+    this.current={night,noon,wet,sky,solar,dawn:f<.5?a.dawn:b.dawn}
+    // While playing, keep the same pair of baked directions until the
+    // sun actually crosses a sample. Only the blend changes each frame.
     if(playing&&!a.night&&!b.night&&a.wet===b.wet&&a.sky===b.sky){
-      a={...a,noon:0};b={...b,noon:1};f=noon
+      const start=Math.min(5,Math.floor(solar))
+      a={...a,solar:start};b={...b,solar:start+1};f=solar-start
     }
     const first=key(a),second=key(b)
     return {...this.current,a,b,dual:first!==second,key:first+'/'+second,alpha:Math.round(f*256)}

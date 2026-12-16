@@ -1,5 +1,6 @@
 // Orthographic software rasteriser. Static faces write a second depth map from
 // the sun at different elevations and an object index, so even a dormer or a tree can be picked accurately.
+import {sunTrack} from './solar.js'
 import {hill,quay,fountain,onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
 import {northBank,southBank} from './river.js'
@@ -67,11 +68,13 @@ export function blendPixel(base,c,alpha){
   return 0xff000000|rb|g
 }
 const L=9
-export const LX=1.3,LY=-.12
+const indoors=[{x:1.3,y:-.12}]
 const dot=(x,y,size)=>((x*L+size/2)|0)+size*((y*L+size/2)|0)
-const noon=.41
-function shadowAmount(map,p,cut,shadowSize){
-  return (map[p]>cut)*2+(map[p+1]>cut)+(map[p+shadowSize]>cut)
+// One byte per temporary caster height, including the river bed. The seven
+// depth planes together fit within the old pair of Float32 buffers.
+const encode=z=>Math.min(255,Math.max(1,Math.round((z+2)*12)))
+function shadowAmount(map,p,cut,size){
+  return (map[p]>cut)+(map[p+1]>cut)+(map[p+size]>cut)
 }
 // The quay uses curved courses of warm granite. The mountain road uses
 // smaller grey setts. A light footway and a stone gutter frame both streets.
@@ -111,18 +114,16 @@ function paving(x,y,speck){
 }
 
 export class Art{
-  constructor(w=1440,h=840,oy=468,seed=94) {
+  constructor(w=1440,h=840,oy=468,seed=94,outdoors=w>1000) {
     this.w=w;this.h=h;this.ox=w/2;this.oy=oy;this.r=random(seed)
     const n=w*h
     this.z=new Float32Array(n).fill(-99)
     // An indoor floor and its longest projected shadow fit in ±14 metres.
     this.shadowSize=w>1000?worldShadowSize:256
-    this.shadow=new Float32Array(this.shadowSize**2).fill(-99)
-    // Rooms have their own diffuse lighting. Only the landscape needs solar passes.
-    if(w>1000){
-      this.high=new Float32Array(this.shadow.length).fill(-99)
-      this.sun=new Uint8Array(n)
-    }
+    this.rays=outdoors?sunTrack:indoors
+    this.maps=this.rays.map(()=>new Uint8Array(this.shadowSize**2))
+    this.centres=new Int32Array(this.maps.length)
+    if(outdoors)this.sun=new Uint16Array(n)
     this.chimneys=[]
     this.windows=[]
     // Only allocate rows that receive an actual reflection.
@@ -194,10 +195,10 @@ export class Art{
   // highest surface wins. The tiny tolerance lets us paint a flush decal.
   tri(a,b,c,col,cast=true){
     const size=this.shadowSize
-    for(let pass=0;pass<=(cast?(this.high?2:1):0);pass++){
-      const map=pass===2?this.high:this.shadow,k=pass===2?noon:1
-      const u=p=>pass?(p[0]+p[2]*LX*k)*L+size/2:this.ox+(p[0]-p[1])*X
-      const v=p=>pass?(p[1]+p[2]*LY*k)*L+size/2:this.oy+(p[0]+p[1])*Y-p[2]*Z
+    for(let pass=0;pass<=(cast?this.maps.length:0);pass++){
+      const map=this.maps[pass-1],ray=this.rays[pass-1]
+      const u=p=>pass?(p[0]+p[2]*ray.x)*L+size/2:this.ox+(p[0]-p[1])*X
+      const v=p=>pass?(p[1]+p[2]*ray.y)*L+size/2:this.oy+(p[0]+p[1])*Y-p[2]*Z
       const x0=u(a),y0=v(a),x1=u(b),y1=v(b),x2=u(c),y2=v(c)
       const dx=x1-x0,dy=y1-y0,ex=x2-x0,ey=y2-y0,area=dx*ey-dy*ex
       if(Math.abs(area)<.0001)continue
@@ -211,7 +212,7 @@ export class Art{
           if(f<-.00001||g<-.00001||f+g>1.00001)continue
           const z=a[2]+(b[2]-a[2])*f+(c[2]-a[2])*g
           if(!pass)this.put(i,z,col)
-          else if(z>map[i])map[i]=z
+          else {const h=encode(z);if(h>map[i])map[i]=h}
         }
       }
     }
@@ -243,14 +244,19 @@ export class Art{
       for(let j=0;j<width;j++)this.put(i+j*this.w,z+.018+j/Z,c)
       if(cast){
         const x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t
-        const p=dot(x+z*LX,y+z*LY,this.shadowSize)
-        if(this.high){
-          const q=dot(x+z*LX*noon,y+z*LY*noon,this.shadowSize)
-          this.high[q]=Math.max(z,this.high[q])
-        }
-        this.shadow[p]=Math.max(z,this.shadow[p])
+        this.stamp(x,y,z)
       }
     }
+  }
+  stamp(x,y,z){
+    const h=encode(z)
+    for(let j=0;j<this.maps.length;j++){
+      const d=this.rays[j],map=this.maps[j],i=dot(x+z*d.x,y+z*d.y,this.shadowSize)
+      if(h>map[i])map[i]=h
+    }
+  }
+  bankShadow(i){
+    for(const map of this.maps)if(map[i]<24)map[i]=24
   }
   round(x,y,z,r,h,c,n=12,top=r,cap=true){
     for(let j=0;j<n;j++){
@@ -265,14 +271,17 @@ export class Art{
   // Broken edges and small clusters give foliage a hand-placed pixel texture.
   tuft(x,y,z,r,c,rough=1,aspect=1){
     const [u,v]=this.at(x,y,z),a=r*17,b=a*aspect
-    const sx=x+z*LX,sy=y+z*LY
+    const height=encode(z)
+    for(let n=0;n<this.maps.length;n++){
+      const d=this.rays[n]
+      this.centres[n]=dot(x+z*d.x,y+z*d.y,this.shadowSize)
+    }
     for(let j=-Math.ceil(r*L*1.25);j<=r*L*1.25;j++)for(let k=-Math.ceil(r*L*1.3);k<=r*L*1.3;k++){
-      const i=dot(sx+k/L,sy+j/L,this.shadowSize)
       if(k*k+j*j<(r*L)**2*(1.05+this.r()*.34)){
-        this.shadow[i]=Math.max(z,this.shadow[i])
-        if(this.high){
-          const q=dot(x+z*LX*noon+k/L,y+z*LY*noon+j/L,this.shadowSize)
-          this.high[q]=Math.max(z,this.high[q])
+        const offset=k+j*this.shadowSize
+        for(let n=0;n<this.maps.length;n++){
+          const i=this.centres[n]+offset,map=this.maps[n]
+          if(height>map[i])map[i]=height
         }
       }
     }
@@ -402,7 +411,7 @@ export class Art{
           this.put(i,0,c,mat);last=v
           if(river<.25){
             if(this.bankShade)this.bankShade.push(dot(x,y,worldShadowSize))
-            else this.shadow[dot(x,y,this.shadowSize)]=0
+            else this.bankShadow(dot(x,y,this.shadowSize))
           }
         }else if(last>0&&v-last<Z*1.15){
           const l=v-last
@@ -423,21 +432,21 @@ export class Art{
     }
   }
   finish(first=0,end=this.z.length){
-    // Pack the low and high sun visibility separately. The clock interpolates
-    // those samples, while contact shade and mineral grain stay in the albedo.
-    const {z,w,color,shadow,mat,shadowSize}=this
+    const {z,w,color,maps,rays,mat,shadowSize}=this
     let {x0=w,x1=0,y0=this.h,y1=0}=this.bounds||{}
     const offsets=[1,-1,w,-w,3,-3,3*w,-3*w]
     for(let i=first;i<end;i++)if(z[i]>-90){
       const v=i/w|0,u=i-v*w,h=z[i]
       const d=(u+.5-this.ox)/X,s=(v+.5-this.oy+h*Z)/Y,x=(s+d)*.5,y=(s-d)*.5
       x0=Math.min(x0,u);x1=Math.max(x1,u);y0=Math.min(y0,v);y1=Math.max(y1,v)
-      const p=dot(x+h*LX,y+h*LY,shadowSize),cut=h+(mat[i]===3?.36:.14)
-      const shade=shadowAmount(shadow,p,cut,shadowSize)
-      if(this.sun){
-        const q=dot(x+h*LX*noon,y+h*LY*noon,shadowSize)
-        this.sun[i]=shade+8*shadowAmount(this.high,q,cut,shadowSize)
+      const cut=encode(h+(mat[i]===3?.36:.14))
+      let stamp=0
+      for(let n=0;n<maps.length;n++){
+        const ray=rays[n],p=dot(x+h*ray.x,y+h*ray.y,shadowSize)
+        stamp|=shadowAmount(maps[n],p,cut,shadowSize)<<(2*n)
       }
+      if(this.sun)this.sun[i]=stamp
+      const shade=(this.sun?stamp>>6&3:stamp)*4/3
       let c=color[i]
       let ao=0
       for(const k of offsets){const d=z[i+k]-h;if(d>.18&&d<2.6)ao+=.026}
@@ -470,7 +479,8 @@ export class Art{
       }
     }
     this.bounds={x0,y0,x1,y1}
-    if(end===z.length)this.shadow=this.high=null
+    // Animated overlays may still draw triangles after the atlas is baked.
+    if(end===z.length)this.maps=[]
     return this
   }
 }

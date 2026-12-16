@@ -73,7 +73,8 @@ const read=f=>readFile(path.join(dir,f),'utf8')
 export async function buildTown(dist){
   const horizon=await build({entryPoints:[path.join(dir,'horizon-worker.js')],bundle:true,
     format:'iife',target:'es2022',write:false,minify:true,charset:'utf8'})
-  const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
+  const [html,css,engineLicense,lighting]=await Promise.all(['index.html','style.css','vendor/LICENSE','vendor/PIXELCORE-LICENSE'].map(read))
+  const license=engineLicense+'\n'+lighting
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
   const [symbols,controls,stickers,logo,opening,icon]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),

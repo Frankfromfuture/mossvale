@@ -201,12 +201,12 @@ export class Weather{
     if(sky===1||sky===4||sky===5||clearing){
       // Soft banks move over the landscape on a coarse world-aligned grid.
       const fog=sky===5,light=sky===4&&!STILL?Math.max(0,1-mod(t+6,10.75)*2.3)*.35:0
-      const dx=(view.cx-view.cy)*.074+t*(fog?.17:.28)
-      const dy=(view.cx+view.cy)*.062
+      const dx=(view.cx-view.cy)*.07778+t*(fog?.17:.115)
+      const dy=(view.cx+view.cy)*(fog?.184:.09192)+t*(fog?0:.036)
       // Keep the original spacing of the noise field in world units. The
       // seven opacity levels still dither per detail pixel, even in fog.
       const k=1/view.scale,bw=Math.round(4*DENSITY),bh=Math.round(3*DENSITY)
-      const strength=(clearing?.23*clearing:fog?.52:sky===4?.36:.25)*(1-night*.43)
+      const strength=(clearing?.23*clearing:fog?.52:sky===4?.36:.31)*(1-night*.43)
       const tint=light?white:fog?mist:cloud,alpha=this.opacity
       for(let j=0;j<=6;j++)alpha[j]=Math.round(256*(light||j*strength/6))
       for(let y=0;y<H;y+=bh)for(let x=0;x<W;x+=bw){

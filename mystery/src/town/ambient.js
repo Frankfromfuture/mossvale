@@ -157,13 +157,13 @@ export class GardenWind{
   // Light filtering through the outer canopy. Each spot shares the sun
   // direction and breeze with the tree. Only exposed ground receives it.
   canopy(view,t,sky,night){
-    const k=view.scale,reach=1.3*view.shadowScale
+    const k=view.scale,ray=view.sun
     if(night>=.7||sky>1||view.openRoom)return
     const power=(sky?.76:1)*(1-night/.7)*(1-.52*view.wet)
     const {W,H,ground,zb,bakedZ,pix}=E
     const wind=gust(t,sky),gold=E.rgb(255,241-night*60,166)
     for(const b of shadeTrees){
-      const h=(b.h||3.9)*.7,u=b.x+reach*h,w=b.y-.12*h*view.shadowScale
+      const h=(b.h||3.9)*.7,u=b.x+ray.x*h,w=b.y+ray.y*h
       const x=(u-w-view.cx+view.cy)*k*7.071+E.OX
       const y=(u+w-view.cx-view.cy)*k*3.5355+E.OY
       if(x< -25*k||x>=W+25*k||y< -13*k||y>=H+13*k)continue
@@ -264,7 +264,7 @@ export class Ambient{
         if(d>1&&d<4.6)for(let v=0;v<.42+d*.08;v+=step)
           this.dot(u-v*dz,y,h+v*dx,d%.48<step?tie:cloth)
         this.ball(u,y+.05,h,.104,0x57372c)
-        if(d>1&&d%.5<step)E.castShadow((u-this.view.cx)*this.k,(y-this.view.cy)*this.k,h*this.k*this.view.shadowScale,.28*this.k)
+        if(d>1&&d%.5<step)E.castShadow((u+this.view.sun.x*h-this.view.cx)*this.k,(y+this.view.sun.y*h-this.view.cy)*this.k,0,.28*this.k)
       }
     }
     this.ball(x,y+.19,z,.38,0x84472e)

@@ -10,7 +10,7 @@ function miniature(a){
     const u=Math.floor((x+.5)*a.w/w),v=Math.floor((y+.5)*a.h/h)
     const j=u+v*a.w,land=a.z[j]>-90
     const c=land?a.color[j]:a.horizon(u-a.ox,v-a.oy)
-    const f=land?1-(a.sun[j]&7)*.079:1
+    const f=land?1-(a.sun[j]>>6&3)*.105:1
     p[i]=(c>>16)*f;p[i+1]=(c>>8&255)*f;p[i+2]=(c&255)*f;p[i+3]=255
   }
   ctx.putImageData(frame,0,0)
