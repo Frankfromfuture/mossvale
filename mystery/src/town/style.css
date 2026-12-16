@@ -457,8 +457,6 @@ body[data-mode=quiet] #c{cursor:none!important}
 .overhead[data-kind=action]{min-width:30px;min-height:29px;display:inline-grid;place-items:center;padding:3px;z-index:1}
 .overhead[data-kind=action] svg{width:24px;height:24px}
 .overhead.en-route svg{width:30px}
-.overhead.self{pointer-events:none}
-.overhead.self:after{content:"";position:absolute;top:calc(100% - 3px);border:6px solid transparent;border-top:6px solid #ffcd37;filter:drop-shadow(0 1px 1px #452827)}
 .overhead.starred:before,.overhead.wish:after{position:absolute;top:0;color:#ffd052;font:bold 12px/1 var(--ui);-webkit-text-stroke:2px #55382c;paint-order:stroke fill}
 .overhead.starred:before{content:"★";left:0}
 .overhead.wish:after{content:"!";right:0;color:#fff6c5;background:#d6502b;border-radius:50%;width:11px}

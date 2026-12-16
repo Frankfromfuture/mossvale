@@ -73,15 +73,15 @@ export class Overhead{
     t.style.left=Math.round(clamp(x,half,innerWidth-half))+'px'
     t.style.top=Math.round(clamp(y,48,innerHeight-10))+'px'
   }
-  mark(b,p,kind,label,half,code='',self=false,moving=false){
+  mark(b,p,kind,label,half,code='',moving=false){
     let button=this.active.get(b.id)
     if(!button){
-      button=document.createElement(self?'span':'button')
-      button.className='overhead'+(self?' self':'')
+      button=document.createElement('button')
+      button.className='overhead'
       if(kind==='prop'&&b.type==='furniture')button.classList.add('venue-pin')
       button.setAttribute('aria-label',label)
       // Pointer gestures are handled with the street. Keep native keyboard activation.
-      if(!self)button.onclick=e=>{if(!e.detail)this.activateBadge(button.subject,button.subject.chatter)}
+      button.onclick=e=>{if(!e.detail)this.activateBadge(button.subject,button.subject.chatter)}
       this.layer.append(button)
       this.active.set(b.id,button)
     }
@@ -121,23 +121,23 @@ export class Overhead{
       if(crowded())return
       occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label,half)
     }
-    // Reserve one marker for every on-screen actor. Stagger coincident
+    // Reserve one marker for each visible neighbor. Stagger coincident
     // heads vertically instead of dropping the quieter people in a crowd.
     for(const [person,head] of view.heads){
-      if(head.sx<0||head.sx>=W||head.foot.sy<0||head.sy>=H)continue
-      const p=this.point(person),self=person===scene.hero
+      if(person===scene.hero||head.sx<0||head.sx>=W||head.foot.sy<0||head.sy>=H)continue
+      const p=this.point(person)
       const [code,verb,moving]=action(scene,person),half=moving?15:12
-      const label=(self?'我':person.name)+' · '+verb
+      const label=person.name+' · '+verb
       p.x=clamp(p.x,half+2,innerWidth-half-2)
-      p.y=clamp(p.y-(self?6:0),28,innerHeight)
+      p.y=clamp(p.y,28,innerHeight)
       const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<23)
       while(p.y>51&&taken())p.y-=24
       if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-30:30),half+2,innerWidth-half-2)
       occupied.push({...p,half});visible.add(person.id)
-      const button=this.mark(person,p,'action',label,half,code,self,moving)
+      const button=this.mark(person,p,'action',label,half,code,moving)
       const wish=scene.s.favours[person.id]===1&&scene.s.bag[person.want]
       button.classList.toggle('wish',!!wish)
-      button.classList.toggle('starred',!self&&scene.starred(person))
+      button.classList.toggle('starred',scene.starred(person))
     }
     if(!this.ui.anchor&&view.room&&!scene.hero.flight){
       for(const o of view.plane.fixtures){

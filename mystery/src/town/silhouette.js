@@ -56,6 +56,40 @@ export class Silhouette{
   }
 }
 
+// Paint the walker once against a clear depth buffer. Keep the whole pose
+// for the outline, then put the nearer scenery back over obscured pixels.
+export class HeroOutline extends Silhouette{
+  begin(foot,size){
+    super.begin(foot,size,true)
+    if(!this.active)return
+    const {start,w,h}=this
+    if(!this.colors||this.colors.length<w*h)this.colors=new Uint32Array(w*h)
+    for(let y=0,j=start;y<h;y++,j+=W)this.colors.set(pix.subarray(j,j+w),y*w)
+  }
+  trace(){
+    if(!this.active)return
+    const {start,w,h,before,mask,colors}=this
+    let total=0,hidden=0
+    for(let y=0,j=start;y<h;y++,j+=W)for(let x=0;x<w;x++){
+      const i=j+x,n=y*w+x,d=zb[i]
+      mask[n]=+(d!==-Infinity)
+      // Cutaway temporarily clears furniture depth and blends it back later.
+      const deferred=before[n]===-Infinity
+      if(deferred)before[n]=bakedZ[i]
+      if(!mask[n]){
+        if(!deferred)zb[i]=before[n]
+        continue
+      }
+      total++
+      if(d>before[n])continue
+      hidden++
+      if(!deferred){zb[i]=before[n];pix[i]=colors[n]}
+    }
+    // Ignore a few shoe pixels intersecting the pavement during a stride.
+    this.active=hidden>Math.max(2,total*.04)
+  }
+}
+
 // Sample the complete target, including hidden texels. Store the mask in
 // world pixels so walking and panning only translate its outline.
 export class Destination{

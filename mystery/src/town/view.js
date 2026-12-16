@@ -14,7 +14,7 @@ import {sandCourt} from './venues.js'
 import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
 import {gameMotion} from './motion.js'
-import {Silhouette,Destination} from './silhouette.js'
+import {Silhouette,HeroOutline,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
@@ -110,6 +110,7 @@ export class View{
     this.cut=0
     this.closeup=0
     this.prepared=[]
+    this.heroOutline=new HeroOutline()
     this.outline=new Silhouette()
     this.destination=new Destination()
     this.wind=new GardenWind()
@@ -651,6 +652,7 @@ export class View{
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
     this.outline.clear()
+    this.heroOutline.clear()
     const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
@@ -680,9 +682,12 @@ export class View{
       const furniture=this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&this.preview?.person!==p
       if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
+      const trackHero=p===life.hero&&!foreground
+      if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,ACTOR_SCALE)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
+      if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
       else if(foreground)this.outline.restoreBackdrop()
       else if(this.preview?.person===p)this.outline.trace()
@@ -905,6 +910,7 @@ export class View{
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
     this.outline.draw()
+    this.heroOutline.draw()
     this.destination.shown=false
     if(court)court.overlay(session.age)
     else{
