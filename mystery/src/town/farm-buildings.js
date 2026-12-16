@@ -17,7 +17,7 @@ export function gallery(a,b){
     a.box(x+s*(w/2-.35),f+.81,.02,.19,.19,h-.18,wood)
     a.box(x+s*(w/2-.35),f+.81,0,.39,.39,.42,stone)
     a.line([x+s*(w/2-.35),f+.81,z-.94],[x+s*(w/2-1.26),f+.81,z-.15],wood,3)
-    a.box(x+s*1.08,f+.21,1.8,.2,.29,.48,0xffc965)
+    a.lampGlass(x+s*1.08,f+.21,1.8,.2,.29,.48,0xffc965)
     for(const j of [1.75,2.27])a.box(x+s*1.08,f+.21,j,.33,.38,.085,iron)
   }
   for(let j=-11;j<=11;j++){

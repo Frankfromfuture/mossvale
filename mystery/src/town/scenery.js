@@ -151,23 +151,23 @@ function standard(A,{x,y,side}){
   A.line(at(.21,3.13),at(.97,3.13),brass,2)
   A.line(at(.35,2.65),at(.82,2.65),cream,2)
   A.line(at(.59,2.4),at(.59,2.91),cream,2)
-  A.box(x,y,3.62,.38,.39,.46,0xffda89)
-  A.round(x,y,4.06,.42,.33,iron,6,.05)
+  lantern(A,{x,y,z:3.85},.93)
   A.tuft(x,y,4.43,.104,brass,.02)
 }
 // A copper roof and brass collar unite the high lanterns with the low
 // timber path lights. The centre of the glass is also the light source.
 function lantern(A,{x,y,z},size){
-  const base=z-.29*size,top=z+.29*size
-  const band=(h,w,d,c)=>A.box(x,y,h,w*size,w*size,d*size,c)
-  band(base-.1*size,.61,.11,iron)
-  band(base,.44,.58,0xe5c688)
+  const band=(h,w,d,c)=>A.box(x,y,z+h*size,w*size,w*size,d*size,c)
+  band(-.43,.29,.1,brass)
+  band(-.36,.56,.085,iron)
+  A.lampGlass(x,y,z-.29*size,.42*size,.42*size,.59*size,0xd4c195)
   for(const a of [-1,1])for(const b of [-1,1])
-    A.box(x+a*.23*size,y+b*.23*size,base,.045*size,.045*size,.58*size,deep)
-  band(top,.74,.065,brass)
-  band(top+.06*size,.8,.09,deep)
-  for(let j=0;j<3;j++)band(top+(.14+j*.075)*size,.62-j*.17,.08,j===1?0x3b6961:0x295349)
-  A.round(x,y,top+.36*size,.09*size,.17*size,brass,6,.028*size)
+    A.box(x+a*.21*size,y+b*.21*size,z-.3*size,.07*size,.07*size,.61*size,iron)
+  band(.28,.58,.06,iron)
+  band(.34,.69,.048,brass)
+  band(.385,.73,.06,deep)
+  for(let j=0;j<3;j++)band(.44+j*.067,.57-j*.17,.07,j===1?0x3b6961:0x295349)
+  A.round(x,y,z+.64*size,.073*size,.135*size,brass,6,.02*size)
 }
 function waysideLights(A){
   for(const p of curbLights){
@@ -220,9 +220,7 @@ function fixture(A,o){
     case 'lamp':
       A.round(x,y,0,.23,.37,iron,6,.15)
       A.box(x,y,.34,.092,.092,2.1,iron)
-      A.box(x,y,2.4,.43,.43,.14,iron)
-      A.box(x,y,2.54,.35,.35,.51,0x979168)
-      A.round(x,y,3.05,.45,.4,iron,4,.06);break
+      lantern(A,{x,y,z:2.8},.94);break
     case 'board':
       for(let k of [-1,1])A.box(x+.81*k,y,0,.17,.17,2.08,timber)
       A.box(x,y,.68,1.84,.15,1.24,0x805334)

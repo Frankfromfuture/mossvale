@@ -1,6 +1,6 @@
-import {W,S,pix,rgb,ground} from './vendor/engine.js'
+import {W,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
-import {blendPixel} from './raster.js'
+import {blendPixel,LAMP_GLASS} from './raster.js'
 import {fadeBetween} from './daylight.js'
 import {standards,curbLights,gatePillars} from './avenues.js'
 import {farmGate,pathLights} from './highland.js'
@@ -153,20 +153,24 @@ function source(art,p){
 function lightGlass(view,p,sx,sy,rect,intensity){
   const [left,top,right,bottom]=rect,k=view.scale,r=p.halo*k
   if(sx+r<left||sy+r<top||sx-r>=right||sy-r>=bottom)return
-  // Keep the bronze grille and the rim of the glass visible at night.
-  const garden=p.group==='garden',core=Math.max(1.1,p.bulb*k*S*.78)
-  const warm=garden?rgb(248,187,83):rgb(255,219,108)
-  const power=intensity*p.power
+  const power=intensity*p.power,garden=p.group==='garden'
   for(let y=Math.max(top,Math.floor(sy-r));y<Math.min(bottom,sy+r);y++){
-    const dy=y+.5-sy
+    const dy=(y+.5-sy)/r
+    // The eaves cut off the upward spill. Below them the light fades softly.
+    const fall=(dy-.09)*(dy<.09?2:1.12)
     for(let x=Math.max(left,Math.floor(sx-r));x<Math.min(right,sx+r);x++){
-      const dx=x+.5-sx,i=y*W+x,d2=dx*dx+dy*dy
-      if(d2>=r*r||view.air.inside[i]||view.heights[i]>p.z+1.1)continue
-      const d=Math.sqrt(d2),halo=(1-d/r)*power
-      let c=pix[i]
-      if(d<core+.5&&Math.abs(view.heights[i]-p.z)<.68)
-        c=blendPixel(c,warm,Math.round(164*intensity*limit(core+.5-d)))
-      pix[i]=rgb((c&255)+halo*134,(c>>8&255)+halo*84,(c>>16&255)+halo*26)
+      const i=y*W+x
+      if(view.air.inside[i])continue
+      const dx=(x+.5-sx)/r,h=(view.heights[i]-p.z)/p.bulb
+      if(view.material[i]===LAMP_GLASS&&Math.abs(h)<1.2){
+        // The two panes meet at the front corner. Keep the shaded face amber.
+        const light=limit(1-Math.abs(h-.08)*.72-(dx>0?.22:0))
+        const pane=garden?rgb(255,161+53*light,57+68*light):rgb(255,177+64*light,72+103*light)
+        pix[i]=blendPixel(pix[i],pane,Math.round(256*intensity))
+      }else if(h<1){
+        const spill=1-dx*dx*1.32-fall*fall
+        if(spill>0)pix[i]=glow(pix[i],spill*spill*spill*power*(h> -1.25?.065:.21))
+      }
     }
   }
 }

@@ -58,6 +58,7 @@ export function streetTexture(art,i,wide){
 // The upper half of the tag range identifies a tree, including its original
 // interaction id. This lets the wind follow whole crowns without a second atlas.
 export const TREE=0x8000
+export const LAMP_GLASS=14
 // Blend packed opaque canvas pixels, with an integer weight from 0 to 256.
 export function blendPixel(base,c,alpha){
   const other=256-alpha
@@ -216,6 +217,13 @@ export class Art{
   }
   quad(a,b,c,d,col,cast=true){
     this.tri(a,b,c,col,cast);this.tri(c,d,a,col,cast)
+  }
+  // Only the visible panes receive light. The cap and ribs keep their material.
+  lampGlass(x,y,z,w,d,h,c){
+    const fx=this.fx
+    this.fx=LAMP_GLASS
+    this.box(x,y,z,w,d,h,c)
+    this.fx=fx
   }
   box(x,y,z,w,d,h,c){
     const l=x-w/2,r=x+w/2,f=y+d/2,b=y-d/2,t=z+h

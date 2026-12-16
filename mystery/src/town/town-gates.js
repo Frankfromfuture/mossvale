@@ -11,7 +11,7 @@ function lantern(A,{x,y},side){
   for(let i=0;i<6;i++)A.box(x,y,.26+i*.31,.94,.94,.3,i%2?0xc2b299:0xb6a48b)
   A.box(x,y,2.12,1.17,1.17,.15,cap)
   A.box(x,y,2.27,1.06,1.06,.16,timber)
-  A.box(x,y,2.43,.8,.8,.87,0xffd48a)
+  A.lampGlass(x,y,2.43,.8,.8,.87,0xffd48a)
   for(const u of [-.4,.4])for(const v of [-.4,.4])A.box(x+u,y+v,2.4,.1,.1,.96,iron)
   A.box(x,y,3.3,1.35,1.35,.13,deep)
   for(let i=0;i<4;i++){
