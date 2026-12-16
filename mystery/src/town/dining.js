@@ -7,7 +7,7 @@ export const diningRooms=[
     desc:'今晚的特调加了拍过的薄荷叶。杯沿那片青苹果，先蘸一点海盐再吃。',menu:[
       ['orchardFizz','青苹果气泡饮',5,8],['currantSour','黑醋栗特调',7,11]
     ]},
-  {id:'fondue',name:'雪绒花奶酪锅',x:-9.5,y:-42,w:8,lane:-36.5,
+  {id:'fondue',name:'雪绒花奶酪锅',x:-9,y:-30.5,w:8,lane:-23.5,
     style:'bread',wall:0xffe6b2,roof:0x833829,awning:0xb22d2b,
     sign:'FONDUE',counter:'红铜奶酪锅',side:'壁炉长桌',story:'长叉的木柄各刻着一种山花。桌角那把刻着雪绒花的留给最后到的客人。',
     desc:'两种山地奶酪在铜锅里慢慢融化。拿长叉扎住面包，贴着锅底划个八字。',menu:[

@@ -142,7 +142,11 @@ export class Life {
     if(!room&&data?.hero&&!(data.townPlan>=8)&&roomAt(outside)?.house.id==='shellshop'){
       outside=byId.shellshop.door
     }
-    s.townPlan=8
+    // The school extends a little beyond the former restaurant's walls.
+    if(!room&&data?.hero&&!(data.townPlan>=9)&&roomAt(outside)?.house===byId.school){
+      outside=byId.school.door
+    }
+    s.townPlan=9
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),color:0xed4c29,i:25}

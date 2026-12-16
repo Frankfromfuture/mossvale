@@ -211,7 +211,7 @@ for(const b of houses){
     continue
   }
   if(frontage[b.id]){
-    const lane=b.id==='shellshop'?-21.5:waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
+    const lane=b.id==='school'?-36.5:b.id==='shellshop'?-21.5:waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
     roads.push([b.x,Math.min(b.door.y-1,lane),b.x,Math.max(b.door.y,lane),1.3])
     continue
   }
@@ -370,6 +370,8 @@ export const trees=[]
 // new beach. Otherwise moving a single building reshuffles distant trees.
 const oldPlaces=places.filter(p=>p.y>=-61).map(p=>{
   if(p===byId.shellshop)return {...p,...eastBeach}
+  if(p===byId.school)return {...p,x:byId.fondue.x,y:byId.fondue.y}
+  if(p===byId.fondue)return {...p,x:byId.school.x,y:byId.school.y}
   if(p===objects[11]){
     const q=districtPoint(fixtures[11][2],fixtures[11][3])
     return {...p,...survey(q.x,q.y)}
