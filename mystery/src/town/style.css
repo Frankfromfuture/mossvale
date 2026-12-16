@@ -40,14 +40,14 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
 }
 #town-title[inert]{opacity:0;transition:opacity .2s ease-out;pointer-events:none}
 #town-title nav{
-  margin:auto;flex:none;width:min(100%,306px);padding:var(--inset) var(--inset) 17px;
+  margin:auto;flex:none;width:min(100%,450px);padding:var(--inset) var(--inset) 17px;
   background:#fff9e9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.68' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='.085'/%3E%3C/svg%3E");
   border:var(--line-weight) solid;border-radius:4px 3px 5px 3px;
   box-shadow:0 2px 0 #162f2599,0 9px 24px #0e302c40
 }
 #town-title h1{margin:0 0 10px;padding:0 0 var(--inset);border-bottom:var(--line-weight) solid}
 #town-title img{display:block;width:100%;height:auto}
-#town-title button{display:flex;width:100%;height:50px;font-size:23px;letter-spacing:.08em;text-indent:.08em}
+#town-title button{display:flex;width:100%;height:54px;font-size:25px;letter-spacing:.08em;text-indent:.08em}
 #title-play{margin-bottom:9px}
 #loading{font-size:.78em}
 #town-title button:focus-visible{outline:2px solid #49735b;outline-offset:-2px}
@@ -55,17 +55,17 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
 @media(hover:hover){
   #town-title button:enabled:hover{color:#98501c;text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:2px}
 }
-@media(max-width:600px),(max-height:540px){
-  #town-title{--inset:18px;--line-weight:2.5px}
-  #town-title nav{width:min(100%,244px);padding-bottom:12px}
-  #town-title button{height:46px;font-size:20px}
+@media(max-width:600px),(max-height:640px){
+  #town-title{--inset:16px;--line-weight:2px}
+  #town-title nav{width:min(100%,342px);padding-bottom:12px}
+  #town-title button{height:48px;font-size:22px}
   #town-title h1{margin-bottom:7px}
   #title-play{margin-bottom:6px}
 }
-@media(max-height:420px){
-  #town-title{--inset:10px;padding-block:8px max(44px,env(safe-area-inset-bottom))}
+@media(max-height:530px){
+  #town-title{--inset:10px;padding-block:8px calc(var(--base) + 40px)}
   #town-title nav{padding-bottom:6px}
-  #town-title img{margin:auto;width:auto;max-width:100%;height:min(25dvh,100px);object-fit:contain}
+  #town-title img{width:100%;height:auto;max-height:max(78px,calc(100dvh - var(--base) - 216px));object-fit:contain}
   #town-title button{height:42px}
   #title-play{margin-bottom:0}
 }

@@ -362,3 +362,7 @@ sudo -n python3 /srv/mossvale-mystery/current/deploy/publish.py rollback
 一次正式构建后，后台 Chromium 验证本地根目录、线上 390×844 手机页面、十二页故事、真实对话、刷新续档及双访客隔离。十一项线上资源与本机构建哈希一致；跨站写入被拒绝，服务端案情及密钥文件地址返回 404，页面和素材错误为零。官网及原苔溪镇页面返回 200。真实模型调用一次，样本约 1.2 秒；这不是长期性能承诺。未重复全案推理测试或手机硬件测试。
 
 证据见 `../qa/cloud-v1/public.json`、`local.json`、`mobile-story.png`、`mobile-dialogue.png`、`mobile-hud.png`。验收仅创建两份新的云端测试存档，未载入已有玩家存档。
+
+## 小镇网页图标与链接预览
+
+从 0.7.27 起，发布小镇时将 `dist/town-icon.png` 和 `dist/town-share.png` 随 `town.js` 一起放入发布目录的 `www/`，保留原文件名。使用 [小镇 Nginx 配置](town-nginx.conf) 中的两个图片路径。网页标签和主屏幕共用 180×180 的送货主角图标，分享卡片读取 1200×630 的完整标志。离线单页已内嵌标志和图标。

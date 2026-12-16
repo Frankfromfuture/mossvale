@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {readFile,writeFile,mkdir,rm} from 'node:fs/promises'
+import {readFile,writeFile,copyFile,mkdir,rm} from 'node:fs/promises'
 import path from 'node:path'
 
 // Keep the vendored classic script intact. Adapt its grid and contour threshold
@@ -75,10 +75,10 @@ export async function buildTown(dist){
     format:'iife',target:'es2022',write:false,minify:true,charset:'utf8'})
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const [symbols,controls,stickers,logo,opening]=await Promise.all([
+  const [symbols,controls,stickers,logo,opening,icon]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
-    html.includes('TOWN_LOGO')?readFile(path.join(dir,'town-logo.webp')):null,
-    readFile(path.join(dir,'town-opening.webp'))
+    readFile(path.join(dir,'town-logo.webp')),readFile(path.join(dir,'town-opening.webp')),
+    readFile(path.join(dir,'town-icon.png'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
@@ -98,11 +98,14 @@ export async function buildTown(dist){
   const js=result.outputFiles[0].text
   const out=path.resolve(dir,'../../../output')
   await mkdir(out,{recursive:true})
-  const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
+  const standalone=page.replaceAll('./town-icon.png','data:image/png;base64,'+icon.toString('base64'))
+    .replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
   await Promise.all([
     rm(path.join(dist,'town-ocr.js'),{force:true}), // Remove the obsolete worker from earlier builds.
     writeFile(path.join(dist,'town-horizon.js'),horizon.outputFiles[0].text),
     writeFile(path.join(dist,'town-theme.m4a'),theme),
+    writeFile(path.join(dist,'town-icon.png'),icon),
+    copyFile(path.join(dir,'town-share.png'),path.join(dist,'town-share.png')),
     writeFile(path.join(dist,'town.html'),page),writeFile(path.join(dist,'town.js'),js),
     writeFile(path.join(out,'Mossvale-Town.html'),standalone)
   ])

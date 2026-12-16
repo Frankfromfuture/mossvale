@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="mystery/src/town/town-logo.webp" alt="青苔镇 Mossvale" width="480">
+  <img src="mystery/src/town/town-share.png" alt="青苔镇 Mossvale，送货的主角从睡着的橘猫身边跑过" width="640">
 </p>
 
 # 青苔镇 Mossvale
@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.26** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.27** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -181,7 +181,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.26** · [Full changelog](CHANGELOG.md)
+Current version **0.7.27** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
