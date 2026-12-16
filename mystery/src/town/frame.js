@@ -30,7 +30,9 @@ export function resizeViewport(wide){
     pixel=Math.max(pixel,Math.min(pitch*.75,target))
   }
   DENSITY=pitch/pixel
-  const cols=2*Math.ceil(w*dpr/(2*pixel)),rows=2*Math.ceil(h*dpr/(2*pixel))
+  // Give the moving title two extra samples on each edge without changing pitch.
+  const margin=canvas.parentElement.inert?2:0
+  const cols=2*(Math.ceil(w*dpr/(2*pixel))+margin),rows=2*(Math.ceil(h*dpr/(2*pixel))+margin)
   const changed=resizeFrame(cols,rows)
   canvas.style.width=cols*pixel/dpr+'px'
   canvas.style.height=rows*pixel/dpr+'px'

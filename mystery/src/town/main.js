@@ -279,7 +279,7 @@ function showTitle(resume,pan){
   $('stage').inert=true
   $('town-hud').hidden=$('indoors').hidden=true
   title.hidden=false
-  if(view.wideFrame)view.layout()
+  view.layout()
   opening=new Opening(view,life,elapsed,pan)
   start.textContent=resume?'继续游戏':'开始游戏'
   start.disabled=false
@@ -296,6 +296,7 @@ function enterTown(){
   opening=null
   title.hidden=true
   $('stage').inert=false
+  view.layout(view.mapZoom===.5)
   $('town-hud').hidden=false
   address()
   $('indoors').hidden=!room

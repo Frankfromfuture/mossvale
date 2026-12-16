@@ -26,6 +26,9 @@ a{color:#1d6152;text-decoration:underline;text-underline-offset:3px}
 .wood{border:10px solid transparent;border-image:var(--frame) 5 stretch;background-color:var(--pine);background-clip:padding-box;color:var(--light);filter:drop-shadow(0 3px 0 var(--shade))}
 #stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
 #c{position:absolute;display:block;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
+@media(prefers-reduced-motion:no-preference){
+  #stage[inert] #c{image-rendering:auto;will-change:transform}
+}
 /* Show the menu and its first colored frame together. */
 body.preparing{background:#fff9e9}
 body.preparing :is(#town-title,#town-version){visibility:hidden}
