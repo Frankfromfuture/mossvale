@@ -216,6 +216,15 @@ small,.meta{color:var(--muted);font-size:14px}
 .overhead svg{width:22px;height:22px;filter:drop-shadow(0 2px #332030b3)}
 .overhead[data-kind=prop]{min-height:33px;white-space:nowrap;font-size:14px;gap:4px;padding:4px 9px}
 .overhead[data-kind=prop] svg{width:19px;height:19px}
+/* Keep the original hit area and accessible name when the label folds away. */
+.overhead.venue-pin:not(:hover,:focus-visible){
+  color:transparent;background:none;box-shadow:none;text-shadow:none
+}
+.overhead.venue-pin:not(:hover,:focus-visible) svg{visibility:hidden}
+.overhead.venue-pin:not(:hover,:focus-visible)::after{
+  content:"";position:absolute;width:10px;height:10px;transform:rotate(45deg);
+  background:#fff8cd;border:2px solid #f6be56;box-shadow:0 0 0 2px #322138,2px 2px 0 2px #26162c55
+}
 #speech{position:fixed;z-index:4;width:min(350px,calc(100vw - 20px));background:var(--line);color:var(--ink);border:3px solid var(--ink);filter:drop-shadow(0 4px #25162a88);isolation:isolate}
 #speech:before,#speech:after{content:"";position:absolute;left:var(--tip);top:100%;transform:translateX(-50%);background:var(--ink);width:24px;height:18px;pointer-events:none;clip-path:polygon(0 0,100% 0,100% 33%,83% 33%,83% 55%,67% 55%,67% 78%,58% 78%,58% 100%,42% 100%,42% 78%,33% 78%,33% 55%,17% 55%,17% 33%,0 33%)}
 #speech:after{background:#ffe8bb;width:18px;height:16px;top:calc(100% - 4px)}

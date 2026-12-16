@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.34** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.35** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -75,7 +75,11 @@
 
 露珠农庄往北扩了一倍。从农舍往山里走，穿过屋后田就到山脚田。两片田一共能种 24 块，草棚每天可以取两捆干草。出西门就是杉林雪场。新玩家从田边出发，老玩家点「农庄」或按 F，再点「回农庄」。收下第一茬麦子，选一包种子播进空地，浇透水。把收成装上出货车，在农舍睡一晚，第二天早上就能拿到钱。想找木料、菌子和矿石，往西去萤石谷。买种子、卖收成或接订单，去农庄东边的风谷集。按 M 打开地图，点「集市」就能选摊位。攒够材料，可以开新垄，养鸡和羊，建蜂箱、果园、酿造台和玻璃暖房。每季 12 天，初十来会馆参加展会。
 
-钟楼广场喷泉北边是蓝调小酒吧，门楣上亮着玫红色的 BAR 霓虹字。雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，选「餐饮」就能带路。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
+白桦诊所的灰色雨棚下是药房入口。进门能看到白瓷地砖、玻璃药柜和带护栏的诊床。
+
+钟楼广场喷泉北边是蓝调小酒吧。顺着玫红色的 BAR 招牌进门，酒架上的灯带和霓虹酒杯交替亮起。吧台镶着黄铜，靠墙是丝绒卡座。
+
+雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，选「餐饮」就能带路。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
 
 全镇 54 栋建筑的 88 个楼层各有不同的布置。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
@@ -181,7 +185,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.34** · [Full changelog](CHANGELOG.md)
+Current version **0.7.35** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -244,7 +248,11 @@ The river makes wide bends near the lighthouse and the photo studio. Stone landi
 
 Dewdrop Farm has doubled in area. Walk north past the original fields to reach the new foothill plots. The two fields have room for 24 beds in all. Pick up two bundles of hay a day from the loft or take the west gate to the snow court. New players start beside the wheat. In an existing save, press F or open 农庄, then choose 回农庄. Harvest your first crop, sow the empty bed and water it. Load the cart and sleep at the farmhouse to collect your earnings in the morning. Head west for timber, mushrooms and ore. To buy seeds, sell produce or fill orders, visit the market just east of the farm. Press M and select 集市 to find the stalls. Expand your fields, raise hens and sheep, tend bees, plant an orchard and build a processing bench and a glasshouse. Each season lasts twelve days, with a fair on the tenth.
 
-Look for the pink BAR sign just north of the fountain in Clock Tower Square. Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M and choose 餐饮 for directions. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
+A grey canopy marks the entrance to Birch Clinic. Inside, white tiles lead to a glass-fronted dispensary and an examination bed with side rails.
+
+Follow the pink BAR sign just north of the fountain in Clock Tower Square. Inside, neon lights pulse across the bottle shelves and a cocktail glass glows above the brass-trimmed bar. Velvet booths line the wall.
+
+Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M and choose 餐饮 for directions. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
 
 Each of the 88 floors across 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 

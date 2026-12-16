@@ -23,7 +23,7 @@ function masonry(A,b,wood){
     for(let j=0;j<2;j++){
       const z=.02+j*.26
       for(let u=(j?-.39:0);u<span;u+=.84){
-        const stone=tint(0xb5a894,light*(.87+.25*hash(i*31+u,j+side)))
+        const stone=tint(b.id==='clinic'?0xb6bec7:0xb5a894,light*(.87+.25*hash(i*31+u,j+side)))
         face(Math.max(0,u),z,Math.min(u+.84,span),z+.26,tint(stone,.75),.055)
         if(u+.76>0&&u<span-.06)
           face(Math.max(0,u+.055),z+.055,Math.min(u+.84,span),z+.26,stone,.055)
@@ -212,7 +212,15 @@ function lighthouse(A,b){
 // Their colours repeat the fabrics and joinery inside the building.
 function trimHouse(A,b,p,z){
   const {x,y,w,d}=b,f=y+d/2,r=x+w/2
-  if(p===styles.chalet||p===styles.atelier){
+  if(b.id==='clinic'){
+    // A shallow steel canopy and white fascia leave the cross visible above.
+    A.box(x,f+.49,2.41,3.52,1.14,.14,0x788998)
+    A.box(x,f+.49,2.55,3.6,1.16,.13,0xf6fbff)
+    for(const k of [-1,1]){
+      A.box(x+k*.87,f+.14,.1,.19,.34,2.34,0xd9e1e5)
+      A.line([x+k*1.42,f+.07,3.1],[x+k*1.42,f+.93,2.67],0x8e9ca9,2)
+    }
+  }else if(p===styles.chalet||p===styles.atelier){
     const sill=p===styles.chalet?cream:p.wood
     A.box(x,f+.14,z-.19,w+.19,.18,.18,p.wood)
     A.box(r+.08,y,z-.19,.19,d,.18,p.wood)
@@ -261,7 +269,7 @@ export function house(A,b){
     A.box(x,f+.36,0,1.82,.66,.15,stone)
     A.id=0;return
   }
-  const shutter=mix(p.trim,c,.12)
+  const shutter=id==='clinic'?0x8695a1:mix(p.trim,c,.12)
   const shop=b.awning||b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
@@ -320,7 +328,7 @@ export function house(A,b){
     A.perches??=[]
     A.perches.push({house:id,x:perch[0],y:perch[1],z:h+rise*.17+.035})
   }
-  if(b.id==='farmstead'||!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85)
+  if(b.id==='farmstead'||!['mill','stars','hall','station','inn'].includes(b.style||id))chimney(A,x-w*.23,y-.65,h+.85,id==='clinic'?0xa8b3bb:undefined)
   if(shop){
     // A folded valance stays at the wall when the shop closes.
     A.box(x,f+.08,2.93,w-.2,.16,.14,shop)
@@ -344,7 +352,11 @@ export function house(A,b){
     A.line([x,y,h+4.2],[x+2.8,y+.32,h+6.25],iron,8)
     A.line([x+2.56,y+.29,h+6.07],[x+2.87,y+.34,h+6.31],brass,10)
   }
-  if(id==='clinic'){A.box(x,f+.2,h-.83,1.55,.18,1.52,cream);cross(A,x,f+.34,h-.29,1.15,0xc54337)}
+  if(id==='clinic'){
+    A.box(x,f+.14,h-1.76,1.57,.22,1.59,0x8e9ca9)
+    A.box(x,f+.27,h-1.7,1.45,.1,1.47,0xffffff)
+    cross(A,x,f+.36,h-1.14,1.12,0xd13d46)
+  }
   if(id==='station'){
     dial(A,x,f+.2,3.49)
     awning(A,x,f,2.82,w+.63,0x367168,1.75)

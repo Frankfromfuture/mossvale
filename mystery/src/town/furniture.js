@@ -1,3 +1,5 @@
+import {dispensary,examBed,velvetBooth} from './venue-decor.js'
+import {tube} from './venue-light.js'
 import {dividers} from './hotel.js'
 import {cream,brass,iron,stone,deep,tint} from './raster.js'
 
@@ -120,6 +122,10 @@ function setTable(m,p,tea){
 }
 function houseSpecial(m,p,id,z){
   if(id==='cocktails'){
+    // Gilded fluting on the cabinet face, below the polished counter.
+    for(let j=-9;j<=9;j++)m.box(j*.219,.993,.3,.048,.066,.72,brass)
+    m.box(0,0,1.23,4.42,2.05,.08,0x2e2645)
+    m.box(0,1.04,1.23,4.43,.06,.065,0xf5bd66)
     for(let j=0;j<5;j++){
       const x=-1.84+j*.51,h=.54+.21*(j%3)
       m.round(x,-.51,z,.19,h,[green,blue,honey,p.cloth,p.trim][j])
@@ -522,7 +528,13 @@ export function furnish(a,room,level,beddingColor){
     for(let j=0;j<3;j++)a.round(main.x,main.y,.13+.24*j,2.04-.11*j,.24,j===1?p.trim:stone,16)
     a.round(main.x,main.y,.86,1.74,.046,0x70c2b7,16)
     for(const d of [-1,1])a.box(main.x+d*1.14,main.y-.73,.92,.48,.08,.02,cream)
-  }else if(display!=='home')counter(fitted(a,main),p,display,level>0)
+  }else if(display==='medicine')dispensary(fitted(a,main))
+  else if(display!=='home')counter(fitted(a,main),p,display,level>0)
+  if(display==='cocktails'){
+    const m=fitted(a,main)
+    tube(a,0,()=>m.box(0,1.033,1.09,4.38,.07,.117,cream))
+    tube(a,2,()=>m.box(0,.976,.16,4.2,.069,.124,cream))
+  }
   if(decor.cabinet){
     const {x,y,w,d}=decor.cabinet
     a.box(x,y,.08,w,d,.83,p.wood)
@@ -535,7 +547,9 @@ export function furnish(a,room,level,beddingColor){
     }
   }
   a.id=302
-  wing(fitted(a,side),beddingColor?{...p,cloth:beddingColor}:p,feature)
+  if(room.house.id==='clinic')examBed(fitted(a,side))
+  else if(room.house.id==='bluehour')velvetBooth(fitted(a,side))
+  else wing(fitted(a,side),beddingColor?{...p,cloth:beddingColor}:p,feature)
   if(!level&&room.floors.length===1&&display!=='home'){
     a.id=303
     const note=fitted(a,decor.desk)

@@ -10,6 +10,11 @@ export const styles={
   atelier:palette('山谷工坊',0x69442d,0xe6c49c,0xab7b55,0xb26430,0x394e50,0xe3b24f),
   pastry:palette('奶油甜品屋',0x975939,0xffe2bd,0xf1c492,0xb44d45,0x8f4237,0x698158,true)
 }
+// Local finishes keep the original floor plans and public room identities.
+const finishes={
+  clinic:palette('白瓷诊室',0xadbdc8,0xfaffff,0xe9f2f6,0xf4fbff,0x778897,0x96b2c6,true),
+  bluehour:palette('蓝调酒廊',0x341937,0x211633,0x30213b,0x9c1559,0x58174b,0xf6b950,true)
+}
 // Island footprints, in local metres. The sign of a plan swaps the window
 // and staircase sides. Align utility runs vertically but vary their use.
 const islands=[
@@ -101,7 +106,7 @@ export function furnishing(b,level){
     main[size]-=span+.06
     main[along]-=sign*(span+.06)/2
   }
-  const scheme=styles[style]
+  const scheme=finishes[b.id]??styles[style]
   const upper=level?{...scheme,cloth:i%2?scheme.trim:scheme.accent,accent:scheme.cloth}:scheme
   return {style,scheme:upper,hand,desk,main,side:sideUnit,cabinet,
     wall:level?suites[i%suites.length]:wall,
