@@ -108,6 +108,11 @@ export class Overhead{
     if(this.ui.open){this.clear();return}
     if(this.ui.anchor)this.anchor(scene)
     const occupied=[],visible=new Set()
+    const star=view.heroStar
+    if(star){
+      const {left,top,width,height}=this.rect
+      occupied.push({x:left+star.sx*width/W,y:top+star.sy*height/H+13,half:star.r*width/W+2})
+    }
     const add=(b,kind,label)=>{
       if(b.removed)return
       const p=this.point(b),half=b.kind==='suite'?19:kind==='prop'?(b.name.length===2?38:52):19

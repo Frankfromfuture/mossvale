@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.48** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.49** · [完整版本记录](../CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -58,7 +58,7 @@
 
 在「生活 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
-走到树后或屋后时，金色轮廓会勾出你的身影，走出来就消失。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
+头顶转着金色四角星的是你。走到树后或屋后时，金色轮廓会勾出你的身影，走出来就消失。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
 点居民或来客，走到身边就能说话。点对话框左上角的头像就能查看人物资料，返回后可接着聊。两人闲聊时，点谁的头像就看谁的资料。可以直接打字，或点「聊天」问近况。点「销售」听报价，选好物品，等对方确认成交，铜币就会到账。点「喝茶」或「散步」，等对方答应再一起行动。收起气泡会取消尚未执行的动作。切换选项时，写到一半的话会留在输入框。
 
@@ -102,7 +102,7 @@
 
 ## English
 
-Current version **0.7.48** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.49** · [Full changelog](../CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -157,7 +157,7 @@ Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick so
 White bubbles show what your neighbors are doing. A right-pointing triangle beside the icon means the character is on the way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
 Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
-A gold outline traces your character when a tree or building blocks the view. It disappears as soon as you step clear. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
+A four-pointed gold star spins above your head. A gold outline traces your character when a tree or building blocks the view. It disappears as soon as you step clear. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
 
 Tap a resident or visitor to walk over and talk. Tap their portrait to open their profile, then return to the conversation with your draft intact. In a conversation between two neighbors, each portrait opens its own profile. Type a message or choose 聊天 to ask how they are. Choose 销售 to hear an offer, then pick one item to sell. The payment goes through after the buyer answers. Select 喝茶 for tea or 散步 for a walk. Closing the bubble cancels a pending action. The message box keeps your draft as you browse options.
 

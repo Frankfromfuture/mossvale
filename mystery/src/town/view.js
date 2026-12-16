@@ -15,6 +15,7 @@ import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
 import {gameMotion} from './motion.js'
 import {Silhouette,HeroOutline,Destination} from './silhouette.js'
+import {drawHeroStar} from './hero-star.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
@@ -916,6 +917,7 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
+    this.heroStar=!court&&!this.hideMarker&&drawHeroStar(this.heads.get(p),E.STILL?0:time)
     present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish(),this.cache)
   }
 }
