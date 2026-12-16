@@ -1,7 +1,10 @@
-import {W,H,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
+import {W,H,S,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
+import {X} from './raster.js'
+import {titleFocus} from './title-focus.js'
 
 // Render samples per world cell. The camera and pointer coordinates share it.
 export let DENSITY=2
+export const streetUnit=X*Math.SQRT2/S
 let viewport
 // A competition pixel has its own integer device pitch. Convert that to
 // street cells, so entering a match never needs a second canvas or crop.
@@ -41,7 +44,9 @@ export function resizeViewport(wide){
   canvas.style.top=Math.round((h*dpr-rows*pixel)/2)/dpr+'px'
   return changed
 }
-export function present(){ctx.putImageData(image,0,0)}
+export function present(frame=image){
+  ctx.putImageData(canvas.parentElement.inert?titleFocus(frame):frame,0,0)
+}
 export function inFrame(sx,sy){return sx>=0&&sx<W&&sy>=0&&sy<H}
 export function canvasXY(ev){
   const r=canvas.getBoundingClientRect()

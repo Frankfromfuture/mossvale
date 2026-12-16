@@ -23,7 +23,7 @@ export function softnessAt(x,y){
 
 // Two separable tent filters. Interpolate between the sharp, narrow and
 // broad samples in the same world-space band regardless of camera position.
-function tent(a,b,c){
+export function tent(a,b,c){
   const rb=((a&0xff00ff)+2*(b&0xff00ff)+(c&0xff00ff)+0x020002)>>>2&0xff00ff
   const g=((a&0xff00)+2*(b&0xff00)+(c&0xff00)+512)>>>2&0xff00
   return 0xff000000|rb|g

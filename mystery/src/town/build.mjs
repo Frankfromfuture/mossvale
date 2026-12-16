@@ -75,12 +75,14 @@ export async function buildTown(dist){
     format:'iife',target:'es2022',write:false,minify:true,charset:'utf8'})
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const [symbols,controls,stickers,logo]=await Promise.all([
+  const [symbols,controls,stickers,logo,opening]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
-    html.includes('TOWN_LOGO')?readFile(path.join(dir,'town-logo.webp')):null
+    html.includes('TOWN_LOGO')?readFile(path.join(dir,'town-logo.webp')):null,
+    readFile(path.join(dir,'town-opening.webp'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
+    .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
     controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))
   const result=await build({

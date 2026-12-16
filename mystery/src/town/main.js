@@ -11,7 +11,7 @@ import {Overhead} from './overhead.js'
 import {canvas,W} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View} from './view.js'
-import {Opening} from './opening.js'
+import {Opening,randomPan,drawStill} from './opening.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
@@ -28,6 +28,7 @@ if(window.FontFace){
 }
 const slot='mossvale.pixel-town.v1'
 const title=$('town-title'),start=$('title-play')
+const firstPan=randomPan(),still=$('opening-still')
 let loaded,opening,toastId,mutedStore=false
 try{
   const save=JSON.parse(localStorage.getItem(slot))
@@ -272,14 +273,14 @@ const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
 const version=$('town-version')
-function showTitle(resume){
+function showTitle(resume,pan){
   release()
   heads.clear()
   $('stage').inert=true
   $('town-hud').hidden=$('indoors').hidden=true
   title.hidden=false
   if(view.wideFrame)view.layout()
-  opening=new Opening(view,life,elapsed)
+  opening=new Opening(view,life,elapsed,pan)
   start.textContent=resume?'继续游戏':'开始游戏'
   start.disabled=false
   lastFrame=nextFrame=0
@@ -550,15 +551,20 @@ function animate(now){
 }
 window.addEventListener('resize',()=>{
   closeZoomMenu()
-  if(!view)return
+  if(!view)return drawStill(still,firstPan)
   if(opening){view.layout();opening.layout();return}
   endPreview();view.layout(!mini&&view.mapZoom===.5)
   view.draw(life,elapsed,0,mini)
   if(!mini&&!slow.mode)heads.update(view,life)
 })
 refresh()
+if(still.complete)drawStill(still,firstPan)
+else still.onload=()=>drawStill(still,firstPan)
 requestAnimationFrame(async()=>{
   view=new View(await townArt())
-  showTitle(!!loaded)
+  still.onload=null
+  still.remove()
+  showTitle(!!loaded,firstPan)
+  document.body.classList.remove('preparing')
   requestAnimationFrame(animate)
 })

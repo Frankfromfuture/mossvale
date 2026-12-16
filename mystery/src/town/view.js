@@ -5,7 +5,7 @@ import {raiseBuildings} from './farm-buildings.js'
 import {farmScene} from './husbandry.js'
 import {sites,ridgeTag} from './highland.js'
 import * as E from './vendor/engine.js'
-import {DENSITY,resizeViewport,courtFit,present,inFrame} from './frame.js'
+import {DENSITY,streetUnit as factor,resizeViewport,courtFit,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
@@ -35,7 +35,7 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
   return clamp(band*gaps,0,1)
 })
 
-const factor=X*Math.SQRT2/S, SHADED=128
+const SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
 export function edges(sun=1,scale=1,material){
