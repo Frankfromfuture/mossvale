@@ -115,7 +115,7 @@ function cloth(a,c,s,t){
   const lift=free?1.6:hanging?1:.36
   const pull=(s.breeze+s.gust*1.8)*(1-.46*c.wet)*(c.value===5?.79:1)
   const gust=wind(t,x,c.row)*pull
-  const shrink=c.state==='drop'?1-.78*c.progress:1
+  const shrink=(1-.42*(c.fold||0))*(c.state==='drop'?1-.78*c.progress:1)
   const w=c.w*shrink,h=c.h*shrink
   const active=c===s.drag||c===s.selected||c===s.hover
   const dye=tint(c.dye,(active?1.13:1)*(1-c.wet*.32))

@@ -22,7 +22,7 @@ const lerp=(a,b,f)=>a+(b-a)*f
 // mix, independent of frame rate. Only explicit skips and changes of sky
 // use real seconds, so "wait until" also fades while the clock is paused.
 export class Daylight{
-  sample(s,sky,dt){
+  sample(s,sky,dt,playing=false){
     const {minutes,lastRain}=s,at=t=>lightAt(t,sky,lastRain)
     if(this.current&&(Math.abs(minutes-this.minutes)>4||sky!==this.sky)){
       const duration=1.65
@@ -39,11 +39,19 @@ export class Daylight{
     }else{
       const t=mod(minutes,1440)
       const span=t>=450&&t<1020?30:10
-      const start=minutes-t%span
+      // Both spans divide a day. Subtracting a wrapped remainder can
+      // differ by an ulp every frame, invalidating the entire street.
+      const start=Math.floor(minutes/span)*span
       a=at(start);b=at(start+span);f=(minutes-start)/span
     }
     const night=lerp(a.night,b.night,f),noon=lerp(a.noon,b.noon,f),wet=lerp(a.wet,b.wet,f)
     this.current={night,noon,wet,sky,dawn:f<.5?a.dawn:b.dawn}
+    // Between sunrise and sunset the two shadow maps differ only in
+    // solar elevation. Keep their endpoints stable during a rally, and
+    // drive the blend with the same clock as the rest of the town.
+    if(playing&&!a.night&&!b.night&&a.wet===b.wet&&a.sky===b.sky){
+      a={...a,noon:0};b={...b,noon:1};f=noon
+    }
     const first=key(a),second=key(b)
     return {...this.current,a,b,dual:first!==second,key:first+'/'+second,alpha:Math.round(f*256)}
   }

@@ -5,9 +5,8 @@ import {arc,red,teal,white,wood,gold,horizontal,lerp} from './court.js'
 const stepToward=(a,b,k)=>a+clamp(b-a,-k,k)
 const weatherWind=s=>[.23,.58,.89,.35,1.24,.15][s.sky]*Math.sin(s.age*.74+.81)
 function send(s,incoming,y=0,kind='tap'){
-  const side=incoming?1:-1
-  const contact=(s.width-.91)*side
-  const from=s.flight?rallyBall(s):[contact,incoming?s.bot:s.player,1.32]
+  const contact=(s.width-.91)*(incoming?1:-1)
+  const from=rallyBall(s)
   s.flight={from,to:[-contact,y,1.32],
     duration:(s.sand?(kind==='smash'?.74:kind==='lob'?1.97:1.4):Math.max(.79,1.37-s.combo*.053))*(incoming?1:.93),
     wind:s.sand?weatherWind(s):0,kind,incoming}
@@ -16,9 +15,17 @@ function send(s,incoming,y=0,kind='tap'){
   s.botSwing=incoming?s.age:-1
 }
 function servesFromRight(s){return !s.sand&&Math.floor((s.score+s.botPoints+1)/2)%2===1}
+const tossTime=.59
+function servePoint(s,contact){
+  const dir=servesFromRight(s)?-1:1
+  return contact?[dir*(.81-s.width),-dir*.13,1.89]:[dir*(.47-s.width),dir*.28,1.31]
+}
 function rallyBall(s){
   const f=s.flight
-  if(!f)return servesFromRight(s)?[s.width-.91,s.bot,1.32]:[-s.width+.91,s.player,1.32]
+  if(!f){
+    if(s.sand)return [-s.width+.91,s.player,1.32]
+    return s.phase==='serve'?servePoint(s,false):arc(servePoint(s,false),servePoint(s,true),clamp(s.t/tossTime,0,1),.98)
+  }
   const t=clamp(s.t/f.duration,0,1)
   if(s.sand){
     const p=arc(f.from,f.to,t,f.kind==='lob'?4.11:f.kind==='smash'?1.05:2.41)
@@ -32,8 +39,8 @@ function rallyBall(s){
   return p
 }
 function newServe(s){
-  s.pendingHit=null;s.t=0;s.phase='serve';s.flight=null;s.player=0;s.bot=0;s.aim=0;s.combo=0;s.lastTap=-5
-  s.hint=s.sand?'轻点发球 · 来球时轻点回击，长按扣杀，双击挑高':'点一下或按空格开球 · 来球时挥拍，早晚决定方向'
+  s.pendingHit=null;s.t=0;s.phase='serve';s.flight=null;s.player=0;s.bot=0;s.aim=0;s.combo=0;s.streak=0;s.lastTap=-5;s.serveAim=null
+  s.hint=s.sand?'轻点发球 · 来球时轻点回击，长按扣杀，双击挑高':'轻点抛球 · 再点选落点，松手自动发球'
 }
 function result(s,won){
   if(s.phase==='dead')return
@@ -71,8 +78,9 @@ function strike(s,kind,timing){
   const clean=Math.abs(timing)<.085
   if(s.sand){
     s.longest=Math.max(s.combo,s.longest)
-    s.score+=1+Number(clean)+Number(kind!=='tap')
-    send(s,false,clamp(s.bot*.36+timing*4+weatherWind(s),-1.82,1.82),kind)
+    s.streak=clean?Math.min(4,s.streak+1):1
+    s.score+=kind==='lob'?1:s.streak*(kind==='smash'?2:1)+Number(clean)
+    send(s,false,clamp(s.bot*.36+timing*6+weatherWind(s)*(kind==='lob'?.35:1),-1.82,1.82),kind)
   }else{
     const y=clamp(timing*12+s.horizontal*.92,-clayLines.singles,clayLines.singles)
     send(s,false,y,clean?'drive':'tap')
@@ -107,22 +115,29 @@ function drawPlayer(s,a,right){
   const yaw=right?Math.PI:0,dir=right?-1:1,x=dir*-s.width,y=right?s.bot:s.player
   const elapsed=s.age-(right?s.botSwing:s.lastHit)
   const receiving=s.flight&&s.flight.incoming!==right
-  const serve=s.phase==='serve'&&right===servesFromRight(s)
+  const serve=(s.phase==='serve'||s.phase==='toss')&&right===servesFromRight(s)
+  const toss=serve&&s.phase==='toss'?clamp(s.t/tossTime,0,1):0
+  const feed=serve&&!s.sand&&toss<.34
+  const load=receiving?clamp((s.t/s.flight.duration-.46)/.25,0,1):0
   const reach=receiving?clamp((s.t/s.flight.duration-.76)/.24,0,1)*clamp(1.65-Math.abs(s.flight.to[1]-y),0,1):0
   const swing=clamp(elapsed/.34,0,1),follow=Math.sin(swing*Math.PI)
-  const weight=serve?1:Math.max(reach,1-swing)**2
+  const weight=serve?(s.sand?1:clamp((toss-.51)/.49,0,1)):Math.max(reach,1-swing)**2
   // Constrain the middle of the strings to the same 3-D point that
   // reverses the ball. The grip sits one handle length back from it.
-  const target=serve?rallyBall(s):receiving?s.flight.to:s.flight?.from
+  const target=serve?(s.sand?rallyBall(s):servePoint(s,true)):receiving?s.flight.to:s.flight?.from
   const grip=[x+dir*.47,y-dir*.21,1.18]
   if(target&&weight){
     const len=Math.hypot(...target.map((v,i)=>v-grip[i]))||1
     for(let i=0;i<3;i++)grip[i]=target[i]+(grip[i]-target[i])*.56/len
   }
-  const hand=a.actor([x,y,s.surface],yaw,{slot:right?1:0,bend:.34+.14*reach,
-    arm:s.holding&&!right?.5:1.22+.79*follow,other:.96-.32*follow,stride:.13,right:grip,weight})
+  const coil=load*(1-reach)+Math.sin(toss*Math.PI)
+  const hand=a.actor([x,y,s.surface],yaw-dir*.33*coil+dir*.27*follow,{
+    slot:right?1:0,bend:.29+.36*coil+.2*reach,lean:.11+.18*reach-.08*follow,
+    arm:1.22+.91*follow-.83*coil,other:.96-.32*follow+Math.sin(toss*Math.PI),
+    stride:.13,right:feed?null:grip,left:feed?servePoint(s,false):null,
+    weight:feed?1-toss/.34:weight})
   if(!s.sand){
-    let lift=.88-.52*Math.max(reach,1-swing)+.43*follow,turn=.72+.46*follow-.22*reach
+    let lift=.88-.52*Math.max(reach,1-swing)+.43*follow,turn=.72+1.04*follow-.22*reach-1.06*coil
     if(target&&weight){
       const dx=target[0]-hand[0],dy=target[1]-hand[1]
       lift=lerp(lift,Math.atan2(target[2]-hand[2],Math.hypot(dx,dy)),weight)
@@ -158,13 +173,16 @@ function makeRally(sand){
     },
     down(s){
       if(s.phase==='serve'){
-        if(!servesFromRight(s)){
-          s.lastHit=s.age;send(s,false,(s.rand()-.5)*1.19)
-        }else send(s,true,(s.rand()-.5)*2.11)
-        s.beep(461);return
+        if(sand){s.lastHit=s.age;send(s,false,(s.rand()-.5)*1.19);s.beep(461)}
+        else{s.phase='toss';s.t=0;s.hint=servesFromRight(s)?'对手发球':'球落下时再点一下，选择落点'}
+        return
       }
-      if(sand&&s.phase==='return'&&s.age-s.lastTap<.29){
-        s.flight.kind='lob';s.flight.duration=1.97;s.beep(866);s.score++;s.lastTap=-5
+      if(s.phase==='toss'&&!servesFromRight(s)){
+        s.serveAim=clamp((s.t/tossTime-.56)*4,-1.55,1.55)
+        return
+      }
+      if(sand&&s.phase==='receive'&&s.pendingHit&&s.age-s.lastTap<.29){
+        s.pendingHit.kind='lob';s.lastTap=-5;s.hint='准备挑高球'
       }else if(s.phase==='receive'){
         if(sand){s.holding=true;s.lastTap=s.age}
         else strike(s,'tap')
@@ -180,6 +198,11 @@ function makeRally(sand){
     step(s,dt){
       const wind=weatherWind(s)
       s.status=sand?s.score+' 分 · '+(s.lost+1)+'/3　'+(wind>0?'↙':'↗')+Math.round(Math.abs(wind)*12)+'km/h':s.score+' ∶ '+s.botPoints+' · 抢七'
+      if(s.phase==='toss'&&s.t>=tossTime){
+        const bot=servesFromRight(s)
+        if(!bot)s.lastHit=s.age
+        send(s,bot,s.serveAim??(s.rand()-.5)*(bot?2.11:1.19));s.beep(461)
+      }
       if(!s.flight)return
       const f=s.flight,t=s.t/f.duration
       if(f.incoming){
@@ -190,10 +213,10 @@ function makeRally(sand){
         if(s.pendingHit&&t>=1)strike(s,s.pendingHit.kind,s.pendingHit.timing)
         else if(t>1.16)result(s,false)
       }else{
-        if(s.t>s.reach)s.bot=stepToward(s.bot,f.to[1],dt*(sand?5.91:2.29))
-        s.hint=sand?'连击 '+s.combo+' · '+({tap:'平击',lob:'挑高',smash:'扣杀'})[f.kind]:'对手在追球 · 连续回合 '+s.combo
+        if(s.t>s.reach)s.bot=stepToward(s.bot,f.to[1],dt*(sand?4.32:2.29))
+        s.hint=sand?'连击 '+s.combo+' ×'+Math.max(1,s.streak)+' · '+({tap:'平击',lob:'挑高',smash:'扣杀'})[f.kind]:'对手在追球 · 连续回合 '+s.combo
         if(t>=1){
-          if(!sand&&(Math.abs(f.to[1]-s.bot)>.63||s.combo>3&&s.rand()<.13)){result(s,true);return}
+          if(Math.abs(f.to[1]-s.bot)>(sand?.76:.63)){result(s,!sand);return}
           const y=(s.rand()-.5)*(sand?2.69:2*clayLines.singles)+(sand?wind*.62:0)
           s.beep(419,.06);send(s,true,y,sand&&s.rand()<.22?'lob':'tap')
         }
@@ -206,10 +229,22 @@ function makeRally(sand){
         a.ball([p[0],p[1],surface+.02],.131,0x705137)
         a.ball(p,sand?.209:.179,sand?0xf56522:0xe3ff38,true)
         if(s.flight?.incoming){
+          const time=s.t/s.flight.duration
+          if(sand){
+            const size=.26+1.36*clamp((1-time)*2,0,1)
+            a.ring([s.flight.to[0],s.flight.to[1],surface+.04],size,time>.93?white:gold)
+          }else if(time>.72){
+            const aim=clamp((time-1)*12+s.horizontal*.92,-clayLines.singles,clayLines.singles)
+            a.ring([s.width-.91,aim,surface+.045],.29,teal)
+          }
           const land=sand?1:.77
-          a.ring([lerp(s.flight.from[0],s.flight.to[0],land),lerp(s.flight.from[1],s.flight.to[1],land),surface+.045],.46,gold)
+          if(!sand)a.ring([lerp(s.flight.from[0],s.flight.to[0],land),lerp(s.flight.from[1],s.flight.to[1],land),surface+.045],.46,gold)
           if(s.t/s.flight.duration>.72)a.signal([p[0],p[1],p[2]+.4])
         }
+      }
+      if(s.phase==='toss'&&!servesFromRight(s)){
+        const y=s.serveAim??clamp((s.t/tossTime-.56)*4,-1.55,1.55)
+        a.ring([s.width-.91,y,surface+.04],.32,gold)
       }
       if(s.phase==='serve')a.signal([servesFromRight(s)?s.width:-s.width,0,.12+2.26*a.bodyScale])
     }
@@ -218,9 +253,11 @@ function makeRally(sand){
 export const tennis=makeRally(false),beach=makeRally(true)
 
 function bowl(s){
-  s.phase='ball';s.t=0;s.aim=0;s.struck=false;s.catcher=-1;s.speed=.97+s.rand()*.47;s.lane=(s.rand()-.5)*.74
+  s.curve=(Math.floor(s.turn/6)%2?.49:.08)*(s.turn%2?1:-1)
+  s.phase='ball';s.t=-.36;s.aim=0;s.struck=false;s.catcher=-1
+  s.speed=.94+s.rand()*.42+Math.abs(s.curve)*.34;s.lane=(s.rand()-.5)*.74
   s.fielders=[-1.94+s.rand(),s.rand()*.61-.3,1.27+s.rand()*.84]
-  s.hint='五轮追分 · 鼠标或左右键选空隙，球到身前时点一下或按空格挥棒'
+  s.hint=(Math.abs(s.curve)>.1?'弧线球':'直球')+' · 左右瞄准，等两条短线合拢时挥棒'
 }
 function runs(s,n,lost,desc){
   s.turn++;s.score+=n;if(lost)s.out++
@@ -234,8 +271,8 @@ function runs(s,n,lost,desc){
 }
 function aimCricket(s,p){if(p)s.aim=clamp(p.at(pitch.z)[1]/(pitch.d/2-.2),-1,1)}
 const release=[4.14,-.35,1.58]
-function pitcher(a,shirt,arm,weight=0){
-  return a.actor([4.56,-.62,pitch.z],Math.PI,{slot:1,band:shirt,arm,right:release,weight})
+function pitcher(a,shirt,arm,weight=0,run=0){
+  return a.actor([4.56+run,-.62,pitch.z],Math.PI,{slot:1,band:shirt,arm,right:release,weight,lean:.1+.18*weight})
 }
 export const cricket={
   footwork:true,
@@ -260,7 +297,7 @@ export const cricket={
     s.dest=[.81+quality*5.13,s.aim*(pitch.d/2-.2),pitch.z+.195]
     s.catcher=quality<.84?s.fielders.findIndex(y=>Math.abs(y-s.aim*2.29)<.49):-1
     s.runs=s.catcher>=0?0:quality>.91?6:quality>.72?4:quality>.53?2:1
-    if(s.catcher>=0)s.dest=[2.06,s.fielders[s.catcher]+.23,1.19]
+    if(s.catcher>=0)s.dest=[2.06,s.aim*2.29+.23,1.19]
   },
   move(s,p){if(s.phase==='ball')aimCricket(s,p)},
   step(s,dt){
@@ -278,7 +315,7 @@ export const cricket={
   draw(s,a){
     const chosen=s.side||red,other=chosen===red?teal:red
     const lane=s.lane??0,contact=[-3.73,lane,pitch.z+.185+1.54*.38]
-    const time=s.phase==='bat'?s.t:s.phase==='ball'?s.t-s.speed:-1
+    const time=s.phase==='bat'?s.t:s.phase==='ball'?s.t-s.speed:s.phase==='scored'?1:-1
     const meet=clamp(1+time/.28,0,1)*clamp(1-time/.25,0,1)
     const baseY=lerp(.13,lane+.21,clamp(1+time/.7,0,1))
     const hand=a.actor([-4.38,baseY,pitch.z],0,{band:chosen,arm:.54+meet,other:.7,bend:.36,
@@ -286,20 +323,28 @@ export const cricket={
     const tip=contact.map((v,i)=>hand[i]+(v-hand[i])*1.39)
     const follow=s.phase==='bat'?clamp(time/.24,0,1):0
     a.line(hand,arc([hand[0]+.3+.38*follow,hand[1],hand[2]+.65],tip,meet),.081,wood,.152)
-    const bowling=s.phase==='choose'?1:s.phase==='ball'?clamp(1-s.t/.31,0,1):0
-    const thrown=pitcher(a,other,.84,bowling)
+    const run=s.phase==='choose'?1:s.phase==='ball'?clamp(-s.t/.36,0,1):0
+    const bowling=s.phase==='ball'?clamp(1-Math.abs(s.t)/.24,0,1):0
+    const thrown=pitcher(a,other,.84+1.38*Math.sin(run*Math.PI),bowling,run)
     for(const [i,y] of s.fielders.entries()){
       const catching=i===s.catcher&&(s.phase==='bat'||s.phase==='scored')
-      a.actor([2.56,y,pitch.z],Math.PI,{slot:i+2,band:other,bend:.56,
+      const cross=catching?lerp(y,s.dest[1]-.23,clamp(s.t/.67,0,1)):y
+      a.actor([2.56,cross,pitch.z],Math.PI,{slot:i+2,band:other,bend:.56,
         right:catching?s.dest:null,weight:catching?clamp((s.t-.55)/.39,0,1):0})
     }
     if(s.phase==='choose'){
       a.ball(thrown,.185,gold,true)
       const z=.12+2.23*a.bodyScale;a.signal([-4.38,.13,z]);a.signal([4.56,-.62,z]);return
     }
+    if(s.phase==='ball'&&s.t<0){a.ball(thrown,.185,gold,true);return}
     if(s.phase==='ball'||s.phase==='bat'&&s.t<0){
       const t=s.phase==='bat'?1+s.t/s.speed:Math.min(1,s.t/s.speed)
       const p=arc(release,contact,t),floor=pitch.z+.185
+      p[1]+=s.curve*Math.sin(t*Math.PI)
+      if(t>.56){
+        const spread=.17+(1-t)*2
+        for(const sign of [-1,1])a.line([contact[0],lane+sign*spread,floor],[contact[0],lane+sign*spread,floor+.34],.037,t>.91?gold:white)
+      }
       p[2]=floor+(t<.62?(release[2]-floor)*(1-(t/.62)**2):1.54*(t-.62))
       a.dots([-3.83,.12,.18],[5.9,s.aim*2.56,.23],.18,18)
       a.ball(p,.185,gold,true)
@@ -308,7 +353,7 @@ export const cricket={
   }
 }
 
-const body=(x,y,side)=>({x,y,side,rest:0,stun:0,arm:0})
+const body=(x,y,side)=>({x,y,side,rest:0,stun:0,arm:0,thrown:-2,knock:0})
 const pos=(b,z=rink.z)=>[b.x,b.y,z]
 const rival=(s,i,p)=>{
   const rivals=s.players.filter(v=>v.side!==s.players[i].side)
@@ -317,10 +362,18 @@ const rival=(s,i,p)=>{
 function toss(s,i,p,charge){
   const b=s.players[i]
   if(b.rest>0||b.stun>0)return
-  const from=b.hand||pos(b,1.65),to=[p[0],p[1],1.13],big=!!b.big
   b.yaw=Math.atan2(p[1]-b.y,p[0]-b.x)
+  b.windup={to:[p[0],p[1],1.13],big:b.big||charge>.93,gold:!!b.big,charge,start:s.age}
   b.big=false;b.rest=.68
-  s.balls.push({age:0,from,to,big,side:b.side,time:.85-.49*charge})
+}
+function snowHand(b){
+  const c=Math.cos(b.yaw),s=Math.sin(b.yaw)
+  return [b.x+.58*c+.22*s,b.y+.58*s-.22*c,1.58]
+}
+function releaseSnow(s,b,i){
+  const {to,big,gold,charge}=b.windup
+  b.thrown=s.age;b.windup=null
+  s.balls.push({age:0,from:snowHand(b),to,big,gold,side:b.side,time:.85-.49*charge})
   if(i===0)s.beep(467,.06)
 }
 function aim(s,p){
@@ -373,9 +426,11 @@ export const snow={
     if(!s.bonus&&s.t>=s.nextGold)s.bonus=[(s.rand()-.5)*4,(s.rand()-.5)*4,.55]
     for(const [i,b] of s.players.entries()){
       b.rest-=dt;b.stun-=dt
-      if(b.stun>0)continue
+      if(b.windup&&s.age-b.windup.start>=.14)releaseSnow(s,b,i)
       let dx=0,dy=0
-      if(i===0||s.duo&&i===1){
+      if(b.stun>0){
+        dx=b.knock*b.stun/.44
+      }else if(i===0||s.duo&&i===1){
         const [h,v]=i===0?[s.axis('KeyA','KeyD'),s.axis('KeyW','KeyS')]:[s.axis('ArrowLeft','ArrowRight'),s.axis('ArrowUp','ArrowDown')]
         dx=h+v;dy=v-h
         if(i===0&&s.walkTo){
@@ -413,8 +468,9 @@ export const snow={
       if(ball.age<ball.time)continue
       for(const b of s.players){
         if(b.side===ball.side||horizontal(pos(b),ball.to)>(ball.big?2:.92))continue
-        b.stun=.44
-        if(b.side)s.score++;else s.enemy++
+        b.stun=.44;b.knock=(b.side?1:-1)*(ball.big?.93:.32)
+        const points=ball.big?2:1
+        if(b.side)s.score+=points;else s.enemy+=points
         s.beep(b.side?771:196,.09)
       }
     }
@@ -422,15 +478,19 @@ export const snow={
   },
   draw(s,a){
     for(const [i,b] of s.players.entries()){
-      const charging=i===0&&s.pressed||b.arm>0
-      const windup=charging?2.49:.68+1.3*clamp((b.rest-.31)/.37,0,1)
+      const charging=(i===0&&s.pressed||b.arm>0)&&b.rest<=0&&b.stun<=0
       const look=i===0&&s.cross?s.cross:charging?pos(rival(s,i,pos(b))):null
-      const yaw=look?Math.atan2(look[1]-b.y,look[0]-b.x):b.rest>.32?b.yaw:b.side?Math.PI:0
-      b.hand=a.actor(pos(b),yaw,{slot:i,band:b.side?0x3175e5:red,bend:b.stun>0?1:.22,arm:windup})
-      if(b.big||charging)a.ball(b.hand,b.big?.27:.21,b.big?gold:white,true)
+      const after=s.age-b.thrown
+      const yaw=b.windup||after<.32?b.yaw:look?Math.atan2(look[1]-b.y,look[0]-b.x):b.side?Math.PI:0
+      const reach=b.windup?clamp((s.age-b.windup.start)/.14,0,1):clamp(1-after/.34,0,1)
+      const load=b.windup?b.windup.charge:charging?clamp((i?b.arm:s.held)/.93,0,1):0
+      const hand=a.actor(pos(b),yaw,{slot:i,band:b.side?0x3175e5:red,bend:.2+.42*load+Math.max(0,b.stun)*1.78,
+        arm:.77+1.87*load+.6*reach,other:.37+load,lean:.06+.26*reach-.12*load,
+        right:reach?snowHand(b):null,weight:reach})
+      if(b.big||charging||b.windup)a.ball(hand,(b.big||b.windup?.big||load>.93)?.31:.21,b.big||b.windup?.gold?gold:white,true)
       if(i===0&&!s.started)a.signal(pos(b,2.26*a.bodyScale))
     }
-    for(const b of s.balls)a.ball(arc(b.from,b.to,b.age/b.time,1.27),b.big?.42:.25,b.big?gold:white,true)
+    for(const b of s.balls)a.ball(arc(b.from,b.to,b.age/b.time,1.27),b.big?.33:.22,b.gold?gold:white,true)
     if(s.cross)a.ring([s.cross[0],s.cross[1],.35],.67,red)
     if(s.bonus){a.ball(s.bonus,.39,gold,true);a.signal(s.bonus)}
   }

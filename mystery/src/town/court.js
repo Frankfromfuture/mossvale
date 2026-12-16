@@ -58,11 +58,11 @@ export class Court{
   block([x,y,z],w,d,h,c){
     this.engine.box(...this.at([x-w*.5,y-d*.5,z]),...this.at([x+w*.5,y+d*.5,z+h]),color(c))
   }
-  actor(p,yaw,{slot=0,bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,band=0,right,left,weight=1}={}){
+  actor(p,yaw,{slot=0,bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,band=0,seat=false,right,left,weight=1}={}){
     const [x,y,z]=this.at(p)
     // The rule supplies grips in court metres, just like the prop it draws.
     const relative=q=>q&&[q[0]-p[0],q[1]-p[1],q[2]-p[2]]
-    const hand=this.paintPlayer(slot,p,x,y,z,{yaw,bend,arm,other,turn,lean,stance:.13+stride,band,
+    const hand=this.paintPlayer(slot,p,x,y,z,{yaw,bend,arm,other,turn,lean,stance:.13+stride,band,seat,
       right:relative(right),left:relative(left),weight})
     return [p[0]+(hand[0]-x)/this.k,p[1]+(hand[1]-y)/this.k,hand[2]/this.k]
   }

@@ -49,12 +49,20 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
   const sway=shift+.019*breath+.13*dance
   const crouch=sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
-  const hip=seated?(p.rest.seat?1.06:.31):1.23-dip,back=seated?0:skate?-.11:0
+  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip,back=seated?0:skate?-.11:0
   const lean=sport?style.lean*.5+sport.lean:style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const jaw=chest+.045+sin(lean)*.33,head=sh+.46+.038*chat*beat+(prop==='scope'?.06*pause:0)
   const pants=coat==='bib'||coat==='belt'||coat==='vest'?0x483634:navy
   for(const side of [-1,1]){
+    if(sport?.seat){
+      // Sit on the middle thwart, knees up and both shoes below the gunwale.
+      const knee=[.51,.24*side,hip+.31],ankle=[1.05,.21*side,-.09]
+      bone([0,side*.16,hip],knee,.157,.126,pants)
+      bone(knee,ankle,.124,.095,pants)
+      bone(ankle,[1.19,side*.21,.045],.112,.106,style.shoes||ink)
+      continue
+    }
     if(seated){
       const leg=side*stance,bench=!!p.rest.seat
       const knee=[.48,leg,bench?hip:hip+.31],ankle=[bench?.52:1,leg*1.1,.16+(bench?.06*(1+sin(t*2+side)):.0)]

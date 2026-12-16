@@ -730,7 +730,7 @@ export class View{
     if(wide!==this.wideFrame)this.layout(wide)
     if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=climate(s),p=life.hero
-    const light=this.daylight.sample(s,sky,dt),{night}=light
+    const light=this.daylight.sample(s,sky,dt,!!session),{night}=light
     if(raiseBuildings(this.art,s.farm)){this.cache=null;this.destination.source=null}
     this.sample(life,light)
     E.pendingShadows.length=0
