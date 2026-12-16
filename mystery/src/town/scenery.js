@@ -1,3 +1,4 @@
+import {placedArt,outdoorTags,dressing} from './placement.js'
 import {fadeSun} from './solar.js'
 import {crossings,northBank,southBank} from './river.js'
 import {softnessAt} from './outskirts.js'
@@ -18,15 +19,19 @@ import {hash,inPark,eastPark,sand,ocean,noise,shore,random,landScale,railX,onFie
 
 const pine=0x234e3e,leaf=0x59832c,blue=0x386e8c,red=0xc4442a,water=0x51aaa8
 export function crate(A,x,y,z,r,c=0xae7742){
-  A.box(x,y,z,r,r,r*.88,c)
-  for(const h of [.02,r*.71])A.box(x,y,z+h,r+.05,r+.05,.085,tint(c,.63))
-  A.line([x-r*.42,y+r*.54,z+.12],[x+r*.4,y+r*.54,z+r*.72],tint(c,.7),2)
+  dressing(A,'木箱',x,y,r,r,A=>{
+    A.box(x,y,z,r,r,r*.88,c)
+    for(const h of [.02,r*.71])A.box(x,y,z+h,r+.05,r+.05,.085,tint(c,.63))
+    A.line([x-r*.42,y+r*.54,z+.12],[x+r*.4,y+r*.54,z+r*.72],tint(c,.7),2)
+  })
 }
 export function pot(A,x,y,z,flower=red){
-  A.round(x,y,z,.2,.47,0xb7623e,7,.29)
-  A.round(x,y,z+.39,.32,.089,tint(0xc06d42,1.1),7)
-  A.tuft(x,y,z+.61,.34,leaf)
-  for(let j=0;j<8;j++)A.tuft(x+A.r()*.5-.25,y+A.r()*.5-.25,z+.76+A.r()*.21,.09,flower,.42)
+  dressing(A,'花盆',x,y,.62,.62,A=>{
+    A.round(x,y,z,.2,.47,0xb7623e,7,.29)
+    A.round(x,y,z+.39,.32,.089,tint(0xc06d42,1.1),7)
+    A.tuft(x,y,z+.61,.34,leaf)
+    for(let j=0;j<8;j++)A.tuft(x+A.r()*.5-.25,y+A.r()*.5-.25,z+.76+A.r()*.21,.09,flower,.42)
+  })
 }
 export function seat(A,x,y,z=0){
   for(const k of [-.75,.75]){
@@ -46,7 +51,7 @@ function tree(A,{x,y,h=3.9,kind}){
   // the same identity without consuming any of the layout random sequence.
   const [u,v]=A.at(x,y),tag=A.id
   A.id=TREE+A.crowns.length
-  A.crowns.push({tag,u,v,softness:tag?0:softnessAt(x,y),height:h*Z,phase:hash(u,v)*Math.PI*2,
+  A.crowns.push({tag,u,v,softness:tag&&tag<1000?0:softnessAt(x,y),height:h*Z,phase:hash(u,v)*Math.PI*2,
     delay:.22*Math.sin(u*.021)+.16*hash(v,u),tilt:hash(u+31,v)*.54-.27,
     flex:(.64+.38*hash(v-19,u))*h*(fir?.17:slim?.18:.21)})
   const c=slim?0x376344:fir?A.pick([0x275843,0x326653,0x325e50,0x425f40]):kind==='blossom'?0xf39088:kind==='amber'?0xbf8431:A.pick([0x698834,0x447539,0x567f34,0x7a9d3a,0x39763b])
@@ -124,12 +129,14 @@ function bridge(A,x,i){
   }
 }
 function fence(A,x,y,n,along=false){
-  for(let i=0;i<n;i++)if(onAvenue(x+(along?0:i*.56),y+(along?i*.56:0),.15))return
-  for(let i=0;i<n;i++){
-    const u=x+(along?0:i*.56),v=y+(along?i*.56:0)
-    A.box(u,v,0,.13,.13,i%3===0?.96:.76,0x96704c)
-  }
-  for(let h of [.27,.63])A.box(x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),h,along?.1:n*.56,along?n*.56:.1,.096,0xc09b68)
+  dressing(A,'木栅栏',x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),along?.16:n*.56,along?n*.56:.16,A=>{
+    for(let i=0;i<n;i++)if(onAvenue(x+(along?0:i*.56),y+(along?i*.56:0),.15))return
+    for(let i=0;i<n;i++){
+      const u=x+(along?0:i*.56),v=y+(along?i*.56:0)
+      A.box(u,v,0,.13,.13,i%3===0?.96:.76,0x96704c)
+    }
+    for(let h of [.27,.63])A.box(x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),h,along?.1:n*.56,along?n*.56:.1,.096,0xc09b68)
+  })
 }
 // Cast iron with a brass finial, a stone flower box and a woven
 // swallowtail. Red marks the quay and spruce green marks the uphill route.
@@ -173,6 +180,7 @@ function lantern(A,{x,y,z},size){
 }
 function waysideLights(A){
   for(const p of curbLights){
+    A.id=p.tag
     const {x,y}=p
     A.round(x,y,0,.28,.21,stone,8,.23)
     A.round(x,y,.2,.19,.43,iron,8,.1)
@@ -181,6 +189,7 @@ function waysideLights(A){
     lantern(A,p,1)
   }
   for(const p of farmGate){
+    A.id=p.tag
     const {x,y}=p
     A.box(x,y,0,1.04,1.04,.28,stone)
     for(let j=0;j<6;j++)A.box(x,y,.28+j*.32,.83,.83,.31,j%2?0xb29979:0xc6af8d)
@@ -193,24 +202,28 @@ function waysideLights(A){
     lantern(A,p,1.42)
   }
   for(const p of pathLights){
+    A.id=p.tag
     A.box(p.x,p.y,0,.25,.25,.84,timber)
     A.box(p.x,p.y,.69,.29,.29,.075,brass)
     lantern(A,p,.58)
   }
+  A.id=0
 }
 function dock(A,x,y,s){
   for(let i=0;i<9;i++)A.box(x,y+s*i*.285,-.16,2.45,.27,.2,tint(0xb28050,A.r()*.23+.9))
   for(let i of [-1,1])for(let j of [0,2.2])A.round(x+i*1.1,y+s*j,-1.21,.135,1.66,timber,7)
 }
 function skiff(A,x,y,c){
-  A.round(x,y,-1.12,.44,.22,timber,10)
-  for(let i=-9;i<=9;i++){
-    const w=.89-i*i*.0091
-    A.box(x+i*.24,y,-1.14,.25,w*2,.26,timber)
-    for(const k of [-1,1])A.box(x+i*.24,y+w*k,-1.05,.25,.16,.59,c)
-    if(i%5===0)A.box(x+i*.24,y,-.72,.32,w*2,.12,0xcf9756)
-  }
-  A.line([x-.8,y+1,-.69],[x+.8,y-1.5,-.42],0xc49357,2)
+  dressing(A,'木船',x,y,4.6,1.83,A=>{
+    A.round(x,y,-1.12,.44,.22,timber,10)
+    for(let i=-9;i<=9;i++){
+      const w=.89-i*i*.0091
+      A.box(x+i*.24,y,-1.14,.25,w*2,.26,timber)
+      for(const k of [-1,1])A.box(x+i*.24,y+w*k,-1.05,.25,.16,.59,c)
+      if(i%5===0)A.box(x+i*.24,y,-.72,.32,w*2,.12,0xcf9756)
+    }
+    A.line([x-.8,y+1,-.69],[x+.8,y-1.5,-.42],0xc49357,2)
+  })
 }
 function fixture(A,o){
   const {x,y,kind,i}=o
@@ -300,7 +313,9 @@ function details(A){
   for(const [x,y] of [[-25,-6.1],[-24.24,-6.1],[-14,-6.27],[24,1.31],[24.75,1.31],[-15.88,22],[27.6,27],[28.42,27],[27.6,.77]])crate(A,blockX(x*landScale),blockY(y*landScale),0,.79)
   for(const h of houses){
     const {x,y,w,d}=h
+    A.id=3001+h.i
     if(h.id!=='beacon')pot(A,x+w*.42,y+d*.5+.53,0,A.pick([red,cream,0xfcb635]))
+    A.id=0
   }
   for(let i=0;i<4;i++)pot(A,blockX(-22.38*landScale)+i*.64,1.54,0,A.pick([0xe7525a,0xffca42,cream]))
   for(let i=0;i<3;i++){
@@ -308,28 +323,32 @@ function details(A){
     for(let k=0;k<4;k++)A.box(x,y,k*.29,.77,.76,.27,k===3?iron:brass)
   }
   for(const [x,y] of [[-7,-1],[-7,-3],[-13.78,1.56]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
-    A.round(x,y,0,.11,1.18,timber)
-    A.round(x,y,.82,.6,.096,0xc79858)
-    A.round(x,y,1,.047,1.45,deep)
-    for(let j=0;j<8;j++){
-      const p=a=>[x+Math.cos(a)*1.15,y+Math.sin(a)*1.15,2.21]
-      A.tri(p(j*Math.PI/4),p((j+1)*Math.PI/4),[x,y,2.78],j%2?0xe3a345:cream)
-    }
-    for(const i of [-1,1])A.box(x+.91*i,y,.11,.44,.46,.45,0x9d522c)
+    dressing(A,'露天茶座',x,y,2.38,1.28,A=>{
+      A.round(x,y,0,.11,1.18,timber)
+      A.round(x,y,.82,.6,.096,0xc79858)
+      A.round(x,y,1,.047,1.45,deep)
+      for(let j=0;j<8;j++){
+        const p=a=>[x+Math.cos(a)*1.15,y+Math.sin(a)*1.15,2.21]
+        A.tri(p(j*Math.PI/4),p((j+1)*Math.PI/4),[x,y,2.78],j%2?0xe3a345:cream)
+      }
+      for(const i of [-1,1])A.box(x+.91*i,y,.11,.44,.46,.45,0x9d522c)
+    })
   }
   // Railway verge at the east stop, with a two-tone electric railcar.
   for(let j=0;j<13;j++)A.box(railX,j-11,0,2.19,.28,.15,timber)
   for(const i of [-1,1])A.box(railX+i*.7,-4.95,.14,.12,13,.12,iron)
   const x=railX,y=-3.75
-  A.box(x,y,.28,2.24,6.63,.55,deep)
-  A.box(x,y,.72,2.31,6.6,1.26,red)
-  A.box(x,y,1.84,2.29,6.59,1.27,cream)
-  A.box(x,y,3.13,2.54,6.8,.24,greenSlate)
-  for(let k=-2;k<3;k++)A.box(x+1.16,y+k*1.21,2,.066,.96,.88,iron)
-  for(const j of [-.54,.54]){
-    A.box(x+j,y+3.32,2,.85,.05,.86,iron)
-    A.box(x+j,y+3.32,1.26,.29,.09,.29,cream)
-  }
+  dressing(A,'电车',x,y,2.54,6.8,A=>{
+    A.box(x,y,.28,2.24,6.63,.55,deep)
+    A.box(x,y,.72,2.31,6.6,1.26,red)
+    A.box(x,y,1.84,2.29,6.59,1.27,cream)
+    A.box(x,y,3.13,2.54,6.8,.24,greenSlate)
+    for(let k=-2;k<3;k++)A.box(x+1.16,y+k*1.21,2,.066,.96,.88,iron)
+    for(const j of [-.54,.54]){
+      A.box(x+j,y+3.32,2,.85,.05,.86,iron)
+      A.box(x+j,y+3.32,1.26,.29,.09,.29,cream)
+    }
+  })
   skiff(A,-32,stream(-32),red);skiff(A,31,stream(31),0x386957)
   for(const [x,y] of [[-31,1.52],[-20,1.52],[5.2,-16],[16,-16],[26,-5],[29,1.52]].map(pair=>pair.map((n,i)=>(i%2?blockY:blockX)(n*landScale)))){
     A.box(x,y,0,.136,.136,4.53,timber);A.box(x,y,4.12,.21,1.6,.129,deep)
@@ -340,13 +359,15 @@ function details(A){
   }
 }
 export function pennants(A,x,y,u,v){
-  const p=t=>[x+(u-x)*t,y+(v-y)*t,3.38-Math.sin(t*Math.PI)*.93]
-  for(const a of [0,1]){const [r,s]=p(a);A.box(r,s,0,.11,.11,3.54,timber)}
-  for(let k=0;k<12;k++){
-    const a=p(k/12),b=p((k+1)/12),m=p((k+.3)/12)
-    m[2]-=.46
-    A.line(a,b,deep);A.tri(a,p((k+.63)/12),m,[red,cream,0x3f8696,brass][k%4])
-  }
+  dressing(A,'彩旗',(x+u)/2,(y+v)/2,Math.abs(u-x)+.17,Math.abs(v-y)+.17,A=>{
+    const p=t=>[x+(u-x)*t,y+(v-y)*t,3.38-Math.sin(t*Math.PI)*.93]
+    for(const a of [0,1]){const [r,s]=p(a);A.box(r,s,0,.11,.11,3.54,timber)}
+    for(let k=0;k<12;k++){
+      const a=p(k/12),b=p((k+1)/12),m=p((k+.3)/12)
+      m[2]-=.46
+      A.line(a,b,deep);A.tri(a,p((k+.63)/12),m,[red,cream,0x3f8696,brass][k%4])
+    }
+  })
 }
 // Clumps follow the actual waterline. The seeded stream is local so moving
 // one reed bed doesn't regenerate the town's window shutters and rooftops.
@@ -434,7 +455,7 @@ export async function townArt(){
     deadline=performance.now()+14
   }
   const A=new Art(3840,2048,1116)
-  A.crowns=[]
+  A.crowns=[];A.perches=[]
   const background=landscape(A)
   const fill=async start=>{
     for(let u=start;u<A.w;u+=20){
@@ -466,10 +487,13 @@ export async function townArt(){
   riverGarden(A)
   if(performance.now()>=deadline)await resume()
   bridges.forEach((x,i)=>bridge(A,x,i))
-  details(A);grounds(A);parkArt(A);valleyDetails(A,{pennants,skiff,fence,pot,crate})
+  const layer=placedArt(A,outdoorTags)
+  details(layer);grounds(A);parkArt(A);valleyDetails(layer,{pennants,skiff,fence,pot,crate})
   for(const t of trees){
     if(performance.now()>=deadline)await resume()
-    tree(A,t)
+    layer.id=t.tag
+    tree(layer,t)
+    layer.id=0
   }
   // Keep the plaza post clear of the starting silhouette in projection.
   pennants(A,-13.7,1.35,-5.25,1.35)
@@ -478,19 +502,20 @@ export async function townArt(){
     const loaded=await background.ground
     if(loaded<A.w)await fill(loaded)
   }
-  for(const o of objects)fixture(A,o)
-  for(const p of standards)standard(A,p)
+  for(const o of objects)fixture(layer,o)
+  for(const p of standards){layer.id=p.tag;standard(layer,p);layer.id=0}
   const townRandom=A.r
   A.r=random(571)
-  ridgeArt(A,{pennants,crate,pot,fence})
+  ridgeArt(layer,{pennants,crate,pot,fence})
   A.r=townRandom
   drawGates(A)
-  waysideLights(A)
+  waysideLights(layer)
   A.keepStreet()
   for(const b of houses){
     if(performance.now()>=deadline)await resume()
-    house(A,b)
-    if(b.id==='farmstead'){A.id=b.i+1;gallery(A,b);A.id=0}
+    if(b.removed)continue
+    house(layer,b)
+    if(b.id==='farmstead'){A.id=b.i+1;gallery(layer,b);A.id=0}
   }
   const block=A.w*48
   for(let i=0;i<A.z.length;i+=block){

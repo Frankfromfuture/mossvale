@@ -1,5 +1,6 @@
 import {parkShift} from './survey.js'
 import * as E from './vendor/engine.js'
+import {relative} from './placement.js'
 import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
@@ -163,6 +164,7 @@ export class GardenWind{
     const {W,H,ground,zb,bakedZ,pix}=E
     const wind=gust(t,sky),gold=E.rgb(255,241-night*60,166)
     for(const b of shadeTrees){
+      if(b.removed)continue
       const h=(b.h||3.9)*.7,u=b.x+ray.x*h,w=b.y+ray.y*h
       const x=(u-w-view.cx+view.cy)*k*7.071+E.OX
       const y=(u+w-view.cx-view.cy)*k*3.5355+E.OY
@@ -251,7 +253,10 @@ export class Ambient{
   }
   // Canvas sails, ribs and leading edges all turn around the facade pivot.
   mill(t,night){
-    const {x,y,z}=this.view.art.mill
+    const pivot=this.view.art.mill,b=byId.mill
+    if(!pivot)return
+    const {z}=pivot,{x,y}=relative(b,pivot.x-b.x,pivot.y-b.y)
+    const ax=b.turn===2?-1:b.turn%2?0:1,ay=b.turn===1?1:b.turn===3?-1:0
     if(this.view.openRoom?.house.id==='mill'||!this.near(x,y,z))return
     const step=.084/this.k
     const tint=Math.round(256*fadeBetween(.18,.86,night))
@@ -260,15 +265,15 @@ export class Ambient{
     for(let j=0;j<4;j++){
       const a=.63+j*PI/2-t*.48,dx=cos(a),dz=sin(a)
       for(let d=0;d<4.8;d+=step){
-        const u=x+d*dx,h=z+d*dz
+        const u=x+d*dx*ax,v0=y+d*dx*ay,h=z+d*dz
         if(d>1&&d<4.6)for(let v=0;v<.42+d*.08;v+=step)
-          this.dot(u-v*dz,y,h+v*dx,d%.48<step?tie:cloth)
-        this.ball(u,y+.05,h,.104,0x57372c)
-        if(d>1&&d%.5<step)E.castShadow((u+this.view.sun.x*h-this.view.cx)*this.k,(y+this.view.sun.y*h-this.view.cy)*this.k,0,.28*this.k)
+          this.dot(u-v*dz*ax,v0-v*dz*ay,h+v*dx,d%.48<step?tie:cloth)
+        this.ball(u-.05*ay,v0+.05*ax,h,.104,0x57372c)
+        if(d>1&&d%.5<step)E.castShadow((u+this.view.sun.x*h-this.view.cx)*this.k,(v0+this.view.sun.y*h-this.view.cy)*this.k,0,.28*this.k)
       }
     }
-    this.ball(x,y+.19,z,.38,0x84472e)
-    this.ball(x,y+.52,z,.17,0xf2ae50)
+    this.ball(x-.19*ay,y+.19*ax,z,.38,0x84472e)
+    this.ball(x-.52*ay,y+.52*ax,z,.17,0xf2ae50)
   }
   ducks(t,s){
     if(!this.near(-46-parkShift,-5,0,5))return
@@ -294,6 +299,7 @@ export class Ambient{
       this.dot(-45.25-parkShift-hash(31,j)*.89,-3.81+hash(j,8)*.77,.04+.05*sin(j+t*4),white)
   }
   kite(t,wind){
+    if(kiteRack.removed)return
     const {x,y}=kiteRack
     if(!this.near(x,y,4,13))return
     const dx=2.72+sin(.81*t)*.89+wind,dy=-4.3+sin(1.41*t)*.45
@@ -329,6 +335,7 @@ export class Ambient{
   gatherings(life,t,night,sky){
     if(shelter(sky))return
     for(const o of gatherings){
+      if(o.removed)continue
       if(!this.near(o.x,o.y,1,5))continue
       const {x,y,kind}=o
       const active=life.people.some(p=>p.to===o&&p.social>0)
@@ -386,7 +393,7 @@ export class Ambient{
     const wind=gust(t,sky)
     if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)
     this.footprints(t,life,sky)
-    if(view.nap&&this.near(cat.x,cat.y,0)){
+    if(!cat.removed&&view.nap&&this.near(cat.x,cat.y,0)){
       const x=(cat.x-view.cx)*this.k,y=(cat.y-view.cy)*this.k,k=this.k
       const fur=color(0xde853d),paws=color(0xffd79b)
       E.castShadow(x,y,.2*k,.5*k)
@@ -429,6 +436,7 @@ export class Ambient{
         else for(const d of [-1,1])fleck(x+d*(f-.93)*3,y,.035,white,.58*wet)
       }
       for(const b of houses){
+        if(b.removed)continue
         if(!this.near(b.x,b.y,b.h,10)||b===view.openRoom?.house)continue
         const f=b.y+b.d/2+.44
         for(let j=0;j<5;j++){
@@ -438,6 +446,7 @@ export class Ambient{
       }
       for(let j=0;j<trees.length;j+=3){
         const b=trees[j]
+        if(b.removed)continue
         const h=b.h||3.9
         if(this.near(b.x,b.y,h)&&hash(j,71)<wet)drip(b.x+.39,b.y+.58,h*.56,j)
       }
@@ -453,6 +462,7 @@ export class Ambient{
     }
     if(shelter(sky))return
     for(const tree of blossom){
+      if(tree.removed)continue
       if(!this.near(tree.x,tree.y,2.1))continue
       for(let j=0;j<12;j++){
         const f=mod(beat*.19+hash(j,tree.x),1),a=tree.y+j*2.36

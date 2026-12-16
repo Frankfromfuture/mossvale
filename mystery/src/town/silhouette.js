@@ -129,7 +129,7 @@ export class Destination{
     return false
   }
   draw(view,item,id,hover){
-    const {cache,scale:k,art}=view,indoor=item.type==='furniture'
+    const {cache,scale:k,art}=view,indoor=item.type==='furniture'||item.type==='decor'
     const source=indoor?view.plane.art:art,bounds=source.targets[id]
     if(bounds){
       this.shown=true

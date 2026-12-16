@@ -176,16 +176,19 @@ export class SlowLife{
       title:'游戏设置',badge:'settings',kind:'game-settings',
       html:'<div class="setting-tabs" role="group" aria-label="设置分类">'+
         '<button aria-pressed="true" aria-controls="game-sound">声音</button>'+
-        '<button aria-pressed="false" aria-controls="game-api">API 接入</button></div>'+
+        '<button aria-pressed="false" aria-controls="game-api">API 接入</button>'+
+        '<button aria-pressed="false" aria-controls="game-test">测试模式</button></div>'+
         '<section id="game-sound"><div class="mixer">'+tracks.map(([key,label])=>'<label class="fader">'+
         '<input type="range" min="0" max="100" aria-orientation="vertical" data-level="'+key+'" id="mix-'+key+'">'+
         label+'<output for="mix-'+key+'" aria-hidden="true"></output></label>').join('')+'</div>'+
         '<div class="mix-actions"><button data-mute role="switch"><span data-symbol="sound"></span>静音<i></i></button>'+
         '<button data-reset>恢复默认</button></div></section>'+
         '<section id="game-api" hidden>'+apiPane()+'</section>'+
+        '<section id="game-test" hidden></section>'+
         (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):'')+
         (ui.app.atTitle?'':actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
+        ui.app.editor.pane(root.querySelector('#game-test'))
         const tabs=root.querySelectorAll('.setting-tabs button')
         for(const tab of tabs)tab.onclick=()=>{
           for(const item of tabs){

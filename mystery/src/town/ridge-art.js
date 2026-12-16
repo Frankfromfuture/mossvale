@@ -136,6 +136,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     }
   }
   for(const s of [-1,1]){
+    A.id=3001+farm.i
     const x=farm.x+s*1.43
     A.round(x,farm.y+3.94,.03,.39,.67,0xb36539,8,.51)
     A.round(x,farm.y+3.94,.6,.55,.16,0xe29761,9)
@@ -148,6 +149,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     A.tuft(farm.x+5.45,y,z,.178,k%2?0xc7935b:0xdfb178,.08)
   }
   A.box(farm.x+4.87,farm.y-.7,1.6,1.48,2.23,.15,green)
+  A.id=0
   for(const [x,y,end] of [...marketFlags,[farmGate[0].x,farmGate[0].y,farmGate[1].x],[-49,-63.8,-35]])pennants(A,x,y,end,y)
   for(let i=0;i<3400;i++){
     const x=hash(i,32)*120-60,y=-61-hash(i,33)*55

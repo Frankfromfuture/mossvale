@@ -184,7 +184,7 @@ export class Panels{
       const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
-      const sorted=list.slice().sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
+      const sorted=list.filter(o=>!o.removed).sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
       if(tab===2)sorted.unshift(junctions[4],...junctions.slice(0,4))
       if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
       const stops=sorted.map(o=>{

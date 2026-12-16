@@ -9,7 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.36** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.37** · [完整更新记录](CHANGELOG.md)
+
+在「游戏设置 → 测试模式」输入密码，点选建筑、家具或景观。点「移动」后再点新位置，每次旋转 90°。删除前需要确认，点「撤销」可退回上一步。布局保存在当前浏览器，刷新后重新上锁。
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -187,7 +189,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.36** · [Full changelog](CHANGELOG.md)
+Current version **0.7.37** · [Full changelog](CHANGELOG.md)
+
+Open Game settings → Test mode and enter the passcode. Select a building, furnishing or landscape item. Choose Move and tap a destination, rotate in 90° steps, or confirm deletion. Undo reverses the last edit. Your layout stays in this browser and editing locks again on reload.
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 

@@ -1,3 +1,4 @@
+import {dressing} from './placement.js'
 import {onAvenue} from './avenues.js'
 import {parkShift} from './survey.js'
 import {cream,deep,timber,brass,tint} from './raster.js'
@@ -67,7 +68,7 @@ function lilies(A){
 }
 // The flower border skips both the gravel trail and the old bowls court.
 export function parkArt(A){
-  deck(A);pergola(A);lilies(A)
+  deck(A);dressing(A,'花架',-45.15-parkShift,-13.16,5.82,2.42,pergola);lilies(A)
   for(let j=0;j<890;j++){
     const x=-51.6-parkShift+A.r()*16,y=-16.9+A.r()*27
     if(onAvenue(x,y,.46)||parkRadius(x,y)>1.015||pond(x,y)<.13||onField(x,y,.1)||gardenWalk(x,y)<.21||bank(x,y)<.51||edge(x,y)<.4)continue

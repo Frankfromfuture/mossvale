@@ -105,7 +105,7 @@ export class Life {
     if(raining(climate(s)))advanceFarm(this,s.minutes,s.minutes,()=>true)
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
-    const saved=s.interior,room=rooms.find(r=>r.house.id===saved?.id)
+    const saved=s.interior,room=rooms.find(r=>!r.house.removed&&r.house.id===saved?.id)
     // The old fifth floor has the same corridors as the new top floor.
     if(saved?.id==='inn'&&saved.level>=room.floors.length)saved.level=room.floors.length-1
     let outside=s.hero
@@ -386,6 +386,7 @@ export class Life {
   }
   go(p,dest,stroll,stage){
     endChat(this,p)
+    if(dest.removed){dest=stops.find(o=>!o.removed)??{x:0,y:0};stage=null;stroll=null}
     p.stage=stage
     p.stroll=stroll?{...stroll,leg:0}:null
     const to=dest.door||dest
@@ -394,7 +395,7 @@ export class Life {
     p.to=dest;p.wait=0
     const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
       (p.atHome||stage||p.task==='在家听雨')
-    p.targetLevel=p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
+    p.targetLevel=enter&&p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
     if(p.room&&p.phase==='home'&&dest.id==='inn'){
       const suite=rooms[dest.i].floors[p.bedroom].suites.find(o=>o.number===p.room)
       p.destination=suite.door
@@ -456,7 +457,7 @@ export class Life {
     const {hero,s}=this
     if(s.playing){
       const site=gatherings.find(o=>o.id===s.playing.id)
-      if(site&&s.minutes<s.playing.until&&dist(hero,site.door)<1.26&&!shelter(climate(s))){
+      if(site&&!site.removed&&s.minutes<s.playing.until&&dist(hero,site.door)<1.26&&!shelter(climate(s))){
         hero.performing=site.kind;hero.yaw=Math.atan2(site.y-hero.y,site.x-hero.x)
       }else{hero.performing=null;delete s.playing}
     }
@@ -464,7 +465,7 @@ export class Life {
     // Blend walking speed over the approach and the first steps on the mat.
     this.threshold=this.room||entrance(hero)
     const door=this.threshold?.house
-    const t=door?clamp((door.y+door.d/2+.67-hero.y)/1.67,0,1):0
+    const t=door?clamp((door.d/2+.67-this.threshold.local(hero).y*door.scale)/1.67,0,1):0
     this.indoorPace=t*t*(3-2*t)
     s.hero={x:hero.x,y:hero.y}
     if(this.room)s.interior={id:this.room.house.id,level:hero.flight?.from??hero.level,...this.room.local(hero.flight?.start||hero)}

@@ -1,3 +1,4 @@
+import {relative,localAt} from './placement.js'
 import {suitePlan} from './hotel.js'
 import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
@@ -46,8 +47,8 @@ export function floorPlan(b){
   const approach=o=>Math.abs(o.x)>4?{x:Math.sign(o.x)*3.17,y:o.y}:{x:o.x,y:o.y+o.d/2+.85}
   // One world-space floor for collision, furniture, residents and the cutaway.
   const scale=b.scale
-  const world=({x,y})=>({x:b.x+x*scale,y:b.y+y*scale})
-  const local=({x,y})=>({x:(x-b.x)/scale,y:(y-b.y)/scale})
+  const world=({x,y})=>relative(b,x*scale,y*scale)
+  const local=p=>localAt(b,p)
   if(kitchen){
     kitchen.prep=world({x:-1.87*hand,y:3.65})
     kitchen.cook=world({x:-3.24*hand,y:2.06})
@@ -55,7 +56,7 @@ export function floorPlan(b){
   }
   const entry=world({x:0,y:3.4})
   function passable(x,y){
-    const u=(x-b.x)/scale,v=(y-b.y)/scale
+    const {x:u,y:v}=local({x,y})
     if(v>4.76)return Math.abs(u)<1.29
     if(Math.abs(u)>6.14||v< -4.08)return false
     return !blocks.some(a=>Math.abs(u-a.x)<a.w*.5+.32&&Math.abs(v-a.y)<a.d*.5+.32)

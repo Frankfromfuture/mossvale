@@ -164,7 +164,7 @@ export class Art{
   // test, regardless of draw order. Visible pixels already live in tag.
   record(id,i,z,c,hidden){
     if(id>=TREE)id=this.crowns[id-TREE].tag
-    if(!id)return
+    if(!id||id>=1000&&id<2000)return
     const a=this.targets[id]??={left:this.w,right:0,top:this.h,bottom:0,covered:new Map()}
     const y=Math.floor(i/this.w),x=i-y*this.w
     a.left=Math.min(a.left,x);a.right=Math.max(a.right,x+1)

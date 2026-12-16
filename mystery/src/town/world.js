@@ -1,3 +1,4 @@
+import {registerStreet,registerRooms,blocks,floorChanged,descriptor,localAt,sceneryPiece} from './placement.js'
 import {guestFloors} from '../../shared/town-visitors.mjs'
 import {suiteSpace} from './hotel.js'
 import {pipe,rampRise} from './venues.js'
@@ -5,7 +6,7 @@ import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} f
 export {bridges,bank,bridgeHeight,stream} from './river.js'
 import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,curbLights,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
 import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
-import {sites,posts,farmGate,pathLights,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
+import {sites,posts,rails,farmGate,pathLights,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {diningRooms} from './dining.js'
 import {floorPlan} from './floor-plan.js'
@@ -96,11 +97,15 @@ export function oldFrontage(p,waterOnly=false){
 }
 export const rooms=houses.map(floorPlan)
 export function roomAt(p){
-  return rooms.find(({house:b})=>inside(b,p.x,p.y))
+  return rooms.find(({house:b})=>!b.removed&&inside(b,p.x,p.y))
 }
 export function entrance(p){
   // Uncover the room just before the player steps over the sill.
-  return roomAt(p)||rooms.find(({house:b})=>Math.abs(p.x-b.x)<1.32&&Math.abs(p.y-b.y-b.d/2)<.67)
+  return roomAt(p)||rooms.find(({house:b})=>{
+    if(b.removed||Math.abs(p.x-b.x)>9||Math.abs(p.y-b.y)>9)return false
+    const q=localAt(b,p)
+    return Math.abs(q.x*b.scale)<1.32&&Math.abs(q.y*b.scale-b.d/2)<.67
+  })
 }
 export const byId=Object.fromEntries(houses.map(b=>[b.id,b]))
 // The side streams meander past both quays and empty into the bay. The
@@ -353,7 +358,8 @@ export const onField=(x,y,pad=0)=>onPlot(fields,x,y,pad)
 export const places=[...houses,...objects]
 export const place=id=>byId[id]||objects.find(a=>a.id===id)
 export function inside(a,x,y,pad=0){
-  return a.type==='house'? Math.abs(a.x-x)<a.w/2+pad&&Math.abs(a.y-y)<a.d/2+pad
+  if(a.removed)return false
+  return a.type==='house'? Math.abs(a.x-x)<(a.turn%2?a.d:a.w)/2+pad&&Math.abs(a.y-y)<(a.turn%2?a.w:a.d)/2+pad
     :(x-a.x)**2+(y-a.y)**2<(a.r+pad)**2
 }
 export function garden(x,y){
@@ -411,11 +417,14 @@ export function walkingGrid(limit,resolution,weight,privateAt){
   const index=(x,y)=>(Math.round(y*resolution)+origin)*W+Math.round(x*resolution)+origin
   const point=i=>({x:nx(i),y:ny(i)})
   const restricted=new Uint8Array(count)
-  for(let i=0;i<count;i++)if(Math.abs(nx(i))<limit&&Math.abs(ny(i))<limit){
-    const x=nx(i),y=ny(i)
-    cost[i]=weight(x,y)
-    if(privateAt?.(x,y))restricted[i]=1
+  function refresh(){
+    for(let i=0;i<count;i++)if(Math.abs(nx(i))<limit&&Math.abs(ny(i))<limit){
+      const x=nx(i),y=ny(i)
+      cost[i]=weight(x,y)
+      if(privateAt)restricted[i]=+privateAt(x,y)
+    }
   }
+  refresh()
   function canWalk(x,y){return Math.abs(x)<limit&&Math.abs(y)<limit&&!!cost[index(x,y)]}
   function closest({x,y},publicOnly=false){
     const i=index(clamp(x,-limit,limit),clamp(y,-limit,limit))
@@ -499,7 +508,7 @@ export function walkingGrid(limit,resolution,weight,privateAt){
     }
     return []
   }
-  return {canWalk,closest,route}
+  return {canWalk,closest,route,refresh}
 }
 const beachObstacles=[
   [6.55,32.61,.28],[17.45,32.61,.28],[12.6,32.67,.23],[22.5,34.2,.28],[2.4,36.6,.28],
@@ -563,24 +572,87 @@ for(const t of trees)for(const g of fields){
   const x=t.x-g.x,y=t.y-g.y,d=Math.max(x-g.rx,y-g.ry)
   if(d>0&&x-d>=-g.rx&&y-d>=-g.ry)t.h=Math.min(t.h,Math.max(1.2,d*.66))
 }
-const solids=new Map()
-for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...curbLights,...farmGate,...pathLights,...trees,...beachObstacles,...palms]){
-  const pad=b.h ? .1 : b.type ? .3 : .23,r=b.r+pad
-  for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
-    for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
-      const key=i+j*32
-      if(!solids.has(key))solids.set(key,[])
-      solids.get(key).push({x:b.x,y:b.y,rr:r*r})
-    }
+registerStreet(objects,[...standards,...curbLights,...farmGate,...pathLights],trees,palms,sites,houses,rooms)
+registerRooms(rooms)
+let railIndex=0
+for(const [x,y,n,along] of rails){
+  sceneryPiece('木栅栏',x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),along?.16:n*.56,along?n*.56:.16,posts.slice(railIndex,railIndex+n))
+  railIndex+=n
 }
-export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
+function syncActivities(){
+  for(const [o,g] of playSites)Object.assign(g,{x:o.x,y:o.y,removed:o.removed})
+  const roof=fields[2],hotel=byId[roof.roof]
+  Object.assign(roof,{x:hotel.x,y:hotel.y,removed:hotel.removed})
+}
+syncActivities()
+function roomSpace(room,level,u,v){
+  const f=room.floors[level]
+  if(f.suites){
+    if(!suiteSpace(u,v,true))return 0
+  }else{
+    if(v>4.76)return !level&&Math.abs(u)<1.29?1:0
+    if(Math.abs(u)>6.14||v< -4.08)return 0
+  }
+  const {x,y}=room.world({x:u,y:v})
+  for(const o of f.parts.values())if(blocks(o,x,y,.28*room.house.scale))return 0
+  return 1
+}
+function refreshFloor(room,floor){
+  floor.edited=floorChanged(floor)
+  floor.grid=floor.level&&floor.edited?walkingGrid(7,5,(x,y)=>roomSpace(room,floor.level,x,y)):null
+}
+for(const r of rooms)for(const f of r.floors)if(f.edited)refreshFloor(r,f)
+const solids=new Map()
+function buildSolids(){
+  solids.clear()
+  for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...curbLights,...farmGate,...pathLights,...trees,...beachObstacles,...palms]){
+    if(b.removed)continue
+    const base=descriptor(b)
+    const box=base&&b.type==='object'&&(b.turn||base.x!==b.x||base.y!==b.y)
+    const pad=b.h ? .1 : (b.type==='object'||b.type==='acre') ? .3 : .23
+    const r=box?Math.max(base.w,base.d)/2+pad:b.r+pad
+    for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
+      for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
+        const key=i+j*32
+        if(!solids.has(key))solids.set(key,[])
+        solids.get(key).push(box?{box:b}:{x:b.x,y:b.y,rr:r*r})
+      }
+  }
+}
+buildSolids()
+export function layoutChanged(affected){
+  let street=false,groundFloor=false
+  const floors=new Set()
+  for(const o of affected){
+    const {room,level}=descriptor(o)
+    if(room){
+      floors.add(room.floors[level])
+      if(!level)groundFloor=true
+    }else{
+      street=true
+      if(o.type==='house')for(const f of rooms[o.i].floors)floors.add(f)
+    }
+  }
+  for(const f of floors){
+    f.art=null
+    refreshFloor(rooms[f.fixtures[0].house.i],f)
+  }
+  if(street){buildSolids();syncActivities()}
+  if(street||groundFloor)refreshGrid()
+  return street
+}
+export const {canWalk,closest,route,refresh:refreshGrid}=walkingGrid(128,2,(x,y)=>{
   if(gateRoad(x,y))return Math.abs(y-quay.y)<=bridgeHalf-.45?1:0
   if(edge(x,y)<1.25||ground(x,y)<0)return 0
   if(Math.abs(y-northFence.y)<.3&&Math.abs(x-northFence.x)<northFence.half+.22)return 0
   if(bank(x,y)<.32&&bridges.every(b=>Math.abs(b-x)>1.5))return 0
-  for(const room of rooms)if(inside(room.house,x,y,.2))return room.passable(x,y)?1:0
+  for(const room of rooms)if(inside(room.house,x,y,.2)){
+    if(!room.floors[0].edited)return room.passable(x,y)?1:0
+    const p=room.local({x,y})
+    return roomSpace(room,0,p.x,p.y)
+  }
   const obstacles=solids.get(cell(x,y))
-  if(obstacles)for(const o of obstacles)if((x-o.x)**2+(y-o.y)**2<o.rr)return 0
+  if(obstacles)for(const o of obstacles)if(o.box?blocks(o.box,x,y,.27):(x-o.x)**2+(y-o.y)**2<o.rr)return 0
   if(onAvenue(x,y))return 1
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1.09:1.38
 },inFarm)
@@ -589,14 +661,23 @@ export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
 const inn=rooms[byId.inn.i]
 const corridor=walkingGrid(7,5,suiteSpace)
 export const hotelDeck=(point,level)=>level>0&&inside(inn.house,point.x,point.y)
-export function canStand(point,level){
-  if(!hotelDeck(point,level))return canWalk(point.x,point.y)
-  const {x,y}=inn.local(point)
-  return corridor.canWalk(x,y)
+function floorGrid(p,level){
+  if(!level)return
+  const room=roomAt(p),grid=room?.floors[level]?.grid??(room===inn?corridor:null)
+  if(grid)return {room,grid}
 }
-export const floorPoint=(point,level,publicOnly=false)=>hotelDeck(point,level)?
-  inn.world(corridor.closest(inn.local(point))):closest(point,publicOnly)
+export function canStand(point,level){
+  const f=floorGrid(point,level)
+  if(!f)return canWalk(point.x,point.y)
+  const {x,y}=f.room.local(point)
+  return f.grid.canWalk(x,y)
+}
+export function floorPoint(point,level,publicOnly=false){
+  const f=floorGrid(point,level)
+  return f?f.room.world(f.grid.closest(f.room.local(point))):closest(point,publicOnly)
+}
 export function floorPath(from,to,level,publicOnly=false){
-  if(!hotelDeck(from,level))return route(from,to,publicOnly)
-  return corridor.route(inn.local(from),inn.local(to.door||to)).map(inn.world)
+  const f=floorGrid(from,level)
+  if(!f)return route(from,to,publicOnly)
+  return f.grid.route(f.room.local(from),f.room.local(to.door||to)).map(f.room.world)
 }

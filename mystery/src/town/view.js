@@ -24,6 +24,7 @@ import {Weather,gust} from './weather.js'
 import {washing,roof} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
+import {outdoorTags,relative,attached} from './placement.js'
 import {StreetLamps,riversideLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
@@ -148,6 +149,15 @@ export class View{
     const east=gate.x>0
     this.cx=east?51.5+parkShift:-45.25-parkShift;this.cy=east?-9.5:-4.95;this.follow=false
   }
+  replaceScene(art){
+    this.art=art
+    this.lamps=new StreetLamps(art)
+    this.birds=new TownBirds(art.perches,E.STILL)
+    this.outline=new Silhouette()
+    this.destination=new Destination()
+    this.shell=null
+    this.cache=null
+  }
   height(p){return p.rise||Math.max(0,ground(p.x,p.y))}
   visible(p){
     const r=roomAt(p)
@@ -192,7 +202,7 @@ export class View{
     const p=life.hero,near=outside?null:life.threshold
     this.room=outside?null:life.room
     if(!near&&(!this.cache||p.walking))
-      this.warm(rooms.find(({house:b})=>Math.abs(b.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25))
+      this.warm(rooms.find(({house:b})=>!b.removed&&Math.abs(b.door.x-p.x)<2.3&&Math.abs(b.door.y+1.25-p.y)<2.25))
     if(near&&p.flight)this.warm(near,p.flight.to)
     if(near&&near!==this.openRoom){
       this.openRoom=near;this.cut=0
@@ -635,7 +645,7 @@ export class View{
       const seat=p.rest?.seat,pool=p.rest?.act==='bath'&&this.room?.house.id==='bath'
       const side=p.rest?.guest?1:-1
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
-      const origin=atTable?this.room.world({x:side*1.22,y:1.58}):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?{x:seat.x+side*.43,y:seat.y+.035}:pool?this.room.world({x:side*.95,y:-.5}):p
+      const origin=atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p
       const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
@@ -666,16 +676,16 @@ export class View{
     }
   }
   indicate(item){
-    if(!item?.type)return
-    const hover=item===this.pointed
+    if(!item?.type||item.removed||item.type==='tree')return
+    const hover=item===this.pointed||item===this.picked
     if(item.fixture)item=item.fixture
     if(item.type==='game'&&item.roof)item=houses.find(b=>b.id===item.roof)
-    if(item.type==='furniture'){
+    if(item.type==='furniture'||item.type==='decor'){
       if(item.house!==this.openRoom?.house)item=item.house
       else if(item.level!==this.level)return
     }
     const id=item.type==='house'?item.i+1:item.type==='object'?101+item.i:
-      item.type==='furniture'?301+item.i:item.type==='game'&&!item.roof?401+item.i:
+      item.type==='furniture'||item.type==='decor'?301+item.i:item.type==='game'&&!item.roof?401+item.i:
       item.type==='acre'?ridgeTag+sites.indexOf(item):item.tag
     this.destination.draw(this,item,id,hover)
   }
@@ -696,6 +706,8 @@ export class View{
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,raw=this.tag[j]
     let id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw
+    const pick=()=>this.air.inside[j]?this.plane?.parts.get(id):outdoorTags.get(id)
+    if(this.editing&&pick())return pick()
     let best=Infinity,near=null
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
@@ -725,10 +737,14 @@ export class View{
       }else id=this.art.coveredAt(u,v)
     }
     if(!id&&touch&&!raw)id=this.nearbyProp(Math.floor(sx),Math.floor(sy))
+    if(this.editing&&pick())return pick()
+    if(id>=700)id=0
     if(id>=ridgeTag)return sites[id-ridgeTag]
     if(id>=gateTag)return townGates[id-gateTag]
     if(id>=401)return games[id-401]
-    if(id>=301)return this.plane?.fixtures[id-301]
+    if(id>=330&&id<350)return this.plane?.fixtures[id%10]
+    if(id>=301&&id<320)return this.plane?.fixtures[id-301]
+    if(id>=320)id=0
     if(this.air.inside[j])return {...this.unproject(sx,sy+this.plane.z*COS*S*k),level:this.level}
     if(id>100){
       const o=objects[id-101]
@@ -750,6 +766,7 @@ export class View{
     if(edge(p.x,p.y)<1.25||ocean(p.x,p.y))return null
     let obj=null;best=(touch?5:2.5)*DENSITY
     for(const o of objects){
+      if(o.removed)continue
       const q=this.project(o.x,o.y,.51),d=Math.hypot(q.sx-sx,q.sy-sy)
       if(d<best){best=d;obj=o}
     }
@@ -782,15 +799,18 @@ export class View{
       }
     }
     for(const o of objects){
+      if(o.removed)continue
       if(o.kind==='plot'&&s.plots[o.id]){
         const t=s.plots[o.id],grown=t.watered!=null&&s.minutes-t.watered>=90
         for(let j=0;j<10;j++){
-          const a=(o.x+j%5*.45-.94-this.cx)*k,b=(o.y+(j<5?-.42:.42)-this.cy)*k
+          const q=relative(o,j%5*.45-.94,j<5?-.42:.42)
+          const a=(q.x-this.cx)*k,b=(q.y-this.cy)*k
           E.sphere(a,b,(grown?.57:.34)*k,.24*k,color(grown?0xf1ba46:t.watered!=null?0x469442:0x7b9529),'rough')
         }
       }
     }
     if(night)for(const o of riversideLamps){
+      if(o.removed)continue
       const f=lampStrength(s,o,night)
       if(f)lampReflection(this,o,tick,night*f*(o.power??1))
     }
@@ -840,7 +860,9 @@ export class View{
     }
     if(this.room?.cottage&&!s.cottage.dark){
       for(const [i,item] of s.cottage.shelf.entries())if(item==='lamp'){
-        const [x,y,z]=shelfAt[i],pos=this.room.world({x,y}),lamp=this.project(pos.x,pos.y,(z+.86)*this.room.house.scale)
+        const fixture=this.plane.fixtures[i<3?0:i===5?1:2]
+        if(fixture.removed)continue
+        const [x,y,z]=shelfAt[i],pos=attached(fixture,x,y),lamp=this.project(pos.x,pos.y,(z+.86)*this.room.house.scale)
         glow(Math.round(lamp.sx),Math.round(lamp.sy),Math.ceil(20*k),.52+night*.41)
       }
     }
@@ -862,7 +884,7 @@ export class View{
     this.destination.shown=false
     if(court)court.overlay(session.age)
     else{
-      if(!this.hideMarker)this.indicate(this.pointed??to)
+      if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
     present()
   }

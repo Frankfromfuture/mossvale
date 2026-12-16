@@ -3,6 +3,7 @@ import * as E from './vendor/engine.js'
 import {fadeBetween} from './daylight.js'
 import {mix} from './raster.js'
 import {color} from './court.js'
+import {relative} from './placement.js'
 import {sites,site,fieldCount,marketFlags} from './highland.js'
 import {crops,harvestable,activeField,dateOf,farmDay} from './farm.js'
 
@@ -17,6 +18,7 @@ export function farmScene(view,s,t,night){
   const dot=(x,y,z,r,c,mode='solid')=>E.sphere(...point(x,y,z),r*k,paint(c),mode)
   const box=(x,y,z,w,d,h,c)=>E.box(...point(x-w/2,y-d/2,z),...point(x+w/2,y+d/2,z+h),paint(c))
   const seen=(o,h=5)=>{
+    if(o.removed)return false
     const q=view.project(o.x,o.y)
     return q.sx>-65*k&&q.sy>-48*k&&q.sx<E.W+65*k&&q.sy<E.H+h*21*k
   }
@@ -87,16 +89,22 @@ export function farmScene(view,s,t,night){
       const b=f.soil[i]
       if(!activeField(f,i)){
         for(let n=0;n<12;n++){
-          const u=x+.29*(n%4*2-3),v=y+.72*(Math.floor(n/4)-1)
+          const {x:u,y:v}=relative(o,.29*(n%4*2-3),.72*(Math.floor(n/4)-1))
           dot(u,v,.22,.33,season==='冬'?0xc9dcce:n%3?0x749438:0x96ae3c,'rough')
           if(n%4===0)dot(u,v,.5,.11,i%2?straw:white)
         }
         continue
       }
-      if(b.wet)for(let n=-2;n<=2;n++)box(x+n*.45,y,.2,.347,2.34,.024,0x72432d)
+      if(b.wet)for(let n=-2;n<=2;n++){
+        const p=relative(o,n*.45,0)
+        box(p.x,p.y,.2,o.turn%2?2.34:.347,o.turn%2?.347:2.34,.024,0x72432d)
+      }
       if(b.rich)for(let n=0;n<7;n++)dot(x+Math.sin(n*5),y+Math.cos(n*4),.245,.065,white)
       if(b.key){
-        for(let n=0;n<6;n++)plant(x+(n%3-1)*.73,y+(n<3?-.55:.55),b,n)
+        for(let n=0;n<6;n++){
+          const p=relative(o,(n%3-1)*.73,n<3?-.55:.55)
+          plant(p.x,p.y,b,n)
+        }
         if(harvestable(b)){
           const z=1.86+Math.sin(t*3+i)*.09
           for(const j of [-1,1]){dot(x+j*.125,y,z,.06,white);dot(x,y,z+j*.15,.064,white)}

@@ -499,7 +499,9 @@ function guestWing(a,{suites,decor,level}){
     a.box(door,dir*2.72,.12,1.44,2.05,.04,edging)
     a.box(door,dir*2.72,.16,1.3,1.92,.02,color)
     for(const sign of [-1,1])a.box(door+sign*.51,dir*2.72,.18,.058,1.84,.014,cream)
+    a.id=330+suite.i
     bedding(fitted(a,bed),{...p,cloth:color,trim:tint(color,.67),accent:edging})
+    a.id=340+suite.i
     const c=cabinet
     a.box(c.x,c.y,.12,c.w,c.d,.94,p.wood)
     a.box(c.x,c.y,1.06,c.w+.06,c.d+.06,.08,edging)
@@ -540,6 +542,7 @@ export function furnish(a,room,level,beddingColor){
     tube(a,2,()=>m.box(0,.976,.16,4.2,.069,.124,cream))
   }
   if(decor.cabinet){
+    a.id=327
     const {x,y,w,d}=decor.cabinet
     a.box(x,y,.08,w,d,.83,p.wood)
     a.box(x,y,.91,w+.04,d+.04,.095,p.trim)
@@ -566,8 +569,9 @@ export function furnish(a,room,level,beddingColor){
   if(room.kitchen?.level===level){
     kitchenette(a,room.kitchen,p,decor.hand)
     a.id=0
-  }else room.corners.forEach((spot,i)=>corner(a,spot,corners[i],p))
+  }else room.corners.forEach((spot,i)=>{a.id=320+i;corner(a,spot,corners[i],p)})
   room.niches.forEach(({x,y},i)=>{
+    a.id=323+i
     const k=(room.house.i+level*2+i)%4
     if(k===0){
       a.round(x,y,.06,.46,.68,p.trim,8,.58)

@@ -109,6 +109,7 @@ export class Overhead{
     if(this.ui.anchor)this.anchor(scene)
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
+      if(b.removed)return
       const p=this.point(b),half=b.kind==='suite'?19:kind==='prop'?(b.name.length===2?38:52):19
       const foot=view.project(b.x,b.y,b.roof?b.z-2.4:b.type==='furniture'?view.plane.z:view.height(b))
       if(!inFrame(foot.sx,foot.sy))return

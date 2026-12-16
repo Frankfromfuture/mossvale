@@ -1,3 +1,4 @@
+import {placedArt,turnArt} from './placement.js'
 import {placeLights} from './room-light.js'
 import {venueShell} from './venue-decor.js'
 import {finishVenue} from './venue-light.js'
@@ -37,32 +38,33 @@ export function makeRoom(room,level=0){
   const home=room.house.id==='home'?(room.cottage??{shelf:[],table:0,wall:2,rug:0,curtains:1,bedding:1}):null
   const a=new Art(380,248,147,room.house.i+1041+level*83)
   a.captureFloor()
+  const shell=turnArt(a,room.house),layer=placedArt(shell,room.floors[level].parts,room)
   const bar=room.house.id==='bluehour',clinic=room.house.id==='clinic'
-  if(clinic||bar)venueShell(a,decor.scheme,bar)
-  else interiorShell(a,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites)
-  if(home)cottageWalls(a,home)
-  furnish(a,room,level,home&&fabric[home.bedding])
-  if(home)ornaments(a,home)
-  if(room.floors.length>1)staircase(a,room,level)
+  if(clinic||bar)venueShell(shell,decor.scheme,bar)
+  else interiorShell(shell,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites)
+  if(home)cottageWalls(layer,home)
+  furnish(layer,room,level,home&&fabric[home.bedding])
+  if(home)ornaments(layer,home)
+  if(room.floors.length>1)staircase(shell,room,level)
   a.id=0
   const {wood,trim}=decor.scheme
   if(level){
-    a.box(0,5.24,.02,13.45,.25,.34,wood)
-    for(const i of [-6,-3,0,3,6])a.box(i,5.26,.3,.21,.22,.71,wood)
-    a.box(0,5.24,.99,13.45,.16,.12,trim)
+    shell.box(0,5.24,.02,13.45,.25,.34,wood)
+    for(const i of [-6,-3,0,3,6])shell.box(i,5.26,.3,.21,.22,.71,wood)
+    shell.box(0,5.24,.99,13.45,.16,.12,trim)
   }else{
     for(const i of [-1,1]){
-      a.box(i*4.12,5.27,0,5.16,.27,.36,wood)
-      a.box(i*1.53,5.22,0,.22,.28,1.31,trim)
+      shell.box(i*4.12,5.27,0,5.16,.27,.36,wood)
+      shell.box(i*1.53,5.22,0,.22,.28,1.31,trim)
     }
     a.id=304
-    a.box(0,5.05,.02,2.77,1.05,.11,bar?0xa12556:clinic?0xc5d6e0:0xd4bd8e)
-    a.box(0,5.72,-.32,2.98,.47,.27,stone)
+    shell.box(0,5.05,.02,2.77,1.05,.11,bar?0xa12556:clinic?0xc5d6e0:0xd4bd8e)
+    shell.box(0,5.72,-.32,2.98,.47,.27,stone)
   }
   a.id=0
   // A hanging shade is above its bulb. Do not turn it into a solid
   // floor-to-ceiling column in the furniture height field.
   a.retainFloor()
-  placeLights(a,room,level,home)
+  placeLights(layer,room,level,home)
   return bar||clinic?finishVenue(a,bar):lightRoom(a,decor)
 }

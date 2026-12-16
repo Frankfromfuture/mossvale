@@ -1,6 +1,7 @@
 import {combineSun} from './solar.js'
 import {Art,cream,timber,stone,iron,deep,tint} from './raster.js'
 import {roof} from './architecture.js'
+import {turnArt} from './placement.js'
 import {site,sites,ridgeTag} from './highland.js'
 
 // Permanent additions use the town's tile courses, the same sun angles and actual
@@ -134,12 +135,14 @@ export function raiseBuildings(art,f){
   for(const id of ['coop','fold','glass','orchard','hive','press']){
     if(!f.built[id]||art.additions.has(id))continue
     const o=site[id],a=new Art(244,180,110,100+sites.indexOf(o),true)
+    if(o.removed)continue
+    const model=turnArt(a,o)
     a.id=ridgeTag+sites.indexOf(o)
     // The empty ground at z=0 receives every outdoor sun angle.
     a.z.fill(0)
-    if(id==='glass')winterGarden(a)
-    else if(id==='coop'||id==='fold')alpineBarn(a,id==='coop')
-    else smallProject(a,id)
+    if(id==='glass')winterGarden(model)
+    else if(id==='coop'||id==='fold')alpineBarn(model,id==='coop')
+    else smallProject(model,id)
     a.finish()
     const [x,y]=art.at(o.x,o.y)
     for(let v=0;v<a.h;v++)for(let u=0;u<a.w;u++){

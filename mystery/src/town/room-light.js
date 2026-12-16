@@ -19,7 +19,9 @@ export function placeLights(a,room,level,home){
     a.bulbs.length=0
     for(const d of [-1,1])add('neon',d*4.05,-3.88,2.55,d<0?1:0)
     for(const j of [-1,0,1])add('neon',-6.02,j*3.39,3.66,j?0:1)
+    a.id=301
     add('neon',main.x,main.y+main.d*.5+.12,1.18,0)
+    a.id=0
     add('neon',0,-3.96,2.96,2)
     return
   }
@@ -27,7 +29,9 @@ export function placeLights(a,room,level,home){
     home.shelf.forEach((item,i)=>{
       if(item==='lamp'){
         const [x,y,z]=shelfAt[i]
+        a.id=i<3?301:i===5?302:303
         add('reading',x,y,z+.98)
+        a.id=0
       }
     })
   }else{
@@ -120,7 +124,7 @@ export class RoomLight{
     this.clinic=b.id==='clinic'
     this.dining=['fondue','pizzeria','quaygrill'].includes(b.id)
     this.sources=a.bulbs.map(({kind,at:[x,y,z],group})=>{
-      const point=room.world({x,y}),radius=ranges[kind]
+      const point={x:b.x+x*b.scale,y:b.y+y*b.scale},radius=ranges[kind]
       return {kind,x,y,localZ:z,group,power:powers[kind],invRadius:1/(radius*radius),
         point,z:z*b.scale,radius:radius*b.scale,casters:[],indoor:this}
     })

@@ -3,6 +3,7 @@ import {FarmUI} from './farm-ui.js'
 import {calendarName,capacity} from './farm.js'
 import {sites} from './highland.js'
 import {ResidentUI} from './resident-ui.js'
+import {LayoutEditor} from './layout-editor.js'
 import {SlowLife} from './slow.js'
 import {TownAudio} from './town-audio.js'
 import {icon,weatherIcon,gameArt} from './sprites.js'
@@ -215,6 +216,7 @@ function exitRoom(){
 }
 let requestOnArrival
 function go(b,direct=false,invitation){
+  if(b.removed||b.house?.removed)return toast('这个地点已移除')
   if(!s.speed){
     if(b===objects[seaside]){
       if(ui.open)ui.close()
@@ -238,7 +240,8 @@ function go(b,direct=false,invitation){
   if(b.type&&!view.followAt)view.follow=true
   // A street tap takes the walker through the door to the first service
   // point. Map directions still stop at the entrance.
-  life.visit(direct&&b.type==='house'?rooms[b.i].fixtures[0]:b)
+  const first=direct&&b.type==='house'?rooms[b.i].fixtures[0]:null
+  life.visit(first?.removed?rooms[b.i].entry:first||b)
   if(invitation)requestOnArrival={person:b,invitation}
   if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
@@ -339,10 +342,17 @@ function activateBadge(person,entry){
 }
 const heads=new Overhead(ui,activateBadge)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
+const editor=ui.app.editor=new LayoutEditor(ui,()=>view,()=>{
+  address()
+  cameraMoved=true
+  view.draw(life,elapsed)
+  heads.update(view,life)
+})
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
 const version=$('town-version')
 function showTitle(resume,pan){
+  editor.lock()
   release()
   heads.clear()
   $('stage').inert=true
@@ -383,6 +393,7 @@ function finishEntry(){
   view.layout(view.mapZoom===.5)
   syncZoom()
   $('town-hud').hidden=false
+  editor.render()
   address()
   $('indoors').hidden=!room
   view.draw(life,elapsed)
@@ -414,7 +425,8 @@ document.addEventListener('click',e=>{
   if(!title.hidden&&!title.contains(e.target))return
   const action=e.target.closest('[data-act]:enabled')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
-  if((view||!title.hidden)&&action&&acts[action]&&!ui.open){
+  if((view||!title.hidden)&&action&&acts[action]&&!ui.open&&!editor.busy){
+    if(editor.selected&&!zoomStops[action]&&action!=='zoomMenu')editor.clear()
     if(s.speed&&mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
     if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
     beep(587,.064)
@@ -425,6 +437,7 @@ function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(editor.busy)return
   const c=e.code
   if(!e.repeat)audio.unlock()
   if(c==='Escape'&&zoomToggle.getAttribute('aria-expanded')==='true'){closeZoomMenu();return}
@@ -452,6 +465,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   endPreview()
+  if(c==='Escape'&&editor.selected){editor.clear();return}
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
   if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
@@ -496,7 +510,7 @@ window.addEventListener('keydown',e=>{
   if(c==='KeyE'){
     const entries=room?[...room.floors[storey].fixtures,...life.townsfolk.filter(p=>view.visible(p))]:[...life.townsfolk.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
     const score=a=>dist(a.door||a,life.hero)
-    const a=entries.sort((a,b)=>score(a)-score(b))[0]
+    const a=entries.filter(a=>!a.removed).sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')
   }
 })
@@ -538,14 +552,14 @@ function pointAt(e){
   return e.target.closest('.overhead')?.subject??view.hit(life,canvasXY(e),e.pointerType!=='mouse')
 }
 function press(e){
-  if(!view||ui.open||e.button!==0)return
+  if(!view||ui.open||editor.busy||e.button!==0)return
   if(slow.mode==='quiet'){slow.exitMode();return}
   if(ui.anchor)ui.close()
   canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
   clearTimeout(hoverTimer);waiting=null
   const local=s.speed&&mini&&!mini.over&&!pointers.size&&!e.target.closest('.overhead')&&mini.contains(view,canvasXY(e))
-  const hit=s.speed&&!local&&!slow.mode&&!pointers.size?pointAt(e):null
+  const hit=(s.speed||editor.enabled)&&!local&&!slow.mode&&!pointers.size?pointAt(e):null
   const entry=e.target.closest('.overhead')?hit?.chatter:null
   pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:!local})
   showHover(hit)
@@ -594,9 +608,9 @@ function move(e){
     return
   }
   if(p)return drag(e,p)
-  if(!s.speed||slow.mode||e.pointerType!=='mouse')return
+  if(!s.speed&&!editor.enabled||slow.mode||e.pointerType!=='mouse')return
   const hit=pointAt(e)
-  if(!mini)preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
+  if(!mini&&!editor.enabled)preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
   showHover(hit)
   canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
 }
@@ -615,6 +629,7 @@ function lift(e){
   drag(e,p)
   canvas.style.cursor='grab'
   endPreview()
+  if(!p.moved&&!mini&&!slow.mode&&editor.click(p.hit,canvasXY(e)))return
   if(!s.speed)return
   if(!p.moved&&mini)leaveGame(true)
   if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);activateBadge(p.hit,p.entry)}
@@ -630,7 +645,7 @@ canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open||editor.busy){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now
@@ -672,6 +687,7 @@ function animate(now){
   slow.plant()
   if(view.drift)view.drift.time+=dt
   if(view.preview&&!view.visible(view.preview.person))endPreview()
+  if(editor.selected?.house&&(editor.selected.house!==life.room?.house||editor.selected.level!==life.hero.level))editor.clear()
   view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)
   audio.ambience?.update(life,climate(s),view.birds.visible)

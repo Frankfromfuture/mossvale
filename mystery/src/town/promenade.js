@@ -142,13 +142,15 @@ export function valleyDetails(A,{pennants,skiff,fence,pot,crate}){
     pot(A,p.x,p.y,0,A.pick(flowers))
   }
   for(const x of [-65,-43,47,63])skiff(A,x,stream(x),x>0?red:teal)
-  for(const {x,y} of palms){
+  for(const p of palms){
+    const {x,y}=p;A.id=p.tag
     palm(A,x,y,3.4+A.r()*2.3)
     if(x%2){
       A.box(x+1.53,y+2.6,.014,1.06,2.08,.032,A.pick([teal,red,0xe7a230]))
       for(const s of [-1,1])A.box(x+1.53,y+2.6+s*.73,.048,1.07,.14,.018,cream)
     }
   }
+  A.id=0
   for(let i=0;i<198;i++){
     const x=A.r()*136-68
     if(x>0&&x<25)continue

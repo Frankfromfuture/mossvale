@@ -512,3 +512,26 @@
   #town-hud:has(#activity:not([hidden])) .shortcuts b{display:none}
   #town-hud:has(#activity:not([hidden])) #farm-toggle{bottom:34px}
 }
+
+/* The layout tools leave the middle of the map free for placement and panning. */
+#game-test{font:500 15px/1.6 var(--ui);color:var(--deep);padding:3px 3px 10px}
+#game-test p{margin:0 0 12px}
+#game-test form,#layout-tools div{display:flex;align-items:center;gap:5px}
+#game-test input{width:0;min-width:0;flex:1;user-select:text;font:600 17px var(--ui);letter-spacing:2px;border:2px solid #b0c8e3;border-radius:15px;background:white;padding:10px 12px;color:var(--deep)}
+#game-test small{color:#ac3530;display:block;margin-top:5px;font-size:14px}
+#game-test button,#layout-tools button{background:var(--blue);border-radius:14px;color:white;min-height:44px;min-width:44px;padding:0 12px;font:700 15px var(--ui);cursor:pointer}
+#game-test [data-restore],#layout-tools [data-edit=cancel],#layout-tools [data-edit=undo],#layout-tools [data-edit=exit],#layout-tools [data-edit=done]{background:#e1ebf8;color:var(--deep)}
+#layout-tools [data-edit=confirm],#layout-tools [data-edit=delete]{background:#af4034}
+#game-test button:disabled{opacity:.48}
+#layout-tools{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--base) + 8px);display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100vw - 14px);width:max-content;padding:6px 7px 6px 15px;background:var(--cream);color:var(--deep);box-shadow:var(--lift);border:2px solid var(--deep);border-radius:22px;font:700 15px/1.4 var(--ui);text-align:center}
+#layout-tools button:hover,#game-test button:hover{filter:brightness(.92)}
+#layout-tools.busy:before{content:"";position:absolute;inset:-100vh -100vw;cursor:wait}
+body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle),body:has(#activity:not([hidden])) #layout-tools,body:has(#layer:not([hidden])) #layout-tools,body:has(#speech:not([hidden])) #layout-tools,body[data-mode] #layout-tools{display:none}
+@media(max-width:735px){
+  #layout-tools{flex-direction:column;gap:6px;padding:8px;bottom:calc(var(--base) + 59px)}
+  body:has(#layout-tools:not([hidden])) #toast{bottom:calc(var(--base) + 158px)}
+  body:has(#layout-tools:not([hidden])) .controls{z-index:5}
+  body:has(#layout-tools:not([hidden])) .controls #scales{bottom:165px}
+  #layout-tools button{padding:0 clamp(6px,2.25vw,11px)}
+  .setting-tabs button{font-size:14px;padding-inline:2px;white-space:nowrap}
+}

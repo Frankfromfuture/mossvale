@@ -1,3 +1,4 @@
+import {relative} from './placement.js'
 import {emitter,falloff,transmission,castPoint} from './lamp-shadows.js'
 import {W,H,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
@@ -10,11 +11,11 @@ import {farmGate,pathLights} from './highland.js'
 // Share the exact locations and brightness between the ground pass and
 // the depth-tested glass. Decorative posts never consume a saved object ID.
 const farmhouse=houses.find(b=>b.id==='farmstead')
-const porch=[-1,1].map(side=>({x:farmhouse.x+side*1.08,y:farmhouse.y+farmhouse.d/2+.21,z:2.04}))
+const porch=[-1,1].map(side=>({get x(){return relative(farmhouse,side*1.08,farmhouse.d/2+.21).x},get y(){return relative(farmhouse,side*1.08,farmhouse.d/2+.21).y},get removed(){return farmhouse.removed},z:2.04}))
 const lamps=objects.filter(o=>o.kind==='lamp')
 function group(key,points,z,bulb,halo,power,spread=1){
   for(const p of points)lamps.push({kind:'lamp',id:key+'-'+p.x+'-'+p.y,i:lamps.length+500,
-    x:p.x,y:p.y,z:p.z??z,bulb,halo,power,spread,group:key})
+    get x(){return p.x},get y(){return p.y},get removed(){return p.removed},z:p.z??z,bulb,halo,power,spread,group:key})
 }
 group('standard',standards,3.85,.32,15,1)
 group('gate',gatePillars,2.87,.51,19,1.04,1.2)
@@ -124,7 +125,8 @@ const signs=houses.filter(b=>b.menu||b.id==='inn')
 // a separate luminous material, so the halo cannot wash out the strokes.
 function signSpill(v,b,rect,night,wet){
   const hotel=b.id==='inn',bar=b.id==='bluehour',k=v.scale
-  const x=b.x+(hotel?.33-b.w/2:0),y=b.y+b.d/2+(hotel?1.19:.83)
+  if(b.removed)return
+  const {x,y}=relative(b,hotel?.33-b.w/2:0,b.d/2+(hotel?1.19:.83))
   const {sx,sy}=v.project(x,y,hotel?hotelSignHeight:bar?4.17:3.91+(b.signLift??0))
   const [left,top,right,bottom]=rect
   const rx=(hotel?17:32)*k,ry=(hotel?46:22)*k
@@ -184,7 +186,7 @@ function lightGlass(view,p,sx,sy,rect,intensity){
 export class StreetLamps{
   constructor(art){
     this.art=art
-    this.sources=lamps.map(p=>source(art,p))
+    this.sources=lamps.filter(p=>!p.removed).map(p=>source(art,p))
     this.windows=art.windows.map(p=>{
       const [u,v]=art.at(p.x,p.y,p.z)
       return emitter({...p,from:0,to:0},u,v,art.at(p.x,p.y)[1],true)
