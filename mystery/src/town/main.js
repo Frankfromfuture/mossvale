@@ -1,3 +1,4 @@
+import {guestHouses} from '../../shared/town-visitors.mjs'
 import {FarmUI} from './farm-ui.js'
 import {calendarName,capacity} from './farm.js'
 import {sites} from './highland.js'
@@ -184,7 +185,7 @@ function address(){
   $('address').textContent=room?.house.name||''
   const count=room?.floors.length||0
   $('storey').hidden=count<2
-  $('storey').textContent=(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':'')
+  $('storey').textContent=(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
   $('upstairs').hidden=storey+1>=count
   $('downstairs').hidden=!storey
   save()

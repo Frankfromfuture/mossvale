@@ -162,7 +162,7 @@ export function createTownChat({provider,production=false,request}){
       const editing=input.profile?.id===input.id&&typeof input.id==='string'
       custom=editing?profile(input.profile):null
       if(editing&&!custom)return send(400)
-      npc=custom?townPerson(custom):cast.get(input.id)??visitingSpeaker(input.id,input.state.visitorJob)
+      npc=custom?townPerson(custom):cast.get(input.id)??visitingSpeaker(input.id)
       if(!npc)return send(400)
       topic=input.topic
       if(topic!==undefined&&topic!=='wish'&&topic!=='news')return send(400)
@@ -196,7 +196,7 @@ export function createTownChat({provider,production=false,request}){
     const timer=setTimeout(cancel,22000)
     try{
       const family=kinship(npc.id)&&input.state.family
-      const signature=custom||family?createHash('sha256').update(JSON.stringify([custom,family?.name,family?.home])).digest('hex'):npc.visitor?npc.job:''
+      const signature=custom||family?createHash('sha256').update(JSON.stringify([custom,family?.name,family?.home])).digest('hex'):npc.visitor&&Number.isSafeInteger(input.state.trip?.arrival)?String(input.state.trip.arrival):''
       const historyKey=npc.visitor||cast.has(npc.id)?npc.id:'legacy'
       const history=turns.get(historyKey)
       const previous=signature===history?.signature?history.messages:[]

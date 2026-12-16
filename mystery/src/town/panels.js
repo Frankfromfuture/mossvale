@@ -1,3 +1,4 @@
+import {guestThought} from './caravans.js'
 import {menus} from './dining.js'
 import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
@@ -272,7 +273,7 @@ export class Panels{
     const chat=()=>{
       const recent=p.book.chats?.[0]
       const news=recent?'刚才和'+recent.name+'聊起了'+recent.topic+'。'+(recent.started?recent.first:recent.reply):
-        guest?'今天我在'+p.trail.name+'转了转，想买点'+title(w)+'带回去。':'我今天还想去一趟'+byId[p.visit].name+'，你也去看看吧。'
+        guest?guestThought(life,p,climate(s)):'我今天还想去一趟'+byId[p.visit].name+'，你也去看看吧。'
       this.dialogue.ask('news',page==='news'?p.line:news,page==='news')
     }
     const sell=()=>{
@@ -358,7 +359,7 @@ export class Panels{
         button('送礼',offerGift)+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }
     const relation=p.profile?.details?.tie??p.profile?.tie
-    this.at(p,()=>({title:esc(p.name),detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,
+    this.at(p,()=>({title:esc(p.name),detail:guest?'来客':[relation,p.job].filter(Boolean).join(' · '),heart:guest?null:s.hearts[p.id]||0,
       chat:true,onTopic:menu,html:para(esc(line))+actions(choices())}))
     if(invitation)invite(invitation)
   }

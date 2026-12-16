@@ -25,10 +25,9 @@ for(const [name,x] of [['西湾拾贝滩',-63],['椰湾沙滩',-8],['东湾拾�
   loop('海滩',name,[...xs.map(x=>[x,shore(x)-2.5]),...xs.reverse().map(x=>[x,shore(x)-7])])
 }
 
-const visitorInterests=['美食','花草','运动','散步','闲逛','看海','音乐']
 export function habits(p){
-  const info=p.profile,traits=info?.details?.traits||info?.traits?.join(' ')||''
-  const likes=[info?.details?.likes,info?.likes?.join(' '),visitorInterests[p.lane],p.visit,p.want,p.job].join(' ')
+  const info=p.profile,traits=p.personality||info?.details?.traits||info?.traits?.join(' ')||''
+  const likes=[info?.details?.likes,info?.likes?.join(' '),p.likes,p.visit,p.want,p.job].join(' ')
   const outgoing=/外向|活泼|热闹|健谈|幽默/.test(traits)?true:/安静|内向|寡言|慢热|疏离/.test(traits)?false:
     voices[residents[p.i]?.name]?.mbti.startsWith('E')??hash(p.i,37)<.5
   return {outgoing,likes}

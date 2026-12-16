@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.21** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.22** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -33,17 +33,19 @@
 
 点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
-名册里有 24 位居民和 32 位来客。点居民头像，选「编辑人物 → 日常」，就能从 46 种职业里挑选工作。点来客头像后直接选「编辑职业」。下拉框旁会显示工作地点、班次和日薪。
+24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
-每个人都有自己的钱包。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。午饭和晚饭错开吃，有人回家做饭，有人挑还有空位的餐馆。
+32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。山雀旅店、松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑的楼上留作客房。名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
 
-图书馆、杂货店等 16 处住家的一楼照常营业。沿木梯上二楼，点厨房或餐桌就能看看谁在做饭。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
+居民各自保管工资。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。午饭和晚饭错开吃，有人回家做饭，有人挑还有空位的餐馆。
+
+23 处住宅分布在图书馆、杂货店等建筑楼上，一楼照常营业。沿木梯上二楼，点厨房或餐桌就能看看谁在做饭。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
 
 老路和冬仔是父子，方婶和温棠是母女，乔木和莫笛是兄弟，苏页和七月是姐妹。四家人分别住在东门车站、暖泉浴场、桥头咖啡馆和旧河图书馆楼上。家人之间的交情是 100 分。改住处时，两人一起搬家。晚饭时，一家人会等对方上桌。点开居民资料可以找到家人，在对话里选「更多 → 聊家人」，能听到他们最近聊过的事。
 
 晚饭后，街坊和来客会按性格和喜好挑条路走走。沿街逛、去河边看灯、到公园歇脚，或去海滩吹风。路上碰见熟人，聊完接着走，到点各自回家。去蓝调小酒吧听唱片的人也会错开时间。
 
-在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
+在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从空置住宅中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
 
 点「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
@@ -57,7 +59,7 @@
 
 点居民或来客，走到身边就能说话。点对话框左上角的头像就能查看人物资料，返回后可接着聊。两人闲聊时，点谁的头像就看谁的资料。可以直接打字，或点「聊天」问近况。点「销售」听报价，选好物品，等对方确认成交，铜币就会到账。点「喝茶」或「散步」，等对方答应再一起行动。收起气泡会取消尚未执行的动作。切换选项时，写到一半的话会留在输入框。
 
-每人每天买一份。来客挑自己想要的东西，比当天的收购价多给 3 枚铜币。居民按当天的收购价买心仪的物品或口粮。销售和送礼各算各的，帮忙办心愿时选「交给对方」。
+每人每天买一份。来客挑自己喜欢的东西，每颗星在当天收购价上加 1 枚铜币。居民按当天的收购价买心仪的物品或口粮。销售和送礼各算各的，帮忙办心愿时选「交给对方」。
 
 点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。离线版也可以聊近况、做买卖和结伴。
 
@@ -73,7 +75,7 @@
 
 全镇 54 栋建筑的 88 个楼层各有不同的布置。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
-镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点晒台收衣，点楼身或大门进旅店。点树上的苹果、钓竿、渡口的小船或码头的钟就能玩。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。37 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点晒台收衣，点楼身或大门进旅店。点树上的苹果、钓竿、渡口的小船或码头的钟就能玩。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -175,7 +177,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.21** · [Full changelog](CHANGELOG.md)
+Current version **0.7.22** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -199,15 +201,17 @@ The camera zooms in to 2× when you talk to a resident. Close the speech bubble 
 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
-The directory also lists 32 visitors. Choose 编辑人物 → 日常 for a resident or 编辑职业 for a visitor to select one of 46 occupations and preview the workplace, shift and daily rate. Each person earns and spends their own coins. The 生活账本 tab shows work, groceries, meals and outings. Open 朋友 to see who they spend time with.
+The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
-In all 16 residential buildings, business continues downstairs. Take the wooden stairs up one floor and tap the kitchen or dining table to see who’s cooking. Residents and visitors pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
+Four of the 32 visitors arrive each day through the east and west gates. They stay one to three nights at the hotel, mountain lodge or one of six other guest houses. The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
+
+In all 23 residential buildings, business continues downstairs. Take the wooden stairs up one floor and tap the kitchen or dining table to see who’s cooking. Residents pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
 
 Lao Lu and his son Dongzai live above the station. Aunt Fang and her daughter Wentang live above the baths. Brothers Qiaomu and Modi share a home above the café, and sisters Suye and Qiyue live above the library. Each pair has a bond of 100. They move together and wait for each other at dinner. Open a resident’s profile to find their relative, or choose 更多 → 聊家人 in conversation to hear what they’ve been talking about.
 
 Meal times vary. Some people cook at home, while others pick a restaurant with seats available. Visits to the jazz bar are staggered, too. Residents and visitors choose walks through the streets and parks, along the river or down on the beach. Their interests and personalities shape the route. They stop to rest, pick up the walk after a chat and head home at bedtime.
 
-Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
+Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from vacant homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 
 Open 生活 with L to sit by the river, invite someone for a walk or a boat ride, or have tea at home. Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
 
@@ -220,7 +224,7 @@ A yellow arrow marks your position. Tap a resident’s activity icon to chat. He
 
 Tap a resident or visitor to walk over and talk. Tap their portrait to open their profile, then return to the conversation with your draft intact. In a conversation between two neighbors, each portrait opens its own profile. Type a message or choose 聊天 to ask how they are. Choose 销售 to hear an offer, then pick one item to sell. The payment goes through after the buyer answers. Select 喝茶 for tea or 散步 for a walk. Closing the bubble cancels a pending action. The message box keeps your draft as you browse options.
 
-Each character buys one item per day. Visitors pay three coins above the daily price for a specific item. Residents buy a favorite item or food at the daily price. Gifts and errands have their own dialogue choices.
+Each character buys one item per day. Visitors offer one extra coin per star for a preferred item. Residents buy a favorite item or food at the daily price. Gifts and errands have their own dialogue choices.
 
 Choose 问心愿 to hear a resident’s request before you agree. Preset topics, trades and outings work offline.
 
@@ -236,7 +240,7 @@ Look for the pink BAR sign just north of the fountain in Clock Tower Square. Try
 
 Each of the 88 floors across 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 
-The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the terrace to collect the laundry or the front door to enter the inn. Tap an apple, a fishing rod, a moored boat or the quay bells to play in place. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 37 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the terrace to collect the laundry or the front door to enter the inn. Tap an apple, a fishing rod, a moored boat or the quay bells to play in place. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

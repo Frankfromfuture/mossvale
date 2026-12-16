@@ -1,6 +1,7 @@
+import {impressions} from '../shared/town-visitors.mjs'
 import {kinship} from '../shared/town-family.mjs'
-import {traits,ties,nowDoing,careers,homes,validName} from '../shared/town-special.mjs'
-import {residents,voices,workLines,title,weather,memoryText,keepsakes,pastimes,dayVisitors,anecdotes} from '../shared/town-residents.mjs'
+import {traits,ties,nowDoing,homes,validName} from '../shared/town-special.mjs'
+import {residents,voices,workLines,title,weather,memoryText,keepsakes,pastimes,dayVisitors} from '../shared/town-residents.mjs'
 
 const places={
   mill:'风车磨坊',school:'杉树小学',inn:'山雀旅店',stars:'北山天文台',wood:'榉木工坊',
@@ -10,12 +11,24 @@ const places={
 }
 export const cast=new Map(residents.map(p=>[p.id,{...p,...voices[p.name],workplace:places[p.work],visitPlace:places[p.visit]}]))
 const visitors=new Map(dayVisitors.map(p=>[p.id,p]))
-export function visitingSpeaker(id,job){
+export function visitingSpeaker(id){
   const p=visitors.get(id)
-  if(!p)return null
-  const role=typeof job==='string'&&Object.hasOwn(careers,job)?job:p.job
-  const [kind,story,want]=anecdotes[p.lane]
-  return {...p,visitor:true,job:role,workTask:careers[role][1],kind,story,want}
+  return p?{...p,visitor:true}:null
+}
+const innNames={...homes,print:'山色版画社',chimes:'听风小屋',sails:'白帆铺',lens:'潮汐照相馆',kiln:'赤陶窑'}
+function guestMemory(p,state,today){
+  const {here,last,air,crowd,feeling}=impressions(p,state)
+  const trip=state.trip||{}
+  const remaining=trip.departure-((today-1)*1440+state.minute)
+  const timing=Number.isSafeInteger(trip.departure)&&Math.abs(remaining)<(p.nights+1)*1440?
+    remaining<=0?'正准备离镇。':'打算第'+(Math.floor(trip.departure/1440)+1)+'天'+Math.floor(trip.departure%1440/60)+'点'+trip.departure%60+'分启程。':''
+  return [
+    '你是到青苔镇短住的游客'+p.name+'，'+p.gender+'，'+p.age+'岁，住在'+innNames[p.home]+'楼上，停留'+p.nights+'晚。'+timing,
+    '你喜欢'+p.likes+'。性格'+p.personality+'。'+(p.stars<=2?'这次出门精打细算。':p.stars>=4?'遇到喜欢的体验舍得花钱。':'花钱看合不合心意。'),
+    '你对小镇的印象来自亲历。'+[air,here,crowd,trip.festival===true?'镇上在过河灯节':'',last?'这趟还记得'+last:'',feeling].filter(Boolean).join('。'),
+    '先回应玩家，聊到小镇时挑一处细节，说说它哪里合你心意，或让你有点遗憾。用自己的话讲，保留游客视角，别给自己安排本地职业，也别报星级。',
+    state.bought===true?'今天已经向玩家买过东西。':'想买一份'+title(p.want)+'，只有谈到买卖时才提起，价格看游戏里的报价。'
+  ]
 }
 const routines={shop:'采购明天的口粮',meet:'和街坊小聚',leisure:'忙完了在休闲',evening:'晚饭后放松',outing:'应邀参加小聚'}
 const activities={home:'回家休息',fair:'参加河灯会',early:'吃早饭',rain:'避雨雪',play:'去玩一会儿',lunch:'吃午饭',visit:'去街坊家串门',dinner:'吃晚饭',walk:'散步'}
@@ -66,7 +79,8 @@ export function rolePrompt(p,state,topic){
   const hour=Math.floor(minute/60)
   const custom=p.profile
   const today=Number.isInteger(state.day)&&state.day>0&&state.day<1e6?state.day:1
-  const activityNow=typeof state.routine==='string'&&Object.hasOwn(routines,state.routine)?routines[state.routine]:custom&&!cast.has(p.id)&&!state.routine?nowDoing(custom,minute,today,sky)[3]:''
+  const visiting={sight:p.interestTask,leisure:'逛小镇',departure:'走向镇口',evening:'在镇上放松',sleep:'回客房休息',night:'在客房休息'}
+  const activityNow=p.visitor&&Object.hasOwn(visiting,state.routine)?visiting[state.routine]:typeof state.routine==='string'&&Object.hasOwn(routines,state.routine)?routines[state.routine]:custom&&!cast.has(p.id)&&!state.routine?nowDoing(custom,minute,today,sky)[3]:''
   const task=activity?'正和玩家在一起，共同经历是'+activity:activityNow?(phase==='fair'?'参加河灯会':activityNow):phase==='work'?p.workTask||workLines[p.i]:activities[phase]||'在镇上闲逛'
   const wish=['对方尚未接下','对方已经接下','对方已经完成'][favour]
   const item=({turnip:'樱桃萝卜',rock:'石料'})[p.want]||title(p.want)
@@ -75,11 +89,7 @@ export function rolePrompt(p,state,topic){
     :topic==='news'
       ? '玩家关心你近来过得怎样。挑一件和你有关的小事，说出一个具体细节和自己的感受。可以从刚才聊的事、手头工作、天气或熟人里挑一个切入。再问时接着讲新进展，别复述前一句。先别托人办事，别把闲聊说成行程预告。'
       : ''
-  const persona=p.visitor?[
-    '你是来青苔镇的'+p.kind+'，叫'+p.name+'，平时做'+p.job+'。你和玩家已经打过招呼。',
-    '你在镇上看到的事：'+p.story+' 顺着玩家的话往下聊，别反复讲同一件事。',
-    state.bought===true?'今天已经向玩家买过东西。':'你想买一份'+item+'。只有谈到买卖时才提起，价格看游戏里的报价。'
-  ]:custom?[
+  const persona=p.visitor?guestMemory(p,state,today):custom?[
     '你是青苔镇的一位虚拟街坊。'+(custom.age?custom.age+'岁。':'')+(custom.gender==='不设定'?'':'性别'+custom.gender+'。')+
       (custom.details?'根据人物资料里的关系、性格、职业、爱好和日常来回应，没写的关系保持自然的邻里分寸。':
         '职业是'+custom.job+'，喜欢'+custom.likes.join('、')+'。你和玩家的关系是「'+custom.tie+'」。')+(ties[custom.tie]||''),

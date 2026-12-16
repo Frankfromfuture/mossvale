@@ -1,4 +1,4 @@
-import {homes} from '../../shared/town-special.mjs'
+import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
 const details={
@@ -31,7 +31,7 @@ export function floorPlan(b){
   const note=count>1?{x:5.18*hand,y:0,w:2.1,d:4.32}:plan.desk
   const corners=[-1,1].map(sign=>({x:sign*5,y:3.76,w:1.82,d:1.52}))
   // The floor above the public counter is the shared living area.
-  const kitchen=Object.hasOwn(homes,b.id)?{
+  const kitchen=residentHomes.includes(b.id)?{
     level:1,
     counter:{x:-4.25*hand,y:3.85,w:3.5,d:1.5},
     table:corners.find(o=>o.x*hand>0)

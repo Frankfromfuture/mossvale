@@ -7,11 +7,11 @@ import {action} from '../src/town/action-icons.js'
 import {families} from '../shared/town-family.mjs'
 import {chatFacts} from '../src/town/company.js'
 import {cast,rolePrompt} from '../server/town-cast.mjs'
-import {lodgings,residentDraft,profile} from '../shared/town-special.mjs'
+import {residentHomes,residentDraft,profile} from '../shared/town-special.mjs'
 import {makeRoom} from '../src/town/room.js'
 
 test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
-  for(const id of lodgings){
+  for(const id of residentHomes){
     const r=rooms[byId[id].i],k=r.kitchen,art=makeRoom(r,k.level)
     assert.equal(k.level,1)
     assert.ok(r.fixtures.some(o=>o.steps===1))
@@ -26,13 +26,18 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
     }
   }
   let life=new Life({minutes:894,mode:0,speed:0,smallTalk:true})
+  assert.equal(new Set(life.people.map(p=>p.home)).size,20)
+  assert.equal(life.people.filter(p=>p.work===p.home).length,18)
+  const moving=residentDraft(life.people[6])
+  moving.details.home='旧河图书馆'
+  assert.equal(life.setResident(profile(moving),{}),false)
   const phase=new Map(),paid=new Map(),complete=[]
   const dinners=new Set()
   let reload
   while(life.s.minutes<1280){
     life.time(1)
     const stoves=new Set()
-    for(const p of life.townsfolk){
+    for(const p of life.people){
       const b=p.book,e=b.errand
       if(p.kin&&b.familyMeal&&!dinners.has(p.id)){
         const q=life.people.find(q=>q.id===p.kin.other)
@@ -89,18 +94,20 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
       life.s.loaded=true
     }
   }
-  console.log(JSON.stringify({homes:lodgings.length,shared:[...dinners],paid:paid.size,cooked:complete.length,reload,steps:phase.get(reload)}))
+  console.log(JSON.stringify({homes:residentHomes.length,shared:[...dinners],paid:paid.size,cooked:complete.length,reload,steps:phase.get(reload)}))
   assert.ok(reload&&complete.includes(reload))
   assert.deepEqual(phase.get(reload),['pick','pay','store','rest','prep','cook','serve','rest'])
-  assert.ok(complete.length>=20)
+  const planned=life.people.filter(p=>p.agenda.rows.find(row=>row.kind==='dinner').atHome)
+  assert.ok(planned.length>=8)
+  for(const p of planned)assert.ok(complete.includes(p.id),p.name)
   assert.deepEqual([...dinners].sort(),families.flatMap(f=>f.members).sort())
   const edit=residentDraft(life.people[21])
   edit.name='小月'
-  edit.details.home='松烟山舍'
+  edit.details.home='云影画室'
   assert.ok(life.setResident(profile(edit),{}))
   life.savePositions()
   const saved=new Life(JSON.parse(JSON.stringify(life.s)))
-  assert.equal(saved.people[12].home,'lodge')
+  assert.equal(saved.people[12].home,'studio')
   assert.deepEqual(saved.s.hearts,{})
   for(const p of saved.people.filter(p=>p.kin)){
     const q=saved.people.find(q=>q.id===p.kin.other)

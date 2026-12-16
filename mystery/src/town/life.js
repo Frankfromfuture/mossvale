@@ -1,9 +1,9 @@
-import {kinship,families} from '../../shared/town-family.mjs'
-import {profile,specialId,townPerson,homes} from '../../shared/town-special.mjs'
+import {kinship} from '../../shared/town-family.mjs'
+import {profile,specialId,townPerson,homes,residentHomes} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
-import {visitors,wander} from './caravans.js'
+import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {station} from './household.js'
 import {nextStop} from './stroll.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
@@ -100,8 +100,8 @@ export class Life {
     this.conversations=[]
     startFarm(s)
     s.accounts={...data?.accounts}
-    this.visitors=visitors(s)
-    for(const p of this.visitors)openBook(s,p)
+    s.visits={...data?.visits}
+    this.visitors=[]
     if(raining(climate(s)))advanceFarm(this,s.minutes,s.minutes,()=>true)
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
@@ -171,9 +171,9 @@ export class Life {
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1},!hasPass(s,p))),...blank(),wait:0,social:0,inside:false}
     })
     s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
-    this.townsfolk=[...this.people,...this.visitors]
-    this.linkFamilies()
-    this.assignBedrooms()
+    this.townsfolk=[...this.people]
+    this.assignHomes()
+    checkIns(this)
     for(const p of this.townsfolk){
       const pos=p.book.position
       if(!pos||!canWalk(pos.x,pos.y))continue
@@ -194,31 +194,42 @@ export class Life {
       p.book.position={x:q.x,y:q.y,level:p.flight?.from??p.level}
     }
   }
-  linkFamilies(moved){
-    for(const {members,home} of families){
-      if(moved&&!members.includes(moved.id))continue
-      const pair=members.map(id=>this.people.find(p=>p.id===id))
-      const shared=moved?.home??pair.find(p=>p.profile)?.home??home
-      for(const p of pair){
-        p.book.links[p.kin.other]=100
-        if(p.home===shared)continue
-        p.home=shared;p.agenda=null;p.phase=null
-        if(p.profile){
-          const name=homes[shared]
-          p.profile={...p.profile,home:name,details:{...p.profile.details,home:name}}
-          this.s.edits[p.id]={...this.s.edits[p.id],...p.profile}
-        }
-      }
+  availableHomes(p){
+    const busy=new Set(this.people.filter(q=>q!==p&&q.id!==p.kin?.other).map(q=>q.home))
+    return residentHomes.filter(id=>!busy.has(id))
+  }
+  moveHome(p,id){
+    p.bedroom=1
+    if(p.home===id)return
+    p.home=id;p.agenda=null;p.phase=null
+    if(p.profile){
+      const name=homes[id]
+      p.profile={...p.profile,home:name,details:{...p.profile.details,home:name}}
+      this.s.edits[p.id]={...this.s.edits[p.id],...p.profile}
     }
   }
-  assignBedrooms(){
-    const occupied=new Map()
-    for(const p of this.townsfolk){
-      const room=rooms[byId[p.home].i],n=occupied.get(room)||0
-      const floor=p.kin?room.kitchen.level:room.floors.length>1?1+n%(room.floors.length-1):0
-      if(p.phase==='home'&&p.bedroom!==floor)p.phase=null
-      p.bedroom=floor
-      occupied.set(room,n+1)
+  assignHomes(){
+    // Keep edited homes where possible. Families reserve one entire floor.
+    // A former guest address or a duplicate goes to a free private flat.
+    const free=new Set(residentHomes),groups=new Map()
+    for(const p of this.people){
+      const key=p.kin?.family.members[0]||p.id
+      if(!groups.has(key))groups.set(key,[])
+      groups.get(key).push(p)
+      if(p.kin)p.book.links[p.kin.other]=100
+    }
+    const defaults=new Set(residents.map(p=>p.home))
+    const edited=group=>group.find(p=>p.profile&&residentHomes.includes(p.home))
+    const priority=group=>Number(!!edited(group))+Number(!!group[0].kin)*2
+    for(const group of [...groups.values()].sort((a,b)=>priority(b)-priority(a))){
+      const base=residents[group[0].i]?.home
+      const home=[edited(group)?.home,base,...[...free].filter(id=>!defaults.has(id)),...free].find(id=>free.has(id))
+      free.delete(home)
+      for(const p of group){
+        this.moveHome(p,home)
+        const pos=p.book.position
+        if(pos?.level&&roomAt(pos)?.house.id!==home)delete p.book.position
+      }
     }
   }
   setResident(info,custom){
@@ -226,12 +237,12 @@ export class Life {
     if(!p||this.people.some(q=>q!==p&&q.name===info.name))return false
     if(p.i===residents.length&&this.s.favours[p.id])info={...info,errand:p.want}
     const look=overrides(custom),next=townPerson(info)
+    if(!this.availableHomes(p).includes(next.home))return false
     for(const q of this.people)if(q.friend===p.name)q.friend=info.name
     this.s.edits[p.id]={...info,look}
     Object.assign(p,next,appearance(info,look),{agenda:null})
     p.book.job=p.job
-    this.linkFamilies(p)
-    this.assignBedrooms()
+    if(p.kin)this.moveHome(this.people.find(q=>q.id===p.kin.other),p.home)
     this.routeNPCs()
     return true
   }
@@ -287,7 +298,7 @@ export class Life {
         next=s.minutes+2
       this.advancePeople(next-s.minutes)
       s.minutes=next
-      for(const p of this.townsfolk)payroll(p,next)
+      for(const p of this.people)payroll(p,next)
     }
     this.routeNPCs()
     advanceFarm(this,old,end,t=>raining(climate(s,t)))
@@ -334,10 +345,15 @@ export class Life {
     return i<0
   }
   routeNPCs(reset=false){
+    checkIns(this)
     const slot=programme(this.s),wet=shelter(climate(this.s))
     const waiting=this.target?.conversation
     for(const p of this.townsfolk){
-      rollDay(this.s,p)
+      if(p.type==='visitor'){
+        if(p.book.day!==day(this.s)){
+          p.book.day=day(this.s);p.book.done={};delete p.book.meals
+        }
+      }else rollDay(this.s,p)
       if(p.chatter&&(waiting?.p===p||waiting?.q===p))continue
       if(p===this.company?.person||this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
@@ -346,7 +362,8 @@ export class Life {
       }
       if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
       const spot=p.outing?.spot
-      const {phase,task,place:goal,kind,atHome,cheap,stage,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet,this.townsfolk)
+      const {phase,task,place:goal,kind,atHome,cheap,stage,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:
+        p.type==='visitor'?visitPlan(this.s,p,wet,this.townsfolk):current(this.s,p,wet,this.townsfolk)
       if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
       if(!reset&&stage==='pay'&&p.stage==='pick'&&p.to===goal&&p.activity===kind){
         p.stage=stage;p.task=task;continue
@@ -369,6 +386,8 @@ export class Life {
     p.targetLevel=p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
     if(p.stroll){
       p.to=p.destination=nextStop(this,p,true)
+    }else if(p.activity==='departure'){
+      p.destination=dest
     }else if(stage&&stage!=='empty'&&stage!=='rest'){
       p.destination=station(p,this.townsfolk)
     }else if(dest.event){
@@ -458,7 +477,6 @@ export class Life {
     for(const p of this.townsfolk){
       if(p.chatter||p===this.company?.person)continue
       if(this.target===p||this.speaker===p){p.walking=false;continue}
-      if(p.activity==='tour'&&p.book.done.tour)continue
       let present=minutes
       if(p.path.length){
         const pace=p.pace
@@ -474,7 +492,8 @@ export class Life {
         continue
       }
       p.inside=!!roomAt(p)
-      attend(this,p,present)
+      if(p.type==='visitor')guestArrival(this,p)
+      else attend(this,p,present)
       // Consume only the time left after arrival. Conversations pause both
       // the route and the stop timer. The next agenda row ends the walk.
       while(p.stroll&&(p.wait-=present)<=0){
@@ -487,7 +506,11 @@ export class Life {
         p.walking=false
       }
     }
-    wander(this,sim,walk)
+    if(this.departed){
+      this.visitors=this.visitors.filter(p=>!p.book.left)
+      this.townsfolk=this.townsfolk.filter(p=>!p.book.left)
+      this.departed=false
+    }
   }
   stepTown(dt){
     if(this.s.speed)this.time(dt*1.6)

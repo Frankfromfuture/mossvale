@@ -600,3 +600,11 @@ body[data-mode=quiet] #c{cursor:none!important}
 .dialog.street-chat .actions button{flex:1;min-height:45px}
 .street-chat .actions .chat-choice{flex-basis:100%;justify-content:flex-start;text-align:left}
 .guest-agenda .action-art,.meta .action-art{width:19px;height:19px;margin-right:4px}
+
+.dialog.visitor-card{width:min(100%,426px)}
+.visitor-facts{margin:12px 0;color:#49331e}
+.visitor-facts>div{display:flex;align-items:baseline;gap:8px;padding:9px 4px;border-bottom:1px dashed #b48c57}
+.visitor-facts dt{color:#754127;flex:none;font-size:14px}
+.visitor-facts dd{margin-left:auto;text-align:right;font-weight:600;font-size:15px}
+.visitor-stars{color:#a15a0b;font-size:20px;letter-spacing:3px}
+@media(max-width:380px){.visitor-facts dd{font-size:13px}}

@@ -35,7 +35,7 @@ export const residents=[
  ['莫笛','乐手','hall','cafe','bread','码头那四口钟，敲得好能跟汽笛和声。','排练赶不上吃饭，给我留个面包吧。',0x8a3740],
  ['周圆','球场看守','station','school','apple','刮风时把球打低一点，过网就好。','跟孩子们跑了一下午，嘴里干得能冒火，来个苹果吧。',0x2d84a2]
 ].map(([name,job,work,visit,want,line,request,color],i)=>({i,name,job,work,visit,want,line,request,color,type:'person',id:'p'+i,
-  home:kinship('p'+i)?.family.home??['inn','school','bath','bee','inn','bread','books','station','clinic','bee','flower','cafe','books','shop','station','beacon','fish','bath','boat','shop','inn','lodge','inn','shop'][i]}))
+  home:kinship('p'+i)?.family.home??['mill','school',null,'stars','wood','bread','hall','post','clinic','bee','flower',null,null,'shop',null,'beacon','fish',null,'boat','nursery',null,null,null,'go'][i]}))
 export const workLines=['筛麦子','备课','换床单','擦镜片','修椅子','揉面','校钟','分信','整理药柜','照看蜂箱','剪花枝','煮咖啡','给书贴签','理货','查时刻表','擦灯罩','洗菜','叠毛巾','补船缝','挑果子','练滑板','画速写','排练','捡球']
 
 // Stored events use fixed vocabulary shared by the diary and the model prompt.
@@ -83,21 +83,4 @@ export const voices={
   周圆:voice('ESFJ','开朗好胜，见有人落单就想把人拉进队里。比输球更怕队友泄气。','随身带着那只缝过两次的旧球。收场后常陪新手练最后十次传球。','像在场边鼓劲，先肯定一个小进步，再给一个具体建议。说起比赛很有劲。')
 }
 
-// The street and the dialogue service use the same stable day-visitor ids.
-const visitorNames='麦芽 云婶 陶青 松露 芋头 阿绿 小檀 银禾 叶婆婆 荞子 贝安 蓝溪 乔风 陆岩 南星 满枝 初九 文杏 阿槐 桃夭 兰姨 七巧 乌米 季川 飞絮 远山 竹芽 米糕 栗伯 莲生 石榴 星子'.split(' ')
-export const anecdotes=[
- ['逛集的邻居','我闻着烤面包的香味找过来的。路边蓝棚子收货，今天的价钱写在牌上。','bread'],
- ['换种人','种子晒足太阳才好收。每季初十来赶集，记得给自己留一份当季展品。','wheat'],
- ['采石客','矿道正中常有铜，沿着那条矿脉往上凿，最北一排有下层的路。','rock'],
- ['赶车人','昨晚的货我天没亮就拉走了，账写在信箱里。还想搭车去哪里？','apple'],
- ['远足客','沿农庄门前的路往东走，就能闻到摊上的麦饼香。','turnip'],
- ['海边的客人','钓上来的鱼加几片薄荷，正好够煮一锅汤。','fish'],
- ['爱听歌的游客','听完公园里的合奏再回去吧。我要给家里的小孩带束花。','flower']
-]
-const trades=['制种师','织工','奶酪师','糕点师','调酒师','果农','牧场工','裁缝','烧烤师','披萨师','陶艺师','花艺师',
-  '矿工','矿工','木匠','护林员','车夫','邮差','车夫','上班族','摄影师','作家','画师','护林员',
-  '船工','厨师','烧烤师','摄影师','乐手','陶艺师','咖啡师','调酒师']
-const laneFor=i=>i<12?i%2:2+Math.floor((i-12)/4)
-export const dayVisitors=visitorNames.map((name,i)=>({
-  id:'roamer'+i,name,job:trades[i],lane:laneFor(i)
-}))
+export {dayVisitors} from './town-visitors.mjs'

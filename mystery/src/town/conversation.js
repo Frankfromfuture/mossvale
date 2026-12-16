@@ -157,7 +157,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     const timeout=setTimeout(()=>controller.abort(),25000)
     const {s}=life
     const state={...chatFacts(life,p),minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
-    if(p.type==='visitor')Object.assign(state,{visitorJob:p.job,bought:life.today('sale-'+p.id)})
+    if(p.type==='visitor')state.bought=life.today('sale-'+p.id)
     const old=[...history.childNodes],reply=begin(text)
     if(!topic){input.value='';app.beep(508,.045)}
     try{

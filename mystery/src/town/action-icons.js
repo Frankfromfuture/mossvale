@@ -116,6 +116,8 @@ const interests=[
   [/歇脚|门厅小聚/,'sit'],[/串门/,'home']
 ]
 export function plannedIcon(p,kind,place,task){
+  if(kind==='departure')return 'flag'
+  if(kind==='sight')return destinations[place.id]||'pin'
   if(kind==='work')return jobs[p.job]||'files'
   return scheduled[kind]||events[place?.kind]?.[0]||interests.find(([match])=>match.test(task))?.[1]||'idle'
 }

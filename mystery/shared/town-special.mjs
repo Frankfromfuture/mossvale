@@ -1,5 +1,6 @@
 // The simulation uses known places and actions. Keep the player's own words
 // separately for the editor, display and the user message in a conversation.
+import {guestHouses} from './town-visitors.mjs'
 import {items,residents,title,voices,workLines} from './town-residents.mjs'
 
 export const genders=['女','男','不设定']
@@ -64,12 +65,15 @@ export const interests={
   下棋:['go','下盘慢棋','apple'],闲逛:['beacon','沿着河岸走走','apple']
 }
 export const clocks=['早起','随小镇作息','晚睡']
-// All original homes plus the three locations used in earlier guest saves.
+// Keep former addresses readable. The editor only offers vacant private homes.
 export const homes={
   inn:'山雀旅店',lodge:'松烟山舍',almanac:'雪线书屋',school:'杉树小学',bath:'暖泉浴场',bee:'蜂蜜小院',
   bread:'麦穗面包房',books:'旧河图书馆',station:'东门车站',clinic:'白桦诊所',flower:'铃兰花铺',
-  cafe:'桥头咖啡馆',shop:'三桥杂货店',beacon:'白石灯塔',fish:'鲈鱼食堂',boat:'小舟船坞'
+  cafe:'桥头咖啡馆',shop:'三桥杂货店',beacon:'白石灯塔',fish:'鲈鱼食堂',boat:'小舟船坞',
+  mill:'风车磨坊',stars:'北山天文台',wood:'榉木工坊',hall:'钟楼市政厅',post:'青鸟邮局',
+  nursery:'青穗种行',go:'松下棋社',studio:'云影画室',cloth:'蓝靛染坊',ranger:'北岭护林站'
 }
+export const residentHomes=Object.keys(homes).filter(id=>!guestHouses.includes(id))
 export const placesOfStay=Object.values(homes)
 export const lodgings=Object.keys(homes)
 export const specialId=/^guest-[a-f0-9]{24}$/

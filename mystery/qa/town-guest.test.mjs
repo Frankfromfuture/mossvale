@@ -38,7 +38,7 @@ test('名册逐人编辑，搬家保留原来的造型和委托，多个标星�
   for(const p of l.people){
     const d=residentDraft(p)
     assert.equal(d.details.home,homes[p.home])
-    if(p.i===7){d.details.home='松烟山舍';d.name='满满'}
+    if(p.i===7){d.details.home='云影画室';d.name='满满'}
     const info=profile(d)
     assert.ok(info,p.name)
     assert.ok(l.setResident(info,{}))
@@ -49,7 +49,7 @@ test('名册逐人编辑，搬家保留原来的造型和委托，多个标星�
   const p=loaded.people[7]
   assert.deepEqual(loaded.s.stars,['p7','p21'])
   assert.deepEqual(loaded.people.map(face),faces)
-  assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','lodge','post','apple'])
+  assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','studio','post','apple'])
   for(const k of ['friends','hearts','favours'])assert.deepEqual(loaded.s[k],old[k])
   assert.equal(profile({...p.profile,details:{...p.profile.details,home:'不存在的房间'}}),null)
 })

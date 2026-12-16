@@ -1,3 +1,4 @@
+import {tripFacts} from './caravans.js'
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
 import {endChat} from './smalltalk.js'
@@ -40,6 +41,8 @@ export function greeting(life,p){
 }
 export function chatFacts(life,p){
   const {s,company:c}=life
+  if(p.type==='visitor')return {day:day(s),routine:p.activity,trip:tripFacts(life,p),
+    shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined}
   const relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
   const family=relative?{id:relative.id,name:relative.name,home:p.home,mealDay:p.book.familyMeal?.day,
     talkDay:p.book.familyTalk?.day,topic:p.book.familyTalk?.index}:undefined

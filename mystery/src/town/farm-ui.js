@@ -238,7 +238,7 @@ export class FarmUI {
     const {s,life}=this,guest=p.type==='visitor'
     if(life.today('sale-'+p.id))return {line:'今天的份我已经买到了。明天再来问问吧。'}
     const wanted=guest?[p.want]:[...new Set([p.want,'bread','apple','turnip'])]
-    const premium=guest?3:0
+    const premium=guest?p.stars:0
     const offers=wanted.map(k=>({k,cost:price(s,k)+premium,day:this.game.d}))
     const affordable=offers.filter(o=>o.cost<=p.book.coins)
     if(!affordable.length)return {line:'我手头只剩 '+p.book.coins+' 枚铜币，今天先不买了。'}

@@ -1,49 +1,146 @@
-import {site} from './highland.js'
-import {survey} from './survey.js'
-import {closest,route} from './world.js'
+import {impressions} from '../../shared/town-visitors.mjs'
+import {byId,closest,dist,roomAt,rooms,mod,inPark,eastPark,sand,bank} from './world.js'
+import {townGates} from './avenues.js'
 import {look} from './wardrobe.js'
-import {residents,dayVisitors,anecdotes} from '../../shared/town-residents.mjs'
-import {farmDay,dateOf} from './farm.js'
+import {residents,dayVisitors} from '../../shared/town-residents.mjs'
+import {farmDay,shopPrice} from './farm.js'
+import {menus} from './dining.js'
+import {stroll} from './stroll.js'
 
-// These are day visitors, outside the permanent roster and its photo slots.
-// Each loop has multiple stops on actual streets, shared with the player.
-const rounds=[
-  [[28,-68],'seedbar','trade',[39,-68],[39,-59],'bistro','parade',[28,-61]],
-  [[21,-70],[28,-72],[34,-70],[42,-70],[40,-63],[34,-63],[33,-68]],
-  [[-45,-70],[-36,-70],[-32,-63],[-30,-57],[-23,-58],[-17,-70],[-30,-70]],
-  [[-15,-56],[-8,-55.5],[-1,-56],[11,-55.5],[17,-57],[25,-56]],
-  [[-7,-5],[4,-5],[7,1],[1,5],[-7,4],[-10,-4]],
-  [[-20,32],[-13,35],[-5,34],[4,35],[14,34],[22,32]],
-  [[39,-5],[46,-5],[52,-6],[51,5],[41,5],[35,3]]
-].map(loop=>loop.map(stop=>{
-  const p=typeof stop==='string'?site[stop].door:survey(...stop)
-  return [p.x,p.y]
+const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0x80a850,0x614764]
+const cycle=8*1440
+// Four staggered arrivals per day. The second booking for a room starts
+// four days later, after the longest (three-night) stay has ended.
+const bookings=dayVisitors.map((guest,i)=>({
+  guest,i,offset:Math.floor(i/4)*1440+456+(i%4)*90+(i%7)*6,
+  gate:townGates[(i+Math.floor(i/4))%2]
 }))
-const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0xe8806b,0x876498,0x80a850,0x614764]
-// Their routes and photo indices stay independent of the resident cast.
-const lodgings=['inn','lodge','almanac','bee','bath','station','flower','books','boat','beacon','shop','fish']
-const lanes=['风谷集','种子摊','矿场','山道','钟楼广场','椰湾沙滩','东街']
-export function visitors(s){
-  return dayVisitors.map(({name,id,job,lane},i)=>{
-    const base=look(residents[(i*7+4)%24]),r=rounds[lane],index=(i*3+farmDay(s))%r.length
-    const [x,y]=r[index],q=closest({x:x+(i%3-1)*.6,y:y+(i%4-2)*.5},true)
-    return {name,id,job,type:'visitor',line:anecdotes[lane][1],want:anecdotes[lane][2],i:i+28,style:{...base,trim:colors[(i+2)%8],hatColor:colors[(i+5)%8]},color:colors[i%8],
-      ...q,lane,index,level:0,yaw:i,step:0,rise:0,path:[],wait:i%5*.7,walking:false,
-      home:lodgings[i%lodgings.length],trail:{...q,name:lanes[lane]}}
-  })
-}
-export function wander(life,dt,walk){
-  const {s}=life,festival=dateOf(farmDay(s)).date===10
-  for(const p of life.visitors){
-    if(p===life.speaker||p===life.company?.person||p.chatter||p.activity!=='tour'||!p.book.done.tour)continue
-    if(life.target===p){p.walking=false;continue}
-    if(p.path.length){walk(p,dt*(1.36+p.i%5*.17));continue}
-    p.walking=false;p.wait-=dt
-    if(p.wait>0)continue
-    const trip=rounds[festival&&p.lane>1&&p.i%2===0?1:p.lane]
-    p.index=(p.index+(p.i%3===0?-1:1)+trip.length)%trip.length
-    const [x,y]=trip[p.index]
-    p.path=route(p,{x:x+(p.i%4-1.5)*.57,y:y+((p.i+p.index)%3-1)*.61},true)
-    p.wait=1.5+(p.i+p.index)%5
+export function checkIns(life){
+  const {s}=life
+  if(s.minutes<life.nextArrival)return
+  life.nextArrival=Infinity
+  for(const {guest,i,offset,gate} of bookings){
+    const arrival=offset+Math.floor((s.minutes-offset)/cycle)*cycle
+    life.nextArrival=Math.min(life.nextArrival,arrival+cycle)
+    const departure=arrival+guest.nights*1440+108+(i%3)*42
+    if(s.minutes>=departure+180||life.visitors.some(p=>p.id===guest.id))continue
+    let book=s.visits[guest.id]
+    if(book?.arrival!==arrival){
+      if(s.minutes>=departure)continue
+      book=s.visits[guest.id]={arrival,day:farmDay(s),coins:(guest.nights+1)*(18+guest.stars*7),done:{}}
+    }
+    if(book.left)continue
+    const models=guest.gender==='女'?[1,3,5,7,8,10,12,17,19,21]:[4,6,11,13,15,18,20,22]
+    const model=guest.age>=60?(guest.gender==='女'?2:9):models[i%models.length]
+    const outfit=look(residents[model])
+    // A fresh game can start partway through a stay.
+    const start=s.minutes-arrival>75?byId[guest.home].door:gate.outside
+    const p={...guest,i:i+28,bedroom:1+Math.floor(i/8)%(rooms[byId[guest.home].i].floors.length-1),type:'visitor',book,arrival,departure,gate,
+      style:{...outfit,hat:guest.age>=60?outfit.hat:i%3===0?'visor':null,hatColor:colors[(i+2)%colors.length],
+        coat:i%2?'pack':'scarf',prop:guest.age>=60?'cane':'pack',trim:colors[(i+3)%colors.length]},color:colors[i%colors.length],...closest(start,true),
+      level:0,rise:0,path:[],wait:0,walking:false,step:0,yaw:1}
+    life.visitors.push(p)
+    life.townsfolk.push(p)
   }
+}
+export function checkOut(life,p){
+  if(dist(p,p.gate.outside)>1.5)return
+  p.book.left=true
+  delete p.book.position
+  life.departed=true
+}
+const cafes=['bread','fish','fondue','pizzeria','quaygrill']
+const prices={...menus,fish:['soup'],bread:['bread'],cafe:['tea'],flower:['flower'],books:['book']}
+// Prices, crowding and preferences affect the destination. A booking
+// belongs to this stay, independently of a resident's job and pantry.
+function dining(s,p,people,meal){
+  const start=(p.i+farmDay(s)+meal)%cafes.length
+  const limit=p.stars<2?8:p.stars<4?12:16
+  let best=Infinity,choice
+  for(let i=0;i<cafes.length;i++){
+    const id=cafes[(start+i)%cafes.length],place=byId[id]
+    const guests=people.filter(q=>q!==p&&q.to===place&&!q.targetLevel).length
+    if(guests>=5)continue
+    const food=prices[id].filter(k=>shopPrice(s,k)<=Math.min(limit,p.book.coins))
+    if(!food.length)continue
+    const score=dist(p,place)*.3+guests*14+i*7-(p.stars>=4&&place.menu?14:0)
+    if(score<best){
+      best=score
+      choice={place,item:food[(p.i+meal)%food.length]}
+    }
+  }
+  return choice
+}
+export function visitPlan(s,p,wet,people){
+  if(s.minutes>=p.departure){
+    p.exit??={phase:'walk',kind:'departure',task:'离开小镇',place:{...p.gate.outside,name:p.gate.name}}
+    return p.exit
+  }
+  const day=farmDay(s),t=mod(s.minutes,1440),lag=p.i%6*12
+  const home=byId[p.home],seed=day*100+p.i
+  if(p.agenda?.day!==day||p.agenda.wet!==wet||p.agenda.festival!==s.festival){
+    const rows=[]
+    const add=(t,kind,phase,place,task)=>rows.push({t,kind,phase,place,task})
+    const walk=(at,fair=false)=>rows.push({t:at,kind:'leisure',phase:fair?'fair':'walk',...stroll(p,seed+at,home,fair)})
+    add(0,'night','home',home,'在客房休息')
+    if(wet)add(456+lag,'leisure','rain',byId[p.visit],p.interestTask)
+    else walk(456+lag)
+    add(660+lag,'lunch','lunch',null,'吃午饭')
+    add(780+lag,'sight','visit',byId[p.visit],p.interestTask)
+    if(!wet)walk(930+lag)
+    add(1068+lag,'dinner','dinner',null,'吃晚饭')
+    if(s.festival&&!wet)walk(1194,true)
+    else if(!wet&&p.likes.includes('音乐'))add(1194,'evening','visit',byId.bluehour,'听爵士唱片')
+    else if(!wet)walk(1194)
+    else add(1194,'evening','rain',home,'在客厅听雨')
+    add(1272+lag,'sleep','home',home,'回客房休息')
+    p.agenda={day,rows,wet,festival:s.festival}
+  }
+  const row=p.agenda.rows.findLast(a=>a.t<=t)
+  if(!row.settled){
+    if(!row.place){
+      const saved=p.book.meals?.[row.kind]
+      const order=saved?{place:byId[saved.id],item:saved.item}:dining(s,p,people,row.kind==='lunch'?0:1)
+      if(order){
+        Object.assign(row,order)
+        const meals=p.book.meals??={}
+        meals[row.kind]={id:order.place.id,item:order.item}
+      }else Object.assign(row,{place:home,task:'回住处吃点心'})
+    }else if(row.kind==='sight')row.item=prices[row.place.id]?.[0]
+    else if(row.place===byId.bluehour){
+      if(people.filter(q=>q!==p&&q.to===row.place).length>=5)Object.assign(row,{place:home,task:'回住处听唱片'})
+      else row.item=prices.bluehour[0]
+    }
+    row.settled=true
+  }
+  return row
+}
+export function guestArrival(life,p){
+  const {book:b,activity:kind}=p
+  if(kind==='departure'){checkOut(life,p);return}
+  if(!p.to||p.to.type!=='house'||roomAt(p)?.house!==p.to||p.level!==p.targetLevel||b.done[kind])return
+  b.done[kind]=true
+  if(kind==='night'||kind==='sleep')return
+  const item=p.agenda.rows.find(row=>row.kind===kind&&row.place===p.to)?.item
+  const cost=item&&shopPrice(life.s,item)
+  b.lastStop=p.to.id
+  if(cost&&b.coins>=cost){
+    b.coins-=cost
+    b.lastPurchase={id:p.to.id,item}
+  }
+}
+
+export function tripFacts(life,p){
+  const {x,y}=p,room=roomAt(p)
+  const scene=room?(p.level&&room.house.id===p.home?7:6):
+    inPark(x,y)||eastPark(x,y)?3:sand(x,y)?2:y< -37.4?4:bank(x,y)<4?1:Math.hypot(x,y)<8?5:0
+  const busy=life.townsfolk.filter(q=>q!==p&&p.level===q.level&&dist(q,p)<6&&roomAt(q)===room).length>=3
+  const stop=p.book.lastStop
+  return {scene,busy,stop,festival:!!life.s.festival,arrival:p.arrival,departure:p.departure,
+    paid:p.book.lastPurchase?.id===stop&&!!stop}
+}
+export function guestThought(life,p,sky){
+  const trip=tripFacts(life,p)
+  const {here,last,air,feeling}=impressions(p,{trip,sky,minute:mod(life.s.minutes,1440)})
+  return (last||here)+'。'+air+'，'+feeling
 }

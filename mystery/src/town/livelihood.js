@@ -20,23 +20,20 @@ export function contract(p){
   return {rate:pay[role]??27,shift:late?'晚班':early?'早班':'日班',late,early,
     income:({学生:'助学金',退休:'退休金',暂时休息:'生活补贴'})[role]||'工资'}
 }
-export function setTrade(p,job){
-  if(!occupations.includes(job))return
-  const [work,workTask,prop,coat,hat]=careers[job]
-  Object.assign(p,{job,work,workTask,agenda:null,style:{...p.style,prop,coat,hat}})
-  p.book.job=job
-}
 export function openBook(s,p){
   const day=farmDay(s)
   const a=s.accounts[p.id]??={day,coins:32+p.i%7*2,stock:mod(s.minutes,1440)>=450?{apple:1}:{apple:1,bread:1},full:66,mood:68,
     done:{},worked:0,links:{},history:[]}
   p.book=a
-  if(p.type==='visitor')setTrade(p,occupations.includes(a.job)?a.job:p.job)
   a.job=p.job
 }
 export function purchaseFromPlayer(p,minute,k,cost){
   const b=p.book
   if(b.coins<cost)return false
+  if(p.type==='visitor'){
+    b.coins-=cost;b.fromPlayer=k
+    return true
+  }
   if(food.includes(k))b.stock[k]=(b.stock[k]||0)+1
   else b.mood=Math.min(100,b.mood+6)
   postEntry(p,minute,'向你买了'+title(k),-cost)
@@ -65,11 +62,11 @@ function diner(p,day,meal){
 }
 const dailyKey=(p,d)=>mod(p.i-(d-1)*5,24)
 const extra=p=>p.i>=residents.length
-// Six neighbours per session, with new pairs each morning. Visitors meet
-// in twos at a public venue. A legacy custom resident joins the last group.
+// Six neighbours per session, with new pairs each morning. A legacy
+// custom resident joins the last group.
 function rendezvous(p,d,wet){
   if(extra(p)){
-    const pair=p.type==='visitor'?Math.floor((p.i-28)/2):15
+    const pair=15
     const club=(pair+d)%indoor.length
     return {slot:pair%4,place:byId[indoor[club]],task:pastimes[club],group:'v'+pair}
   }
@@ -80,7 +77,6 @@ function rendezvous(p,d,wet){
 }
 function leisure(s,p,d,wet){
   const i=p.i+d
-  if(p.type==='visitor')return ['tour','visit',p.trail,'沿街逛逛']
   if(p.profile&&(!p.profile.details||p.profile.details.likes)){
     const [id,task]=interests[p.profile.likes[(d-1)%p.profile.likes.length]]
     return ['leisure','visit',byId[id],task]
@@ -241,6 +237,7 @@ function meal(s,p,kind){
   postEntry(p,s.minutes,label+' · '+(cooked?'自制'+cooked:k?title(k):'没吃上')+' · '+p.to.name,-cost)
 }
 export function befriend(p,q,minute,place){
+  if(p.type==='visitor'||q.type==='visitor')return
   const a=p.book,b=q.book
   if(a.done['talk-'+q.id]||b.done['talk-'+p.id])return
   for(const [who,friend] of [[p,q],[q,p]]){
