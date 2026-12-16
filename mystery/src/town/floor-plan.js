@@ -1,3 +1,4 @@
+import {suitePlan} from './hotel.js'
 import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
@@ -5,7 +6,7 @@ const details={
   home:['小灶','窗边的床','收好的果子就放在床脚的篮子里。'],
   mill:['石磨','麦袋','两种麦粒分格收好，靠窗的格子留给今年的新麦。'],
   school:['讲台','课桌','一张纸条从课本里掉下来，上面写着“放学去后街”。'],
-  inn:['登记台','客床','楼梯拐角挂着一串木夹子，一路向上就是晒台。'],
+  inn:['登记台','等候区','壁炉旁的沙发留给刚进镇的客人。二到五楼每层四间，沿走廊都能走到木梯。'],
   stars:['星图桌','望远镜','镜筒对着北方，镜头边沿刻着北斗七星。'],
   wood:['木工台','料架','细木条刚好够做两根船桨。'],
   bread:['面包柜','砖炉','炉门微微开着，炉膛里还有几点红光。'],
@@ -61,7 +62,7 @@ export function floorPlan(b){
   }
   const seats=stopSlots.map(([x,y])=>world({x,y})).filter(p=>passable(p.x,p.y)).slice(0,8)
   const landings=[2.54,-2.54].map(y=>world({x:3.36*hand,y}))
-  const flightX=low=>hand*(count===3?(low===1?5.66:4.66):5.18)
+  const flightX=low=>hand*(count>2?(low%2?5.66:4.66):5.18)
   const floors=Array.from({length:count},(_,level)=>{
     const z=level*pitch,decor=level?furnishing(b,level):plan
     const fixtures=[
@@ -93,7 +94,8 @@ export function floorPlan(b){
       add('kitchen','厨房',kitchen.counter,kitchen.prep)
       add('table','家用餐桌',kitchen.table,kitchen.chairs[0])
     }
-    return {level,z,fixtures:props,decor}
+    const suites=b.id==='inn'&&level?suitePlan(b,level,z,world,props):null
+    return {level,z,fixtures:props,decor,suites}
   })
   return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
 }

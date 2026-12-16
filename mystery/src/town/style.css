@@ -608,3 +608,18 @@ body[data-mode=quiet] #c{cursor:none!important}
 .visitor-facts dd{margin-left:auto;text-align:right;font-weight:600;font-size:15px}
 .visitor-stars{color:#a15a0b;font-size:20px;letter-spacing:3px}
 @media(max-width:380px){.visitor-facts dd{font-size:13px}}
+
+.overhead[data-kind=key]{min-width:34px;min-height:22px;padding:2px 4px;background:#3b2a23;color:#ffe1a0;font-size:12px;line-height:1;border:2px solid #e1ae63;box-shadow:0 2px #241b1b}
+.dialog.hotel-register{width:min(100%,486px)}
+.hotel-tally{padding:10px 4px;background:#26534c;color:#fff0c5;text-align:center;font-size:15px;border-bottom:3px solid #cd9145}
+.hotel-floor{display:grid;grid-template-columns:44px repeat(4,minmax(0,1fr));gap:8px;align-items:center;margin:12px 0}
+.hotel-floor>b{font-size:15px;color:#774426}
+.hotel-floor button{display:grid;justify-items:center;gap:3px;min-height:55px;padding:5px 0;font-size:16px}
+.hotel-floor small{font-size:13px;line-height:1.25}
+.hotel-floor .checked-in{background:#f6d59a;color:#4b2d24;border-color:#a76733}
+.hotel-floor .vacant{background:#edf3df;color:#2c5b4d;border-color:#63897a}
+@media(max-width:430px){
+  .hotel-floor{gap:5px;grid-template-columns:34px repeat(4,minmax(0,1fr))}
+  .hotel-floor>b,.hotel-tally{font-size:13px}
+  .hotel-floor small{font-size:12px}
+}

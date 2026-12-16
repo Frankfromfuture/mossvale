@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.23** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.24** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -26,7 +26,11 @@
 
 24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
-32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。山雀旅店、松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑的楼上留作客房。名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
+32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。其中 25 人住山雀旅店，另外 7 人分别住在松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑，每人独住一间。
+
+山雀旅店一楼是前台和等候区，二至五楼每层有四间客房。点登记台的「查看入住簿」，可以看到住客和空房。点房号，角色会沿木梯走到那间房。
+
+名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
 
 居民各自保管工资。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。午饭和晚饭错开吃，有人回家做饭，有人挑还有空位的餐馆。
 
@@ -84,7 +88,7 @@
 
 ## English
 
-Current version **0.7.23** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.24** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -110,7 +114,11 @@ Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to s
 
 The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
-Four of the 32 visitors arrive each day through the east and west gates. They stay one to three nights at the hotel, mountain lodge or one of six other guest houses. The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
+Four of the 32 visitors arrive each day through the east and west gates. Each visitor stays in a private room for one to three nights. Twenty-five stay at the hotel and seven stay at the mountain lodge and six other guest houses.
+
+The hotel has a lobby on the ground floor and four rooms on each of the four floors above it. Open the guest register at reception to see who is staying in each room. Select a room number to walk upstairs to it.
+
+The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
 
 In all 23 residential buildings, business continues downstairs. Take the wooden stairs up one floor and tap the kitchen or dining table to see who’s cooking. Residents pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
 

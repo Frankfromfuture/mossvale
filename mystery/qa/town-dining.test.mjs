@@ -45,7 +45,7 @@ test('The square bar, three restaurants and hotel have mounted signs and usable 
       menu.add(key)
     }
   }
-  assert.equal(rooms[byId.inn.i].floors.length,3)
+  assert.equal(rooms[byId.inn.i].floors.length,5)
   assert.deepEqual([...labels],['BAR','FONDUE','PIZZA','GRILL'])
   assert.equal(icons.size,4)
   assert.equal(menu.size,8)

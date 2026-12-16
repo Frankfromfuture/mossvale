@@ -270,7 +270,8 @@ export class View{
     const g=games[2]
     // Aim between the deck and the front door, leaving the walker in place.
     this.follow=false;this.lookingAtRoof=true
-    this.cx=g.x-6.65;this.cy=g.y-6.65
+    const lift=(roof.z*.56+.9)*Z/(2*Y)
+    this.cx=g.x-lift;this.cy=g.y-lift
   }
   focus(p){
     this.follow=true

@@ -25,7 +25,7 @@ const addresses={
   home:      ['chalet',  1, .05,'bwpwb','home','bed','ps'],
   mill:      ['atelier', 5,-.55,'gswfg','mill','sacks','ct'],
   school:    ['chalet', -2, .26,'bkmwb','lessons','school','tp'],
-  inn:       ['salon',  13,-.38,'bwfwt','keys','bed','sa'],
+  inn:       ['salon',  13,-.38,'bwfwt','keys','lounge','sa'],
   stars:     ['lake',   -7, .48,'bwpwl','sky','scope','bp'],
   wood:      ['atelier', 8,-.81,'rgwwr','tools','wood','cb'],
   bread:     ['pastry', -1, .12,'dwkds','bread','oven','pc'],

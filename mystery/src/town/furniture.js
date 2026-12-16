@@ -1,3 +1,4 @@
+import {dividers} from './hotel.js'
 import {cream,brass,iron,stone,deep,tint} from './raster.js'
 
 // Model along the long axis, then fit to the very same rectangle used by
@@ -463,7 +464,58 @@ function kitchenette(a,{counter,table,tag},p,hand){
   a.round(x,y-.41,1.26,.19,.37,p.trim,8,.13)
   a.tuft(x,y-.41,1.83,.24,0xfed875,.16,1.1)
 }
+// Low cutaway partitions keep the doors, bedside lamps and linen visible.
+// Each bed and its cabinet share the room number used by the desk.
+function guestWing(a,{suites,decor,level}){
+  const p=decor.scheme
+  const quilts=[0x4a7d80,0x993e52,0x456552,0xb06c31]
+  const edging=0xd4ab64
+  a.id=0
+  for(const [i,color] of [p.wood,edging,0x733341].entries())
+    a.box(-1.35,0,.045+i*.022,9.9-i*.15,1.54-i*.16,.02,color)
+  for(let i=-6;i<=3;i++){
+    a.quad([i-.19,0,.119],[i,-.22,.119],[i+.19,0,.119],[i,.22,.119],edging)
+  }
+  for(const dir of [-1,1])for(const x of dividers){
+    a.box(x,dir*3.02,.02,.19,4.12,1.58,p.plaster)
+    a.box(x,dir*3.02,1.6,.24,4.16,.12,p.wood)
+    a.box(x,dir*3.02,.16,.23,4.15,.15,p.wood)
+  }
+  for(const suite of suites){
+    const {dir,x,door,index,bed,cabinet}=suite.cabin
+    const color=quilts[(index+level-1)%4],y=dir*1.04
+    a.id=301+suite.i
+    a.box(x+2.25,3.02*dir,.04,4.29,3.79,.073,tint(p.floor,index%2?1.2:.96))
+    a.box(door,dir*2.72,.12,1.44,2.05,.04,edging)
+    a.box(door,dir*2.72,.16,1.3,1.92,.02,color)
+    for(const sign of [-1,1])a.box(door+sign*.51,dir*2.72,.18,.058,1.84,.014,cream)
+    bedding(fitted(a,bed),{...p,cloth:color,trim:tint(color,.67),accent:edging})
+    const c=cabinet
+    a.box(c.x,c.y,.12,c.w,c.d,.94,p.wood)
+    a.box(c.x,c.y,1.06,c.w+.06,c.d+.06,.08,edging)
+    a.box(c.x,c.y,1.14,c.w+.1,c.d+.1,.09,p.wood)
+    for(let k=0;k<2;k++){
+      a.box(c.x,c.y+c.d*.51,.27+k*.38,c.w-.12,.05,.32,tint(p.wood,1.46))
+      a.box(c.x,c.y+c.d*.55,.39+k*.38,.19,.11,.08,brass)
+    }
+    const top=fitted(a,c)
+    if((index+level)%2)bloom(top,0,0,1.24,color)
+    else for(let j=0;j<3;j++)a.box(c.x+j*.05,c.y,1.24+j*.115,.67,.43,.1,[cream,color,edging][j])
+    a.id=0
+    for(const [from,to] of [[x,door-.91],[door+.91,x+4.5]]){
+      a.box((from+to)/2,y,.06,to-from,.19,1.18,p.plaster)
+      a.box((from+to)/2,y,1.24,to-from,.25,.13,p.wood)
+      a.box((from+to)/2,y,.19,to-from,.23,.15,p.wood)
+    }
+    for(const side of [-1,1]){
+      a.box(door+side*.91,y,.06,.18,.26,1.68,p.wood)
+      a.box(door+side*.91,y,1.74,.23,.31,.095,brass)
+    }
+    a.box(door,y,.13,1.77,.29,.06,edging)
+  }
+}
 export function furnish(a,room,level,beddingColor){
+  if(room.floors[level].suites)return guestWing(a,room.floors[level])
   const {decor}=room.floors[level],{main,side,scheme:p,feature,display,corners}=decor
   a.id=301
   if(display==='pool'){

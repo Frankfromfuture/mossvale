@@ -146,7 +146,7 @@ function carpet(a,{scheme:p,main:m,rug},cloth){
   }
 }
 
-export function interiorShell(a,decor,cottage){
+export function interiorShell(a,decor,cottage,hotel=false){
   const {scheme:p,wall}=decor
   const plaster=cottage?mix(cottage.wall,cream,.63):p.plaster
   a.box(0,0,-.45,13.5,10.84,.45,p.wood)
@@ -162,7 +162,7 @@ export function interiorShell(a,decor,cottage){
       for(let i=-2;i<=2;i++)a.box(i*3.1+j%2*1.4-.8,y,.026,.039,.41,.008,p.wood)
     }
   }
-  carpet(a,decor,cottage?.rug??p.cloth)
+  if(!hotel)carpet(a,decor,cottage?.rug??p.cloth)
   a.box(-6.6,0,0,.31,10.73,4.06,plaster)
   a.box(0,-5.24,0,13.37,.31,4.06,plaster)
   for(const h of [.06,3.94]){
@@ -192,6 +192,7 @@ export function interiorShell(a,decor,cottage){
   }
   for(let j=0;j<5;j++)if(!cottage||j===0||j===4)bay(a,(j-2)*2.5,wall[j],p)
   // Small entry runner. Leave the threshold and stair treads uncovered.
+  if(hotel)return
   for(let j=-1;j<=1;j++)a.box(j*.53,4.08,.065,.49,.83,.034,j?p.trim:p.accent)
   for(const i of [-1,1])a.box(0,4.08+i*.31,.101,1.61,.056,.01,cream)
 }

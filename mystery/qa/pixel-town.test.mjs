@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {houses,objects,places,games,closest,dist,route,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
+import {houses,objects,places,games,closest,dist,route,floorPoint,floorPath,canWalk,rooms,roomAt,pond,footbridge,parkGate,windPark,gatherings,koi,bridges,roads,landScale,ground} from '../src/town/world.js'
 import {Outskirts,softnessAt} from '../src/town/outskirts.js'
 import {bankX,mountainFoot,tide} from '../src/town/watershed.js'
 import {farmGate,pathLights,farmEntry,sites,inFarm} from '../src/town/highland.js'
@@ -166,9 +166,9 @@ test('Every building shares its threshold, walking grid and camera coordinates w
       const start=level?r.landings[1]:r.entry
       for(const spot of floor.fixtures){
         assert.ok(art.tag.includes(301+spot.i),where+' · '+spot.name)
-        const path=route(closest(start),spot)
-        assert.ok(dist(path.at(-1)||closest(start),spot.door)<.73,where+' · '+spot.name)
-        if(spot.steps)assert.ok(dist(closest(spot.landing),spot.landing)<.4,where+' · landing')
+        const path=floorPath(floorPoint(start,level),spot,level)
+        assert.ok(dist(path.at(-1)||floorPoint(start,level),spot.door)<.73,where+' · '+spot.name)
+        if(spot.steps)assert.ok(dist(floorPoint(spot.landing,spot.landing.level),spot.landing)<.4,where+' · landing')
       }
       for(const xy of r.corners){
         const pt=r.world(xy)
@@ -184,7 +184,7 @@ test('Every building shares its threshold, walking grid and camera coordinates w
     assert.ok(!town.s.interior&&!town.room,b.name+' · left by the door')
   }
   assert.equal(styles.size,7)
-  assert.equal(layouts.size,95)
+  assert.equal(layouts.size,96)
   console.log(rooms.length,'buildings,',layouts.size,'layouts,',styles.size,'interior styles')
   const resumed=new Life({interior:{id:'bread',x:0,y:4.25},wallet:47})
   assert.equal(resumed.room?.house.id,'bread')

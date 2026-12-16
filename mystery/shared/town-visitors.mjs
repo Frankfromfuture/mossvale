@@ -1,5 +1,12 @@
 // Upper floors only. Street-level business remains open to everyone.
 export const guestHouses=['inn','lodge','almanac','print','chimes','sails','lens','kiln']
+// One booking per satellite per cycle. The other guests share neither
+// rooms nor keys: guests 16 slots apart arrive four days apart.
+const specialty={1:'lodge',6:'almanac',10:'kiln',15:'chimes',18:'sails',23:'lens',29:'print'}
+export const guestFloors=4
+export const roomsPerFloor=4
+export const roomNumber=(level,index)=>(level+1)*100+index+1
+export const hotelKeys=Array.from({length:guestFloors*roomsPerFloor},(_,i)=>roomNumber(1+Math.floor(i/roomsPerFloor),i%roomsPerFloor))
 const interests=[
  ['美食、逛集','bread','bread','尝一尝新出炉的面包','沿街的麦香把我引到这儿来了。那家面包房哪一炉最好吃？'],
  ['花草、园艺','flower','flower','挑一束花','窗台上的花开得真好。这儿的人都自己种花吗？'],
@@ -31,8 +38,10 @@ const roster=[
 ]
 export const dayVisitors=roster.map(([name,gender,age,stars,nights,k],i)=>{
   const [likes,want,visit,task,line]=interests[k]
+  const home=specialty[i]||'inn'
+  const room=home==='inn'?roomNumber(1+i%guestFloors,Math.floor(i/guestFloors)%roomsPerFloor):null
   return {id:'roamer'+i,name,gender,age,stars,nights,likes,want,visit,interestTask:task,line,
-    personality:characters[(i*5+k)%characters.length],home:guestHouses[i%guestHouses.length]}
+    personality:characters[(i*5+k)%characters.length],home,room}
 })
 export const starsOf=p=>'★'.repeat(p.stars)+'☆'.repeat(5-p.stars)
 

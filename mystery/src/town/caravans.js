@@ -1,5 +1,5 @@
-import {impressions} from '../../shared/town-visitors.mjs'
-import {byId,closest,dist,roomAt,rooms,mod,inPark,eastPark,sand,bank} from './world.js'
+import {impressions,hotelKeys} from '../../shared/town-visitors.mjs'
+import {byId,closest,dist,roomAt,mod,inPark,eastPark,sand,bank} from './world.js'
 import {townGates} from './avenues.js'
 import {look} from './wardrobe.js'
 import {residents,dayVisitors} from '../../shared/town-residents.mjs'
@@ -30,12 +30,20 @@ export function checkIns(life){
       book=s.visits[guest.id]={arrival,day:farmDay(s),coins:(guest.nights+1)*(18+guest.stars*7),done:{}}
     }
     if(book.left)continue
+    // Hold the key until the guest actually leaves. Preserve it across reloads.
+    const suite=guest.home==='inn'
+    const free=key=>hotelKeys.includes(key)&&!life.visitors.some(p=>p.room===key)
+    const room=suite?(free(book.room)?book.room:free(guest.room)?guest.room:hotelKeys.find(free)):null
+    if(suite&&!room)continue
+    if(book.room!==room&&book.position?.level)delete book.position
+    book.room=room
+    const bedroom=room?Math.floor(room/100)-1:1
     const models=guest.gender==='女'?[1,3,5,7,8,10,12,17,19,21]:[4,6,11,13,15,18,20,22]
     const model=guest.age>=60?(guest.gender==='女'?2:9):models[i%models.length]
     const outfit=look(residents[model])
     // A fresh game can start partway through a stay.
     const start=s.minutes-arrival>75?byId[guest.home].door:gate.outside
-    const p={...guest,i:i+28,bedroom:1+Math.floor(i/8)%(rooms[byId[guest.home].i].floors.length-1),type:'visitor',book,arrival,departure,gate,
+    const p={...guest,i:i+28,room,bedroom,type:'visitor',book,arrival,departure,gate,
       style:{...outfit,hat:guest.age>=60?outfit.hat:i%3===0?'visor':null,hatColor:colors[(i+2)%colors.length],
         coat:i%2?'pack':'scarf',prop:guest.age>=60?'cane':'pack',trim:colors[(i+3)%colors.length]},color:colors[i%colors.length],...closest(start,true),
       level:0,rise:0,path:[],wait:0,walking:false,step:0,yaw:1}
@@ -136,7 +144,7 @@ export function tripFacts(life,p){
     inPark(x,y)||eastPark(x,y)?3:sand(x,y)?2:y< -37.4?4:bank(x,y)<4?1:Math.hypot(x,y)<8?5:0
   const busy=life.townsfolk.filter(q=>q!==p&&p.level===q.level&&dist(q,p)<6&&roomAt(q)===room).length>=3
   const stop=p.book.lastStop
-  return {scene,busy,stop,festival:!!life.s.festival,arrival:p.arrival,departure:p.departure,
+  return {scene,busy,stop,room:p.room,festival:!!life.s.festival,arrival:p.arrival,departure:p.departure,
     paid:p.book.lastPurchase?.id===stop&&!!stop}
 }
 export function guestThought(life,p,sky){

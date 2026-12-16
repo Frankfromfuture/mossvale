@@ -2,7 +2,7 @@ import {kinship} from '../../shared/town-family.mjs'
 import {profile,specialId,townPerson,homes,residentHomes} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
-import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
+import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {station} from './household.js'
 import {nextStop} from './stroll.js'
@@ -37,8 +37,8 @@ export function pathTo(a,b,level=b.level||0,publicOnly=false){
   const origin=roomAt(here),dest=roomAt(b.door||b)
   const climb=(room,dir)=>{
     const up=dir>0,low=up?at:at-1
-    const start=closest(room.landings[up?0:1]),end=closest(room.landings[up?1:0])
-    path.push(...route(here,start,publicOnly))
+    const start=floorPoint(room.landings[up?0:1],at),end=floorPoint(room.landings[up?1:0],at+dir)
+    path.push(...floorPath(here,start,at,publicOnly))
     const flight={to:at+dir,start,from:at}
     for(let i=0;i<=10;i++){
       const f=up?i/10:1-i/10
@@ -50,7 +50,7 @@ export function pathTo(a,b,level=b.level||0,publicOnly=false){
   }
   if(origin)while(at>(origin===dest?level:0))climb(origin,-1)
   if(dest)while(at<level)climb(dest,1)
-  path.push(...route(here,b,publicOnly))
+  path.push(...floorPath(here,b,at,publicOnly))
   a.path=path;a.walking=!!path.length
 }
 export function walk(a,amount){
@@ -138,7 +138,7 @@ export class Life {
     s.townPlan=7
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
-    this.hero={...blank(),...(canWalk(start.x,start.y)?{x:start.x,y:start.y}:closest(start)),color:0xed4c29,i:25}
+    this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),color:0xed4c29,i:25}
     if(room&&roomAt(this.hero)===room&&Number.isInteger(saved.level)&&room.floors[saved.level]){
       this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z
     }
@@ -176,14 +176,14 @@ export class Life {
     checkIns(this)
     for(const p of this.townsfolk){
       const pos=p.book.position
-      if(!pos||!canWalk(pos.x,pos.y))continue
+      if(!pos||!canStand(pos,pos.level))continue
       const floor=roomAt(pos)?.floors[pos.level]
       Object.assign(p,{x:pos.x,y:pos.y,level:floor?pos.level:0,rise:floor?.z||0})
     }
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
     for(const p of this.townsfolk)if(p.phase==='home'&&!p.book.position){
-      Object.assign(p,closest(p.destination,!hasPass(s,p)))
+      Object.assign(p,floorPoint(p.destination,p.bedroom,!hasPass(s,p)))
       p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
       p.path=[];p.inside=true;p.walking=false
     }
@@ -384,7 +384,10 @@ export class Life {
     const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
       (p.atHome||stage||p.task==='在家听雨')
     p.targetLevel=p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
-    if(p.stroll){
+    if(p.room&&p.phase==='home'&&dest.id==='inn'){
+      const suite=rooms[dest.i].floors[p.bedroom].suites.find(o=>o.number===p.room)
+      p.destination=suite.door
+    }else if(p.stroll){
       p.to=p.destination=nextStop(this,p,true)
     }else if(p.activity==='departure'){
       p.destination=dest
@@ -459,7 +462,7 @@ export class Life {
   manual(dx,dy,dt){
     const speed=6.6-3.45*this.indoorPace,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))
     this.target=null;p.path=[]
-    const allowed=(x,y)=>canWalk(x,y)&&(!p.level||roomAt({x,y})===this.room)
+    const allowed=(x,y)=>canStand({x,y},p.level)&&(!p.level||roomAt({x,y})===this.room)
     const x=p.x,y=p.y,steps=Math.ceil(dt*25)||1
     for(let j=0;j<steps;j++){
       if(allowed(p.x+dx*k/steps,p.y))p.x+=dx*k/steps
@@ -529,7 +532,7 @@ export class Life {
       this.hero.walking=false
       if(dest.steps)return dest
       const b=dest.type==='house'?rooms[dest.i].entry:dest
-      if(dist(this.hero,closest(b.door||b))>((dest.type==='person'||dest.type==='visitor')?2.25:.95))return {type:'blocked'}
+      if(dist(this.hero,floorPoint(b.door||b,this.hero.level))>((dest.type==='person'||dest.type==='visitor')?2.25:.95))return {type:'blocked'}
       if(dest.type==='person'||dest.type==='visitor')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)
       return dest
     }

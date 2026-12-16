@@ -1,7 +1,7 @@
 import {capacity} from './farm.js'
 import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
-import {byId,objects,games,playSites,mod} from './world.js'
+import {byId,objects,games,playSites,mod,rooms} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
 
@@ -20,6 +20,22 @@ export class TownUI extends Panels{
       this.life.time(20);this.app.travel(b)
     })).join('')
   }
+  hotelRegister(){
+    this.push(()=>{
+      const floors=rooms[byId.inn.i].floors.slice(1)
+      const occupied=new Map(this.life.visitors.filter(p=>p.room).map(p=>[p.room,p]))
+      const total=floors.reduce((n,f)=>n+f.suites.length,0)
+      const list=floors.map(({level,suites})=>'<div class="hotel-floor"><b>'+(level+1)+' 楼</b>'+
+        suites.map(o=>{
+          const guest=occupied.get(o.number)
+          const label='<b>'+o.number+'</b><small>'+(guest?.name||'空房')+'</small>'
+          return this.btn(label,()=>this.app.go(o),guest?'checked-in':'vacant')
+        }).join('')+'</div>').join('')
+      return {title:'山雀旅店 · 入住簿',badge:'people',kind:'hotel-register',html:
+        '<div class="hotel-tally">共 '+total+' 间　已登记 '+occupied.size+' 间　空房 '+(total-occupied.size)+' 间</div>'+
+        list+meta('点房号前往客房。住客离镇后，前台收回钥匙。')}
+    })
+  }
   service(b,spot){
     const {life,s}=this
     this.at(spot,()=>{
@@ -28,6 +44,7 @@ export class TownUI extends Panels{
       let a=''
       const slow=this.app.slow
       const farm=this.app.farm
+      if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
       if(id==='farmstead')a+=this.btn('翻开农事簿',()=>farm.book())+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
@@ -94,6 +111,18 @@ export class TownUI extends Panels{
   }
   furniture(room,spot){
     const b=room.house,id=b.id
+    if(spot.kind==='suite'){
+      this.at(spot,()=>{
+        const guest=this.life.visitors.find(p=>p.room===spot.number)
+        return {title:spot.number+' 号房',detail:'山雀旅店 · '+(spot.level+1)+' 楼',html:
+          para(guest?'住客　'+guest.name:'这间客房已收拾好，钥匙在前台。')+
+          actions((guest?this.btn('查看来客资料',()=>this.profile(guest)):'')+
+            this.btn('查看入住簿',()=>this.hotelRegister())+
+            this.btn('回到前台',()=>this.app.go(room.fixtures[0]))+
+            (spot.level===room.floors.length-1?this.btn('上屋顶',()=>this.challenge(games.find(g=>g.roof==='inn'))):''))}
+      })
+      return
+    }
     if(spot.kind==='kitchen'||spot.kind==='table'){
       this.at(spot,()=>{
         const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')

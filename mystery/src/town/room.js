@@ -5,7 +5,7 @@ import {furnish} from './furniture.js'
 
 function staircase(a,room,level){
   const {scheme,hand}=room.floors[level].decor
-  const paired=room.floors.length===3&&level===1
+  const paired=level>0&&level<room.floors.length-1
   for(const spot of room.floors[level].fixtures){
     if(!spot.steps)continue
     a.id=301+spot.i
@@ -32,7 +32,7 @@ export function makeRoom(room,level=0){
   const {decor}=room.floors[level]
   const home=room.house.id==='home'?(room.cottage??{shelf:[],table:0,wall:2,rug:0,curtains:1,bedding:1}):null
   const a=new Art(380,248,147,room.house.i+1041+level*83)
-  interiorShell(a,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]})
+  interiorShell(a,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites)
   if(home)cottageWalls(a,home)
   furnish(a,room,level,home&&fabric[home.bedding])
   if(home)ornaments(a,home)

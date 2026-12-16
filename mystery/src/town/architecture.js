@@ -292,6 +292,15 @@ export function house(A,b){
     }else for(let i=0;i<n;i++){
       const px=l+w/n*(i+.5)
       frame(A,px,f,z+.65,id==='inn'?1.12:.71,1.11,shutter,false,w/n>1.54)
+      if(id==='inn'&&j>=2){
+        // Alpine window boxes, copper caps and a continuous timber sill.
+        A.box(px,f+.21,z+.45,1.54,.47,.21,timber)
+        A.box(px,f+.21,z+.65,1.62,.52,.07,brass)
+        for(let k=-2;k<=2;k++){
+          A.box(px+k*.276,f+.26,z+.7,.28,.31,.12,0x345a3c)
+          A.box(px+k*.276,f+.4,z+.81,.16,.13,.09,(i+j+k)%2?0xc0453f:0xffe9b9)
+        }
+      }
       if(exposed&&i)A.box(l+w*i/n,f,z,.14,.11,h/floors,timber)
     }
     for(let i=0;i<2;i++)frame(A,r,y+d*(i? .22:-.22),z+.78,.73,1.06,shutter,true)

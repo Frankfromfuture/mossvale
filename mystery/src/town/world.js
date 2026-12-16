@@ -1,3 +1,5 @@
+import {guestFloors} from '../../shared/town-visitors.mjs'
+import {suiteSpace} from './hotel.js'
 import {pipe,rampRise} from './venues.js'
 import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} from './river.js'
 export {bridges,bank,bridgeHeight,stream} from './river.js'
@@ -43,7 +45,7 @@ export const houses=[
  ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
  ['mill','风车磨坊',-19,-19,5,5,5.5,0xede1c6,0x863e28,'风轮带动石磨，面粉从楼板的缝里簌簌往下落。'],
  ['school','杉树小学',-7,-24,7,4.6,5.6,0xf2cf8e,0x87513b,'后排的黑板上画着一条大鱼，鱼肚子里写满了算式。'],
- ['inn','山雀旅店',5,-25,6,5.5,7.7,0xfdf1cf,0x9b4635,'三楼上方是风铃晒台。街上就能看见三排晾衣绳。'],
+ ['inn','山雀旅店',5,-25,6,5.5,(guestFloors+1)*2.7,0xfdf1cf,0x9b4635,'一楼办理入住，二到五楼是客房。顶楼上方是风铃晒台。'],
  ['stars','北山天文台',17,-23,6,5.4,4.5,0xe6ddc4,0x468481,'圆顶旁贴着昨晚画的星图。'],
  ['wood','榉木工坊',-27,-10,6.4,5,3.6,0xc6996b,0x43575e,'窗边挂着一排大小不同的刨子。'],
  ['bread','麦穗面包房',-15,-10,5.4,5,5.5,0xf3c59a,0xb54e2e,'刚出炉的面包还在噼啪作响。'],
@@ -558,3 +560,19 @@ export const {canWalk,closest,route}=walkingGrid(128,2,(x,y)=>{
   if(onAvenue(x,y))return 1
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1.09:1.38
 },inFarm)
+
+// Upper hotel floors use a finer indoor grid, independent of the lobby.
+const inn=rooms[byId.inn.i]
+const corridor=walkingGrid(7,5,suiteSpace)
+export const hotelDeck=(point,level)=>level>0&&inside(inn.house,point.x,point.y)
+export function canStand(point,level){
+  if(!hotelDeck(point,level))return canWalk(point.x,point.y)
+  const {x,y}=inn.local(point)
+  return corridor.canWalk(x,y)
+}
+export const floorPoint=(point,level,publicOnly=false)=>hotelDeck(point,level)?
+  inn.world(corridor.closest(inn.local(point))):closest(point,publicOnly)
+export function floorPath(from,to,level,publicOnly=false){
+  if(!hotelDeck(from,level))return route(from,to,publicOnly)
+  return corridor.route(inn.local(from),inn.local(to.door||to)).map(inn.world)
+}

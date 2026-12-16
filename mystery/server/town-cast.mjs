@@ -1,4 +1,4 @@
-import {impressions} from '../shared/town-visitors.mjs'
+import {impressions,hotelKeys} from '../shared/town-visitors.mjs'
 import {kinship} from '../shared/town-family.mjs'
 import {traits,ties,nowDoing,homes,validName} from '../shared/town-special.mjs'
 import {residents,voices,workLines,title,weather,memoryText,keepsakes,pastimes,dayVisitors} from '../shared/town-residents.mjs'
@@ -19,11 +19,12 @@ const innNames={...homes,print:'山色版画社',chimes:'听风小屋',sails:'�
 function guestMemory(p,state,today){
   const {here,last,air,crowd,feeling}=impressions(p,state)
   const trip=state.trip||{}
+  const address=innNames[p.home]+(p.room?(hotelKeys.includes(trip.room)?trip.room:p.room)+' 号房':'楼上')
   const remaining=trip.departure-((today-1)*1440+state.minute)
   const timing=Number.isSafeInteger(trip.departure)&&Math.abs(remaining)<(p.nights+1)*1440?
     remaining<=0?'正准备离镇。':'打算第'+(Math.floor(trip.departure/1440)+1)+'天'+Math.floor(trip.departure%1440/60)+'点'+trip.departure%60+'分启程。':''
   return [
-    '你是到青苔镇短住的游客'+p.name+'，'+p.gender+'，'+p.age+'岁，住在'+innNames[p.home]+'楼上，停留'+p.nights+'晚。'+timing,
+    '你是到青苔镇短住的游客'+p.name+'，'+p.gender+'，'+p.age+'岁，住在'+address+'，停留'+p.nights+'晚。'+timing,
     '你喜欢'+p.likes+'。性格'+p.personality+'。'+(p.stars<=2?'这次出门精打细算。':p.stars>=4?'遇到喜欢的体验舍得花钱。':'花钱看合不合心意。'),
     '你对小镇的印象来自亲历。'+[air,here,crowd,trip.festival===true?'镇上在过河灯节':'',last?'这趟还记得'+last:'',feeling].filter(Boolean).join('。'),
     '先回应玩家，聊到小镇时挑一处细节，说说它哪里合你心意，或让你有点遗憾。用自己的话讲，保留游客视角，别给自己安排本地职业，也别报星级。',

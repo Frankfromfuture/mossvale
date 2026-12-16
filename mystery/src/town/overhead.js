@@ -93,7 +93,7 @@ export class Overhead{
     if(button.dataset.kind!==kind||button.dataset.action!==code||button.moving!==moving){
       button.dataset.kind=kind;button.dataset.action=code
       button.moving=moving;button.classList.toggle('en-route',moving)
-      button.innerHTML=code?headIcon(code,moving):glyph[kind]?svg(kind):icon(placeArt(b))+label
+      button.innerHTML=b.kind==='suite'?label:code?headIcon(code,moving):glyph[kind]?svg(kind):icon(placeArt(b))+label
     }
     const px=Math.round(p.x),py=Math.round(p.y)
     if(px!==button.px||py!==button.py){
@@ -108,8 +108,8 @@ export class Overhead{
     if(this.ui.anchor)this.anchor(scene)
     const occupied=[],visible=new Set()
     const add=(b,kind,label)=>{
-      const p=this.point(b),half=kind==='prop'?(b.name.length===2?38:52):19
-      const foot=view.project(b.x,b.y,b.roof?11:b.type==='furniture'?view.plane.z:view.height(b))
+      const p=this.point(b),half=b.kind==='suite'?19:kind==='prop'?(b.name.length===2?38:52):19
+      const foot=view.project(b.x,b.y,b.roof?b.z-2.4:b.type==='furniture'?view.plane.z:view.height(b))
       if(!inFrame(foot.sx,foot.sy))return
       const compact=innerWidth<=635,short=innerHeight<=620
       if(p.x<half||p.x>innerWidth-half)return
@@ -141,7 +141,7 @@ export class Overhead{
       for(const o of view.plane.fixtures){
         if((o.kind==='kitchen'||o.kind==='table')&&view.pointed!==o&&
           scene.townsfolk.some(p=>p.stage&&p.to===o.house&&dist(p,o)<2))continue
-        add(o,'prop',o.name)
+        add(o,o.kind==='suite'?'key':'prop',o.name)
       }
     }
     if(!this.ui.anchor&&!view.room&&!view.game){

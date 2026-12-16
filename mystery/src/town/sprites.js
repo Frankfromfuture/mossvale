@@ -101,7 +101,7 @@ Object.assign(tile,{
 })
 tile.soup=cup(oak)
 export const gameArt=['ball','dive','shirt','tennis','board','beach','bat','snowball','fish','apple','toy','lamp']
-const symbols={
+const symbols={suite:'bed',
   band:'lantern',teaTable:'tea',chess:'games',sketch:'paper',dance:'games',bonfire:'fire',koi:'fish',
   sugar:'honey',print:'paper',cloth:'shirt',kiln:'fire',herbal:'herb',chimes:'shell',nets:'fish',sails:'toy',jamhouse:'jam',
   ranger:'wood',tea:'tea',luthier:'wood',studio:'paper',go:'games',seedhouse:'seed',lens:'star',ice:'tea',shellshop:'shell',almanac:'book',
