@@ -11,6 +11,7 @@ import {Overhead} from './overhead.js'
 import {canvas,W} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View} from './view.js'
+import {Opening} from './opening.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
@@ -26,7 +27,8 @@ if(window.FontFace){
   face.load().catch(()=>document.fonts.delete(face))
 }
 const slot='mossvale.pixel-town.v1'
-let loaded,toastId,mutedStore=false
+const title=$('town-title'),start=$('title-play')
+let loaded,opening,toastId,mutedStore=false
 try{
   const save=JSON.parse(localStorage.getItem(slot))
   if(save&&Number.isFinite(save.minutes)&&save.hero&&Number.isFinite(save.hero.x)&&Number.isFinite(save.hero.y))loaded=save
@@ -39,6 +41,8 @@ function toast(msg){
   if(msg)toastId=setTimeout(()=>$('toast').textContent='',2300)
 }
 function save(){
+  // Reading the guide or leaving the title must not create or migrate a game.
+  if(!title.hidden)return
   try{life.savePositions();localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
   catch{if(!mutedStore){mutedStore=true;toast('此窗口只保留本次游玩进度。')}}
 }
@@ -254,7 +258,7 @@ function play(g){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -266,7 +270,40 @@ const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
 const version=$('town-version')
+function showTitle(resume){
+  release()
+  heads.clear()
+  $('stage').inert=true
+  $('town-hud').hidden=$('indoors').hidden=true
+  title.hidden=false
+  if(view.wideFrame)view.layout()
+  opening=new Opening(view)
+  start.textContent=resume?'继续游戏':'开始游戏'
+  start.disabled=false
+  lastFrame=nextFrame=0
+}
+function returnToTitle(){
+  ui.close()
+  showTitle(true)
+  start.focus({preventScroll:true})
+}
+function enterTown(){
+  if(!opening)return
+  opening=null
+  title.hidden=true
+  $('stage').inert=false
+  $('town-hud').hidden=false
+  address()
+  $('indoors').hidden=!room
+  view.focus(life.hero)
+  view.draw(life,elapsed)
+  heads.update(view,life)
+  lastFrame=nextFrame=0
+  lastSave=performance.now()
+  canvas.focus({preventScroll:true})
+}
 const acts={
+  enterTown,
   farm:()=>ui.app.farm.book(),slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
@@ -283,9 +320,10 @@ document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#zoom-toggle,#scales'))closeZoomMenu()
 },{passive:true})
 document.addEventListener('click',e=>{
+  if(!title.hidden&&!title.contains(e.target))return
   const action=e.target.closest('[data-act]')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
-  if(view&&action&&acts[action]&&!ui.open){
+  if((view||!title.hidden)&&action&&acts[action]&&!ui.open){
     if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
     beep(587,.064)
     acts[action]()
@@ -294,7 +332,7 @@ document.addEventListener('click',e=>{
 function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some(k=>keys.has(k)))}
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
-  if(!view||e.ctrlKey||e.metaKey||e.altKey)return
+  if(e.ctrlKey||e.metaKey||e.altKey)return
   const c=e.code
   if(!e.repeat)audio.unlock()
   if(c==='Escape'&&zoomToggle.getAttribute('aria-expanded')==='true'){closeZoomMenu();return}
@@ -317,6 +355,10 @@ window.addEventListener('keydown',e=>{
     return
   }
   if((c==='Enter'||c==='Space')&&e.target.closest('button,a'))return
+  if(!title.hidden){
+    if(!e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();start.click()}
+    return
+  }
   endPreview()
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
@@ -363,7 +405,7 @@ document.addEventListener('visibilitychange',()=>{lastFrame=0;release();audio.vi
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||ui.open||slow.mode==='quiet'||!e.deltaY)return
+  if(!view||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -461,6 +503,11 @@ let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
   if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
+  if(opening){
+    opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0)
+    lastFrame=now
+    return
+  }
   // Keep input, camera settling and conversations responsive. At rest,
   // residents still move at 30 Hz, with weather and water on their own clock.
   if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor||view.origin)
@@ -502,6 +549,7 @@ function animate(now){
 window.addEventListener('resize',()=>{
   closeZoomMenu()
   if(!view)return
+  if(opening){view.layout();opening.layout();return}
   endPreview();view.layout(!mini&&view.mapZoom===.5)
   view.draw(life,elapsed,0,mini)
   if(!mini&&!slow.mode)heads.update(view,life)
@@ -509,9 +557,6 @@ window.addEventListener('resize',()=>{
 refresh()
 requestAnimationFrame(async()=>{
   view=new View(await townArt())
-  address()
-  view.focus(life.hero)
-  $('loading').hidden=true
-  view.draw(life,0)
+  showTitle(!!loaded)
   requestAnimationFrame(animate)
 })

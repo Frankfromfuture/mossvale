@@ -107,6 +107,7 @@ export class View{
     this.mapZoom=next
   }
   get renderZoom(){return this.mapZoom*DENSITY}
+  get streetStep(){return factor/DENSITY}
   get scale(){return (this.gameZoom??1)*this.renderZoom}
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(gate){

@@ -176,7 +176,8 @@ export class SlowLife{
         label+'<output for="mix-'+key+'" aria-hidden="true"></output></label>').join('')+'</div>'+
         '<div class="mix-actions"><button data-mute role="switch"><span data-symbol="sound"></span>静音<i></i></button>'+
         '<button data-reset>恢复默认</button></div>'+
-        (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):''),
+        (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):'')+
+        (ui.app.atTitle?'':actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
         const mute=root.querySelector('[data-mute]'),sliders=root.querySelectorAll('[data-level]')
         function paint(input){

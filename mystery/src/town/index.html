@@ -4,21 +4,28 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
-<meta name="theme-color" content="#1255ac">
+<meta name="theme-color" content="#244e44">
 <title>青苔镇 · Mossvale · 像素小镇</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23395648' d='M7 1h2v2h2v2h2v2h2v2h-2v6H3V9H1V7h2V5h2V3h2z'/%3E%3Cpath fill='%23ffdb8d' d='M6 9h4v6H6z'/%3E%3C/svg%3E">
 <style>/*TOWN_STYLE*/</style>
 </head>
 <body>
-<main id="stage">
+<main id="stage" inert>
   <canvas id="c" width="360" height="280" tabindex="0" aria-label="青苔镇。点击街道移动，点人物、建筑或物件，自动走过去互动。单指滑动或鼠标拖动画面。方向键移动，E 与身边的人或物互动。"></canvas>
-  <div id="loading" class="wood"><span data-icon="house"></span>正在铺好最后一块石板<span class="loading-dots">…</span></div>
   <div id="hover" hidden></div>
 </main>
+<section id="town-title" aria-label="青苔镇主菜单">
+  <nav aria-label="主菜单">
+    <h1><img src="data:image/webp;base64,TOWN_LOGO" alt="Mossvale 青苔镇" width="864" height="467" draggable="false"></h1>
+    <button id="title-play" data-act="enterTown" disabled><span id="loading">正在铺石板…</span></button>
+    <button data-act="help">玩法指南</button>
+    <button data-act="settings">声音设置</button>
+  </nav>
+</section>
 <div id="heads"></div>
 <section id="speech" hidden aria-live="polite"></section>
 <div id="indoors" class="wood" hidden><span data-icon="house"></span><b id="address"></b><span id="storey" hidden></span><button id="upstairs" data-act="upstairs" hidden>上楼</button><button id="downstairs" data-act="downstairs" hidden>下楼</button><button data-act="outside">出门</button></div>
-<div class="town" id="town-hud">
+<div class="town" id="town-hud" hidden>
   <div class="hud-clock">
     <button id="sky" data-act="weather" aria-label="天气与时间">
       <span id="vista" aria-hidden="true"></span>

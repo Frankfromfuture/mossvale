@@ -24,7 +24,7 @@
 
 /* Scale the panels, not the canvas or the screen coordinates of a speech tail. */
 .hud-clock,.hud-tools,.controls,.dialog.wood,#speech>.caption,#speech>.words,
-#indoors.wood,#camera-bar.wood,#mini .wood,#mini>#scales,#loading.wood{zoom:var(--ui-scale)}
+#indoors.wood,#camera-bar.wood,#mini .wood,#mini>#scales{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
 #hover,#toast{font-size:14px}
 
@@ -235,7 +235,7 @@
 }
 
 /* Keep the same colors when the player walks inside or opens a conversation. */
-#loading.wood,#indoors.wood,#camera-bar.wood,#mini .wood,#speech,#speech.town-talk{
+#indoors.wood,#camera-bar.wood,#mini .wood,#speech,#speech.town-talk{
   border:2px solid var(--deep);border-radius:18px;background:var(--cream);box-shadow:var(--lift);
   color:var(--deep);font-family:var(--ui);filter:none
 }
