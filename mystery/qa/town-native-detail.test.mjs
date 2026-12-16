@@ -5,7 +5,7 @@ import {makeRoom} from '../src/town/room.js'
 import {RoomLight} from '../src/town/room-light.js'
 import {Daylight} from '../src/town/daylight.js'
 import {roomGrid,packed} from '../src/town/room-sampling.js'
-import {displayGrid,roomRect} from '../src/town/display-grid.js'
+import {displayGrid,pixelOffset,roomRect} from '../src/town/display-grid.js'
 import {X} from '../src/town/raster.js'
 
 test('杉树小学在两档倍率的显示网格都覆盖整张室内图，窗光仍随时间变化',()=>{
@@ -49,5 +49,22 @@ test('街景采用整格取样，移动镜头不改变相邻窗格的宽度',()=
   for(const zoom of [1,2]){
     assert.equal(width/cols*zoom,3*zoom)
     assert.equal(height/rows*zoom,3*zoom)
+  }
+  // At fractional zoom compare the *same* world edge, including pans
+  // across the zero coordinate. The screen translation must be integral.
+  for(const [w,h] of [[1440,900],[390,844]]){
+    const {pixel,width,height,cols,rows}=displayGrid(w,h,2,X*Math.SQRT2/10)
+    assert.ok(width>=w*2&&height>=h*2)
+    for(let cell=-64;cell<=64;cell++){
+      const shift=pixelOffset(cell,pixel)
+      assert.ok(Math.abs(shift)<.5)
+      for(const [edge,span,count] of [[77,width,cols],[98,height,rows]]){
+        assert.ok(shift+count*pixel>span-.5)
+        const fromMap=Math.round(edge*pixel)-Math.round(cell*pixel)
+        assert.equal(Math.round((edge-cell)*pixel+shift),fromMap)
+        const layer={left:edge-cell,top:edge-cell,canvas:{width:1,height:1},unit:1}
+        assert.equal(roomRect(layer,pixel,pixel,{x:cell,y:cell})[0],fromMap)
+      }
+    }
   }
 })

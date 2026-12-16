@@ -1,12 +1,12 @@
 import {W,H,S,canvas,ctx,image,resizeFrame} from './vendor/engine.js'
 import {X} from './raster.js'
-import {displayGrid,roomRect} from './display-grid.js'
+import {displayGrid,outputGrid,pixelOffset,roomRect} from './display-grid.js'
 import {titleFocus} from './title-focus.js'
 
 // Render samples per world cell. The camera and pointer coordinates share it.
 export let DENSITY=2
 export const streetUnit=X*Math.SQRT2/S
-let outputWidth=0,outputHeight=0
+let output=null,shiftX=0,shiftY=0
 function place(w,h,dpr,width,height){
   canvas.style.width=width/dpr+'px'
   canvas.style.height=height/dpr+'px'
@@ -17,16 +17,18 @@ export function resizeViewport(wide,near=false){
   const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
   if(!w||!h)return false
   const dpr=window.devicePixelRatio||1
-  if(!wide&&!canvas.parentElement.inert){
-    const grid=displayGrid(w,h,dpr,streetUnit)
-    DENSITY=streetUnit
-    outputWidth=grid.width;outputHeight=grid.height
+  function fit(grid){
+    output=grid
     const changed=resizeFrame(grid.cols,grid.rows)
-    place(w,h,dpr,outputWidth,outputHeight)
+    place(w,h,dpr,grid.width,grid.height)
     return changed
   }
+  if(!wide&&!canvas.parentElement.inert){
+    DENSITY=streetUnit
+    return fit(displayGrid(w,h,dpr,streetUnit))
+  }
   // Preserve the distant map and the opening camera's existing framing.
-  outputWidth=outputHeight=0
+  output=null
   const pitch=Math.max(1,Math.round(Math.max(w/480,h/420)*dpr))
   // Fit up to three samples in the same distant cell, each covering a whole
   // number of device pixels. Retain the lighter grid on touch screens so
@@ -43,6 +45,7 @@ export function resizeViewport(wide,near=false){
   // phone. One sample per texel is sufficient on the budget profile.
   if(!wide&&!near)pixel=Math.min(pixel,pitch/streetUnit)
   DENSITY=pitch/pixel
+  if(wide&&!canvas.parentElement.inert&&!Number.isInteger(pixel))return fit(outputGrid(w,h,dpr,pixel))
   // Give the moving title two extra samples on each edge without changing pitch.
   const margin=canvas.parentElement.inert?2:0
   const cols=2*(Math.ceil(w*dpr/(2*pixel))+margin),rows=2*(Math.ceil(h*dpr/(2*pixel))+margin)
@@ -54,12 +57,12 @@ export function resizeViewport(wide,near=false){
 // Geometry, movement, depth and picking stay on the economical world grid.
 // The two source canvases go straight to device pixels in the same pass.
 let street
-export function present(frame=image,detail=null,cover=null){
-  const width=outputWidth||W,height=outputHeight||H
+export function present(frame=image,detail=null,cover=null,origin=null){
+  const width=output?.width??W,height=output?.height??H
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width;canvas.height=height
   }
-  if(!outputWidth){
+  if(!output){
     ctx.putImageData(canvas.parentElement.inert?titleFocus(frame):frame,0,0)
     if(cover)ctx.drawImage(cover.canvas,cover.left,cover.top)
     return
@@ -70,12 +73,19 @@ export function present(frame=image,detail=null,cover=null){
   }
   street.putImageData(frame,0,0)
   ctx.imageSmoothingEnabled=false
-  ctx.drawImage(street.canvas,0,0,width,height)
-  if(detail)ctx.drawImage(detail.canvas,...roomRect(detail,width/W,height/H))
-  if(cover)ctx.drawImage(cover.canvas,...roomRect(cover,width/W,height/H))
+  const {pixel}=output
+  shiftX=pixelOffset(origin?.x??0,pixel)
+  shiftY=pixelOffset(origin?.y??0,pixel)
+  ctx.drawImage(street.canvas,shiftX,shiftY,W*pixel,H*pixel)
+  if(detail)ctx.drawImage(detail.canvas,...roomRect(detail,pixel,pixel,origin))
+  // The cutaway mask uses the street grid, not the room texture grid.
+  if(cover)ctx.drawImage(cover.canvas,cover.left*pixel+shiftX,cover.top*pixel+shiftY,
+    cover.canvas.width*pixel,cover.canvas.height*pixel)
 }
 export function inFrame(sx,sy){return sx>=0&&sx<W&&sy>=0&&sy<H}
 export function canvasXY(ev){
   const r=canvas.getBoundingClientRect()
-  return {sx:(ev.clientX-r.left)*W/r.width,sy:(ev.clientY-r.top)*H/r.height}
+  const x=(ev.clientX-r.left)/r.width,y=(ev.clientY-r.top)/r.height
+  if(!output)return {sx:x*W,sy:y*H}
+  return {sx:(x*output.width-shiftX)/output.pixel,sy:(y*output.height-shiftY)/output.pixel}
 }

@@ -910,6 +910,6 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
-    present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish())
+    present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish(),this.cache)
   }
 }
