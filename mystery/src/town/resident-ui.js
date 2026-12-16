@@ -8,7 +8,7 @@ import {itinerary,occupations,contract,setTrade} from './livelihood.js'
 import {title} from './farm.js'
 import {face} from './wardrobe.js'
 import {appearance,options,preset} from './guest-look.js'
-import {analyse,readShots} from './speech-style.js'
+import {analyse} from './speech-style.js'
 import {forgetTalk} from './conversation.js'
 import {memories} from './company.js'
 import {icon} from './sprites.js'
@@ -80,57 +80,31 @@ function voicePage(d,sample){
   return field('见面第一句话','greeting',d.greeting,storyLimits.greeting,'比如，今天有空陪我到河边走走吗？')+
     field('说话习惯','voice',d.voice,200,'可以自己写，也可以用下面的聊天记录提炼。比如，回话很短，习惯先说“嗯嗯”，很少用句号。',true)+
     head('从聊天里找口吻')+
-    '<div class="actions reader-actions"><button type="button" data-pick>选择聊天截图</button><input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>'+
-    '<label>读哪一侧<select data-side>'+['左侧','右侧','全部'].map((v,i)=>'<option'+(i===sample.side?' selected':'')+'>'+v+'</option>').join('')+'</select></label></div>'+
-    meta('可选 1–4 张。图片只在本机识别，原图和下方原话会在退出编辑时清除。')+
+    meta('原话只在本机提炼，退出编辑后清除。')+
     '<div class="guest-status" role="status"></div>'+
-    '<label class="guest-field">校对原话，也可以粘贴，每条一行<textarea rows="4" data-lines maxlength="6000" placeholder="只留下这个人说的话，删去时间和昵称。">'+escape(sample.text)+'</textarea></label>'+
+    '<label class="guest-field">粘贴原话，每条一行<textarea rows="4" data-lines maxlength="6000" placeholder="只留下这个人说的话，删去时间和昵称。">'+escape(sample.text)+'</textarea></label>'+
     '<div class="actions reader-actions"><button type="button" data-read>提炼口吻</button><button type="button" data-clear>清空原话</button></div>'+
     '<div class="guest-extract" hidden><b>提炼结果</b><p></p><div class="actions"><button type="button" data-use class="strong">采用并编辑</button></div></div>'+
     meta('在线交谈时，游戏会把人物设定和你确认的说话习惯交给 AI，用来生成台词。')
 }
 function connectReader(root,sample,d){
-  const ctrl=new AbortController(),get=s=>root.querySelector(s),pick=get('[data-pick]'),files=get('[type=file]'),area=get('[data-lines]')
+  const get=s=>root.querySelector(s),area=get('[data-lines]')
   const panel=get('.guest-extract'),msg=get('.guest-status'),voice=get('[data-field=voice]')
-  const showText=()=>{
-    sample.text=area.value=sample.sides[sample.side]||''
-    panel.hidden=true
-  }
-  const extract=()=>{
+  area.oninput=()=>{sample.text=area.value;panel.hidden=true;msg.textContent=''}
+  get('[data-read]').onclick=()=>{
     const v=analyse(area.value)
     panel.hidden=!v
-    if(!v){msg.textContent='先选一侧发言，或粘贴几句原话。';area.focus();return}
+    if(!v){msg.textContent='请先粘贴几句原话。';area.focus();return}
     panel.querySelector('p').textContent=v
+    panel.scrollIntoView({block:'nearest'})
   }
-  area.oninput=()=>{sample.text=sample.sides[sample.side]=area.value;panel.hidden=true}
-  get('[data-side]').onchange=e=>{sample.side=e.target.selectedIndex;showText();if(area.value)extract()}
-  get('[data-read]').onclick=()=>{extract();if(!panel.hidden)panel.scrollIntoView({block:'nearest'})}
   get('[data-use]').onclick=()=>{
     voice.value=d.voice=panel.querySelector('p').textContent
     voice.focus();voice.scrollIntoView({block:'center'});panel.hidden=true;msg.textContent='已填入说话习惯，可以继续修改。'
   }
   get('[data-clear]').onclick=()=>{
-    sample.sides=['','',''];showText();msg.textContent='';files.value=''
+    sample.text=area.value='';panel.hidden=true;msg.textContent=''
   }
-  pick.onclick=()=>files.click()
-  files.onchange=async()=>{
-    const selected=Array.from(files.files)
-    if(!selected.length)return
-    files.value='';pick.disabled=true
-    const status=v=>{msg.textContent=v}
-    try{
-      const rows=await readShots(selected,ctrl.signal,status)
-      if(ctrl.signal.aborted)return
-      if(!rows.length){status('没读到文字。试试裁出聊天气泡，或粘贴原话。');return}
-      sample.sides=['left','right',null].map(side=>rows.filter(r=>!side||r.side===side).map(r=>r.text).join('\n').slice(0,6000))
-      if(!sample.sides[sample.side])sample.side=2
-      get('[data-side]').selectedIndex=sample.side;showText();extract()
-      status('读到 '+rows.length+' 行。请核对说话人和文字，再选「采用并编辑」。')
-    }catch(e){
-      if(!ctrl.signal.aborted)status(e.name==='Error'?e.message:'图片读取失败。可以改用 PNG 截图或粘贴文字。')
-    }finally{pick.disabled=false}
-  }
-  return ()=>ctrl.abort()
 }
 
 function chatRows(entries){
@@ -320,7 +294,7 @@ export class ResidentUI{
     d.details.home=d.home
     d.details.job||=existing.job
     Object.assign(d,interpret(d.details))
-    const sample={sides:['','',''],text:'',side:0}
+    const sample={text:''}
     let tab=0,page=0
     const notice=t=>{const el=ui.layer.querySelector('.guest-warning');el.textContent=t;el.hidden=!t}
     const display=()=>appearance(d,d.look)
@@ -401,7 +375,7 @@ export class ResidentUI{
           d.look=preset(Number(el.dataset.variant));refresh()
         }
       }
-      if(tab===3)return connectReader(root,sample,d)
+      if(tab===3)connectReader(root,sample,d)
     }
     ui.push(()=>({title:'编辑人物',badge:'star',kind:'guest-editor',ready,
       html:banner(d,display())+'<div class="guest-tabs">'+names.map((name,i)=>ui.btn(name,()=>go(i),tab===i?'chosen':'')).join('')+'</div>'+

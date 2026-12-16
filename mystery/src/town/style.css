@@ -500,7 +500,7 @@ body[data-mode=quiet] #c{cursor:none!important}
 .guest-fields,.guest-pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .guest-pair{grid-template-columns:1fr 110px}
 .guest-pair .guest-options button{flex:auto}
-.guest-field,.reader-actions label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:15px;color:#723824}
+.guest-field{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:15px;color:#723824}
 .guest-editor :is(input:not([hidden]),textarea,select){font:inherit;font-size:16px;line-height:1.48;color:#412733;min-width:0;width:100%;background:#fff4d8;padding:7px 9px;border:2px solid #ac7243;border-radius:0;box-shadow:inset 0 3px #f5dba9;user-select:text;touch-action:manipulation}
 .guest-editor textarea{resize:vertical;min-height:78px;max-height:260px}
 .guest-editor :is(input,textarea,select):focus{outline:2px solid var(--pine);outline-offset:-2px}
@@ -531,8 +531,6 @@ body[data-mode=quiet] #c{cursor:none!important}
 .guest-faces button[aria-pressed=true]{--rim:#194b44;box-shadow:inset 0 0 0 4px #30846b;background-color:#fff5bc}
 .guest-faces .face{width:min(100%,50px);height:auto}
 .reader-actions{align-items:center}
-.reader-actions label{flex-direction:row;align-items:center;flex:auto;white-space:nowrap}
-.reader-actions select{max-width:116px}
 .guest-extract{background:#fff1cb;border:2px dashed #ce8c50;padding:10px}
 .guest-extract p{margin:6px 0}
 @media(hover:hover){.guest-questions button:hover,.guest-tabs button:hover{filter:brightness(1.08)}}

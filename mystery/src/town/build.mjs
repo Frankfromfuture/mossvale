@@ -1,6 +1,5 @@
 import {build} from 'esbuild'
-import {gunzipSync} from 'node:zlib'
-import {readFile,writeFile,mkdir} from 'node:fs/promises'
+import {readFile,writeFile,mkdir,rm} from 'node:fs/promises'
 import path from 'node:path'
 
 // Keep the vendored classic script intact. Adapt its grid and contour threshold
@@ -71,28 +70,18 @@ function engineModule(source){
     }`
 }
 const read=f=>readFile(path.join(dir,f),'utf8')
-// Bundle the model in a lazy, self-hosted worker. The single-file edition
-// carries the same source in an inert script node for use without a network.
-async function readerSource(){
-  const core='../../node_modules/tesseract.js-core/'
-  const data='../../node_modules/@tesseract.js-data/chi_sim/4.0.0_best_int/chi_sim.traineddata.gz'
-  const [runtime,wasm,model,license,worker]=await Promise.all([
-    read(core+'tesseract-core-lstm.js'),readFile(path.join(dir,core+'tesseract-core-lstm.wasm')),
-    readFile(path.join(dir,data)),read(core+'LICENSE'),read('guest-ocr.js')])
-  return '/*! Tesseract.js-core and Tesseract Chinese trained data\n'+license+'*/\n'+runtime+
-    '\nconst wasmData="'+wasm.toString('base64')+'",chineseData="'+gunzipSync(model).toString('base64')+'";\n'+worker
-}
 export async function buildTown(dist){
-  const reader=await readerSource()
   const horizon=await build({entryPoints:[path.join(dir,'horizon-worker.js')],bundle:true,
     format:'iife',target:'es2022',write:false,minify:true,charset:'utf8'})
   const [html,css,license]=await Promise.all(['index.html','style.css','vendor/LICENSE'].map(read))
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const [symbols,controls,stickers]=await Promise.all([
-    read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp'))
+  const [symbols,controls,stickers,logo]=await Promise.all([
+    read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
+    readFile(path.join(dir,'town-logo.webp'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
-  const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,'')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
+  const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
+    .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
     controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
@@ -107,9 +96,9 @@ export async function buildTown(dist){
   const js=result.outputFiles[0].text
   const out=path.resolve(dir,'../../../output')
   await mkdir(out,{recursive:true})
-  const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script id="local-reader" type="text/plain">'+reader.replace(/<\/script/gi,'<\\/script')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
+  const standalone=page.replace('<script src="./town.js" defer></script>',()=>'<script id="local-theme" type="text/plain">'+theme.toString('base64')+'</script><script>'+js.replace(/<\/script/gi,'<\\/script')+'</script>')
   await Promise.all([
-    writeFile(path.join(dist,'town-ocr.js'),reader),
+    rm(path.join(dist,'town-ocr.js'),{force:true}), // Remove the obsolete worker from earlier builds.
     writeFile(path.join(dist,'town-horizon.js'),horizon.outputFiles[0].text),
     writeFile(path.join(dist,'town-theme.m4a'),theme),
     writeFile(path.join(dist,'town.html'),page),writeFile(path.join(dist,'town.js'),js),

@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -31,7 +31,7 @@
 
 每个人都有自己的钱包。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。晚饭后有人听唱片，有人去散步，夜里各自回家。
 
-在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。「口吻」可以写见面第一句话，或从聊天截图里提炼说话习惯。截图在本机识别，确认过的口吻和人物资料会用于在线对话。
+在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
 
 点「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
@@ -163,7 +163,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.0** · [Full changelog](CHANGELOG.md)
+Current version **0.7.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -183,7 +183,7 @@ Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to s
 
 The directory also lists 32 visitors. Choose 编辑人物 → 日常 for a resident or 编辑职业 for a visitor to select one of 46 occupations and preview the workplace, shift and daily rate. Each person earns and spends their own coins. The 生活账本 tab shows work, groceries, meals and outings. Open 朋友 to see who they spend time with.
 
-Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. Write a greeting and speech style, or review one side of a chat screenshot on your device. Online conversations use the profile and the style you confirm.
+Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 
 Open 生活 with L to sit by the river, invite someone for a walk or a boat ride, or have tea at home. Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
 
