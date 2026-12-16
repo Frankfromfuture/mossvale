@@ -108,7 +108,7 @@ function drawPlayer(s,a,right){
   if(!s.sand){
     const reach=s.flight&&s.flight.incoming!==right?clamp((s.t/s.flight.duration-.72)/.28,0,1):0
     const swing=clamp(elapsed/.34,0,1),follow=Math.sin(swing*Math.PI)
-    const hand=a.actor([x,y,s.surface],yaw,right?teal:red,{
+    const hand=a.actor([x,y,s.surface],yaw,{slot:right?1:0,
       bend:.34+.18*reach,arm:1.22+.68*follow,other:.96-.32*follow,stride:.13
     })
     racket(a,hand,dir,.88-.52*Math.max(reach,1-swing)+.43*follow,.72+.46*follow-.22*reach)
@@ -116,7 +116,7 @@ function drawPlayer(s,a,right){
   }
   const swinging=elapsed<.26
   const arm=swinging?2.09:s.holding&&!right?.43:1.25
-  const hand=a.actor([x,y,s.surface],yaw,right?teal:red,{bend:.34,arm,other:.96,stride:.13})
+  const hand=a.actor([x,y,s.surface],yaw,{slot:right?1:0,bend:.34,arm,other:.96,stride:.13})
   const end=[hand[0]+dir*.52,hand[1]+dir*.09,hand[2]+(swinging?.19:.38)]
   a.line(hand,end,.063,wood)
   a.ball(end,.263,swinging?gold:wood)
@@ -125,6 +125,13 @@ function makeRally(sand){
   const width=sand?sandCourt.player:clayLines.base-.57
   const surface=sand?sandCourt.z:clayLines.z
   return {
+    footwork:true,
+    followX(s,limit){
+      const left=Math.min(0,limit-s.width-s.player),right=Math.max(0,s.width-s.bot-limit)
+      if(!left&&!right)return 0
+      const [x]=rallyBall(s)
+      return lerp(left,right,clamp(.5+x/(s.width*1.52),0,1))
+    },
     warmup(a,t){
       const bounce=t%1
       drawPlayer({age:t,sand,width,surface,bot:0,botSwing:-2},a,true)
@@ -212,13 +219,13 @@ function runs(s,n,lost,desc){
 }
 function aimCricket(s,p){if(p)s.aim=clamp(p.at(pitch.z)[1]/(pitch.d/2-.2),-1,1)}
 function pitcher(a,shirt,arm){
-  return a.actor([4.56,-.62,pitch.z],Math.PI,shirt,{arm})
+  return a.actor([4.56,-.62,pitch.z],Math.PI,{slot:1,band:shirt,arm})
 }
 export const cricket={
   warmup(a,t){
     const hand=pitcher(a,teal,.94+.35*Math.sin(t*2))
     a.ball(hand,.185,gold,true)
-    a.actor([2.56,1.55,pitch.z],Math.PI,teal,{bend:.52,scale:.55})
+    a.actor([2.56,1.55,pitch.z],Math.PI,{slot:4,band:teal,bend:.52})
   },
   init(s){
     s.phase='choose';s.out=0;s.aim=0;s.fielders=[-1.4,0,1.55];s.target=32+Math.floor(s.rand()*11)
@@ -250,10 +257,10 @@ export const cricket={
   },
   draw(s,a){
     const chosen=s.side||red,other=chosen===red?teal:red
-    const hit=s.phase==='bat'&&s.t>=-.08&&s.t<.26,hand=a.actor([-4.05,.13,pitch.z],0,chosen,{arm:hit?2:.54,bend:.36})
+    const hit=s.phase==='bat'&&s.t>=-.08&&s.t<.26,hand=a.actor([-4.05,.13,pitch.z],0,{band:chosen,arm:hit?2:.54,bend:.36})
     a.line(hand,[hand[0]+(hit?.54:.34),hand[1],hand[2]+(hit?.83:-.62)],.081,wood,.152)
     pitcher(a,other,s.t<.32?2.61:.84)
-    for(const y of s.fielders)a.actor([2.56,y,.13],Math.PI,other,{bend:.56,scale:.55})
+    for(const [i,y] of s.fielders.entries())a.actor([2.56,y,pitch.z],Math.PI,{slot:i+2,band:other,bend:.56})
     if(s.phase==='choose'){const z=.12+2.23*a.bodyScale;a.signal([-4.05,0,z]);a.signal([4.56,-.62,z]);return}
     if(s.phase==='ball'||s.phase==='bat'&&s.t<0){
       const t=s.phase==='bat'?1+s.t/s.speed:Math.min(1,s.t/s.speed)
@@ -274,7 +281,7 @@ const rival=(s,i,p)=>{
 function toss(s,i,p,charge){
   const b=s.players[i]
   if(b.rest>0||b.stun>0)return
-  const from=pos(b,1.65),to=[p[0],p[1],1.13],big=!!b.big
+  const from=b.hand||pos(b,1.65),to=[p[0],p[1],1.13],big=!!b.big
   b.big=false;b.rest=.68
   s.balls.push({age:0,from,to,big,side:b.side,time:.85-.49*charge})
   if(i===0)s.beep(467,.06)
@@ -289,9 +296,14 @@ function aim(s,p){
 const teams=()=>[body(-3.46,1.69,0),body(-4.18,-1.42,0),body(3.85,-1.41,1),body(3.36,1.66,1)]
 const waiting=teams()
 export const snow={
+  footwork:true,
+  followX(s,limit){
+    const {x,y}=s.players[0]
+    return x-y-clamp(x-y,-limit,limit)
+  },
   warmup(a,t){
     const turn=t*.52%2,side=turn<1?2:3
-    const hand=i=>a.actor(pos(waiting[i]),Math.PI,i===2?teal:0x4059aa,{arm:i===side?1.43:.8})
+    const hand=i=>a.actor(pos(waiting[i]),Math.PI,{slot:i,band:0x3175e5,arm:i===side?1.43:.8})
     a.ball(arc(hand(side),hand(5-side),turn%1,1.24),.25,white,true)
   },
   init(s){
@@ -373,8 +385,10 @@ export const snow={
   },
   draw(s,a){
     for(const [i,b] of s.players.entries()){
-      a.actor(pos(b),b.side?Math.PI:0,[red,0xb74757,teal,0x4059aa][i],{bend:b.stun>0?1:.22,arm:b.rest>.44?1.88:.68})
-      if(b.big)a.ball(pos(b,2.47*a.bodyScale),.27,gold,true)
+      const charging=i===0&&s.pressed||b.arm>0
+      const windup=charging?2.49:.68+1.3*clamp((b.rest-.31)/.37,0,1)
+      b.hand=a.actor(pos(b),b.side?Math.PI:0,{slot:i,band:b.side?0x3175e5:red,bend:b.stun>0?1:.22,arm:windup})
+      if(b.big||charging)a.ball(b.hand,b.big?.27:.21,b.big?gold:white,true)
       if(i===0&&!s.started)a.signal(pos(b,2.26*a.bodyScale))
     }
     for(const b of s.balls)a.ball(arc(b.from,b.to,b.age/b.time,1.27),b.big?.42:.25,b.big?gold:white,true)

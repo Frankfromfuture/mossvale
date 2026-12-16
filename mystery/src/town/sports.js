@@ -43,7 +43,7 @@ function pull(s,p){
   s.direction=clamp(-dx*(.99+s.power*8.35)/(Math.max(.25,dy)*2.51),-1,1)
 }
 function partner(a,t){
-  const hand=a.actor([2.24,3.45,lane.z],-1.92,teal,{arm:.44+.12*Math.sin(t*2)})
+  const hand=a.actor([2.24,3.45,lane.z],-1.92,{slot:1,arm:.44+.12*Math.sin(t*2)})
   a.ball(hand,.244,teal,true)
 }
 export const bowls={
@@ -100,7 +100,7 @@ export const bowls={
     if(!moving)endRoll(s)
   },
   draw(s,a){
-    const hand=a.actor([0,4.61,lane.z],-1.55,red,{bend:s.pressed?.78:.17,arm:s.phase==='aim'?.46:1.29})
+    const hand=a.actor([0,4.61,lane.z],-1.55,{bend:s.pressed?.78:.17,arm:s.phase==='aim'?.46:1.29})
     partner(a,s.age)
     for(const b of s.pieces)a.ball([b.x,b.y,lane.z+b.r],b.r,b.c,true)
     if(!s.wait&&s.phase==='aim'&&!s.over){
@@ -164,7 +164,7 @@ export const dive={
     }
     const upright=s.phase==='ledge'
     const tuck=upright?s.p*.92:s.pressed?.96:.07
-    a.actor([s.x,0,s.z],Math.PI,red,{bend:tuck,turn:s.rot,arm:upright?.5:2.89-1.95*tuck,other:upright?.5:2.89-1.95*tuck})
+    a.actor([s.x,0,s.z],Math.PI,{bend:tuck,turn:s.rot,arm:upright?.5:2.89-1.95*tuck,other:upright?.5:2.89-1.95*tuck})
     if(upright){
       waterRings(a,s.age)
       a.signal([s.x,0,s.z+2.23*a.bodyScale])
@@ -225,9 +225,9 @@ export const skate={
     const low=s.pressed||s.phase==='fall',bend=low?1:.37
     // The figure rotates around the hips. Put that pivot above the tilted board
     // so both feet keep their stance when the rider rolls back down.
-    const hip=1.28*.73*a.bodyScale,base=at(-.09,0,.05+hip)
+    const hip=1.28*.68*a.bodyScale,base=at(-.09,0,.05+hip)
     base[2]-=hip
-    a.actor(base,0,red,{turn:-tilt,stride:.14,bend,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
+    a.actor(base,0,{turn:-tilt,stride:.14,bend,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
     if(!s.started)a.signal([base[0],0,base[2]+2.07*a.bodyScale])
   }
 }

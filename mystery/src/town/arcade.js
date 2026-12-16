@@ -49,6 +49,7 @@ export class Arcade{
     this.focus=[x,y,this.bounds?.z??z,scale]
     this.grid=venue?(this.id==='snowball-fight'?winter:standard):grid
     this.rand=random(seed+day(life.s)*711+game.i)
+    this.gaits=[]
     this.score=0;this.turn=0;this.t=0;this.age=0;this.held=0
     this.note='';this.hint=game.help;this.status='';this.meter=null
     this.wait=0;this.over=false;this.pressed=false;this.keys=new Set()
@@ -74,7 +75,7 @@ export class Arcade{
     const v=view.unproject(q.sx,q.sy),g=this.game
     // Normalize drag distances and lanes to the original game grid.
     const center=view.project(view.cx,view.cy),[width,height]=this.grid??standard
-    const factor=this.bounds?view.scale*this.bounds.width/(width*.72):this.grid?view.scale/this.focus[3]:view.renderZoom*view.playFit
+    const factor=this.bounds?view.scale*this.bounds.width/(width*.72):this.grid?view.scale/this.focus[3]:view.scale
     const sx=width/2+(q.sx-center.sx)/factor,sy=height/2+(q.sy-center.sy)/factor
     const {scale=1,z:base=0}=this.rule.surface||{}
     return {sx,sy,at(z=0){

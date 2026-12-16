@@ -29,7 +29,7 @@ export const fishing={
   },
   draw(s,a){
     const end=[.15,3.24,2.53+(s.wait?.96:0)],float=[s.side,stream(s.game.x+s.side)-s.game.y,-.69+Math.sin(s.age*4)*.09-(s.cue?.37:0)]
-    const hand=a.actor([-.4,1.69,.09],1.42,red,{arm:s.wait?2.56:1.37,bend:.25})
+    const hand=a.actor([-.4,1.69,.09],1.42,{arm:s.wait?2.56:1.37,bend:.25})
     a.line(hand,end,.081,wood,.045)
     if(s.wait&&s.cue){
       a.line(end,[.54,3.39,1.64],.019,white)
@@ -44,6 +44,7 @@ export const fishing={
 }
 const applePos=(x,z)=>screenAxis(x,1.96,z)
 export const apples={
+  footwork:true,
   init(s){
     s.x=0;s.aim=0;s.goal=(s.rand()-.5)*5.4;s.bad=false
     s.hint='点一下开始 · 左右移动果篮，接红苹果，避开青果'
@@ -70,7 +71,7 @@ export const apples={
   draw(s,a){
     const h=5.77-4.71*(s.t/(1.31-s.turn*.031))**2
     const p=applePos(s.x,.07)
-    a.actor([p[0]-.68,p[1]-.24,.08],.38,red,{arm:1.23,other:1.21})
+    a.actor([p[0]-.68,p[1]-.24,.08],.38,{arm:1.23,other:1.21})
     a.line(applePos(s.x-.64,.92),applePos(s.x+.64,.92),.257,wood)
     a.line(applePos(s.x-.77,1.14),applePos(s.x+.77,1.14),.087,gold)
     if(!s.over){
@@ -126,7 +127,7 @@ export const boat={
       if(i===s.turn)a.signal(river(s,g.d,g.x,.04))
     }
     for(let j=-6;j<=6;j++)a.ball(river(s,s.d+j*.153,s.x,-.79),.35-.0049*j*j,wood)
-    a.actor(river(s,s.d,s.x,-.54),s.dir>0?0:Math.PI,red,{bend:.97,arm:1.14,scale:.58})
+    a.actor(river(s,s.d,s.x,-.54),s.dir>0?0:Math.PI,{bend:.97,arm:1.14})
     const wave=Math.cos(s.t*6)*.42
     a.line(river(s,s.d,s.x-1.16,.01+wave),river(s,s.d,s.x+1.16,.01-wave),.067,gold)
     for(let i=0;i<13;i++)a.ball(river(s,s.d-.84-(i*.22+s.t)%1.54,s.x+.5*(i%2?1:-1),-1.05),.057,white)
@@ -146,7 +147,7 @@ export const bells={
   },
   down(s,p,key){
     if(!s.ready)return
-    const n=p?clamp(Math.round((p.sx-180)/56+1.5),0,3):parseInt(key.at(-1))-1
+    const n=p?clamp(Math.round((p.sx-180)/(2.49*10)+1.5),0,3):parseInt(key.at(-1))-1
     if(!notes[n])return
     if(n!==s.seq[s.index]){s.complete('这一声敲错了');return}
     s.lit=n;s.flash=.23;s.beep(notes[n],.34)
@@ -176,6 +177,6 @@ export const bells={
       a.ball(bell(k,.99),.147,gold)
       if(lit)a.signal(bell(k,3.34))
     }
-    a.actor([1.19,.85,.083],-2.33,red,{arm:s.ready?1.12:.27})
+    a.actor([1.19,.85,.083],-2.33,{arm:s.ready?1.12:.27})
   }
 }

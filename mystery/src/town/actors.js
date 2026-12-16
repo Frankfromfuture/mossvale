@@ -9,16 +9,19 @@ const {sin,cos,abs,max}=Math
 
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
-export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
-  const m=motion(p,dt,talking,E.STILL)
+export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
+  const m=sport?.motion??motion(p,dt,talking,E.STILL)
   const style=look(p)
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(m.yaw),fy=sin(m.yaw),fine=k>=1.1
-  const act=p.rest?.act,lying=act==='nap',seated=act&&!lying
-  const shape=tailor(x,y,z,k,height,fx,fy,lying)
+  const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
+  const tilt=sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
+  const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt)
   const P=(f,s,h)=>{
-    const forward=lying?1.45-h*height:f
-    return [x+(fx*forward-fy*s)*k,y+(fy*forward+fx*s)*k,z+(lying?f+.44:h*height)*k]
+    const up=h*height
+    const forward=tilt?f*tilt.c+(up-tilt.pivot)*tilt.s:lying?1.45-up:f
+    const rise=tilt?tilt.pivot+(up-tilt.pivot)*tilt.c-f*tilt.s:lying?f+.44:up
+    return [x+(fx*forward-fy*s)*k,y+(fy*forward+fx*s)*k,z+rise*k]
   }
   const dot=(f,s,h,r,c)=>E.sphere(...P(f,s,h),r*k,color(c),'solid')
   const bone=(a,b,r,t,c)=>E.dynamicAdd(P(...a),P(...b),r*k,t*k,()=>color(c))
@@ -33,18 +36,19 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   }
 
   const {walk,run,chat,play}=m
-  const event=!talking&&!p.chatter&&!p.walking?(p.performing||(p.social>0?p.to?.kind:null)):null
+  const event=!sport&&!talking&&!p.chatter&&!p.walking?(p.performing||(p.social>0?p.to?.kind:null)):null
   const dance=event==='dance'?sin(time*5+p.i%2*Math.PI):0
   const cycle=m.phase*Math.PI*2,step=cos(cycle-.22)*walk
   const t=time*(.9+stride*.12)+p.i*2.37
   const beat=sin(t*4),idle=(1-walk)*(1-chat)*(1-play)
   const pause=idle*max(0,cos(t*1.36))**3
-  const skate=prop==='board',breath=sin(2.2*t)*(1-walk)
+  const skate=!sport&&prop==='board',breath=sin(2.2*t)*(1-walk)
   const shift=sin(cycle)*(.052-.022*run)*walk
   const sway=shift+.019*breath+.13*dance
-  const dip=.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
+  const crouch=sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
+  const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
   const hip=seated?(p.rest.seat?1.06:.31):1.23-dip,back=seated?0:skate?-.11:0
-  const lean=style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
+  const lean=sport?style.lean*.5+sport.lean:style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const jaw=chest+.045+sin(lean)*.33,head=sh+.46+.038*chat*beat+(prop==='scope'?.06*pause:0)
   const pants=coat==='bib'||coat==='belt'||coat==='vest'?0x483634:navy
@@ -57,13 +61,13 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
       bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
       continue
     }
-    const {forward:f,heel,toe}=footfall(m,side,scale,skate?.32:.075)
-    const s=side*stance,foot=[f,s,.12+heel]
+    const {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:.075))
+    const f=forward*(m.along??1),s=side*stance+forward*(m.across??0),foot=[f,s,.12+heel]
     // Find a forward-facing knee between the hip and planted heel. The
     // extra bend on toe-off comes from the changing hip–ankle distance.
     const df=f-back,dh=hip-foot[2],span=Math.hypot(df,dh)
     const bend=Math.sqrt(max(.006,.58**2-.25*span*span))/span
-    const knee=[back+df*.5+dh*bend,s+shift*.5,hip-dh*.5+df*bend]
+    const knee=[back+df*.5+dh*bend,(s+side*stance+shift)*.5,hip-dh*.5+df*bend]
     bone(foot,knee,.1,.127,coat==='sport'?skin:pants)
     bone(knee,[back,.16*w*side+shift,hip],.13,.156*w,pants)
     bone(foot,[f+.18,s*1.06,.105+toe],.108,.112,style.shoes||ink)
@@ -162,7 +166,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
   }
   let right=swing(-1),left=swing(1)
   const daily=p.walking?null:p.mealProp||(p.activity==='shop'?'basket':null)
-  const item=p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:daily||prop
+  const item=sport?null:p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:daily||prop
   switch(item){
     case 'book':case 'scope':case 'watch':case 'cup':case 'letter':
       right=[body+.067,-.23,handle+.17+pause*(item==='book'?.29:.56)]
@@ -213,6 +217,13 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     line([2.7,-.3,hip+1.72+.16*sin(t*2)],[3.6,-.3,0],.02,cream)
     dot(3.6,-.3,.04,.107,0xf05637)
   }
+  if(sport){
+    // Use the same shoulders and sleeves as the street figure. Return the
+    // actual wrist below so a racket or pole follows any resident's reach.
+    const reachTo=(side,a)=>[chest+.88*sin(a),sway+side*(reach+.038),sh-.05-.88*cos(a)]
+    right=reachTo(-1,sport.arm+.18)
+    left=reachTo(1,sport.other+.19-.3*step)
+  }
   if(rain)right=[chest+.25,-reach,sh-.38]
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'
   function arm(side,hand){
@@ -222,6 +233,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.079,base[2]+dh*.5-df*bend]
     bone(base,elbow,.139*w,.113,shirt)
     bone(elbow,hand,.101,.078,sleeve?skin:shirt)
+    if(sport?.band){
+      const point=u=>base.map((v,j)=>v+(elbow[j]-v)*u)
+      bone(point(.42),point(.58),.144*w,.138*w,sport.band)
+    }
     if(fine){
       const u=sleeve?.036:.78
       const cuff=elbow.map((v,j)=>v+(hand[j]-v)*u)
@@ -231,6 +246,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale){
     dot(...hand,.113,skin)
   }
   arm(-1,right);arm(1,left)
+  if(sport)return P(...right)
   if(item)carry(item,right,left,{dot,line,fine,idle,step,beat,t,pause,chat,trim})
 
   if(rain){

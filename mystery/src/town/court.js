@@ -1,4 +1,3 @@
-import {look} from './wardrobe.js'
 // Geometry stays in metres, relative to the fixture on the street map. The
 // camera, light, surface depth, shadows and final pixel pass belong to View.
 const colors=new Map()
@@ -36,7 +35,8 @@ export function skateboard(at,line){
   }
 }
 export class Court{
-  constructor(view,game,engine){
+  constructor(view,game,engine,paintPlayer){
+    this.paintPlayer=paintPlayer
     this.engine=engine
     this.view=view;this.g=game;this.k=view.scale
     this.bodyScale=1
@@ -58,38 +58,10 @@ export class Court{
   block([x,y,z],w,d,h,c){
     this.engine.box(...this.at([x-w*.5,y-d*.5,z]),...this.at([x+w*.5,y+d*.5,z+h]),color(c))
   }
-  actor(p,yaw=0,shirt=red,{bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,scale=.73}={}){
-    const match=this.view.game
-    const active=match?.game===this.g
-    const lead=active&&!this.leading&&shirt===(match.side||red)
-    const hero=lead&&match.bounds?match.life.hero:null
-    const style=hero&&look(hero)
-    if(lead){
-      this.leading=true
-      // Only walk the last few steps. A remote tap must never send the
-      // walker flying through houses or change which street the save is on.
-      if(match.blend<1&&!match.started&&horizontal(match.start,p)<2.5&&Math.abs(match.start[2]-p[2])<.6){
-        p=arc(match.start,p,match.blend)
-        stride=.16*Math.sin(match.age*18)
-      }
-    }
-    const [x,y,z]=this.at(p),k=scale*this.k*this.bodyScale
-    // Rotate every joint about the hips for the airborne somersault.
-    const C=Math.cos(turn),S=Math.sin(turn),fx=Math.cos(yaw),fy=Math.sin(yaw)
-    const pose=v=>{
-      if(!turn)return v
-      const dz=v[2]-z-k*1.28,f=(v[0]-x)*fx+(v[1]-y)*fy
-      const dx=f*(C-1)+dz*S
-      return [v[0]+dx*fx,v[1]+dx*fy,z+k*1.28+dz*C-f*S]
-    }
-    const bone=turn?(a,b,r,s,c)=>this.engine.dynamicAdd(pose(a),pose(b),r,s,c):this.engine.dynamicAdd
-    const jersey=hero&&!match.side?hero.color:shirt
-    const hand=this.engine.figure(x,y,yaw,{scale:k,z,armR:arm,armL:other,crouch:bend,stance:.14+stride,lean},
-      {shirt:color(jersey),stripe:color(jersey),skin:color(style?.skin??(shirt===red?0xe3ae78:0xb97855)),legs:color(0x2b3745),hair:color(style?.hair??0x463227)},bone)
-    const cap=pose([x+Math.sin(lean)*.99*k*fx,y+Math.sin(lean)*.99*k*fy,z+(2.78-.4*bend)*k])
-    this.engine.sphere(...cap,.27*k,color(style?.hatColor??(shirt===red?gold:0xffeed2)),'solid')
-    const h=pose(hand)
-    return [p[0]+(h[0]-x)/this.k,p[1]+(h[1]-y)/this.k,h[2]/this.k]
+  actor(p,yaw,{slot=0,bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,band=0}={}){
+    const [x,y,z]=this.at(p)
+    const hand=this.paintPlayer(slot,p,x,y,z,{yaw,bend,arm,other,turn,lean,stance:.13+stride,band})
+    return [p[0]+(hand[0]-x)/this.k,p[1]+(hand[1]-y)/this.k,hand[2]/this.k]
   }
   ring([x,y,z],r,c,n=16){
     for(let j=0;j<n;j++){

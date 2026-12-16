@@ -11,6 +11,7 @@ import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
 import {sandCourt} from './venues.js'
 import {drawActor} from './actors.js'
+import {gameMotion} from './motion.js'
 import {Silhouette,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
@@ -75,6 +76,13 @@ function courtOccluders(art,match){
   }
   return match.occluders
 }
+// Indices are the stable town roster slots, including the player's edits.
+// Slot zero on the court always belongs to the walker. Warmups use the same
+// opponents as the subsequent match, regardless of drawing order.
+const squads={
+  balote:[0], 'tie-break':[23], frescobol:[18],
+  cricket:[15,1,12,21], 'snowball-fight':[10,7,20]
+}
 export class View{
   constructor(art){
     this.art=art
@@ -94,6 +102,7 @@ export class View{
     this.laundry={}
     washing.init(this.laundry)
     this.roofTime=0
+    this.onCourt=new Set()
     this.heads=new Map()
     this.layout()
   }
@@ -110,15 +119,6 @@ export class View{
       this.shell=null
       this.cache=null
     }
-    // Keep the playable lanes inside the screen on narrow phones.
-    const w=W/DENSITY,h=H/DENSITY
-    this.streetFit=Math.min(1,w/348,(h-Math.min(48,h*.24))/218)
-  }
-  get playFit(){return this.game?.grid?courtFit(this.game.grid,this.game.bounds):this.streetFit}
-  changeModeZoom(next){
-    // Let the camera tween from the scale actually on screen.
-    this.gameZoom=(this.gameZoom??1)*this.mapZoom/next
-    this.mapZoom=next
   }
   get renderZoom(){return this.mapZoom*DENSITY}
   get streetStep(){return factor/DENSITY}
@@ -211,30 +211,28 @@ export class View{
       this.cy+=(E.lerp(p.y-1.5,(b?.y??p.y)-.84,t)-lift-this.cy)*Math.min(1,rate*13)
     }else this.closeup=0
   }
-  // Tween a single orthographic camera. For a moving boat the target follows
-  // the bend in the real river. Releasing control eases back to the actual pier.
+  // Save the street camera once. Switching straight to the final pixel pitch
+  // avoids invalidating the terrain and lighting caches on every zoom step.
   frameCourt(life,dt,session){
-    if(session!==this.game){
-      if(session&&!this.game&&!this.follow)this.returnPoint={cx:this.cx,cy:this.cy}
-      if(session||this.game){
-        this.origin={cx:this.cx,cy:this.cy,k:this.gameZoom??1}
-        this.blend=0
-      }
-      this.game=session
-    }
+    if(session&&!this.game)this.returnPoint={cx:this.cx,cy:this.cy}
+    this.game=session
     this.gameZoom=null
-    if(!session&&this.returnPoint&&!this.follow)Object.assign(this,this.returnPoint)
+    if(!session&&this.returnPoint){
+      Object.assign(this,this.returnPoint)
+      this.returnPoint=null
+    }
     this.track(life,dt)
-    if(!this.origin)return
-    this.blend=E.STILL?1:clamp(this.blend+dt*1.79,0,1)
-    const t=this.blend*this.blend*(3-2*this.blend)
-    const goal=session?.camera??{cx:this.cx,cy:this.cy}
-    this.cx=E.lerp(this.origin.cx,goal.cx,t);this.cy=E.lerp(this.origin.cy,goal.cy,t)
-    this.gameZoom=E.lerp(this.origin.k,session?goal.scale*this.playFit:1,t)
-    if(session){
-      session.blend=t
-      session.start=[life.hero.x-session.game.x,life.hero.y-session.game.y,this.height(life.hero)]
-    }else if(t>=1){this.gameZoom=null;this.origin=null;this.returnPoint=null}
+    if(!session)return
+    const goal=session.camera
+    this.cx=goal.cx;this.cy=goal.cy
+    if(session.game.roof)this.gameZoom=goal.scale*courtFit(session.grid)
+    // Keep the same 2× pitch on a narrow phone. Only pan sideways if a
+    // player would run past the edge; this reuses the overlapping map.
+    if(session.rule.followX&&session.bounds.width*this.scale>W){
+      const limit=Math.max(0,OX/(S*this.scale)-.76)*Math.SQRT2
+      const shift=session.rule.followX(session,limit)/2
+      this.cx+=shift;this.cy-=shift
+    }
   }
   head(p){
     return this.heads.get(p)??this.project(p.x,p.y,this.height(p))
@@ -346,10 +344,10 @@ export class View{
         if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
           const g=this.game.game,h=houses[a.tag[j]-1]
           if(blockers?.has(a.tag[j])){
-            const fade=Math.min(1,a.z[j]/3.2)*this.blend
+            const fade=Math.min(1,a.z[j]/3.2)
             facade=256-Math.round(230*fade)
             surface=a.behind
-          }else if(!blockers&&h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
+          }else if(!blockers&&h.x+h.y>g.x+g.y)surface=a.behind
         }
         if(room){
           // Store the exterior colour separately. Only the floor below it
@@ -549,6 +547,17 @@ export class View{
       pix[i]=blendPixel(pix[i],c,256-Math.round((256-(c>>>24))*fade))
     }
   }
+  court(g,life,time){
+    const match=this.game?.game===g?this.game:null
+    const moving=match?.rule.footwork
+    const k=this.scale,sz=Math.max(.49*DENSITY,.68*k)
+    return new Court(this,g,E,(slot,at,x,y,z,pose)=>{
+      const p=slot?life.people[squads[g.id][slot-1]]:life.hero
+      this.onCourt.add(p)
+      pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
+      return drawActor(p,x,y,z,sz,time,false,false,0,sz/k,pose)
+    })
+  }
   streetPlay(life,tick){
     const k=this.scale
     const castle=objects.find(o=>o.kind==='castle')
@@ -563,7 +572,14 @@ export class View{
       const {sx,sy}=this.project(g.x,g.y)
       const reach=(g.rx+g.ry)*k*7.08
       if(sx+reach<0||sx-reach>W||sy+reach<0||sy-reach>H)continue
-      warmup(new Court(this,g,E),tick)
+      // A nearby resident already visible in the street keeps their place.
+      if(squads[g.id]?.some(i=>{
+        const p=life.people[i]
+        if(!this.visible(p))return false
+        const {sx,sy}=this.project(p.x,p.y,this.height(p))
+        return inFrame(sx,sy)
+      }))continue
+      warmup(this.court(g,life,tick),tick)
     }
   }
   people(life,time,dt,sky){
@@ -582,7 +598,7 @@ export class View{
       cast.push(life.speaker)
     }
     for(const p of cast){
-      if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
+      if(this.onCourt.has(p)||this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       // Keep the walker on its legal approach cell while sitting on a fixture.
       const seat=p.rest?.seat,pool=p.rest?.act==='bath'&&this.room?.house.id==='bath'
@@ -737,9 +753,11 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k),flame)
       }
     }
+    this.onCourt.clear()
     this.streetPlay(life,tick)
+    const court=session&&this.court(session.game,life,E.STILL?0:session.age)
+    if(court&&!session.game.roof)session.draw(court)
     this.people(life,E.STILL?0:time,dt,sky)
-    const court=session&&new Court(this,session.game,E)
     this.roofAt=null
     this.roofTime+=dt
     if((!session||session.game.roof)&&this.openRoom?.house.id!=='inn'){
@@ -756,7 +774,7 @@ export class View{
       state.windTime=windTime
       state.breeze=.67+.34*gust(windTime,sky)
       washing.draw(state,court||new Court(this,games[2],E))
-    }else if(court&&!session.game.roof)session.draw(court)
+    }
     if(!session||session.bounds){
       this.birds.update(life,dt)
       this.birds.overhead(this,E,life,dt,night,sky)

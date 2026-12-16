@@ -28,7 +28,7 @@ function triangle(a,i,b,j,c,k,paint){
 
 // Each section gives height, forward and lateral radii, material and optional
 // forward/side offset. A material can leave an arc open, e.g. at the face.
-export function tailor(x,y,z,k,height,fx,fy,lying=false){
+export function tailor(x,y,z,k,height,fx,fy,lying=false,tilt=null){
   const o=project(x,y,z),u=(fx-fy)*Math.SQRT1_2,v=(fx+fy)*Math.SQRT1_2
   const stride=k<1.1?2:1
   return function shape(f,s,h,sections){
@@ -37,7 +37,10 @@ export function tailor(x,y,z,k,height,fx,fy,lying=false){
       const row=sections[j],rf=row[1],rs=row[2],paint=row[3]
       const cz=(h+row[0])*height*k,cf=f+(row[4]||0),cs=s+(row[5]||0)
       for(let n=0;n<=count;n+=stride){
-        const front=cf+rf*angles[n][0],F=lying?1.45-cz/k:front,H=lying?(front+.44)*k:cz,L=cs+rs*angles[n][1],along=(v*F+u*L)*k
+        const front=cf+rf*angles[n][0],L=cs+rs*angles[n][1]
+        const F=tilt?front*tilt.c+(cz/k-tilt.pivot)*tilt.s:lying?1.45-cz/k:front
+        const H=tilt?tilt.pivot*k+(cz-tilt.pivot*k)*tilt.c-front*k*tilt.s:lying?(front+.44)*k:cz
+        const along=(v*F+u*L)*k
         const i=n*3
         b[i]=o.sx+(u*F-v*L)*k*S
         b[i+1]=o.sy+(along*SIN-H*COS)*S
@@ -51,7 +54,9 @@ export function tailor(x,y,z,k,height,fx,fy,lying=false){
           const F=angles[n][2],L=angles[n][3]
           const tint=face?paint(F,L):paint
           if(tint==null)continue
-          const light=((-.55*(u*F-v*L)+.56*(v*F+u*L))*rise+.79*slope)*norm
+          const along=tilt?F*rise*tilt.c+slope*tilt.s:F*rise
+          const up=tilt?slope*tilt.c-F*rise*tilt.s:slope
+          const light=(-.55*(u*along-v*L*rise)+.56*(v*along+u*L*rise)+.79*up)*norm
           const ramp=lut||rampOf(color(tint))
           const shade=ramp[light<.02?1:light<.36?2:light<.74?3:4]
           const i=n*3,q=i+stride*3

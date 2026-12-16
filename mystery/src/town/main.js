@@ -229,7 +229,7 @@ let streetZoom=1
 function leaveGame(){
   if(!mini)return
   release();mini=null
-  view.changeModeZoom(streetZoom);syncZoom()
+  view.mapZoom=streetZoom;syncZoom()
   zoomToggle.after($('scales'))
   $('mini').hidden=true;$('indoors').hidden=!room
   $('town-hud').hidden=false
@@ -253,7 +253,7 @@ function play(g){
   life.hero.walking=false;life.target=null
   if(!mini)streetZoom=view.mapZoom
   mini=new Arcade(g,life,beep)
-  view.changeModeZoom(1);syncZoom()
+  view.mapZoom=g.roof?1:2;syncZoom()
   $('town-hud').hidden=true
   $('mini').append($('scales'))
   $('indoors').hidden=true;$('mini').hidden=false
@@ -513,7 +513,7 @@ function animate(now){
   }
   // Keep input, camera settling and conversations responsive. At rest,
   // residents still move at 30 Hz, with weather and water on their own clock.
-  if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor||view.origin)
+  if(mini||keys.size||pointers.size||life.hero.path.length||life.hero.walking||ui.anchor)
     activeUntil=now+400
   const interval=1000/(now<activeUntil?60:s.speed?30:8)
   if(period!==interval){period=interval;nextFrame=0}

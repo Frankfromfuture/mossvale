@@ -35,8 +35,7 @@ export class Opening {
     view.followAt=null
     view.lookingAtRoof=true
     view.hideMarker=true
-    // A match can still be easing back to the street when settings opens.
-    view.game=view.origin=view.gameZoom=view.returnPoint=null
+    view.game=view.gameZoom=view.returnPoint=null
     this.x=pan.x
     this.y=pan.y
     this.dx=(Math.random()<.5?-1:1)*(.027+Math.random()*.016)
