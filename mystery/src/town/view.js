@@ -8,6 +8,8 @@ import * as E from './vendor/engine.js'
 import {DENSITY,resizeViewport,courtFit,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
+import {warmup} from './arcade.js'
+import {sandCourt} from './venues.js'
 import {drawActor} from './actors.js'
 import {Silhouette,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
@@ -21,7 +23,7 @@ import {StreetLamps,riversideLamps,lampStrength,shuttersOpen,catNap} from './str
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
-import {clamp,mod,houses,rooms,objects,ground,games,bank,edge,ocean,roomAt} from './world.js'
+import {clamp,mod,houses,rooms,objects,ground,games,fields,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 // A broad opening in the clouds splits into narrower shafts. Both axes
@@ -60,6 +62,18 @@ function glow(x,y,r,strength=1){
     const p=pix[i]
     pix[i]=E.rgb((p&255)+f*116,(p>>8&255)+f*72,(p>>16&255)+f*22)
   }
+}
+// Find roofs that actually obscure this venue once, using the map's
+// covered surfaces. Fade the obstructing storeys as a whole so a court
+// edge never cuts a straight hole through a neighbouring facade.
+function courtOccluders(art,match){
+  if(!match?.bounds)return null
+  if(!match.occluders){
+    const ids=match.occluders=new Set()
+    const target=art.targets[401+match.game.i]
+    if(target)for(const index of target.covered.keys())ids.add(art.tag[index])
+  }
+  return match.occluders
 }
 export class View{
   constructor(art){
@@ -100,7 +114,7 @@ export class View{
     const w=W/DENSITY,h=H/DENSITY
     this.streetFit=Math.min(1,w/348,(h-Math.min(48,h*.24))/218)
   }
-  get playFit(){return this.game?.grid?courtFit(this.game.grid):this.streetFit}
+  get playFit(){return this.game?.grid?courtFit(this.game.grid,this.game.bounds):this.streetFit}
   changeModeZoom(next){
     // Let the camera tween from the scale actually on screen.
     this.gameZoom=(this.gameZoom??1)*this.mapZoom/next
@@ -201,7 +215,7 @@ export class View{
   // the bend in the real river. Releasing control eases back to the actual pier.
   frameCourt(life,dt,session){
     if(session!==this.game){
-      if(session?.game.roof&&!this.game&&!this.follow)this.returnPoint={cx:this.cx,cy:this.cy}
+      if(session&&!this.game&&!this.follow)this.returnPoint={cx:this.cx,cy:this.cy}
       if(session||this.game){
         this.origin={cx:this.cx,cy:this.cy,k:this.gameZoom??1}
         this.blend=0
@@ -319,18 +333,23 @@ export class View{
     const sameSun=first.night===last.night&&first.wet===last.wet&&first.sky===last.sky
     const {heights,material,tag,air,shell}=this
     const focus=this.outskirts.amount
+    const blockers=courtOccluders(a,this.game)
     const strip=(left,top,right,bottom)=>{
       fresh.push([left,top,right,bottom])
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         const u=Math.floor((x+phaseX)*step),v=Math.floor((y+phaseY)*step)
         const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
         const dither=E.bayerAt(x+phaseX,y+phaseY)
-        let surface=a,idx=j
+        let surface=a,idx=j,facade=0
         // On a crowded block the neighboring roof can be taller than the court.
         // Reveal the same underlying pixels used for walk-in houses.
         if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
           const g=this.game.game,h=houses[a.tag[j]-1]
-          if(h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
+          if(blockers?.has(a.tag[j])){
+            const fade=Math.min(1,a.z[j]/3.2)*this.blend
+            facade=256-Math.round(230*fade)
+            surface=a.behind
+          }else if(!blockers&&h.x+h.y>g.x+g.y&&this.blend>dither)surface=a.behind
         }
         if(room){
           // Store the exterior colour separately. Only the floor below it
@@ -378,8 +397,9 @@ export class View{
         const occlusion=E.lerp(stamp&7,stamp>>3,first.noon)*.25
         material[i]=mat===8&&occlusion>.44?mat|SHADED:mat
         let color=folded?folded.c:surface.color[idx]
+        if(facade)color=blendPixel(color,a.color[j],facade)&0xffffff
         let tone=dither
-        if(!this.game&&surface===a&&!folded){
+        if((!this.game||this.game.bounds)&&surface===a&&!folded){
           color=streetTexture(a,idx,wide)
           // Keep one dither value per source texel up close. At distance,
           // reduce the contrast of the pattern rather than merging outlines.
@@ -538,14 +558,12 @@ export class View{
       E.box(x-.042*k,y-.042*k,1.34*k,x+.042*k,y+.042*k,2.48*k,color(0x624938))
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
     }
-    for(const p of life.people){
-      const g=p.to
-      if(p.inside||p.walking||p.social>0||p.phase!=='play'||g.type!=='game'||g.id===this.game?.id||![0,3,5,6,7].includes(g.i))continue
-      const t=Math.abs((life.s.minutes*.6+p.i)%2-1)
-      const x=(p.x+(g.x-p.x)*t*1.71-this.cx)*k
-      const y=(p.y+(g.y-p.y)*t*1.71-this.cy)*k
-      const z=(g.i===0?.26:1.5+Math.sin(t*Math.PI)*1.68)*k
-      E.sphere(x,y,z,.22*k,color(g.i===7?0xf9ffff:0xffce38),'gloss')
+    for(const g of fields){
+      if(g.roof||this.game?.id===g.id)continue
+      const {sx,sy}=this.project(g.x,g.y)
+      const reach=(g.rx+g.ry)*k*7.08
+      if(sx+reach<0||sx-reach>W||sy+reach<0||sy-reach>H)continue
+      warmup(new Court(this,g,E),tick)
     }
   }
   people(life,time,dt,sky){
@@ -657,7 +675,7 @@ export class View{
     if(id>100)return objects[id-101]
     if(id>0)return houses[id-1]
     const p=this.unproject(sx,sy)
-    if(Math.abs(p.x-games[5].x)<4.1&&Math.abs(p.y-games[5].y)<2.83)return games[5]
+    if(Math.abs(p.x-games[5].x)<sandCourt.w/2&&Math.abs(p.y-games[5].y)<sandCourt.d/2)return games[5]
     if(bank(p.x,p.y)<0){
       const bridge=this.unproject(sx,sy+Math.max(0,ground(p.x,p.y))*COS*S*k)
       if(ground(bridge.x,bridge.y)>0)return bridge
@@ -739,13 +757,13 @@ export class View{
       state.breeze=.67+.34*gust(windTime,sky)
       washing.draw(state,court||new Court(this,games[2],E))
     }else if(court&&!session.game.roof)session.draw(court)
-    if(!session){
+    if(!session||session.bounds){
       this.birds.update(life,dt)
       this.birds.overhead(this,E,life,dt,night,sky)
       this.birds.draw(this,E,night)
     }
     edges(this.shadowScale,k,this.material)
-    if(!session)this.outskirts.draw(pix,zb,bakedZ)
+    if(!session||session.bounds)this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const ix=Math.round(u/this.cache.step)-this.cache.x,iy=Math.round(v/this.cache.step)-this.cache.y

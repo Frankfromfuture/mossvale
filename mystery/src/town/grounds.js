@@ -1,6 +1,6 @@
-import {fields,rampHeight,shore,northFence} from './world.js'
+import {fields,shore,northFence} from './world.js'
 import {brass,iron,cream,deep,stone,timber,tint} from './raster.js'
-import {clayLines} from './court.js'
+import {lane,bridge,clay as clayLines,pipe,rampRise,sandCourt,pitch,rink} from './venues.js'
 
 const red=0xc3462e,teal=0x367c78,snow=0xeaf7fb
 const dot=(x,y,z,r,a)=>[x+r*Math.cos(a),y+r*Math.sin(a),z]
@@ -40,21 +40,22 @@ function snowPine(A,x,y){
 }
 function lawn(A,x,y){
   A.box(x,y,0,5.9,11.6,.09,0xcc9865)
-  for(let j=-1;j<=1;j++)A.box(x+1.86*j,y,.1,1.76,11.2,.015,0xdebb84)
+  for(let j=-1;j<=1;j++)A.box(x+1.86*j,y,.1,1.76,11.2,lane.z-.1,0xdebb84)
   for(const k of [-1,1]){
-    A.box(x+k*2.92,y,0,.19,11.75,.26,timber)
-    A.box(x,y+k*5.69,0,5.94,.16,.22,timber)
+    A.box(x+k*lane.railX,y,0,.19,lane.d,.26,timber)
+    A.box(x,y+k*lane.railY,0,lane.w,.16,.22,timber)
     A.box(x,y+k*3.49,.13,5.7,.075,.012,cream)
   }
-  for(let j=0;j<5;j++)A.tuft(x-2.4+A.r()*1.1,y-1.4+A.r()*2,.27,.18,j%2?teal:red,.04)
-  A.tuft(x,y-3.9,.24,.13,cream,0)
+  // Park spare balls on the rack, outside the playable lane.
+  A.box(x-3.31,y+3,.02,.48,2.48,.44,timber)
+  for(let j=0;j<5;j++)A.tuft(x-3.31+A.r()*.04,y+2+j*.48+A.r()*.02,.64,.18,j%2?teal:red,.04)
   bench(A,x-1.1,y-6.42);parasol(A,x-2.4,y-7.1,teal)
   for(let j=0;j<3;j++)A.round(x+3.38,y-3+j*.71,0,.32,.58,0x9c744b,8)
 }
 function oldBridge(A,x,y){
   // A stone diving platform on the western face, and quays for spectators.
   A.box(x-2.36,y,2.24,2.13,1.34,.44,stone)
-  A.box(x-2.68,y,2.68,2.34,.96,.11,0xbb8050)
+  A.box(x+bridge.takeoff+.64,y,2.68,2.34,.96,bridge.z-2.68,0xbb8050)
   for(const k of [-1,1]){
     const u=x+2.52*k,v=y+4.74*k
     A.round(u,v,-1.12,.94,4.49,0xb2a68d,8)
@@ -65,7 +66,7 @@ function oldBridge(A,x,y){
   for(let j=0;j<7;j++)A.box(x+2.8+j*.45,y+4.42,.03,.44,1.05,.08,0xb7a689)
   for(let j=0;j<18;j++){
     const a=j*Math.PI/9
-    A.tuft(x-5+Math.cos(a)*1.24,y+Math.sin(a)*1.24,-1.02,.12,j%2?cream:red,.1)
+    A.tuft(x+bridge.target+Math.cos(a)*1.24,y+Math.sin(a)*1.24,bridge.water+.13,.12,j%2?cream:red,.1)
   }
 }
 function courtSeat(A,x,y,back=true){
@@ -102,7 +103,7 @@ function clayFence(A){
 }
 function clay(A,x,y){
   const {base,side,singles}=clayLines
-  A.box(x,y,0,15.56,9.51,.052,0x9b5135)
+  A.box(x,y,0,clayLines.w,clayLines.d,.052,0x9b5135)
   A.box(x,y,.053,15.28,9.21,.031,0xca6741)
   for(let j=0;j<110;j++){
     A.box(x+A.r()*13.5-6.75,y+A.r()*7.7-3.85,.085,.12+A.r()*.29,.05,.001,tint(0xca6741,.88+A.r()*.3))
@@ -124,14 +125,14 @@ function clay(A,x,y){
 }
 function ramp(A,x,y){
   for(let i=-30;i<=30;i++){
-    const u=i*.174,z=rampHeight(x+u,y)
+    const u=i*pipe.lip/30,z=rampRise(u)
     A.box(x+u,y,0,.18,5.6,z+.12,timber)
-    A.box(x+u,y,z+.12,.174,5.63,.079,i%3?0xc28c56:0xd39b61)
+    A.box(x+u,y,z+.12,pipe.lip/30+.01,pipe.d,pipe.z-.12,i%3?0xc28c56:0xd39b61)
   }
   for(const k of [-1,1]){
-    const u=x+5.36*k
-    A.box(u,y,0,.8,5.67,2.43,timber)
-    A.box(u,y,2.43,.84,5.67,.1,iron)
+    const span=pipe.w/2-pipe.lip,u=x+(pipe.lip+span/2)*k
+    A.box(u,y,0,span,pipe.d,pipe.deck-.1,timber)
+    A.box(u,y,pipe.deck-.1,span,pipe.d,.1,iron)
     for(let i=-2;i<=2;i++)A.box(u+.29*k,y+1.36*i,2.43,.12,.11,.92,iron)
     A.box(u+.29*k,y,3.32,.11,5.53,.1,iron)
     palm(A,x+5.62*k,y-3.48,4.5)
@@ -143,8 +144,8 @@ function beach(A,x,y){
   // White cord, two paddles and striped towels. Keep the sand and footprints visible.
   for(const i of [-1,1]){
     palm(A,x+i*5.45,y-3.39,i<0?5.64:4.69)
-    A.box(x+4.09*i,y,.015,.087,5.68,.02,cream)
-    A.box(x,y+2.83*i,.015,8.29,.08,.02,cream)
+    A.box(x+sandCourt.w/2*i,y,.015,.087,sandCourt.d,sandCourt.z-.015,cream)
+    A.box(x,y+sandCourt.d/2*i,.015,sandCourt.w+.11,.08,sandCourt.z-.015,cream)
     A.box(x+2.7*i,y-3.29,.035,2,.79,.035,i===1?red:teal)
     for(let j=-2;j<=2;j++)A.box(x+2.7*i+j*.38,y-3.29,.07,.135,.79,.01,cream)
     A.round(x+2.7*i,y-3.22,.09,.21,.06,timber,8)
@@ -221,7 +222,7 @@ export function shoreObject(A,{kind,x,y}){
   }
 }
 function wicket(A,x,y){
-  A.box(x,y,0,12.82,5.51,.075,0xb99767)
+  A.box(x,y,0,pitch.w,pitch.d,.075,0xb99767)
   A.box(x,y,.08,11.23,2.08,.016,0xdcc08c)
   for(const k of [-1,1]){
     for(let j=-1;j<=1;j++)A.box(x+k*4.73,y+.21*j,.087,.086,.076,.93,cream)
@@ -243,7 +244,7 @@ function snowPark(A,x,y){
     const u=x+Math.sign(c)*Math.sqrt(Math.abs(c))*6.07,v=y+Math.sign(s)*Math.sqrt(Math.abs(s))*4.21
     A.tuft(u,v,.06,.44+.65*(.5+.5*Math.sin(i*2.03)),i%4?snow:0xc1d9eb,.26,.32)
   }
-  A.box(x,y,0,12.21,8.43,.135,0xd3e3ee)
+  A.box(x,y,0,rink.w,rink.d,rink.z,0xd3e3ee)
   for(const side of [-1,1]){
     const u=x+6.88,v=y+side*2.7
     A.box(u,v,0,.135,.135,3.48,timber)
@@ -258,8 +259,8 @@ function snowPark(A,x,y){
       if(Math.abs(j)<3)A.tuft(x+j*.62+k*1.49,y+k*1.55,.42,.49,snow,.54)
     }
   }
-  for(let i=0;i<3;i++){
-    const u=x+(i-1)*3.95,v=y-2.35
+  for(const [i,offset] of rink.snowmen.entries()){
+    const u=x+offset,v=y+rink.row
     A.tuft(u,v,.65,.77,snow,.17)
     A.tuft(u,v,1.58,.58,cream,.12)
     A.round(u,v,1.19,.63,.16,[red,teal,brass][i])

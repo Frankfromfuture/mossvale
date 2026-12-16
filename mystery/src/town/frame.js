@@ -5,8 +5,13 @@ export let DENSITY=2
 let viewport
 // A competition pixel has its own integer device pitch. Convert that to
 // street cells, so entering a match never needs a second canvas or crop.
-export function courtFit([width,height]){
+export function courtFit([width,height],bounds){
   const {w,h,dpr,pitch}=viewport
+  if(bounds){
+    // Leave the score and instruction strips clear even on a short screen.
+    const margin=Math.min(h*.32,142)
+    return Math.min(w*.87/bounds.width,(h-margin)/bounds.height)*dpr/pitch
+  }
   const pixels=Math.max(1,Math.floor(Math.min(w/width,(h-40)/height)*dpr))
   return pixels/pitch
 }

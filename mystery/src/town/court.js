@@ -1,3 +1,4 @@
+import {look} from './wardrobe.js'
 // Geometry stays in metres, relative to the fixture on the street map. The
 // camera, light, surface depth, shadows and final pixel pass belong to View.
 const colors=new Map()
@@ -11,9 +12,6 @@ export const lerp=(a,b,t)=>a+(b-a)*t
 export const arc=(a,b,t,h=0)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)+4*h*t*(1-t)]
 export const horizontal=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
 export const screenAxis=(x,y,z)=>[x*.7071+y,-x*.7071+y,z]
-// Half lengths in town metres. The painted lines, camera and return bounds
-// share these dimensions even when the street is at a different zoom.
-export const clayLines={base:6.16,side:2.68,singles:2.21}
 // Local coordinates run along the deck, across the axles and up from the grip.
 // The street skater carries the same board that rolls on the half-pipe.
 export function skateboard(at,line){
@@ -41,8 +39,7 @@ export class Court{
   constructor(view,game,engine){
     this.engine=engine
     this.view=view;this.g=game;this.k=view.scale
-    const match=view.game
-    this.bodyScale=match?.grid?Math.min(1,1.29/match.focus[3]):1
+    this.bodyScale=1
     this.markers=[]
   }
   at([x,y,z]){return [(this.g.x+x-this.view.cx)*this.k,(this.g.y+y-this.view.cy)*this.k,z*this.k]}
@@ -62,12 +59,18 @@ export class Court{
     this.engine.box(...this.at([x-w*.5,y-d*.5,z]),...this.at([x+w*.5,y+d*.5,z+h]),color(c))
   }
   actor(p,yaw=0,shirt=red,{bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,scale=.73}={}){
-    if(!this.leading&&shirt===red){
+    const match=this.view.game
+    const active=match?.game===this.g
+    const lead=active&&!this.leading&&shirt===(match.side||red)
+    const hero=lead&&match.bounds?match.life.hero:null
+    const style=hero&&look(hero)
+    if(lead){
       this.leading=true
-      const game=this.view.game
-      if(game.blend<1&&!game.game.roof){
-        p=arc(game.start,p,game.blend,.19)
-        stride=.18*Math.sin(game.age*18)
+      // Only walk the last few steps. A remote tap must never send the
+      // walker flying through houses or change which street the save is on.
+      if(match.blend<1&&!match.started&&horizontal(match.start,p)<2.5&&Math.abs(match.start[2]-p[2])<.6){
+        p=arc(match.start,p,match.blend)
+        stride=.16*Math.sin(match.age*18)
       }
     }
     const [x,y,z]=this.at(p),k=scale*this.k*this.bodyScale
@@ -80,10 +83,11 @@ export class Court{
       return [v[0]+dx*fx,v[1]+dx*fy,z+k*1.28+dz*C-f*S]
     }
     const bone=turn?(a,b,r,s,c)=>this.engine.dynamicAdd(pose(a),pose(b),r,s,c):this.engine.dynamicAdd
+    const jersey=hero&&!match.side?hero.color:shirt
     const hand=this.engine.figure(x,y,yaw,{scale:k,z,armR:arm,armL:other,crouch:bend,stance:.14+stride,lean},
-      {shirt:color(shirt),stripe:color(shirt),skin:color(shirt===red?0xe3ae78:0xb97855),legs:color(0x2b3745),hair:color(0x463227)},bone)
+      {shirt:color(jersey),stripe:color(jersey),skin:color(style?.skin??(shirt===red?0xe3ae78:0xb97855)),legs:color(0x2b3745),hair:color(style?.hair??0x463227)},bone)
     const cap=pose([x+Math.sin(lean)*.99*k*fx,y+Math.sin(lean)*.99*k*fy,z+(2.78-.4*bend)*k])
-    this.engine.sphere(...cap,.27*k,color(shirt===red?gold:0xffeed2),'solid')
+    this.engine.sphere(...cap,.27*k,color(style?.hatColor??(shirt===red?gold:0xffeed2)),'solid')
     const h=pose(hand)
     return [p[0]+(h[0]-x)/this.k,p[1]+(h[1]-y)/this.k,h[2]/this.k]
   }

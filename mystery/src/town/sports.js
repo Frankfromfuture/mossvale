@@ -1,11 +1,12 @@
-import {clamp,rampHeight} from './world.js'
+import {clamp} from './world.js'
+import {lane,bridge,pipe,rampRise,radius} from './venues.js'
 import {red,teal,gold,white,dark,lerp,skateboard} from './court.js'
 
 const tau=Math.PI*2
 const power=t=>1-Math.abs((t%2)-1)
 const ball=(x,y,c,r=.244)=>({x,y,c,r,vx:0,vy:0})
 function startEnd(s){
-  s.phase='aim';s.turn=0;s.pieces=[ball(s.rand()*1.82-.91,-3.42+s.rand()*.84,white,.16)]
+  s.phase='aim';s.turn=0;s.pieces=[s.score+s.rival?ball(s.rand()*1.82-.91,-3.42+s.rand()*.84,white,.16):ball(0,-3.12,white,.16)]
   s.direction=0;s.power=.6;s.meter=null
 }
 function roll(s,x,y,c){
@@ -33,7 +34,23 @@ function endRoll(s){
     })
   }else {s.phase='aim';s.power=.6;s.beep(642)}
 }
+function pull(s,p){
+  if(!s.drag||!p||Math.hypot(p.sx-s.drag.sx,p.sy-s.drag.sy)<4)return
+  const a=s.drag.at(lane.z),b=p.at(lane.z)
+  const dx=b[0]-a[0],dy=b[1]-a[1]
+  s.pulled=true
+  s.power=clamp(Math.hypot(dx,dy)/4.5,0,1)
+  s.direction=clamp(-dx*(.99+s.power*8.35)/(Math.max(.25,dy)*2.51),-1,1)
+}
+function partner(a,t){
+  const hand=a.actor([2.24,3.45,lane.z],-1.92,teal,{arm:.44+.12*Math.sin(t*2)})
+  a.ball(hand,.244,teal,true)
+}
 export const bowls={
+  warmup(a,t){
+    partner(a,t)
+    a.ball([0,-3.12,lane.z+.16],.16,white,true)
+  },
   init(s){s.rival=0;startEnd(s)},
   down(s,p){
     if(s.phase!=='aim')return
@@ -41,18 +58,11 @@ export const bowls={
   },
   move(s,p){
     if(!s.pressed||!s.drag||s.phase!=='aim')return
-    const dx=p.sx-s.drag.sx,dy=p.sy-s.drag.sy
-    if(Math.hypot(dx,dy)<4)return
-    s.pulled=true
-    s.power=clamp(Math.hypot(dx,dy)/115,0,1)
-    s.direction=clamp(-(dx+dy*2)/88,-1,1)
+    pull(s,p)
   },
   up(s,p){
     if(s.phase!=='aim')return
-    if(s.drag&&p&&Math.hypot(p.sx-s.drag.sx,p.sy-s.drag.sy)>5){
-      const dx=p.sx-s.drag.sx,dy=p.sy-s.drag.sy
-      s.direction=clamp(-(dx+dy*2)/88,-1,1);s.power=clamp(Math.hypot(dx,dy)/115,0,1)
-    }
+    pull(s,p)
     roll(s,s.direction*2.51,3.05-s.power*8.35,red)
     s.pulled=false;s.drag=null
   },
@@ -73,7 +83,7 @@ export const bowls={
     for(const b of s.pieces){
       const u=Math.hypot(b.vx,b.vy),f=u?Math.max(0,1-5.1*dt/u):0
       b.x+=b.vx*dt;b.y+=b.vy*dt;b.vx*=f;b.vy*=f
-      for(const [pos,vel,bound] of [['x','vx',2.78],['y','vy',5.55]]){
+      for(const [pos,vel,bound] of [['x','vx',lane.railX-.095],['y','vy',lane.railY-.08]]){
         if(Math.abs(b[pos])>bound-b.r){b[pos]=Math.sign(b[pos])*(bound-b.r);b[vel]*=-.56}
       }
       if(u>.02)moving=true
@@ -90,13 +100,13 @@ export const bowls={
     if(!moving)endRoll(s)
   },
   draw(s,a){
-    a.actor([0,4.61,.13],-1.55,red,{bend:s.pressed?.78:.17,arm:s.phase==='aim'?.46:1.29})
-    a.actor([2.24,3.45,.13],-1.92,teal)
-    for(const b of s.pieces)a.ball([b.x,b.y,.13+b.r],b.r,b.c,true)
+    const hand=a.actor([0,4.61,lane.z],-1.55,red,{bend:s.pressed?.78:.17,arm:s.phase==='aim'?.46:1.29})
+    partner(a,s.age)
+    for(const b of s.pieces)a.ball([b.x,b.y,lane.z+b.r],b.r,b.c,true)
     if(!s.wait&&s.phase==='aim'&&!s.over){
       const target=[s.direction*2.51,3.05-s.power*8.35,.22]
       a.dots([0,4,.21],target);a.ring(target,.32,gold)
-      a.ball([.29,4.07,.73],.246,red,true)
+      a.ball(hand,.246,red,true)
       a.signal([s.pieces[0].x,s.pieces[0].y,.49])
     }
   }
@@ -104,17 +114,18 @@ export const bowls={
 
 function resetDive(s){
   s.phase='ledge';s.p=0;s.meter=null;s.rot=0;s.spin=0;s.t=0
-  s.x=-3.32;s.z=2.8;s.status=s.score+' 分 · 第 '+(s.turn+1)+' / 5 跳'
+  s.x=bridge.takeoff;s.z=bridge.z;s.status=s.score+' 分 · 第 '+(s.turn+1)+' / 5 跳'
   s.hint='按住蓄力，松开起跳 · 空中再按住翻转，松开伸直'
 }
+function waterRings(a,t){
+  for(let j=0;j<2;j++){
+    const phase=(t*.45+j*.5)%1
+    a.ring([bridge.target,0,bridge.water+.06],.26+.84*phase,j?0x9de4e7:0x6ac1cc,13)
+  }
+}
 export const dive={
+  warmup:waterRings,
   init:resetDive,
-  camera(s){
-    const [x,y,z,k]=s.focus
-    // Follow only the upper part of a high jump. Settle before entry so the
-    // landing ring stays fixed while the player judges the last rotation.
-    return [x,y,z+.74*Math.max(0,s.z-3.42),k]
-  },
   down(s){if(s.phase==='ledge')s.p=0},
   up(s){
     if(s.phase!=='ledge')return
@@ -132,8 +143,8 @@ export const dive={
     s.rot+=s.spin*dt
     const alignment=Math.abs(Math.cos(s.rot))
     s.hint='翻身 '+Math.round(s.rot*180/Math.PI)+'° · 接近 '+(Math.floor(s.rot/Math.PI+.5)||1)*180+'° 时伸直入水'
-    if(s.z+.87> -1.08+.86*alignment)return
-    const mark=clamp(1-Math.abs(s.x+5.01)/1.61,0,1)
+    if(s.z+.87>bridge.water+.07+.86*alignment)return
+    const mark=clamp(1-Math.abs(s.x-bridge.target)/1.61,0,1)
     const points=Math.round(mark*3+alignment**6*4+Math.min(3,Math.floor(s.rot/Math.PI+.13))*alignment**2)
     s.phase='splash';s.score+=points;s.turn++;s.beep(240,.2)
     s.status=s.score+' 分 · '+s.turn+' / 5 跳'
@@ -155,6 +166,7 @@ export const dive={
     const tuck=upright?s.p*.92:s.pressed?.96:.07
     a.actor([s.x,0,s.z],Math.PI,red,{bend:tuck,turn:s.rot,arm:upright?.5:2.89-1.95*tuck,other:upright?.5:2.89-1.95*tuck})
     if(upright){
+      waterRings(a,s.age)
       a.signal([s.x,0,s.z+2.23*a.bodyScale])
       if(s.pressed){
         const v=4.27+s.p*3.82,flight=(v+Math.sqrt(v*v+2*13.8*3.95))/13.8
@@ -168,6 +180,9 @@ function resetSkate(s){
   s.x=0;s.speed=6.1;s.dir=1;s.height=0;s.grab=0;s.combo=1;s.phase='ramp';s.yaw=0
 }
 export const skate={
+  warmup(a){
+    skateboard((u,v,h)=>[u,v,pipe.z+.2+h],(p,q,r,c)=>a.line(p,q,r,c))
+  },
   init(s){resetSkate(s);s.hint='按住出发 · 下坡压板，上坡松开，腾空抓板，落地前放手'},
   step(s,dt){
     s.status=s.score+' 分 ×'+s.combo+' · '+Math.ceil(Math.max(0,60-s.t))+' 秒'
@@ -190,21 +205,21 @@ export const skate={
         s.beep(692);s.grab=0;s.phase='ramp'
       }
     }else{
-      const uphill=s.x*s.dir>1.97,downhill=s.x*s.dir< -1.97
+      const uphill=s.x*s.dir>pipe.flat,downhill=s.x*s.dir< -pipe.flat
       s.hint=uphill?'上坡，松手起跳':downhill?'下坡，按住压板加速':'通过白线后松开'
       s.speed=clamp(s.speed+dt*((downhill?2.7:uphill?-2.94:0)+(s.pressed?(uphill?-2.53:2.8):-.55)),3.45,10)
       s.x+=s.speed*s.dir*dt
-      if(Math.abs(s.x)>=5.1){
-        s.x=5.1*s.dir;s.rise=s.speed*.81;s.phase='air';s.beep(395)
+      if(Math.abs(s.x)>=pipe.lip){
+        s.x=pipe.lip*s.dir;s.rise=s.speed*.81;s.phase='air';s.beep(395)
       }
     }
   },
   draw(s,a){
     // Follow the tangent of the circular ramp, levelling the deck in the air.
     const d=Math.abs(s.x),air=clamp(s.height/.86,0,1)
-    const tilt=Math.sign(s.x)*Math.asin(clamp((d-2)/3.4,0,1))*(1-.84*air)
+    const tilt=Math.sign(s.x)*Math.asin(clamp((d-pipe.flat)/radius,0,1))*(1-.84*air)
     const c=Math.cos(tilt),sn=Math.sin(tilt)
-    const floor=.2+rampHeight(s.game.x+s.x,s.game.y)+.33*clamp((d-4.6)/.5,0,1)
+    const floor=pipe.z+rampRise(s.x)
     const z=floor+s.height,at=(u,v,h)=>[s.x+c*u-sn*(h+.2),v,z+sn*u+c*(h+.2)]
     skateboard(at,(p,q,r,color)=>a.line(p,q,r,color))
     const low=s.pressed||s.phase==='fall',bend=low?1:.37

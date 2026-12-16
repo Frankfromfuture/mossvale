@@ -15,7 +15,7 @@ import {Opening} from './opening.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
-import {dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
+import {dist,mod,places,games,fields,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -170,7 +170,7 @@ function go(b,direct=false,invitation){
   requestOnArrival=null
   // A street tap joins the activity in place. The directory still gives
   // walking directions, including a route from inside another building.
-  if(b.type==='game'&&(b.roof||direct&&b.i<8&&!room&&!life.hero.flight))return play(b)
+  if(b.type==='game'&&(b.roof||direct&&fields.includes(b)&&!room&&!life.hero.flight))return play(b)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
   }

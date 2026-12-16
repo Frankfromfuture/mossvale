@@ -1,3 +1,4 @@
+import {pipe,rampRise} from './venues.js'
 import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} from './river.js'
 export {bridges,bank,bridgeHeight,stream} from './river.js'
 import {avenues,frontage,waterfront,verge,onAvenue,quay,hill,standards,curbLights,gateRoad,deckRise,gatePillars,bridgeHalf} from './avenues.js'
@@ -154,10 +155,9 @@ export function gardenWalk(x,y){
     Math.max(Math.abs(y+5.55)-.82,Math.abs(x+46.9)-3.59))
 }
 export function rampHeight(x,y){
-  const d=Math.abs(x+7)
-  if(d>5.25||Math.abs(y-40)>2.8)return 0
-  const v=Math.max(d-2,0)
-  return 3.4-Math.sqrt(3.4**2-v*v)
+  const g=fields[4]
+  if(Math.abs(x-g.x)>pipe.w/2||Math.abs(y-g.y)>pipe.d/2)return 0
+  return pipe.z+rampRise(x-g.x)
 }
 export function ground(x,y){
   const gate=gateRoad(x,y)
@@ -514,6 +514,13 @@ for(let i=trees.length-1;i>=0;i--){
   // so a crown cannot cover either lantern or a traveller at the threshold.
   if(onAvenue(t.x,t.y,.66)||Math.abs(t.x)>67&&Math.abs(t.y-quay.y-1.1)<bridgeHalf+2.5||
      standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
+}
+// At 30 degrees a metre of height projects 1.225 m back along both map
+// axes. Trim only the near-side crowns whose tips cross a playing surface.
+for(const t of trees)for(const g of fields){
+  if(g.roof)continue
+  const x=t.x-g.x,y=t.y-g.y,d=Math.max(x-g.rx,y-g.ry)
+  if(d>0&&x-d>=-g.rx&&y-d>=-g.ry)t.h=Math.min(t.h,Math.max(1.2,d*.66))
 }
 const solids=new Map()
 for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...curbLights,...farmGate,...pathLights,...trees,...beachObstacles,...palms]){
