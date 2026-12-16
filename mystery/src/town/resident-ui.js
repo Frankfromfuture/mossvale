@@ -65,7 +65,7 @@ function terms(p){
 function dayHint(d){
   return terms(townPerson(d))
 }
-function daily(d){
+function daily(d,kin){
   return jobField(d.details.job)+
     '<div class="guest-day"><b>工作安排</b><span data-plan>'+dayHint(d)+'</span></div>'+
     detail(d,'traits','性格','比如，刚认识时话少，熟了以后爱开玩笑。',true)+
@@ -73,6 +73,7 @@ function daily(d){
     '<div class="guest-fields">'+detail(d,'clock','作息','比如，早起，午后小睡')+
     '<label class="guest-field">住处<select data-field="home">'+placesOfStay.map(name=>
       '<option'+(d.home===name?' selected':'')+'>'+name+'</option>').join('')+'</select></label></div>'+
+    (kin?meta('换住处时，'+kin.relation+'也会一起搬家。'):'')+
     story(d,'reaction','情绪反应','比如，紧张时会说很多话，生气时先安静一会儿。')+
     story(d,'values','在意的事与界限','比如，重视守时，不喜欢别人打听家事。')
 }
@@ -139,7 +140,7 @@ function diary(ui,p,tab){
   if(tab===2){
     const friends=life.townsfolk.filter(q=>b.links[q.id]).sort((a,c)=>b.links[c.id]-b.links[a.id])
     return meta('相聚后，双方的交情各加 3 点。每对朋友每天记一次，最多 100 点。')+
-      '<div class="grid">'+friends.map(q=>ui.row(escape(q.name),q.job,'交情 '+b.links[q.id],()=>ui.app.residents.open(q),face(q))).join('')+'</div>'+
+      '<div class="grid">'+friends.map(q=>ui.row(escape(q.name),q.id===p.kin?.other?p.kin.relation+' · '+q.job:q.job,'交情 '+b.links[q.id],()=>ui.app.residents.open(q),face(q))).join('')+'</div>'+
       (friends.length?'':meta('今天约在'+a.meet.place.name+'，一起'+a.meet.task+'。'))
   }
   const t=mod(life.s.minutes,1440)
@@ -252,17 +253,18 @@ export class ResidentUI{
       const d=guest?{name:p.name,job:p.job}:p.profile||residentDraft(p)
       const recent=guest?[]:memories(life.s,p).slice(0,3)
       const bond=guest?'':'<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
-      const b=p.book
+      const b=p.book,relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
       const [code,,moving]=action(life,p)
       return {title:guest?'来客资料':'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+actionIcon(code,moving)+escape(where(life,p)))+
+        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+' '+(p.bedroom+1)+' 层　·　'+actionIcon(code,moving)+escape(where(life,p)))+
+        (relative?'<div class="grid">'+ui.row(escape(relative.name),p.kin.relation+' · 同住','交情 '+b.links[relative.id],()=>this.open(relative),face(relative))+'</div>':'')+
         '<div class="actions resident-profile-tools">'+(guest?'':this.star(p))+
           ui.btn(icon('pencil')+'<span>编辑'+(guest?'职业':'<span class="extra">人物</span>')+'</span>',()=>guest?this.changeTrade(p):this.edit(p))+
           ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.go(p,false,{act:'walk'}))+
           ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.go(p,false,{act:'home',goal:byId.home}))+
           ui.btn('<span>去找'+escape(p.name)+'</span>',()=>ui.app.go(p),'strong')+'</div>'+
         '<div class="pocket-totals"><span>'+icon('coin')+b.coins+' 币</span><span>'+icon('bread')+'饱腹 '+Math.round(b.full)+'</span><span>'+icon('heart')+'心情 '+Math.round(b.mood)+'</span></div>'+
-        '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本','朋友','闲聊'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+
+        '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本',relative?'亲友':'朋友','闲聊'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+
         diary(ui,p,tab)+(tab===2&&recent.length?head('一起做过的事')+recent.map(m=>meta(memoryText(m))).join(''):'')}
     })
   }
@@ -379,7 +381,7 @@ export class ResidentUI{
     }
     ui.push(()=>({title:'编辑人物',badge:'star',kind:'guest-editor',ready,
       html:banner(d,display())+'<div class="guest-tabs">'+names.map((name,i)=>ui.btn(name,()=>go(i),tab===i?'chosen':'')).join('')+'</div>'+
-        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
+        '<div class="guest-questions">'+[()=>identity(d),()=>daily(d,existing.kin),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
         '<div class="guest-warning" role="alert" hidden></div><div class="actions guest-steps">'+
           (tab?ui.btn('上一步',()=>go(tab-1)):'')+
           ui.btn('保存修改',save,'strong')+

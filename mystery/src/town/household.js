@@ -65,7 +65,7 @@ export function station(p,people){
   const room=rooms[to.i],k=room.kitchen
   if(stage==='cook')return k.cook
   // A person still crossing town must not displace a cook from the hob.
-  const others=people.filter(q=>q!==p&&q.to===to&&q.destination&&q.level===0)
+  const others=people.filter(q=>q!==p&&q.to===to&&q.destination&&q.targetLevel===k.level)
   const free=a=>dist(closest(a),closest(k.cook))>.6&&!others.some(q=>dist(closest(q.destination),closest(a))<.7)
   if(stage==='serve')return k.chairs.find(free)||k.chairs.find(a=>!others.some(q=>q.destination===a))||k.chairs[0]
   return [k.prep,...room.seats].filter(free).sort((a,b)=>dist(a,k.prep)-dist(b,k.prep))[0]||k.prep
@@ -75,7 +75,7 @@ export function station(p,people){
 export function workAtStation(s,p,minutes,postEntry,people){
   const b=p.book,e=b.errand
   if(!e||p.stage==='empty'||p.stage==='serve')return true
-  if(p.to.type==='house'?roomAt(p)?.house!==p.to||p.level:dist(p,p.to)>3.25)return false
+  if(p.to.type==='house'?roomAt(p)?.house!==p.to||p.level!==p.targetLevel:dist(p,p.to)>3.25)return false
   const room=rooms[byId[p.home].i]
   const target=p.stage==='pick'||p.stage==='pay'?p.to:room.world(room.kitchen.counter)
   p.yaw=Math.atan2(target.y-p.y,target.x-p.x)

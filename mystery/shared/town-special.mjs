@@ -83,7 +83,7 @@ const originals=new Map(residents.map(p=>[p.id,p]))
 export const original=id=>originals.get(id)
 export function residentDraft(p){
   const base=original(p.id),v=voices[base.name]
-  const details={tie:'街坊',features:'',traits:v.traits,likes:'',job:base.job,clock:'随小镇作息',home:homes[base.home]}
+  const details={tie:'街坊',features:'',traits:v.traits,likes:'',job:base.job,clock:'随小镇作息',home:homes[p.home||base.home]}
   return {id:p.id,name:base.name,age:null,gender:'不设定',call:'',notes:'',voice:v.speech,details,
     background:v.habit,greeting:base.line,relationship:'',reaction:'',values:'',look:{},...interpret(details)}
 }

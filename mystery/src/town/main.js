@@ -184,7 +184,7 @@ function address(){
   $('address').textContent=room?.house.name||''
   const count=room?.floors.length||0
   $('storey').hidden=count<2
-  $('storey').textContent=(storey+1)+' 层'
+  $('storey').textContent=(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':'')
   $('upstairs').hidden=storey+1>=count
   $('downstairs').hidden=!storey
   save()
@@ -247,7 +247,7 @@ function arrive(o){
     case 'house':save();break
     case 'furniture':
       if(o.steps)save()
-      else if(o.i!==3&&room)ui.furniture(room,o)
+      else if(room&&(o.level||o.i!==3))ui.furniture(room,o)
       break
     case 'object':
       if(o.kind==='beach'){

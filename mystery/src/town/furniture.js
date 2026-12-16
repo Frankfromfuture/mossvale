@@ -427,8 +427,8 @@ function corner(a,{x,y},kind,p){
 }
 // A slate hob with a lidded copper pot, a rinsing basin and a butcher block.
 // Mirror the cooking end toward the cook, keeping the board at the entry.
-function kitchenette(a,{counter,table},p,hand){
-  a.id=305
+function kitchenette(a,{counter,table,tag},p,hand){
+  a.id=tag
   const m=fitted(a,counter)
   base(m,p,'counter')
   m.box(0,0,1.31,4.4,2,.11,stone)
@@ -450,7 +450,7 @@ function kitchenette(a,{counter,table},p,hand){
   }
   crock(m,1.81*hand,-.57,1.48,p.trim)
   for(let i=-1;i<=1;i++)m.tuft((1.79+.17*i)*hand,-.57,2.03,.17,green,1.6)
-  a.id=306
+  a.id=tag+1
   const {x,y}=table
   for(const i of [-1,1])for(const j of [-1,1])a.box(x+i*.69,y+j*.52,.06,.14,.14,1,p.wood)
   a.box(x,y,1.04,1.87,1.53,.15,tint(p.wood,1.42))
@@ -493,7 +493,7 @@ export function furnish(a,room,level,beddingColor){
     else bloom(note,-1.51,0,1.31,p.accent)
   }
   a.id=0
-  if(room.kitchen&&!level){
+  if(room.kitchen?.level===level){
     kitchenette(a,room.kitchen,p,decor.hand)
     a.id=0
   }else room.corners.forEach((spot,i)=>corner(a,spot,corners[i],p))

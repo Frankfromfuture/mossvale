@@ -30,9 +30,9 @@ export function floorPlan(b){
   const plan=furnishing(b,0),hand=plan.hand
   const note=count>1?{x:5.18*hand,y:0,w:2.1,d:4.32}:plan.desk
   const corners=[-1,1].map(sign=>({x:sign*5,y:3.76,w:1.82,d:1.52}))
-  // In a shared house the residents cook downstairs, opposite the stairs.
-  // The entry, service counter and upper-floor work bays stay in place.
+  // The floor above the public counter is the shared living area.
   const kitchen=Object.hasOwn(homes,b.id)?{
+    level:1,
     counter:{x:-4.25*hand,y:3.85,w:3.5,d:1.5},
     table:corners.find(o=>o.x*hand>0)
   }:null
@@ -86,9 +86,10 @@ export function floorPlan(b){
       stair(2,level<count-1?1:-1)
       if(level<count-1)stair(3,-1)
     }else if(count>1)stair(2,1)
-    if(!level&&kitchen){
+    if(kitchen?.level===level){
       const add=(kind,name,spot,door)=>props.push({kind,name,id:b.id+'-'+kind,type:'furniture',house:b,
-        i:props.length,level,...world(spot),door,z:1.6*scale,w:spot.w*scale,d:spot.d*scale})
+        i:props.length,level,...world(spot),door,z:z+1.6*scale,w:spot.w*scale,d:spot.d*scale})
+      kitchen.tag=301+props.length
       add('kitchen','厨房',kitchen.counter,kitchen.prep)
       add('table','家用餐桌',kitchen.table,kitchen.chairs[0])
     }

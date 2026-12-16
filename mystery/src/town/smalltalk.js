@@ -98,7 +98,7 @@ function location(p){
   for(const b of Object.values(byId))if(dist(p,b)<dist(p,near))near=b
   return near.name+'附近'
 }
-function begin(life,p,q,at,sky,random){
+function streetTopic(p,q,at,sky,random){
   const dining=who=>['lunch','dinner'].includes(who.activity)
   const choices=[...everyday]
   if(dining(p)||dining(q))choices.push(...supper)
@@ -107,10 +107,19 @@ function begin(life,p,q,at,sky,random){
   if(sky===2||sky===4)choices.push(weather[0])
   if(sky===3)choices.push(weather[1])
   const fresh=choices.filter(([topic])=>![p,q].some(a=>a.book.chats?.slice(0,4).some(c=>c.topic===topic)))
-  const [topic,first,reply,...options]=fresh[Math.floor(random()*fresh.length)]
+  return fresh[Math.floor(random()*fresh.length)]
+}
+function begin(life,p,q,at,sky,random){
+  const family=p.kin?.other===q.id?p.kin.family:null
+  if(family&&p.id===family.members[0])[p,q]=[q,p]
+  const index=family?((p.book.familyTalk?.index??-1)+1)%family.talks.length:0
+  const [topic,first,reply,...options]=family?family.talks[index]:streetTopic(p,q,at,sky,random)
+  if(family)options.push(['你们住哪儿？','我们一起住在'+byId[p.home].name+'楼上。'],
+    ['你们是一家人？','是呀，'+p.name+'是我'+q.kin.relation+'。'])
   const place=location(p),until=at+7+Math.floor(random()*6)
   for(const [who,other] of [[p,q],[q,p]]){
     const entry={at,partner:other.id,name:other.name,topic,place,first,reply,started:who===p}
+    if(family)who.book.familyTalk={day:who.book.day,other:other.id,index}
     const chats=who.book.chats??=[]
     chats.unshift(entry)
     if(chats.length>12)chats.length=12
@@ -128,6 +137,21 @@ export function endChat(life,person){
   const {p,q}=life.conversations.splice(i,1)[0]
   p.chatter=q.chatter=null
 }
+// A shared dinner only counts once both people have reached their own chairs.
+function familySuppers(life,sky,random){
+  const seated=p=>p?.activity==='dinner'&&p.atHome&&p.stage==='serve'&&p.book.done.dinner?.home&&
+    p.level===p.targetLevel&&roomAt(p)?.house.id===p.home&&available(life,p)
+  for(const p of life.people){
+    if(!p.kin||p.id!==p.kin.family.members[0]||p.book.familyMeal?.day===p.book.day||!seated(p))continue
+    const q=life.people.find(other=>other.id===p.kin.other)
+    if(!seated(q)||p.home!==q.home||p.level!==q.level)continue
+    for(const who of [p,q]){
+      who.book.familyMeal={day:who.book.day,other:who.kin.other}
+      who.book.errand.left=8
+    }
+    if(life.s.smallTalk!==false)begin(life,p,q,Math.floor(life.s.minutes),sky,random)
+  }
+}
 // One roll per game-time interval, independent of display refresh rate.
 export function smallTalk(life,sky,random=Math.random){
   const {s,conversations}=life
@@ -138,16 +162,17 @@ export function smallTalk(life,sky,random=Math.random){
       endChat(life,p)
   }
   const tick=Math.floor(s.minutes/3)
-  if(s.smallTalk===false||tick===life.chatTick)return
+  if(tick===life.chatTick)return
   life.chatTick=tick
-  pairUp(life,sky,random,false)
+  familySuppers(life,sky,random)
+  if(s.smallTalk!==false)pairUp(life,sky,random,false)
 }
 export function randomChat(life,sky){
   return pairUp(life,sky,Math.random,true)
 }
 function pairUp(life,sky,random,manual){
   const at=Math.floor(life.s.minutes)
-  const people=life.townsfolk.filter(p=>available(life,p)&&at-(p.book.chats?.[0]?.at??-Infinity)>=42)
+  const people=life.townsfolk.filter(p=>available(life,p)&&!(p.kin&&p.activity==='dinner'&&p.stage==='serve')&&at-(p.book.chats?.[0]?.at??-Infinity)>=42)
   if(manual)for(let i=people.length-1;i>0;i--){
     const j=Math.floor(random()*(i+1)),tmp=people[i]
     people[i]=people[j];people[j]=tmp

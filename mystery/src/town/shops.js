@@ -98,7 +98,7 @@ export class TownUI extends Panels{
       this.at(spot,()=>{
         const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')
         const note=spot.kind==='kitchen'?'水槽旁是备菜的木案，铜锅搁在黑石灶上。':'菜做好了，就端到这张小桌上。'
-        return {title:spot.name,detail:b.name,html:para(note)+cooks.map(p=>
+        return {title:spot.name,detail:b.name+' · 二楼住家',html:para(note)+cooks.map(p=>
           this.personRow(p,p.path.length?'正在赶往'+p.to.name:p.task,'查看',()=>this.profile(p))).join('')}
       })
       return

@@ -7,6 +7,7 @@ import {sites,posts,farmGate,pathLights,upperRoads,farmBounds,inFarm,snowfield,m
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {diningRooms} from './dining.js'
 import {floorPlan} from './floor-plan.js'
+import {homes} from '../../shared/town-special.mjs'
 // In metres. Positive X goes down-right, positive Y down-left.
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -70,6 +71,8 @@ for(const site of [...neighbourhoods,...diningRooms]){
   const {w,x,y}=site,scale=w/13.5,d=10.84*scale
   houses.push({h:4,...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
 }
+// Mixed-use buildings need a full residential storey above the shop.
+for(const b of houses)if(Object.hasOwn(homes,b.id)&&Math.round(b.h/2.7)<2)b.h=5.4
 // Keep the street address in survey coordinates until the approaches are joined.
 const addresses=houses.map(b=>({x:b.x,y:b.y}))
 for(const b of houses){

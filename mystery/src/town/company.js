@@ -40,7 +40,10 @@ export function greeting(life,p){
 }
 export function chatFacts(life,p){
   const {s,company:c}=life
-  return {day:day(s),routine:p.activity,paid:!!p.book?.done.pay,hungry:p.book?.full<25,shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
+  const relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
+  const family=relative?{id:relative.id,name:relative.name,home:p.home,mealDay:p.book.familyMeal?.day,
+    talkDay:p.book.familyTalk?.day,topic:p.book.familyTalk?.index}:undefined
+  return {day:day(s),family,routine:p.activity,paid:!!p.book?.done.pay,hungry:p.book?.full<25,shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
     ...(corner(life)===6?{here:'home',decor:homeDetail(s)}:{})}
 }
 

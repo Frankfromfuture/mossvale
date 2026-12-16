@@ -139,11 +139,12 @@ export function itinerary(s,p,wet){
   const outing=!job.late&&meet.slot!==3?rows.at(-1):null
   const trip=outing?dist(home,outing.place):0
   const tourEnd=outing?outing.t+Math.max(66+stagger(11,3),6*Math.ceil((trip*.55+18)/6)):0
-  const supper=meet.slot===3?1128+stagger(4,8):Math.max(1068+stagger(4,14),tourEnd)
-  const cook=hash(seed,5)<(/烘焙|做饭|厨师|面包师/.test(likes) ? .76 : outgoing ? .32 : .55)
+  const family=p.kin?.family
+  const supper=family?family.dinner:meet.slot===3?1128+stagger(4,8):Math.max(1068+stagger(4,14),tourEnd)
+  const cook=!!family||hash(seed,5)<(/烘焙|做饭|厨师|面包师/.test(likes) ? .76 : outgoing ? .32 : .55)
   const dinner=cook?home:diner(p,day,1)
-  add(supper,'dinner','dinner',dinner,cook?'在家做晚饭':'吃晚饭',cook)
-  const evening=supper+Math.max(72+stagger(6,4),cook&&trip?6*Math.ceil((trip*.5+30)/6):0)
+  add(supper,'dinner','dinner',dinner,family?'和'+p.kin.relation+'在家吃晚饭':cook?'在家做晚饭':'吃晚饭',cook)
+  const evening=supper+Math.max(family?96:0,72+stagger(6,4),cook&&trip?6*Math.ceil((trip*.5+30)/6):0)
   const bedtime=job.late?1332+lag:clamp(1296+stagger(7,10)+offset,1272,1362)
   const walkAt=(t,from)=>rows.push({t,kind:'evening',phase:s.festival?'fair':'walk',...stroll(p,seed,from,s.festival)})
   if(job.late)duty(supper+84)
@@ -172,7 +173,7 @@ function reserve(s,p,row,people){
   const busy=new Map()
   const load=place=>{
     if(!busy.has(place))busy.set(place,people.filter(q=>q!==p&&
-      (q.to===place||place===byId.bluehour&&q.work===place.id)).length)
+      (q.to===place&&!q.targetLevel||place===byId.bluehour&&q.work===place.id)).length)
     return busy.get(place)
   }
   const space=place=>load(place)<Math.min(6,rooms[place.i].seats.length-2)
@@ -230,7 +231,7 @@ function meal(s,p,kind){
   const k=ordered||consume(b,p.stage==='serve'?b.errand.key:null)
   p.mealProp=k?(['soup','turnip','tomato'].includes(k)?'cup':'loaf'):null
   if(p.stage==='serve'){
-    b.errand.left=8
+    b.errand.left=kind==='dinner'&&p.kin?48:8
     const r=rooms[p.to.i],table=r.world(r.kitchen.table)
     p.yaw=Math.atan2(table.y-p.y,table.x-p.x)
   }
@@ -266,7 +267,7 @@ export function rollDay(s,p){
 }
 export function attend(life,p,minutes){
   const s=life.s,b=p.book,kind=p.activity
-  if(kind==='night'||(p.to.type==='house'&&roomAt(p)?.house!==p.to))return
+  if(kind==='night'||(p.to.type==='house'&&(roomAt(p)?.house!==p.to||p.level!==p.targetLevel)))return
   if(kind==='meet'){if(!p.social)social(life,p);return}
   if(kind==='work'){
     b.shift??={...p.agenda.job,name:p.job,end:p.agenda.end}

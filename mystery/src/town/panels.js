@@ -261,6 +261,14 @@ export class Panels{
       const [ask,answer]=invitations[act]||['陪我出去走走吗？','好呀，你带路。']
       leave(ask,cold?'就一会儿。走吧。':answer,()=>goal?app.slow.trip(act,p,goal):app.slow.start(act,p))
     }
+    const familyChat=()=>{
+      const relative=life.people.find(q=>q.id===p.kin.other)
+      const {familyTalk:talk,familyMeal:meal}=p.book
+      const topic=p.kin.family.talks[talk?.index]?.[0]
+      const memory=meal?.day===p.book.day?'今晚我们一起吃了饭。':''
+      say('你和谁住在一起？',relative.name+'是我'+p.kin.relation+'，我们住在'+byId[p.home].name+'二楼。'+
+        memory+(topic?'上回我们聊到了'+topic+'。':''))
+    }
     const chat=()=>{
       const recent=p.book.chats?.[0]
       const news=recent?'刚才和'+recent.name+'聊起了'+recent.topic+'。'+(recent.started?recent.first:recent.reply):
@@ -342,7 +350,7 @@ export class Panels{
       if(page==='wish')return wish()+button('再想想',()=>menu('hello'))
       if(page==='need')return (provider(w)?visit(provider(w)):'')+back()
       if(page==='farm')return farm()
-      if(page==='more')return button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
+      if(page==='more')return (p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
       return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+

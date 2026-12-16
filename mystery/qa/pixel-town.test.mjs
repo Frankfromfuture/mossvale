@@ -184,7 +184,7 @@ test('Every building shares its threshold, walking grid and camera coordinates w
     assert.ok(!town.s.interior&&!town.room,b.name+' · left by the door')
   }
   assert.equal(styles.size,7)
-  assert.equal(layouts.size,88)
+  assert.equal(layouts.size,93)
   console.log(rooms.length,'buildings,',layouts.size,'layouts,',styles.size,'interior styles')
   const resumed=new Life({interior:{id:'bread',x:0,y:4.25},wallet:47})
   assert.equal(resumed.room?.house.id,'bread')

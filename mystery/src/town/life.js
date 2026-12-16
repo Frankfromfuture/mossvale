@@ -1,4 +1,5 @@
-import {profile,specialId,townPerson} from '../../shared/town-special.mjs'
+import {kinship,families} from '../../shared/town-family.mjs'
+import {profile,specialId,townPerson,homes} from '../../shared/town-special.mjs'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
@@ -162,6 +163,7 @@ export class Life {
         p={...townPerson(info),...appearance(info,look)}
       }
       names.add(p.name)
+      p.kin=kinship(p.id)
       openBook(s,p)
       const goal=plan(s,p)[2],target=goal.door||goal
       const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
@@ -170,6 +172,7 @@ export class Life {
     })
     s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
     this.townsfolk=[...this.people,...this.visitors]
+    this.linkFamilies()
     this.assignBedrooms()
     for(const p of this.townsfolk){
       const pos=p.book.position
@@ -191,11 +194,28 @@ export class Life {
       p.book.position={x:q.x,y:q.y,level:p.flight?.from??p.level}
     }
   }
+  linkFamilies(moved){
+    for(const {members,home} of families){
+      if(moved&&!members.includes(moved.id))continue
+      const pair=members.map(id=>this.people.find(p=>p.id===id))
+      const shared=moved?.home??pair.find(p=>p.profile)?.home??home
+      for(const p of pair){
+        p.book.links[p.kin.other]=100
+        if(p.home===shared)continue
+        p.home=shared;p.agenda=null;p.phase=null
+        if(p.profile){
+          const name=homes[shared]
+          p.profile={...p.profile,home:name,details:{...p.profile.details,home:name}}
+          this.s.edits[p.id]={...this.s.edits[p.id],...p.profile}
+        }
+      }
+    }
+  }
   assignBedrooms(){
     const occupied=new Map()
     for(const p of this.townsfolk){
       const room=rooms[byId[p.home].i],n=occupied.get(room)||0
-      const floor=room.floors.length>1?1+n%(room.floors.length-1):0
+      const floor=p.kin?room.kitchen.level:room.floors.length>1?1+n%(room.floors.length-1):0
       if(p.phase==='home'&&p.bedroom!==floor)p.phase=null
       p.bedroom=floor
       occupied.set(room,n+1)
@@ -210,6 +230,7 @@ export class Life {
     this.s.edits[p.id]={...info,look}
     Object.assign(p,next,appearance(info,look),{agenda:null})
     p.book.job=p.job
+    this.linkFamilies(p)
     this.assignBedrooms()
     this.routeNPCs()
     return true
@@ -343,6 +364,9 @@ export class Life {
     const enter=dest.type==='house'
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
     p.to=dest;p.wait=0
+    const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
+      (p.atHome||stage||p.task==='在家听雨')
+    p.targetLevel=p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
     if(p.stroll){
       p.to=p.destination=nextStop(this,p,true)
     }else if(stage&&stage!=='empty'&&stage!=='rest'){
@@ -352,18 +376,18 @@ export class Life {
       p.destination=dest.event.seats[side]
     }else if(enter){
       const slots=rooms[dest.i].seats
-      const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest).map(q=>q.destination))
+      const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest&&q.targetLevel===p.targetLevel).map(q=>q.destination))
       const peer=p.activity==='meet'&&this.townsfolk.find(q=>q!==p&&q.to===dest&&q.activity==='meet'&&q.agenda?.meet.group===p.agenda.meet.group)
       const free=slots.filter(v=>!used.has(v))
       if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
       const kitchen=rooms[dest.i].kitchen
-      if(kitchen&&p.phase!=='home'){
+      if(kitchen&&p.targetLevel===kitchen.level){
         const reserved=a=>[kitchen.prep,kitchen.cook,...kitchen.chairs].some(b=>dist(a,b)<.8)
         free.sort((a,b)=>Number(reserved(a))-Number(reserved(b)))
       }
       p.destination=free[0]||slots[p.i%slots.length]
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
-    p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0,!this.canEnterFarm(p))
+    p.inside=false;pathTo(p,p.destination,p.targetLevel,!this.canEnterFarm(p))
     // Allow a brisk walk for a long crossing, leaving time to sit down.
     const t=mod(this.s.minutes,1440),next=p.agenda?.rows.find(r=>r.t>t)?.t??1440
     let length=0,from=p

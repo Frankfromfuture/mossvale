@@ -1,4 +1,5 @@
-import {traits,ties,nowDoing,careers} from '../shared/town-special.mjs'
+import {kinship} from '../shared/town-family.mjs'
+import {traits,ties,nowDoing,careers,homes,validName} from '../shared/town-special.mjs'
 import {residents,voices,workLines,title,weather,memoryText,keepsakes,pastimes,dayVisitors,anecdotes} from '../shared/town-residents.mjs'
 
 const places={
@@ -32,6 +33,28 @@ const motives={
   阿汀:'妹妹快过生日，想送她一条手掌大的小船',果果:'想尝尝今年头一锅果酱的酸甜',
   冬仔:'想自己做个小挂件挂到滑板上',七月:'画到收笔时想歇十分钟喝一杯',
   莫笛:'排练容易错过饭点，想留点能随身带的吃食',周圆:'陪孩子们打球出了汗，想吃点脆甜的解渴'
+}
+
+// The roster defines the kinship and stories. Only the saved address,
+// display name and dates of witnessed events come from the game.
+function familyMemory(p,state,today){
+  const kin=kinship(p.id)
+  if(!kin)return ''
+  const {family,other,relation,role}=kin
+  const record=state.family?.id===other?state.family:{}
+  const home=Object.hasOwn(homes,record.home)?record.home:family.home
+  const renamed=validName(record.name)&&record.name!==cast.get(other).name
+  const name=renamed?'资料中这位'+relation:cast.get(other).name
+  const [elder,younger]=family.members.map(id=>id===p.id?'你':name)
+  const past=day=>Number.isInteger(day)&&day>0&&day<=today
+  const talk=Number.isInteger(record.topic)&&family.talks[record.topic]
+  return [
+    name+'是你的'+relation+'，你是对方的'+role+'。你们感情很亲，同住在'+homes[home]+'二楼。',
+    family.memory.replace('{elder}',elder).replace('{younger}',younger),
+    past(record.mealDay)?'第'+record.mealDay+'天你们在家同桌吃了晚饭。':'',
+    talk&&past(record.talkDay)?'第'+record.talkDay+'天，你们聊起了'+talk[0]+'。'+younger+'说“'+talk[1]+'”，'+elder+'回答“'+talk[2]+'”。':'',
+    '问起家人或同住的人，说出名字和称谓。聊到相关的事，可以提起家里的回忆。和你说话的是玩家，亲属称呼只用在这位家人身上。'
+  ].filter(Boolean).join('')
 }
 
 export function rolePrompt(p,state,topic){
@@ -70,6 +93,7 @@ export function rolePrompt(p,state,topic){
   ]
   return [
     ...persona,
+    familyMemory(p,state,today),
     state.paid===true?'今天的收入已经结清。':'',
     state.hungry===true?'你现在有点饿了。':'',
     '现在是'+hour+'点'+minute%60+'分，'+weather[sky]+'。手头的事是'+task+'。好感'+hearts+'。按熟悉程度称呼对方，别报数值。',

@@ -2,7 +2,8 @@ import {createHash,randomBytes} from 'node:crypto'
 import dns from 'node:dns'
 import {request as httpsRequest} from 'node:https'
 import {BlockList,isIP} from 'node:net'
-import {profile,townPerson} from '../shared/town-special.mjs'
+import {profile,townPerson,validName} from '../shared/town-special.mjs'
+import {kinship} from '../shared/town-family.mjs'
 import {cast,rolePrompt,visitingSpeaker} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
@@ -91,6 +92,9 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
     职业:d?.job,作息:d?.clock,住处:info.home,共同经历:info.notes,说话习惯:info.voice,
     关系近况:info.relationship,成长背景:info.background,情绪反应:info.reaction,在意的事:info.values,见面第一句话:info.greeting
   })}]:[]
+  const kin=kinship(npc.id),relative=state.family
+  if(kin&&relative?.id===kin.other&&validName(relative.name)&&relative.name!==cast.get(kin.other).name)
+    context.push({role:'user',content:'家人资料（姓名）'+JSON.stringify({[kin.relation]:relative.name})})
   const response=await request(endpoint,{
     method:'POST',redirect:'error',signal,
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
@@ -191,7 +195,8 @@ export function createTownChat({provider,production=false,request}){
     res.once('close',cancel)
     const timer=setTimeout(cancel,22000)
     try{
-      const signature=custom?createHash('sha256').update(JSON.stringify(custom)).digest('hex'):npc.visitor?npc.job:''
+      const family=kinship(npc.id)&&input.state.family
+      const signature=custom||family?createHash('sha256').update(JSON.stringify([custom,family?.name,family?.home])).digest('hex'):npc.visitor?npc.job:''
       const historyKey=npc.visitor||cast.has(npc.id)?npc.id:'legacy'
       const history=turns.get(historyKey)
       const previous=signature===history?.signature?history.messages:[]
