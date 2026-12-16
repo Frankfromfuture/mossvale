@@ -1,19 +1,68 @@
 import {createHash,randomBytes} from 'node:crypto'
+import dns from 'node:dns'
+import {request as httpsRequest} from 'node:https'
+import {BlockList,isIP} from 'node:net'
 import {profile,townPerson} from '../shared/town-special.mjs'
 import {cast,rolePrompt,visitingSpeaker} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
-// A player chooses a service, never a forwarding URL or the site's credential.
-const services=new Map([
-  ['deepseek','https://api.deepseek.com'],
-  ['openai','https://api.openai.com/v1'],
-  ['siliconflow','https://api.siliconflow.cn/v1']
-])
+// A player-supplied endpoint must resolve to public addresses at connection time.
+const reserved=new BlockList()
+for(const subnet of [
+  '0.0.0.0/8','10.0.0.0/8','100.64.0.0/10','127.0.0.0/8','169.254.0.0/16',
+  '172.16.0.0/12','192.0.0.0/24','192.0.2.0/24','192.88.99.0/24','192.168.0.0/16',
+  '198.18.0.0/15','198.51.100.0/24','203.0.113.0/24','224.0.0.0/3',
+  '2001::/23','2001:db8::/32','2002::/16','3fff::/20'
+]){
+  const [address,bits]=subnet.split('/')
+  reserved.addSubnet(address,Number(bits),isIP(address)===6?'ipv6':'ipv4')
+}
+function publicIP(address){
+  if(isIP(address)===4)return !reserved.check(address,'ipv4')
+  return isIP(address)===6&&/^[23][\da-f]{3}:/i.test(address)&&!reserved.check(address,'ipv6')
+}
+function publicLookup(host,options,done){
+  dns.lookup(host,{all:true},(error,rows)=>{
+    if(error)return done(error)
+    if(!rows.length||rows.some(row=>!publicIP(row.address)))
+      return done(Object.assign(Error('address'),{code:'PRIVATE_ADDRESS'}))
+    if(options.all)return done(null,rows)
+    done(null,rows[0].address,rows[0].family)
+  })
+}
 function personalConfig(input,authorization){
-  const baseUrl=services.get(input.service)
-  const apiKey=/^Bearer ([\x21-\x7e]{8,512})$/.exec(authorization||'')?.[1]
-  if(!baseUrl||!apiKey||typeof input.model!=='string'||!/^[\w][\w.:/-]{0,119}$/.test(input.model))return null
-  return {baseUrl,apiKey,service:input.service,model:input.model,id:randomBytes(16).toString('hex')}
+  const address=typeof input.baseUrl==='string'&&input.baseUrl.trim()
+  const model=typeof input.model==='string'&&input.model.trim()
+  const apiKey=/^Bearer ([\x21-\x7e]{1,1024})$/.exec(authorization||'')?.[1]
+  if(!apiKey||!model||model.length>200||/[\x00-\x1f\x7f]/.test(model))return null
+  if(!address||address.length>1024||!/^https:\/\//i.test(address)||/[\s?#\\]/.test(address))return null
+  let url
+  try{url=new URL(address)}catch{return null}
+  const host=url.hostname.replace(/^\[|\]$|\.$/g,'')
+  if(url.username||url.password||/(^|\.)(localhost|local)$/.test(host)||(isIP(host)&&!publicIP(host)))return null
+  const baseUrl=url.origin+url.pathname.replace(/\/+$/,'').replace(/\/chat\/completions$/,'').replace(/\/+$/,'')
+  return {baseUrl,apiKey,model,id:randomBytes(16).toString('hex')}
+}
+async function personalRequest(url,{headers,body,signal}){
+  // No re-resolution after validation, connection reuse, or credential forwarding on redirects.
+  const response=await new Promise((resolve,reject)=>{
+    const req=httpsRequest(url,{method:'POST',agent:false,lookup:publicLookup,signal,
+      headers:{...headers,'Content-Length':Buffer.byteLength(body)}},resolve)
+    req.once('error',reject)
+    req.end(body)
+  })
+  if(response.statusCode<200||response.statusCode>=300){
+    response.destroy()
+    return {ok:false,status:response.statusCode}
+  }
+  const chunks=[]
+  let size=0
+  for await(const chunk of response){
+    size+=chunk.length
+    if(size>512*1024)throw Error('response')
+    chunks.push(chunk)
+  }
+  return new Response(Buffer.concat(chunks))
 }
 const maxRequestBytes=8192
 const phases=new Set(['home','early','fair','rain','play','lunch','work','visit','dinner','walk'])
@@ -47,8 +96,7 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
     body:JSON.stringify({
       model:personal?config.model:townModel,
-      ...(!personal||config.service==='deepseek'?{thinking:{type:'disabled'},max_tokens:240,temperature:.88}
-        :config.service==='openai'?{max_completion_tokens:640}:{max_tokens:480}),
+      ...(personal?{stream:false}:{thinking:{type:'disabled'},max_tokens:240,temperature:.88}),
       messages:[{role:'system',content:rolePrompt(npc,state,topic)},...context,...history,{role:'user',content:message}]
     })
   })
@@ -57,11 +105,12 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
     throw Object.assign(Error('upstream'),{status:response.status})
   }
   const choice=(await response.json()).choices?.[0],line=choice?.message?.content
-  if(choice?.finish_reason!=='stop'||typeof line!=='string'||!line.trim())throw Error('empty')
+  if(typeof line!=='string'||!line.trim())throw Error('empty')
+  if(choice.finish_reason!=='stop'&&!(personal&&choice.finish_reason==null))throw Error('incomplete')
   return line.trim().slice(0,360)
 }
 
-export function createTownChat({provider,production=false,request=fetch}){
+export function createTownChat({provider,production=false,request}){
   const sessions=new Map()
   const ttl=2*60*60*1000
   function drop(session){
@@ -132,7 +181,7 @@ export function createTownChat({provider,production=false,request=fetch}){
     res.setHeader('Set-Cookie','mv_talk='+session.id+'; Path='+cookiePath+'; HttpOnly; SameSite=Strict; Max-Age=7200'+(production?'; Secure':''))
     if(config){
       session.api={...config,turns:new Map()}
-      return send(200,{apiId:config.id})
+      return send(200,{apiId:config.id,baseUrl:config.baseUrl})
     }
     const api=input.apiId?session.api:null
     const turns=api?.turns??session.turns
@@ -151,12 +200,14 @@ export function createTownChat({provider,production=false,request=fetch}){
       const news='这两天过得怎么样？',more='后来呢？我还想听。'
       const question=topic==='wish'?'最近有什么事想让我帮忙吗？'
         :topic==='news'?([news,more].includes(previous.at(-2)?.content)?more:news):text
-      const line=await answer(api??await provider(),npc,input.state,previous,question,topic,abort.signal,request,!!api)
+      const sendRequest=request??(api?personalRequest:fetch)
+      const line=await answer(api??await provider(),npc,input.state,previous,question,topic,abort.signal,sendRequest,!!api)
       if(abort.signal.aborted)return send(504)
       turns.set(historyKey,{signature,messages:[...previous,{role:'user',content:question},{role:'assistant',content:line}].slice(-12)})
       send(200,{id:npc.id,line})
     }catch(error){
       if(api&&!abort.signal.aborted){
+        if(error.code==='PRIVATE_ADDRESS')return send(502,{error:'api_address'})
         const reason=({401:'key',403:'key',402:'quota',429:'quota',400:'model',404:'model'})[error.status]||'unavailable'
         return send(502,{error:'api_'+reason})
       }

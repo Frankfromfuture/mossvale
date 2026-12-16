@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.6** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.7** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -16,7 +16,7 @@
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
-在线对话默认使用青苔镇提供的 DeepSeek Flash。想用自己的密钥，打开「游戏设置 → API 接入」，选「使用自己的 API」，选择服务商、填写模型名称和 API Key，再点「启用个人 API」。切回「青苔镇默认」会清除个人密钥。
+在线对话默认使用青苔镇提供的 DeepSeek Flash。要接入自己的 OpenAI 兼容接口，打开「游戏设置 → API 接入」，填写公网 HTTPS 地址（Base URL）、模型名和 API Key，点「启用个人 API」。点「恢复默认 API」即可清除个人密钥，继续使用小镇的接口。
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
@@ -74,7 +74,7 @@
 
 ## English
 
-Current version **0.7.6** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.7** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -90,7 +90,7 @@ The top-left bar shows the weather, clock, game speed, backpack and coin balance
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
-Online dialogue uses the town’s DeepSeek Flash account by default. To use your own key, open 游戏设置 → API 接入 and select 使用自己的 API. Choose a provider, enter the model ID and API key, then select 启用个人 API. Switching back to 青苔镇默认 clears your key.
+Online dialogue uses the town’s DeepSeek Flash account by default. To connect an OpenAI-compatible service, open 游戏设置 → API 接入, enter the public HTTPS Base URL, model ID and API key, then click 启用个人 API. Click 恢复默认 API to clear your key and return to the town’s account.
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 

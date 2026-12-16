@@ -86,9 +86,11 @@
 
 ### 游戏设置里的 API 接入
 
-在网页版打开「游戏设置 → API 接入」。默认使用小镇提供的 DeepSeek Flash。选择「使用自己的 API」，选 [DeepSeek](https://api-docs.deepseek.com/)、[OpenAI](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create) 或 [硅基流动](https://docs.siliconflow.cn/cn/api-reference/chat-completions/chat-completions)，填写支持 Chat Completions 的模型名称和 API Key。点「启用个人 API」保存设置。第一次对话时才调用模型。自由发言、「聊天」和「问心愿」共用这项选择。
+网页版的对话默认使用小镇提供的 DeepSeek Flash。想接入自己的 [OpenAI 兼容接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)，打开「游戏设置 → API 接入」，填写 Base URL、模型名和 API Key，点「启用个人 API」。第一次对话时才调用模型。自由发言、「聊天」和「问心愿」共用这项设置。
 
-个人密钥随启用请求提交一次，保存在对话服务的会话内存里。浏览器标签页只记录服务商、模型和接入编号。切回「青苔镇默认」、会话闲置两小时或服务重启后，个人密钥会清除。默认接口和个人接口分别记录对话上下文。个人接口报错时保留输入，玩家可修改设置或切回默认。
+Base URL 使用公网 HTTPS 地址，保留服务商给出的路径前缀。例如填写 `https://api.example.com/v1`，小镇就会请求 `https://api.example.com/v1/chat/completions`。填完整的对话地址也可以。角色资料和对话会发往该地址。
+
+个人密钥随启用请求提交一次，保存在对话服务的会话内存里。浏览器标签页只记录 Base URL、模型名和接入编号。点「恢复默认 API」、会话闲置两小时或服务重启后，服务器会清除个人密钥。默认接口和个人接口分别记录对话上下文。个人接口报错时保留输入，玩家可修改设置或恢复默认。
 
 ## 像素界面
 
