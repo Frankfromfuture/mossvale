@@ -32,7 +32,36 @@ function pick(s,p){
   }
   return best
 }
+// Hands, feet and fabric use the terrace mesh coordinates until rendering.
+const onRoof=(x,y,z=0)=>[x*roof.scale,y*roof.scale,roof.z+z*roof.scale]
+function take(s,c,auto){
+  s.job={c,auto,reach:0}
+  s.selected=c
+}
+function walkToCloth(s,dt){
+  if(!s.job)return
+  const w=s.worker,j=s.job,c=j.c
+  const held=c.state==='drag'
+  const [x,y]=held&&!j.auto?s.grip.at(2.65):[c.x,c.y]
+  let tx=clamp(x+.42,-8.3,9.32),ty=clamp(y+1.04,-3.32,5.02)
+  if(tx< -6&&ty< -1.45)ty=-1.45
+  // Round the stairwell when crossing between the first and second ropes.
+  if(w.x< -6&&ty< -1.45)ty=-1.45
+  if(w.y< -1.45&&tx< -6)tx=-6
+  const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy)
+  const f=d?Math.min(1,dt*14/d):1
+  w.x+=dx*f;w.y+=dy*f
+  w.yaw=!held&&d>.35?Math.atan2(dy,dx):-Math.PI/2
+  if(d>.035&&!held)return
+  j.reach=Math.min(1,j.reach+dt/.15)
+  if(j.reach<1)return
+  // The same point is the top of the carried fold and the start of the throw.
+  c.state='drag';c.x=w.x-.42;c.y=w.y-1.04
+  c.z=lerp(Math.min(c.z,3.32),2.65,Math.min(1,dt*17))
+  if(j.auto&&Math.abs(c.z-2.65)<.15)send(s,c)
+}
 function send(s,c){
+  s.job=null
   c.state='drop';c.from=[c.x,c.y,c.z];c.progress=0
   c.points=Math.max(1,Math.round(c.value*(1-.72*c.wet)))
   s.selected=null;s.drag=null;s.overBasket=false
@@ -40,25 +69,19 @@ function send(s,c){
 function release(s){
   const c=s.drag
   if(!c)return
+  s.job=null;s.drag=null;s.overBasket=false;s.selected=null
+  if(c.state!=='drag')return
   c.state='fall';c.speed=0
   // Land on the clear central walkway, never inside a planter, the
   // stairwell or the basket wall after an interrupted touch.
   c.x=clamp(c.x,-7.7,7.15);c.y=clamp(c.y,-4.4,3.9)
   if(c.x< -6.32&&c.y< -1.7)c.y=-1.45
-  s.drag=null;s.overBasket=false;s.selected=null
 }
 function updateItem(s,c,dt){
   const t=s.t
   if(c.state==='packed'||c.state==='lost')return
   if(c.state!=='drop'&&raining(s.sky))c.wet=Math.min(1,c.wet+dt*(s.sky===4?.065:.032))
   switch(c.state){
-    case 'drag':{
-      // Move the centre towards the grip. Heavier fabric trails the hand.
-      const rate=1-Math.exp(-dt*26/(1+.36*c.value))
-      const z=4.6+c.h*.46,[x,y]=s.grip.at(z-c.h*.46)
-      c.x=lerp(c.x,x,rate);c.y=lerp(c.y,y,rate);c.z=lerp(c.z,z,rate)
-      break
-    }
     case 'drop':{
       c.progress=Math.min(1,c.progress+dt/(.24+c.value*.04))
       const r=c.progress
@@ -70,6 +93,7 @@ function updateItem(s,c,dt){
       break
     }
     case 'air':{
+      if(s.job?.c===c)break
       const f=t-c.loose
       c.x+=dt*(c.speed+.87*Math.sin(f*4))
       c.y+=dt*(.68*Math.cos(f*4)+.36)
@@ -84,8 +108,9 @@ function updateItem(s,c,dt){
   }
 }
 export const washing={
-  surface:roof,
+  surface:roof,footwork:true,
   init(s){
+    s.worker={x:-4.2,y:-2.54,yaw:-Math.PI/2};s.job=null
     s.items=[];s.pile=[];s.lost=0;s.nextGust=5;s.gust=0;s.hint=idle
     for(const [row,types] of laundry.entries()){
       const {left,right,y,z}=roof.lines[row]
@@ -98,17 +123,18 @@ export const washing={
     }
   },
   down(s,p,key){
+    if(s.job||s.t>=40)return
     if(!p){
       const list=s.items.filter(available)
       if(key==='Space'){
         const c=s.selected&&available(s.selected)?s.selected:list.find(c=>c.state==='air')||list[0]
-        if(c)send(s,c)
+        if(c)take(s,c,true)
       }else s.selected=list[Number(key.at(-1))-1]
       return
     }
     const c=pick(s,p)
     if(!c){if(!s.t)s.started=false;return}
-    s.drag=c;s.grip=p;s.selected=null;c.state='drag';s.overBasket=overBasket(p)
+    take(s,c,false);s.drag=c;s.grip=p;s.overBasket=overBasket(p)
     s.beep(378,.043)
   },
   move(s,p){
@@ -116,7 +142,10 @@ export const washing={
     else s.hover=pick(s,p)
   },
   up(s,p){
-    if(s.drag&&overBasket(p))send(s,s.drag)
+    if(s.drag&&overBasket(p)){
+      if(s.drag.state==='drag')send(s,s.drag)
+      else{s.job.auto=true;s.drag=null;s.overBasket=false}
+    }
     else release(s)
     s.hover=null
   },
@@ -124,7 +153,7 @@ export const washing={
   step(s,dt){
     const t=s.t
     if(t>=s.nextGust){
-      const hanging=s.items.filter(c=>c.state==='line')
+      const hanging=s.items.filter(c=>c.state==='line'&&c!==s.job?.c)
       if(hanging.length){
         const c=hanging[Math.floor(s.rand()*hanging.length)]
         c.state='air';c.loose=t;c.speed=(11.6-c.x)/3.65+.25
@@ -133,16 +162,25 @@ export const washing={
       s.nextGust=t+(t<20?5:3.4);s.gust=1
     }
     s.gust=Math.max(0,s.gust-dt*.56)
+    walkToCloth(s,dt)
     for(const c of s.items)updateItem(s,c,dt)
     const total=s.items.length,n=s.pile.length
     s.status=s.score+' 分 · '+n+'/'+total+' 件'
     s.hint=s.overBasket?'松手放进藤篮':s.items.some(c=>c.state==='air')?'起风了，抓住飞走的衣物！':
       raining(s.sky)?'衣物淋湿会折分，先收大件':idle
     s.meter=s.started?Math.max(0,1-t/40):null
-    if(n+s.lost===total||(t>=40&&!s.items.some(c=>c.state==='drop'))){
-      s.drag=null;s.overBasket=false
+    if(n+s.lost===total||(t>=40&&!s.job?.auto&&!s.items.some(c=>c.state==='drop'))){
+      s.job=null;s.drag=null;s.selected=null;s.overBasket=false
       s.complete(n===total?'全部收好！':'收好 '+n+' 件，得 '+s.score+' 分',Math.min(15,Math.ceil(s.score/4)))
     }
   },
-  draw:drawRoof
+  draw(s,a){
+    if(a.view.game===s){
+      const w=s.worker,c=s.job?.c,weight=s.job?.reach||0
+      const right=c&&onRoof(c.x,c.y,Math.min(c.z,3.32))
+      const bend=weight*clamp((2.4-(c?.z||0))*.84,0,1.62)
+      a.actor(onRoof(w.x,w.y,.04),w.yaw,{right,weight,bend,lean:bend*.7+.12*weight})
+    }
+    drawRoof(s,a)
+  }
 }

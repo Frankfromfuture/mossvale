@@ -242,6 +242,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
     const reachTo=(side,a)=>[chest+.88*sin(a),sway+side*(reach+.038),sh-.05-.88*cos(a)]
     right=reachTo(-1,sport.arm+.18)
     left=reachTo(1,sport.other+.19-.3*step)
+    // Convert from town metres into the resident's own shoulder frame.
+    function grip(hand,target){
+      if(!target||!sport.weight)return
+      const [u,v,z]=target
+      const f=(u*fx+v*fy)/scale,h=z/scale
+      const forward=tilt?tilt.c*f-tilt.s*(h-tilt.pivot):f
+      const up=tilt?tilt.pivot+tilt.s*f+tilt.c*(h-tilt.pivot):h
+      gesture(hand,forward,(v*fx-u*fy)/scale,up/height,sport.weight)
+    }
+    grip(right,sport.right);grip(left,sport.left)
   }
   if(rain)right=[chest+.25,-reach,sh-.38]
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'
@@ -249,7 +259,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
     const base=[chest-side*twist,sway+side*shoulder,sh-.05]
     const df=hand[0]-base[0],dh=hand[2]-base[2],span=Math.hypot(df,dh)
     const bend=Math.sqrt(max(.005,.449**2-.25*span*span))/max(.22,span)
-    const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.079,base[2]+dh*.5-df*bend]
+    let elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.079,base[2]+dh*.5-df*bend]
+    if(sport?.weight&&(side<0?sport.right:sport.left)){
+      // Bend the elbow down and outward on the circle between shoulder
+      // and wrist, including when both hands share a moving handle.
+      const ds=hand[1]-base[1],d2=max(.0001,span*span+ds*ds)
+      const along=(side*.55*ds-dh)/d2
+      const u=-df*along,v=side*.55-ds*along,h=-1-dh*along
+      const radius=Math.sqrt(max(0,.46**2-d2*.25))/max(.001,Math.hypot(u,v,h))
+      gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,sport.weight)
+    }
     bone(base,elbow,.139*w,.113,shirt)
     bone(elbow,hand,.101,.078,sleeve?skin:shirt)
     if(sport?.band){

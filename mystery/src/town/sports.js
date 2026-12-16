@@ -7,12 +7,14 @@ const power=t=>1-Math.abs((t%2)-1)
 const ball=(x,y,c,r=.244)=>({x,y,c,r,vx:0,vy:0})
 function startEnd(s){
   s.phase='aim';s.turn=0;s.pieces=[s.score+s.rival?ball(s.rand()*1.82-.91,-3.42+s.rand()*.84,white,.16):ball(0,-3.12,white,.16)]
-  s.direction=0;s.power=.6;s.meter=null
+  s.direction=0;s.power=.6;s.meter=null;s.release=null
 }
 function roll(s,x,y,c){
-  const b=ball(0,4.04,c),len=Math.hypot(x,y-b.y)||1
+  const hand=(c===red?s.redHand:s.blueHand)??[0,4.04,lane.z+.244]
+  const b=ball(hand[0],hand[1],c),len=Math.hypot(x-b.x,y-b.y)||1
   const speed=Math.sqrt(2*5.1*len)
-  b.vx=speed*x/len;b.vy=speed*(y-b.y)/len
+  b.vx=speed*(x-b.x)/len;b.vy=speed*(y-b.y)/len
+  s.release={hand,b,at:s.age}
   s.pieces.push(b);s.phase='roll';s.meter=null;s.beep(334)
 }
 function endRoll(s){
@@ -42,9 +44,12 @@ function pull(s,p){
   s.power=clamp(Math.hypot(dx,dy)/4.5,0,1)
   s.direction=clamp(-dx*(.99+s.power*8.35)/(Math.max(.25,dy)*2.51),-1,1)
 }
-function partner(a,t){
-  const hand=a.actor([2.24,3.45,lane.z],-1.92,{slot:1,arm:.44+.12*Math.sin(t*2)})
-  a.ball(hand,.244,teal,true)
+function partner(a,t,s){
+  const ready=s?.turn%2===1&&s.wait>0&&!s.over
+  const weight=ready?clamp(1-s.wait/.61,0,1):0
+  const hand=a.actor([2.24,3.45,lane.z],-1.92,{slot:1,arm:.44+.12*Math.sin(t*2)+weight*.32,bend:.92*weight})
+  if(!s||ready)a.ball(hand,.244,teal,true)
+  return hand
 }
 export const bowls={
   warmup(a,t){
@@ -101,8 +106,15 @@ export const bowls={
   },
   draw(s,a){
     const hand=a.actor([0,4.61,lane.z],-1.55,{bend:s.pressed?.78:.17,arm:s.phase==='aim'?.46:1.29})
-    partner(a,s.age)
-    for(const b of s.pieces)a.ball([b.x,b.y,lane.z+b.r],b.r,b.c,true)
+    s.redHand=hand;s.blueHand=partner(a,s.age,s)
+    for(const b of s.pieces){
+      const p=[b.x,b.y,lane.z+b.r]
+      if(b===s.release?.b){
+        const t=clamp((s.age-s.release.at)/.14,0,1)
+        p[2]=lerp(s.release.hand[2],p[2],t*t)
+      }
+      a.ball(p,b.r,b.c,true)
+    }
     if(!s.wait&&s.phase==='aim'&&!s.over){
       const target=[s.direction*2.51,3.05-s.power*8.35,.22]
       a.dots([0,4,.21],target);a.ring(target,.32,gold)
@@ -158,7 +170,7 @@ export const dive={
       const t=1-s.wait/1.03
       for(let j=0;j<23;j++){
         const f=tau*j/23,r=(.19+t*1.57)*(.72+.28*Math.cos(j*17))
-        a.ball([s.x+Math.cos(f)*r,Math.sin(f)*r,-1.04+Math.max(0,t*(1-t*1.4))*(j%7+1)],.119-t*.05,j%2?white:0x93dedc)
+        a.ball([s.x+Math.cos(f)*r,Math.sin(f)*r,bridge.water+.11+Math.max(0,t*(1-t*1.4))*(j%7+1)],.119-t*.05,j%2?white:0x93dedc)
       }
       return
     }
@@ -169,8 +181,8 @@ export const dive={
       waterRings(a,s.age)
       a.signal([s.x,0,s.z+2.23*a.bodyScale])
       if(s.pressed){
-        const v=4.27+s.p*3.82,flight=(v+Math.sqrt(v*v+2*13.8*3.95))/13.8
-        a.ring([s.x-(.64+s.p*1.04)*flight,0,-.95],.36,gold)
+        const v=4.27+s.p*3.82,flight=(v+Math.sqrt(v*v+2*13.8*(s.z-bridge.water)))/13.8
+        a.ring([s.x-(.64+s.p*1.04)*flight,0,bridge.water+.2],.36,gold)
       }
     }
   }
@@ -223,11 +235,13 @@ export const skate={
     const z=floor+s.height,at=(u,v,h)=>[s.x+c*u-sn*(h+.2),v,z+sn*u+c*(h+.2)]
     skateboard(at,(p,q,r,color)=>a.line(p,q,r,color))
     const low=s.pressed||s.phase==='fall',bend=low?1:.37
+    const grab=s.phase==='air'&&s.pressed?clamp(s.grab/.12,0,1):0
     // The figure rotates around the hips. Put that pivot above the tilted board
     // so both feet keep their stance when the rider rolls back down.
     const hip=1.28*.68*a.bodyScale,base=at(-.09,0,.05+hip)
     base[2]-=hip
-    a.actor(base,0,{turn:-tilt,stride:.14,bend,arm:low?.14:1.47,other:1.38,lean:low?.63:.16})
+    a.actor(base,0,{turn:-tilt,stride:.2,bend:lerp(bend,1.66,grab),arm:low?.14:1.47,other:1.38,
+      lean:lerp(low?.63:.16,1.34,grab),right:at(.37,-.14,.07),weight:grab})
     if(!s.started)a.signal([base[0],0,base[2]+2.07*a.bodyScale])
   }
 }

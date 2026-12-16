@@ -26,7 +26,7 @@ const formats={
   angle:[fishing,.14,2.48,.92],
   orchard:[apples,1.34,1.64,1.87],
   slalom:[boat,0,0,.21],
-  chime:[bells,1.03,1.03,2.05]
+  chime:[bells,...bells.focus]
 }
 // Street warmups share the real court coordinates and never start a round.
 export function warmup(court,time){

@@ -1,5 +1,5 @@
 import {clamp,stream} from './world.js'
-import {arc,red,teal,gold,white,wood,dark,screenAxis} from './court.js'
+import {arc,lerp,red,teal,gold,white,wood,dark,screenAxis} from './court.js'
 
 const turn=(s,n)=>s.score+' 分 · '+Math.min(n,s.turn+1)+' / '+n
 function catchFish(s,ok,line){
@@ -14,15 +14,19 @@ function catchFish(s,ok,line){
 // The resting rod, the line in the water and the raised catch all use
 // the same dock, tip and float. Leave the near end free for dock services.
 function rod(a,t,s){
-  const end=[.15,3.24,2.53+(s?.wait?.96:0)]
-  const base=s?a.actor([-.4,1.69,.09],1.42,{arm:s.wait?2.56:1.37,bend:.25}):[.64,0,.32]
+  const pull=s?.wait?Math.sin(Math.PI*(1-s.wait/.74))**.7:0
+  const base=s?a.actor([-.4,1.69,.05],1.42,{arm:1.37+pull*1.18,bend:.25-.21*pull}):[.64,0,.32]
+  const angle=.78+.63*pull
+  const end=s?[base[0]+.15+s.side*.28,base[1]+Math.cos(angle)*1.49,base[2]+Math.sin(angle)*1.49]:[.15,3.24,2.53]
   a.line(base,end,.065,wood,.035)
   if(!s){
     for(const u of [.4,.7,1])a.target(arc(base,end,u),.5)
   }
   if(s?.wait&&s.cue){
-    a.line(end,[.54,3.39,1.64],.019,white)
-    a.line([.51,3.37,1.78],[.89,3.31,1.21],.176,teal,.08);a.ball([.88,3.31,1.14],.16,gold)
+    const hook=arc([s.side,stream(a.g.x+s.side)-a.g.y,-.86],[end[0],end[1],end[2]-1.25],clamp((.74-s.wait)*3.7,0,1))
+    a.line(end,hook,.018,white)
+    const tail=[hook[0]+.36,hook[1]-.09,hook[2]-.46]
+    a.line(hook,tail,.176,teal,.08);a.ball(tail,.16,gold)
   }else{
     const side=s?.side??0
     const float=[side,stream(a.g.x+side)-a.g.y,-.69+Math.sin(t*4)*.09-(s?.cue?.37:0)]
@@ -71,11 +75,11 @@ function orchard(a,s){
     }else fruit(a,p,false)
     if(!s)a.target(p,.42)
   }
-  const x=s?.x??0,p=applePos(x,.07)
-  if(s)a.actor([p[0]-.68,p[1]-.24,.08],.38,{arm:1.23,other:1.21})
-  const z=s?.92:.32
-  a.line(applePos(x-.64,z),applePos(x+.64,z),.257,wood)
-  a.line(applePos(x-.77,z+.22),applePos(x+.77,z+.22),.087,gold)
+  const x=s?.x??0,z=s?.92:.32
+  const rim=u=>applePos(x+u,z+.22)
+  if(s)a.actor(screenAxis(x,1.58,.02),Math.PI/4,{right:rim(.36),left:rim(-.36),lean:.12,bend:.16})
+  a.line(applePos(x-.53,z-.05),applePos(x+.53,z-.05),.247,wood)
+  a.line(rim(-.77),rim(.77),.082,gold)
   if(!s)a.target(applePos(0,z),.85)
   else if(!s.over)a.ring(applePos(s.goal,.12),.32,s.bad?teal:gold)
 }
@@ -132,11 +136,21 @@ function skiff(a,t,s){
     if(j%4===0)a.block(at(u,0,.02),.38,2*w,.13,0xc98651)
     if(!s&&j%2===0)a.target(at(u,0,.2),w+.21)
   }
-  if(s)a.actor(at(0,0,.16),s.dir>0?0:Math.PI,{bend:.97,arm:1.14})
-  const wave=s?Math.cos(s.t*6)*.42:0
-  const from=at(-.41,-1.29,(s?.83:.44)+wave),to=at(.41,1.29,(s?.83:.44)-wave)
+  const phase=s?.started?s.t*5.3:0,dir=s?.dir??1
+  const tilt=.86*Math.sin(phase),turn=.37*Math.cos(phase)
+  // Sample the shaft at both grips and at each blade. Its length stays
+  // constant as the rower dips the two ends alternately into the water.
+  const shaft=u=>at(dir*(.41+u*Math.sin(turn)*Math.cos(tilt)),dir*u*Math.cos(turn)*Math.cos(tilt),
+    (s?1.25:.44)+u*Math.sin(tilt))
+  const from=shaft(-2.13),to=shaft(2.13)
+  if(s)a.actor(at(0,0,.16),dir>0?0:Math.PI,{bend:.97,lean:.32+.09*Math.cos(phase),
+    right:shaft(-.33),left:shaft(.33)})
   a.line(from,to,.055,wood)
-  a.line(arc(from,to,.78),to,.103,gold,.135)
+  for(const sign of [-1,1]){
+    const blade=shaft(sign*2.13)
+    a.line(shaft(sign*1.64),blade,.086,gold,.145)
+    if(blade[2]<-1.02)a.ring([blade[0],blade[1],-1.06],.23,white,7)
+  }
 }
 export const boat={
   reach:[5.58,3.8],
@@ -186,66 +200,105 @@ export const boat={
 }
 
 const notes=[392,494,587,784],hues=[red,0xefaa28,teal,0x6862ac]
-// Keep both posts inside the surveyed quay, clear of the bridge and lamp.
-const bellPitch=1.32
-const bell=(k,z)=>screenAxis((k-1.5)*bellPitch,-.38,z)
+// The beam follows the quay's world X axis. The projected spacing, contact
+// points and walking lane all come from this one row, at every zoom.
+const pitch=1.6,mid=-.8,row=-1.34
+const bell=(k,z)=>[mid+(k-1.5)*pitch,row,z]
+const smooth=u=>u*u*(3-2*u)
+const face=-1.3
+function pickBell(p){
+  const [x,y]=p.at(1.91)
+  let nearest=-1,best=.67**2
+  for(let k=0;k<4;k++){
+    const [u,v]=bell(k,1.91),dx=x-u,dy=y-v
+    // A tall pick area through the bell lip and crown, along the screen ray.
+    const d2=(dx-dy)**2/2+(dx+dy)**2/12
+    if(d2<best){best=d2;nearest=k}
+  }
+  return nearest
+}
 function melody(s){
   if(!s.seq.length)s.seq.push(s.rand()*4|0)
-  s.seq.push(s.rand()*4|0);s.index=0;s.t=0;s.played=-1;s.ready=false
+  s.seq.push(s.rand()*4|0)
+  s.index=0;s.ready=false;s.stroke=null;s.queue=s.seq.slice();s.nextNote=s.age+.28
+  s.hint='记住亮起的顺序'
 }
 function chimes(a,s){
-  a.line(bell(-.56,2.91),bell(3.56,2.91),.102,wood)
+  a.line(bell(-.55,2.91),bell(3.55,2.91),.102,wood)
   for(const k of [-.46,3.46]){
-    a.line(bell(k,.03),bell(k,3.01),.093,wood)
+    a.line(bell(k,.02),bell(k,3.01),.093,wood)
     a.line(bell(k,.03),bell(k,.29),.156,dark)
     a.ball(bell(k,2.91),.124,gold)
   }
   for(let k=0;k<4;k++){
-    const lit=s?.flash>0&&k===s.lit
-    const sway=lit?.084*Math.sin(s.flash*27):0
-    const edge=k+sway
-    a.line(bell(k,2.91),bell(k+sway*.36,2.35),.033,dark)
-    a.line(bell(k+sway*.44,2.16),bell(edge,1.84),.258,lit?white:hues[k],.374)
-    a.line(bell(edge-.31,1.63),bell(edge+.31,1.63),.083,gold)
-    a.ball(bell(edge,1.43),.105,gold)
-    if(lit)a.signal(bell(k,2.57))
-    if(!s){
-      a.target(bell(k,1.71),.57)
-      a.target(bell(k,2.28),.49)
-    }
+    const elapsed=s?.lit===k?s.age-s.rang:1
+    const lit=elapsed<.26
+    const swing=elapsed<.7?.17*Math.sin(elapsed*22)*Math.exp(-elapsed*5):0
+    const at=(z,x=0)=>[bell(k,z)[0]+x,row-swing*(2.91-z),z]
+    a.line(at(2.91),at(2.33),.034,dark)
+    a.line(at(2.16),at(1.84),.258,lit?white:hues[k],.374)
+    a.line(at(1.63,-.32),at(1.63,.32),.083,gold)
+    a.ball(at(1.43),.105,gold)
+    if(lit)a.signal(at(2.6))
+    if(!s){a.target(at(1.71),.57);a.target(at(2.28),.49)}
+  }
+}
+function ring(s,k){
+  s.rang=s.age;s.lit=k
+  s.beep(notes[k],.29)
+  if(!s.ready)return
+  if(k!==s.seq[s.index]){
+    s.ready=false;s.queue.length=0
+    s.pause('这一声敲错了',.35,()=>s.complete('这一声敲错了'))
+  }else if(++s.index===s.seq.length){
+    s.score++;s.turn++;s.ready=false;s.status=turn(s,4)
+    if(s.turn===4)s.pause('四段旋律都对了！',.42,()=>s.complete('四段旋律都对了！'))
+    else s.pause('敲对了，再添一声',.72,()=>melody(s))
   }
 }
 export const bells={
-  reach:[3.05,2.46],
+  reach:[3.14,2.75],focus:[mid,row+.34,1.48],footwork:true,
   warmup(a){chimes(a)},
   init(s){
-    s.seq=[];s.lit=-1;s.flash=0;s.hint='轻点听第一遍 · 照亮起的顺序敲钟，也可以按 1–4'
+    s.seq=[];s.lit=-1;s.x=mid;s.stroke=null
     melody(s)
+    s.hint='点钟听第一遍 · 按顺序敲钟，也可以按 1–4'
   },
   down(s,p,key){
-    if(!s.ready)return
-    const n=p?clamp(Math.round((p.sx-180)/(bellPitch*10)+1.5),0,3):parseInt(key.at(-1))-1
-    if(!notes[n])return
-    if(n!==s.seq[s.index]){s.complete('这一声敲错了');return}
-    s.lit=n;s.flash=.23;s.beep(notes[n],.34)
-    if(++s.index===s.seq.length){
-      s.score++
-      if(++s.turn===4)s.complete('四段旋律都对了！')
-      else s.pause('敲对了，再添一声',.83,()=>melody(s))
-    }
+    if(!s.ready||s.index+s.queue.length+Number(!!s.stroke&&!s.stroke.hit)>=s.seq.length)return
+    const k=p?pickBell(p):Number(key.slice(-1))-1
+    if(notes[k])s.queue.push(k)
   },
-  step(s,dt){
-    s.status=turn(s,4);s.flash-=dt
+  step(s){
     if(!s.started)return
-    const i=Math.floor((s.t-.47)/.82)
-    s.ready=i>=s.seq.length
-    if(!s.ready&&i>=0&&i!==s.played){
-      s.played=i;s.lit=s.seq[i];s.flash=.53;s.beep(notes[s.lit],.39)
+    s.status=turn(s,4)
+    if(!s.stroke&&s.age>=s.nextNote){
+      if(s.queue.length){
+        const k=s.queue.shift(),to=bell(k,0)[0]-.19
+        const distance=Math.abs(to-s.x)
+        s.stroke={k,from:s.x,to,start:s.age,walk:distance>.01?.09+distance/5.65:0,hit:false}
+      }else s.ready=true
+    }
+    const m=s.stroke
+    if(m){
+      const t=s.age-m.start
+      const u=m.walk?clamp(t/m.walk,0,1):1
+      s.x=lerp(m.from,m.to,u*.55+smooth(u)*.45)
+      if(t>=m.walk+.19&&!m.hit){
+        m.hit=true;ring(s,m.k)
+      }
+      if(t>=m.walk+.42){s.stroke=null;s.nextNote=s.age+(s.ready?0:.075)}
     }
     s.hint=s.ready?'轮到你了 · 点钟或按 1–4　'+s.index+' / '+s.seq.length:'记住亮起的顺序'
   },
   draw(s,a){
     chimes(a,s)
-    a.actor([.24,-.06,.083],-2.33,{arm:s.ready?1.12:.27})
+    const m=s.stroke,t=m?s.age-m.start-m.walk:1
+    const walking=t<0?Math.min(1,(t+m.walk)/.11,-t/.13):0
+    const yaw=walking?lerp(face,m.to>m.from?0:-Math.PI,smooth(walking)):face
+    const strike=smooth(clamp(t/.19,0,1))*smooth(clamp((.42-t)/.17,0,1))
+    const left=m?[bell(m.k,0)[0]+.15,row+.31,1.69]:null
+    a.actor([s.x,row+.82,.01],yaw,{left,weight:strike,arm:.14+.42*walking,
+      other:.16+.28*strike,lean:.05+.18*strike,bend:.12*strike})
   }
 }

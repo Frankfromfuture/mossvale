@@ -551,7 +551,7 @@ export class View{
   court(g,life,time){
     const match=this.game?.game===g?this.game:null
     const moving=match?.rule.footwork
-    const k=this.scale,sz=Math.max(.49*DENSITY,.68*k)
+    const k=this.scale,sz=match?.68*k:Math.max(.49*DENSITY,.68*k)
     return new Court(this,g,E,(slot,at,x,y,z,pose)=>{
       const p=slot?life.people[squads[g.id][slot-1]]:life.hero
       this.onCourt.add(p)
