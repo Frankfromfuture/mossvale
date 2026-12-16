@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.44** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.45** · [完整更新记录](CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -195,7 +195,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.44** · [Full changelog](CHANGELOG.md)
+Current version **0.7.45** · [Full changelog](CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 

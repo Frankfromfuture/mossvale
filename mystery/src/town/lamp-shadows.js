@@ -2,7 +2,7 @@
 // Distance is in metres on the receiving surface, not pixels on the screen.
 export function emitter(p,u,v,base,window=false){
   const radius=window?2.7:p.group==='standard'?6.9:5.9*(p.spread??1)
-  return {...p,u,v,base,window,radius,invRadius:1/(radius*radius),casters:[]}
+  return {...p,u,v,base,window,ownerTag:window?p.id:p.tag,radius,invRadius:1/(radius*radius),casters:[]}
 }
 export function falloff(p,d,z=0){
   const t=d*p.invRadius
@@ -28,10 +28,11 @@ export function transmission(art,p,u,v,z){
     if(h>height+.22){
       // A much higher silhouette may be in front of the whole ray.
       if(h-height>2.5||art.mat[j]===14)continue
-      // Exclude the near field of the fixture in world space. The banner
-      // and finial sit in front of the bulb in the camera projection.
+      // Banner tips can extend beyond the near-field cutoff. Skip only
+      // this fixture and keep tracing for other blockers behind it.
+      if(p.ownerTag&&art.tag[j]===p.ownerTag)continue
       const across=dx*f,along=2*(dy*f+(h-p.z)*14.69694)
-      if(across*across+along*along<400||p.window&&art.tag[j]===p.id)continue
+      if(across*across+along*along<400)continue
       weight=Math.round(100-Math.min(1,(h-height-.22)*2)*(art.mat[j]===3?29:58))
       break
     }

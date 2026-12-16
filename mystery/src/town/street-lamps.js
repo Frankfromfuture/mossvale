@@ -14,7 +14,7 @@ const farmhouse=houses.find(b=>b.id==='farmstead')
 const porch=[-1,1].map(side=>({get x(){return relative(farmhouse,side*1.08,farmhouse.d/2+.21).x},get y(){return relative(farmhouse,side*1.08,farmhouse.d/2+.21).y},get removed(){return farmhouse.removed},z:2.04}))
 const lamps=objects.filter(o=>o.kind==='lamp')
 function group(key,points,z,bulb,halo,power,spread=1){
-  for(const p of points)lamps.push({kind:'lamp',id:key+'-'+p.x+'-'+p.y,i:lamps.length+500,
+  for(const p of points)lamps.push({kind:'lamp',id:key+'-'+p.x+'-'+p.y,i:lamps.length+500,tag:p.tag,
     get x(){return p.x},get y(){return p.y},get removed(){return p.removed},z:p.z??z,bulb,halo,power,spread,group:key})
 }
 group('standard',standards,3.85,.32,15,1)
