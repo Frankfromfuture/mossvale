@@ -26,12 +26,11 @@ a{color:#1d6152;text-decoration:underline;text-underline-offset:3px}
 .wood{border:10px solid transparent;border-image:var(--frame) 5 stretch;background-color:var(--pine);background-clip:padding-box;color:var(--light);filter:drop-shadow(0 3px 0 var(--shade))}
 #stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
 #c{position:absolute;display:block;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
-#stage[inert]{background:linear-gradient(#bbccad,#527968 70%,#274d43)}
+#stage[inert]{background:#ded6c4}
 #town-title{
   position:fixed;inset:0;z-index:2;display:flex;overflow:auto;overscroll-behavior:contain;
   padding:var(--top) var(--right) var(--base) var(--left);
-  background:linear-gradient(#fff3ce3b,transparent 32%,transparent 66%,#092d2e61),
-    radial-gradient(ellipse at center,transparent 45%,#16342b38);
+  background:rgb(0 0 0 / 20%);
   color:#213329;--inset:23px;--line-weight:3px
 }
 #town-title nav{

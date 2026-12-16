@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.3** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.4** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-橘猫趴在石桥上打盹，纸页背后是缓缓移过的街景剪影。初次来点「开始游戏」，有存档时点「继续游戏」。想回到主菜单，打开声音设置，点「返回主菜单」。
+橘猫趴在石桥上打盹，纸页后的小镇街景缓缓移过。初次来点「开始游戏」，有存档时点「继续游戏」。想回到主菜单，打开声音设置，点「返回主菜单」。
 
 清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
@@ -72,13 +72,13 @@
 
 ## English
 
-Current version **0.7.3** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.4** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
 At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. As you walk, the lamps stay steady while their reflections ripple in the river.
 
-A ginger cat naps on the stone bridge above the menu. The town drifts past in silhouette behind it. Choose 开始游戏 to start or 继续游戏 to resume. To return to the menu, open 声音设置 and choose 返回主菜单.
+A ginger cat naps on the stone bridge above the menu. The camera pans slowly across the town behind it. Choose 开始游戏 to start or 继续游戏 to resume. To return to the menu, open 声音设置 and choose 返回主菜单.
 
 Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 

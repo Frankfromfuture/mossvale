@@ -168,7 +168,9 @@ function go(b,direct=false,invitation){
   endPreview()
   if(ui.open||ui.anchor)ui.close()
   requestOnArrival=null
-  if(b.type==='game'&&b.roof&&!direct)return play(b)
+  // A street tap joins the activity in place. The directory still gives
+  // walking directions, including a route from inside another building.
+  if(b.type==='game'&&(b.roof||direct&&b.i<8&&!room&&!life.hero.flight))return play(b)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
   }
@@ -277,7 +279,7 @@ function showTitle(resume){
   $('town-hud').hidden=$('indoors').hidden=true
   title.hidden=false
   if(view.wideFrame)view.layout()
-  opening=new Opening(view)
+  opening=new Opening(view,life,elapsed)
   start.textContent=resume?'继续游戏':'开始游戏'
   start.disabled=false
   lastFrame=nextFrame=0
@@ -289,13 +291,13 @@ function returnToTitle(){
 }
 function enterTown(){
   if(!opening)return
+  opening.close()
   opening=null
   title.hidden=true
   $('stage').inert=false
   $('town-hud').hidden=false
   address()
   $('indoors').hidden=!room
-  view.focus(life.hero)
   view.draw(life,elapsed)
   heads.update(view,life)
   lastFrame=nextFrame=0
