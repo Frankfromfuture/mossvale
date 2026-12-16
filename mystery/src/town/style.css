@@ -27,6 +27,23 @@ a{color:#1d6152;text-decoration:underline;text-underline-offset:3px}
 #stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none}
 #c{position:absolute;display:block;outline:0;image-rendering:pixelated;touch-action:none;cursor:grab}
 #stage[inert]{background:#ded6c4}
+/* The title camera keeps the middle 17% in focus. Blend two blur radii
+   over the moving canvas, below the shade, paper menu and footer. */
+#stage[inert]::before,#stage[inert]::after{
+  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  -webkit-backdrop-filter:blur(var(--softness));backdrop-filter:blur(var(--softness));
+  -webkit-mask-image:var(--focus-mask);mask-image:var(--focus-mask)
+}
+#stage[inert]::before{
+  --softness:.24dvh;
+  --focus-mask:linear-gradient(#000 24%,#0008 29%,#0001 35%,transparent 41.5%,
+    transparent 58.5%,#0001 65%,#0008 71%,#000 76%)
+}
+#stage[inert]::after{
+  --softness:.6dvh;
+  --focus-mask:linear-gradient(#000 4%,#000d 12%,#0006 17%,transparent 25%,
+    transparent 75%,#0006 83%,#000d 88%,#000 96%)
+}
 #town-title{
   position:fixed;inset:0;z-index:2;display:flex;overflow:auto;overscroll-behavior:contain;
   padding:var(--top) var(--right) var(--base) var(--left);
