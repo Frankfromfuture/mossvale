@@ -1,4 +1,4 @@
-import {canvas} from './vendor/engine.js'
+import {canvas,W,H} from './vendor/engine.js'
 import {clock,day,weather,climate,title} from './life.js'
 import {icon} from './sprites.js'
 import {actions,para,head,meta,grid} from './panels.js'
@@ -51,7 +51,7 @@ export function takePhoto(slow){
   const bytes=a.toDataURL('image/webp',.91)
   const view=slow.view(),visible=p=>{
     const q=view.heads.get(p)
-    return q&&q.sx>0&&q.sx<canvas.width&&q.foot.sy<canvas.height&&q.foot.sy>0
+    return q&&q.sx>0&&q.sx<W&&q.foot.sy<H&&q.foot.sy>0
   }
   const friends=life.people.filter(visible).map(p=>p.i)
   const entry={id:Date.now(),place:corner(life),day:day(s),minute:s.minutes,sky:climate(s),friends}

@@ -45,17 +45,16 @@ export function finishVenue(a,bar){
 // Project the lit texels only when the camera moves. Keep the room atlas,
 // street-light cache, picking surface and resident sprites untouched.
 function projectLights(view,E,deck){
-  const {x,y,step}=view.cache,{center,house}=view.openRoom
-  const edge=(v,origin,offset)=>Math.floor((v+origin*house.scale)/step-offset)
-  const l=Math.max(0,edge(center[0],-deck.ox,x)-1),r=Math.min(E.W,edge(center[0],deck.w-deck.ox,x)+2)
-  const t=Math.max(0,edge(center[1],-deck.oy,y)-1),b=Math.min(E.H,edge(center[1],deck.h-deck.oy,y)+2)
+  const {x,y,grid}=view.cache,{left,top,unit}=grid
+  const l=Math.max(0,Math.floor(left-x)),r=Math.min(E.W,Math.ceil(left+deck.w*unit-x))
+  const t=Math.max(0,Math.floor(top-y)),b=Math.min(E.H,Math.ceil(top+deck.h*unit-y))
   const groups=[[],[],[]]
   for(let j=t;j<b;j++){
-    const v=Math.floor(deck.oy+(Math.floor((j+y)*step)+.5-center[1])/house.scale)
+    const v=grid.row(j+y)
     for(let i=l;i<r;i++){
       const index=j*E.W+i
       if(!view.air.inside[index])continue
-      const u=Math.floor(deck.ox+(Math.floor((i+x)*step)+.5-center[0])/house.scale)
+      const u=grid.col(i+x)
       const q=deck.neon[v*deck.w+u]
       if(q)groups[q>>6].push(index*64+(q&63))
     }
@@ -69,14 +68,18 @@ export function neonLevel(n,time,still){
 }
 export function lightBar(view,E,time){
   const groups=view.cache.barLights??=projectLights(view,E,view.plane.art)
+  glowTubes(E.pix,groups,E,time)
+}
+export function glowTubes(pixels,groups,E,time,masked=false){
   for(let n=0;n<groups.length;n++){
     const f=neonLevel(n,time,E.STILL)
     const c=neonColours[n],glow=E.rgb(c>>16,c>>8&255,c&255)
     const core=blendPixel(glow,E.rgb(255,251,246),Math.round(60+144*f))
     for(const code of groups[n]){
       const i=code>>>6,amount=code&63
-      E.pix[i]=amount===63?blendPixel(E.pix[i],core,Math.round(81+175*f)):
-        blendPixel(E.pix[i],glow,Math.round(amount*4.7*f))
+      if(masked&&!pixels[i])continue
+      pixels[i]=amount===63?blendPixel(pixels[i],core,Math.round(81+175*f)):
+        blendPixel(pixels[i],glow,Math.round(amount*4.7*f))
     }
   }
 }

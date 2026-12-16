@@ -19,6 +19,7 @@ import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {RoomLight} from './room-light.js'
+import {roomGrid,RoomDetail,packed} from './room-sampling.js'
 import {lightBar} from './venue-light.js'
 import {Weather,gust} from './weather.js'
 import {washing,roof} from './laundry.js'
@@ -122,9 +123,10 @@ export class View{
     this.heads=new Map()
     this.layout()
   }
-  layout(wide=false){
+  layout(wide=false,near=this.mapZoom===2){
     this.wideFrame=wide
-    if(resizeViewport(wide)||!this.air){
+    this.nearFrame=near
+    if(resizeViewport(wide,near)||!this.air){
       this.air=new Weather()
       this.beginLight=new Uint32Array(W*H)
       this.endLight=new Uint32Array(W*H)
@@ -301,12 +303,16 @@ export class View{
     this.follow=true
     this.cx=p.x-1.5;this.cy=p.y-1.5
   }
-  mixLight(light,dirty){
+  mixLight(light,dirty,patches){
     const {alpha,dual}=light
     if(dirty||this.lightAlpha!==alpha&&dual){
       if(dual){
         const start=this.beginLight,end=this.endLight
-        if(!alpha)bakedPix.set(start)
+        if(patches){
+          for(const [left,top,right,bottom] of patches)for(let y=top;y<bottom;y++){
+            for(let i=y*W+left,end=y*W+right;i<end;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
+          }
+        }else if(!alpha)bakedPix.set(start)
         else if(alpha===256)bakedPix.set(end)
         else for(let i=0;i<bakedPix.length;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
       }
@@ -356,12 +362,16 @@ export class View{
       return
     }
     const wide=this.wideFrame&&this.mapZoom===.5&&k===this.renderZoom
-    this.cache={key,x:phaseX,y:phaseY,room,plane,step}
+    const grid=room?roomGrid(room,plane,step):null
+    this.cache={key,x:phaseX,y:phaseY,room,plane,step,grid}
+    // Native room colours are reused for both the depth pass and display.
+    const detail=grid&&!wide&&grid.unit<1?(this.indoor.detail??=new RoomDetail(deck)):null
+    detail?.light(this.indoor,dual)
+    this.cache.detail=detail
     const fresh=[]
-    let retained
-    const paint=p=>streetLight(this.pal,p.sky,p.night,p.dawn,p.wet)
+    let retained,patches
+    const paint=p=>streetLight(this.pal,p.sky,p.night,p.dawn,p.wet,!wide)
     const shade=paint(first),shadeEnd=dual?paint(last):shade
-    const roomLight=deck&&streetLight(this.pal,0,0,0)
     const fromSun=exposure(first.solar),toSun=exposure(last.solar)
     const sameSun=first.night===last.night&&first.wet===last.wet&&first.sky===last.sky
     const {heights,material,tag,air,shell}=this
@@ -372,7 +382,7 @@ export class View{
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         const u=Math.floor((x+phaseX)*step),v=Math.floor((y+phaseY)*step)
         const j=u<0||v<0||u>=a.w||v>=a.h?-1:u+v*a.w
-        const dither=E.bayerAt(x+phaseX,y+phaseY)
+        const dither=wide?E.bayerAt(x+phaseX,y+phaseY):.5
         let surface=a,idx=j,facade=0
         // On a crowded block the neighboring roof can be taller than the court.
         // Reveal the same underlying pixels used for walk-in houses.
@@ -388,11 +398,10 @@ export class View{
           if(a.tag[j]===1+b.i&&a.z[j]>=lift-.04){
             const stamp=a.sun[j],shadow=fromSun(stamp)
             const c=shade(a.color[j],a.mat[j],dither,shadow,a.tag[j])
-            shell[i]=((a.z[j]>=b.h-.12?68:21)<<24)|(c&0xffffff)
+            shell[i]=c
             surface=a.behind
           }
-          const ru=Math.floor(deck.ox+(u+.5-room.center[0])/b.scale)
-          const rv=Math.floor(deck.oy+(v+.5+lift*Z-room.center[1])/b.scale)
+          const ru=grid.col(x+phaseX),rv=grid.row(y+phaseY)
           const cell=ru+rv*deck.w
           if(ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03){
             surface=deck;idx=cell
@@ -433,11 +442,11 @@ export class View{
           color=streetTexture(a,idx,wide)
           // Keep one dither value per source texel up close. At distance,
           // reduce the contrast of the pattern rather than merging outlines.
-          tone=wide?.5+(dither-.5)*.44:E.bayerAt(u,v)
+          tone=wide?.5+(dither-.5)*.44:.5
         }
         if(interior){
-          lo[i]=roomLight(this.indoor.colour(idx,color,0),mat,tone,0)
-          if(dual)hi[i]=deck.fixedLight?lo[i]:roomLight(this.indoor.colour(idx,color,1),mat,tone,0)
+          lo[i]=detail?detail.first[idx]:packed(this.indoor.colour(idx,color,0))
+          if(dual)hi[i]=deck.fixedLight?lo[i]:detail?detail.last[idx]:packed(this.indoor.colour(idx,color,1))
         }else{
           lo[i]=shade(color,mat,tone,occlusion)
           if(dual){
@@ -457,9 +466,9 @@ export class View{
       }
     }
 
-    // bakeOcclusion reads neighbours up to four cells away. Include that
-    // guard band when an edge enters the frame, and bake only fresh ground.
-    const guard=4
+    // Art.finish has already shaded crevices at native resolution. Only
+    // the reduced map needs a second, four-cell screen-space neighbourhood.
+    const guard=wide?4:0
     if(reusable&&Math.abs(dx)+guard<W&&Math.abs(dy)+guard<H){
       const offset=dy*W+dx
       const left=dx<0?guard-dx:0,right=dx>0?W-dx-guard:W
@@ -488,6 +497,12 @@ export class View{
       if(offset)for(const buffer of [lo,hi,tag,heights,material,focus,floor,air.inside,E.kinds,E.staticShadow]){
         if(buffer===hi&&!dual)continue
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
+      }
+      // A sub-minute pan often keeps the same daylight mix. Slide the
+      // finished colour once instead of blending both full frames again.
+      if(dual&&this.lightAlpha===light.alpha){
+        patches=fresh
+        if(offset)bakedPix.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       if(!dy&&offset){
@@ -538,8 +553,10 @@ export class View{
         if(retained)for(let y=top;y<bottom;y++){
           for(let i=y*W+left,end=y*W+right;i<end;i++)pix[i]=buffer[i]
         }
-        E.bakeOcclusion(rect)
-        E.shadeEdges(rimLimit(k),material,rect)
+        if(wide){
+          E.bakeOcclusion(rect)
+          E.shadeEdges(rimLimit(k),material,rect)
+        }
         this.lamps.bake(this,rect,s,night,wet,next)
         // Broad, world-anchored shafts across the sunlit street. Cache these
         // with the architecture so weather, people and speech stay distinct.
@@ -568,20 +585,21 @@ export class View{
     }
     bake(lo,first,false)
     if(dual)bake(hi,last,true)
-    this.mixLight(light,true)
+    this.mixLight(light,true,patches)
   }
   translucentRoof(){
     const room=this.openRoom
-    if(!room)return
+    if(!room||this.cut>=1)return
     const {x,y,step}=this.cache
     const roof=this.art.roofs[room.house.i]
     const l=Math.max(0,Math.floor(roof.left/step)-x),r=Math.min(W,Math.ceil(roof.right/step)-x)
     const top=Math.max(0,Math.floor(roof.top/step)-y),bottom=Math.min(H,Math.ceil(roof.bottom/step)-y)
     const fade=this.cut*this.cut*(3-2*this.cut)
+    const opacity=Math.round(256*(1-fade))
     for(let row=top;row<bottom;row++)for(let i=row*W+l,end=row*W+r;i<end;i++){
       const c=this.shell[i]
       if(!c)continue
-      pix[i]=blendPixel(pix[i],c,256-Math.round((256-(c>>>24))*fade))
+      pix[i]=blendPixel(pix[i],c,opacity)
     }
   }
   court(g,life,time){
@@ -731,9 +749,8 @@ export class View{
       const {x,y,step}=this.cache
       const u=Math.floor((x+Math.floor(sx))*step),v=Math.floor((y+Math.floor(sy))*step)
       if(this.air.inside[j]){
-        const {art,z}=this.plane,{center,house}=this.openRoom
-        id=art.coveredAt(Math.floor(art.ox+(u+.5-center[0])/house.scale),
-          Math.floor(art.oy+(v+.5+z*Z-center[1])/house.scale))
+        const {grid}=this.cache
+        id=this.plane.art.coveredAt(grid.col(x+Math.floor(sx)),grid.row(y+Math.floor(sy)))
       }else id=this.art.coveredAt(u,v)
     }
     if(!id&&touch&&!raw)id=this.nearbyProp(Math.floor(sx),Math.floor(sy))
@@ -774,8 +791,8 @@ export class View{
   }
   draw(life,time,dt=0,session=null){
     // A temporary hover changes the camera only, never the frame buffers.
-    const wide=(this.preview?.mapZoom??this.mapZoom)===.5
-    if(wide!==this.wideFrame)this.layout(wide)
+    const zoom=this.preview?.mapZoom??this.mapZoom,wide=zoom===.5,near=zoom===2
+    if(wide!==this.wideFrame||near!==this.nearFrame)this.layout(wide,near)
     if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=climate(s),p=life.hero
     const light=this.daylight.sample(s,sky,dt,!!session),{night}=light
@@ -787,7 +804,7 @@ export class View{
     this.air.flow(tick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
     const beat=this.wind.draw(tick,sky,this,night)
     this.indoor?.begin(this,E,tick)
-    if(this.plane?.art?.neon)lightBar(this,E,tick)
+    if(this.plane?.art?.neon&&!(this.cut===1&&this.cache.detail))lightBar(this,E,tick)
     this.translucentRoof()
     this.ambient.draw(this,life,tick,beat,sky,night)
     farmScene(this,s,tick,night)
@@ -886,6 +903,6 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
-    present()
+    present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null)
   }
 }

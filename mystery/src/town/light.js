@@ -23,7 +23,7 @@ function moonLight(c,water){
   return paint(5+(.29*r+.024*b)*light,14+(.42*g+.09*b)*light,29+(.37*b+.065*r+.11*g)*light)
 }
 
-export function streetLight(palette,sky,night,dawn,wet=0){
+export function streetLight(palette,sky,night,dawn,wet=0,native=false){
   const dusk=fadeBetween(0,.55,night),moon=fadeBetween(.42,1,night)
   const fog=[0,.12,.21,.23,.38,.28][sky]*(1-.48*night)
   const sun=[1,.74,.31,.66,.19,.38][sky],rain=raining(sky)?1:wet
@@ -56,7 +56,9 @@ export function streetLight(palette,sky,night,dawn,wet=0){
       if(fog)c=mix(c,mist,fog)
       if(mat===2)c=mix(c,glass,.52)
     }
-    // Preserve the engine's four closely spaced tones and anchored Bayer grid.
+    // Keep full colour precision for masonry, foliage and pavement.
+    if(native)return rgb(c>>16,c>>8&255,c&255)
+    // The distant map still uses its four-tone ramp and anchored grid.
     const base=c&0xf8f8f8
     let lut=palette.get(base)
     if(!lut){

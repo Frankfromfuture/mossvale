@@ -28,7 +28,7 @@ function positionFrame(x,y){
 export function drawStill(still,pan,photo){
   if(!still.naturalWidth)return
   if(photo){
-    resizeViewport(photo.zoom===.5)
+    resizeViewport(photo.zoom===.5,photo.zoom===2)
     const w=still.naturalWidth,h=still.naturalHeight
     const scale=Math.max((W-4)/w,(H-4)/h)
     // Fill the overscan, then align the saved pixels exactly for an unchanged viewport.

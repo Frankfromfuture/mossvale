@@ -61,21 +61,21 @@ export class Silhouette{
 // world pixels so walking and panning only translate its outline.
 export class Destination{
   trace(view,id,source,bounds){
-    const {step}=view.cache
+    const {step,grid}=view.cache
     const room=source!==view.art?view.openRoom:null
     const scale=room?room.house.scale:1
-    const dx=room?room.center[0]-.5-source.ox*scale:0
-    const dy=room?room.center[1]-.5-source.oy*scale-view.plane.z*Z:0
+    const dx=room?room.center[0]-source.ox*scale:0
+    const dy=room?room.center[1]-source.oy*scale-view.plane.z*Z:0
     const left=Math.floor((bounds.left*scale+dx)/step)-1
     const top=Math.floor((bounds.top*scale+dy)/step)-1
     const w=Math.ceil((bounds.right*scale+dx)/step)-left+2
     const h=Math.ceil((bounds.bottom*scale+dy)/step)-top+2
     const mask=new Uint8Array(w*h),edge=[],hidden=[]
     for(let y=1;y<h-1;y++){
-      const v=Math.floor((Math.floor((top+y)*step)-dy)/scale)
+      const v=room?grid.row(top+y):Math.floor((top+y)*step)
       if(v<bounds.top||v>=bounds.bottom)continue
       for(let x=1;x<w-1;x++){
-        const u=Math.floor((Math.floor((left+x)*step)-dx)/scale)
+        const u=room?grid.col(left+x):Math.floor((left+x)*step)
         if(u<bounds.left||u>=bounds.right)continue
         const i=v*source.w+u,t=source.tag[i]
         if(t===id||t>=TREE&&source.crowns[t-TREE].tag===id)mask[y*w+x]=1

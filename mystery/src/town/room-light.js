@@ -186,10 +186,8 @@ export class RoomLight{
       b*(base+.09*sun)+sun*(57-38*low)+lamp*32+blue*79+night*(this.dark?30:17)+5)
   }
   cell(i){
-    const {x,y,step}=this.cache,a=this.art,w=this.width
-    const u=Math.floor(a.ox+(Math.floor((i%w+x)*step)+.5-this.room.center[0])/this.scale)
-    const v=Math.floor(a.oy+(Math.floor(((i/w|0)+y)*step)+.5+this.floor*Z-this.room.center[1])/this.scale)
-    return u+v*a.w
+    const {x,y,grid}=this.cache,w=this.width
+    return grid.col(i%w+x)+grid.row((i/w|0)+y)*this.art.w
   }
   direct(i){
     if(this.clinic)return .34
@@ -210,6 +208,10 @@ export class RoomLight{
         this.dark?0:.32+.68*this.night
     }
     if(!this.sources.some(l=>l.kind==='fire'||l.kind==='neon'))return
+    if(view.cache.detail&&view.cut===1){
+      this.nativePulse=pulse
+      return
+    }
     // Restrict animated spill to a sparse set of visible receivers. A pan or
     // change of floor creates a new cache and rebuilds the screen addresses.
     let groups=this.cache.roomPulse
@@ -226,13 +228,16 @@ export class RoomLight{
         if(field)groups[field>>6].push(i*64+(field&63))
       }
     }
-    for(let j=0;j<groups.length;j++){
+    this.spill(E.pix,groups,pulse,E)
+  }
+  spill(pixels,groups,pulse,E){
+    for(let j=0;j<pulse.length;j++){
       const c=this.bar?neonColours[j]:0xff992b
       const tint=E.rgb(c>>16,c>>8&255,c&255)
       const amount=pulse[j]*(this.bar?1.52:2.25)
       for(const entry of groups[j]){
         const i=entry>>>6
-        E.pix[i]=blendPixel(E.pix[i],tint,Math.round((entry&63)*amount))
+        if(pixels[i])pixels[i]=blendPixel(pixels[i],tint,Math.round((entry&63)*amount))
       }
     }
   }

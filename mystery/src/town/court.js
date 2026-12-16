@@ -56,7 +56,33 @@ export class Court{
     }
   }
   block([x,y,z],w,d,h,c){
-    this.engine.box(...this.at([x-w*.5,y-d*.5,z]),...this.at([x+w*.5,y+d*.5,z+h]),color(c))
+    // Intersect each covered pixel with the three visible faces of a plank.
+    // The hull bobs as a unit. Grain follows the wood instead of the camera.
+    const E=this.engine,{W,H,S,OX,OY,SIN,COS,pix,zb}=E
+    const [x0,y0,z0]=this.at([x-w*.5,y-d*.5,z])
+    const x1=x0+w*this.k,y1=y0+d*this.k,z1=z0+h*this.k
+    const r=Math.SQRT2,unit=S/r
+    const l=Math.max(0,Math.floor(OX+(x0-y1)*unit)),right=Math.min(W,Math.ceil(OX+(x1-y0)*unit))
+    const t=Math.max(0,Math.floor(OY+(x0+y0)*unit*SIN-z1*S*COS))
+    const bottom=Math.min(H,Math.ceil(OY+(x1+y1)*unit*SIN-z0*S*COS))
+    if(l>=right||t>=bottom)return
+    const ramp=E.rampOf(color(c))
+    for(let iy=t;iy<bottom;iy++){
+      const v=(iy+.5-OY)/S,top=(v+z1*COS)/SIN
+      for(let ix=l,i=iy*W+l;ix<right;ix++,i++){
+        const u=(ix+.5-OX)/S,front=y1*r+u,side=x1*r-u
+        const along=Math.min(top,front,side)
+        const a=(along+u)/r,b=(along-u)/r,hv=(along*SIN-v)/COS
+        if(a<x0||b<y0||hv<z0)continue
+        const depth=along*COS+hv*SIN
+        if(depth<=zb[i])continue
+        const level=along===top?3.4:along===front?2.3:1.2
+        const grain=E.noise(x+(a-x0)/this.k,(y+(b-y0+hv-z0)/this.k)*9)
+        E.markEdge(i)
+        zb[i]=depth
+        pix[i]=ramp[Math.floor(level+(grain-.5)*1.3+(E.bayerAt(ix,iy)-.5)*.5)]
+      }
+    }
   }
   actor(p,yaw,{slot=0,bend=0,arm=.18,other=.06,turn=0,lean=bend*.37,stride=0,band=0,seat=false,right,left,weight=1}={}){
     const [x,y,z]=this.at(p)
