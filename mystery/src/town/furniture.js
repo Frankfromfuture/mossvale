@@ -60,13 +60,25 @@ function bedding(m,p){
   }
   m.box(0,0,.24,4.26,2,.37,wood)
   m.box(-2,0,.49,.17,1.94,1.16,trim)
+  if(p.material==='runner'){
+    for(const d of [-1,1])m.box(-1.97,d*.87,1.59,.18,.18,.89,wood)
+    m.box(-1.97,0,2.39,.23,1.92,.15,accent)
+    for(let i=-2;i<=2;i++)m.box(-1.97,i*.29,1.6,.11,.12,.81,wood)
+  }else if(p.material==='compass'){
+    for(const d of [-1,1])m.box(d*1.89,.95,.41,.22,.11,.75,brass)
+    m.box(0,.95,1.16,4.04,.12,.08,brass)
+  }
   m.box(0,0,.59,4.1,1.98,.29,ceramic)
   for(const d of [-1,1])m.box(-1.36,.46*d,.9,.86,.8,.24,cream)
   m.box(.48,0,.88,2.95,2.03,.19,cloth)
   m.box(-.92,0,1.06,.32,2.05,.08,cream)
   m.box(1.29,0,1.07,.81,2.06,.09,trim)
   for(const j of [-1,1])m.box(1.29+j*.29,0,1.16,.084,2.08,.04,accent)
-  for(let i=-2;i<=2;i++)m.box(.28,i*.37,1.075,.24,.19,.031,cream)
+  if(p.study==='botany'||p.study==='seed'){
+    for(let i=-1;i<=1;i++)m.line(-.55,i*.51,1.11,.4,i*.51+.26,1.11,accent,3)
+  }else if(p.study==='sewing'||p.study==='tea'||p.study==='ledger'){
+    for(let j=-1;j<=1;j++)m.box(.12+j*.38,0,1.077,.18,2,.033,j?accent:trim)
+  }else for(let i=-2;i<=2;i++)m.box(.28,i*.37,1.075,.24,.19,.031,cream)
   // The reading light clips to the headboard instead of occupying the aisle.
   lamp(m,-1.9,-.72,1.66,p)
 }
@@ -186,11 +198,157 @@ function houseSpecial(m,p,id,z){
     m.round(1.73,y,z+.38,.24,.11,0xf4d355)
   }
 }
+// Upstairs stays a living space. The centre of the desk is always free for
+// the journal. Keep inks, samples and hand tools at its ends.
+function writingDesk(m,p,id){
+  base(m,p,'desk')
+  const z=1.31
+  folio(m,0,.21,z,p)
+  if(['artist','prints','photos','sketch','plans','map','stargazing'].includes(id)){
+    m.box(-1.39,0,z,1.22,1.53,.042,cream)
+    m.box(-1.39,0,z+.05,.99,1.28,.025,id==='stargazing'?0x233858:blue)
+    for(let j=0;j<4;j++){
+      m.round(.93+j*.31,-.46,z,.14,.16,[p.trim,p.cloth,cream,brass][j])
+      m.round(-1.69+.17*j,.32*Math.cos(j*2),z+.08,.09,.03,cream)
+    }
+    crock(m,1.53,.32,z,p.wood)
+    for(const d of [-1,1])m.line(1.53,.32,z+.37,1.5+d*.34,.32,z+1.11,p.trim)
+  }else if(['botany','seed','specimen'].includes(id)){
+    bloom(m,-1.4,0,z,p.accent)
+    for(const d of [-1,1])jar(m,1.52,d*.43,z,d<0?green:p.trim)
+  }else if(id==='sewing'||id==='music'||id==='clay'){
+    for(const d of [-1,1])for(let j=-1;j<=1;j++){
+      const x=d*1.52,c=[p.accent,p.cloth,brass][j+1]
+      if(id==='music')m.box(x,j*.44,z,1+j*.21,.36,.16,j?cream:deep)
+      else if(id==='sewing')m.round(x,j*.56,z,.25,.62,c)
+      else m.round(x,j*.59,z,.22,.49,c,j?.14:.31)
+    }
+  }else if(id==='tea'){
+    for(let i=-1;i<=1;i++)crock(m,i===0?-1.4:1.43,i*.46,z,i===0?p.trim:cream,!i)
+  }else{
+    lamp(m,1.49,-.24,z,p)
+    if(id==='game'){
+      for(const d of [-1,1])m.round(-1.4,d*.39,z,.34,.39,d<0?cream:deep)
+    }else for(let i=0;i<4;i++)m.box(-1.47,.06,z+i*.15,1,1.17,.145,[p.accent,p.trim,p.cloth,cream][i])
+  }
+}
+
+// These pieces have different silhouettes even with all the labels hidden.
+// The furniture adapter fits each piece to the collision box in floor-plan.
+function serviceDesk(m,p,id){
+  const z=1.31
+  if(id==='lessons'){
+    m.box(0,0,.08,3.84,1.78,.14,p.trim)
+    m.box(0,-.16,.22,2.82,1.28,1.04,p.wood)
+    m.box(0,.52,.34,2.43,.09,.81,p.trim)
+    m.box(0,.58,.66,.44,.07,.21,brass)
+    m.box(0,0,1.23,3.83,1.87,.18,tint(p.wood,1.49))
+    folio(m,0,0,1.42,p)
+    m.tuft(-1.33,.21,1.62,.21,0xd33526)
+    m.line(-1.33,.21,1.76,-1.21,.22,1.92,green)
+    m.line(.83,.54,1.49,1.71,-.67,1.49,p.trim)
+  }else if(id==='ticket'){
+    base(m,p,'counter')
+    for(const x of [-2,-.74,.74,2])m.box(x,0,z,.14,.18,1.88,p.trim)
+    m.box(0,0,3.11,4.32,.49,.22,p.trim)
+    for(let i=-5;i<=5;i++)if(Math.abs(i)>=2)m.box(i*.34,0,z,.053,.093,1.84,brass)
+    m.box(0,0,2.67,1.42,.18,.4,p.trim)
+    m.box(0,.13,2.79,.85,.08,.16,p.accent)
+    m.box(0,.43,z,1.28,.85,.08,iron)
+    for(const x of [-.3,.23])m.box(x,.44,z+.09,.43,.39,.04,cream)
+  }else if(id==='mail'){
+    base(m,p,'counter')
+    for(let i=-4;i<=4;i++)m.box(i*.42,.96,.79,.41,.09,.21,i%2?cream:p.cloth)
+    m.box(-1.41,.06,z,.96,1.28,1.11,p.cloth)
+    m.box(-1.41,.04,2.42,1.09,1.37,.13,tint(p.cloth,1.25))
+    m.box(-1.41,.71,2.01,.62,.05,.16,deep)
+    for(let i=-1;i<=1;i++){
+      m.box(.57+i*.77,.16,z,.71,.91,.07,cream)
+      m.box(.73+i*.77,-.09,z+.08,.17,.22,.04,p.cloth)
+    }
+    jar(m,1.46,-.61,z,p.trim)
+  }else if(id==='ice'){
+    m.box(0,0,.06,4.24,1.84,.96,p.trim)
+    for(const d of [-1,1])m.box(0,.94,.59+.19*d,4.22,.04,.098,cream)
+    m.box(0,0,1.01,4.36,1.94,.19,ceramic)
+    for(let j=-2;j<=2;j++)for(const s of [-1,1]){
+      m.box(j*.82,s*.43,1.2,.76,.79,.14,iron)
+      m.tuft(j*.82,s*.43,1.37,.33,[0xf3b573,cream,p.cloth,0x8acba4,0x845545][j+2],.63)
+    }
+    for(const x of [-2,2])m.box(x,-.71,1.2,.11,.13,.98,p.trim)
+    m.box(0,-.66,2.17,4.36,.77,.13,cream)
+  }else if(id==='dye'){
+    for(const i of [-1,0,1]){
+      const x=i*1.39
+      m.round(x,0,.06,.58,1.01,p.wood,.68)
+      for(const z of [.24,.94])m.round(x,0,z,.67,.083,iron)
+      m.round(x,0,1.08,.58,.04,[0x202556,0x334488,0x4088b8][i+1])
+      m.line(x,0,1.13,x+.18,-.23,1.98,tint(p.wood,1.7),3)
+      m.box(x,.66,.3,.54,.11,.88,i===0?cream:p.accent)
+    }
+  }else if(id==='planes'){
+    base(m,p,'open')
+    for(let j=-1;j<=1;j++)m.box(0,j*.58,z,4.26,.53,.13,tint(p.wood,1.62+j*.19))
+    m.box(-.51,0,1.44,1.39,.62,.34,p.trim)
+    m.box(-.46,0,1.78,.23,.46,.45,iron)
+    m.round(-.94,0,1.79,.16,.24,brass)
+    for(let j=0;j<4;j++)m.round(.67+j*.29,.34*Math.cos(j*3),1.46,.23,.084,cream)
+  }else if(id==='sails'){
+    base(m,p,'open')
+    m.box(0,0,z,3.98,1.73,.047,cream)
+    for(let j=-3;j<=3;j++)m.box(.47*j,.19*j,z+.06,.39,.045,.025,p.trim)
+    for(const d of [-1,1])m.round(d*1.71,-.27,z+.05,.24,.5,d<0?p.accent:p.trim)
+    m.box(.23,.59,z+.08,2.13,.22,.05,brass)
+  }else if(id==='lamp'){
+    m.round(0,0,.05,1.07,.38,iron)
+    m.round(0,0,.43,.61,.64,p.trim)
+    m.round(0,0,1.07,1,.23,brass)
+    for(let j=0;j<7;j++)m.round(0,0,1.3+j*.19,.69+.24*Math.sin(j*.53),.16,j%2?p.accent:cream)
+    m.round(0,0,2.64,1,.42,iron,.23)
+    m.bulb('reading',0,0,2.09)
+    for(const x of [-1.81,1.81])m.round(x,0,0,.31,.97,p.trim)
+  }else if(id==='prints'||id==='binding'){
+    base(m,p,'open')
+    for(const x of [-1.79,.14])m.box(x,0,z,.21,.63,1.62,iron)
+    m.box(-.82,0,2.77,2.47,.51,.24,p.wood)
+    m.round(-.82,0,1.89,.14,1.39,brass)
+    m.box(-.82,0,3.21,1.42,.16,.17,iron)
+    m.box(-.82,0,1.44,1.71,1.68,.24,p.trim)
+    m.box(-.82,0,1.69,1.43,1.51,.18,cream)
+    m.box(-.82,0,1.87,1.68,1.62,.19,p.wood)
+    for(let j=0;j<3;j++)m.box(1.28,.09,z+.14*j,1.22,1.21,.137,[p.trim,p.cloth,cream][j])
+    if(id==='prints')m.box(1.28,.09,1.74,1.02,.93,.034,iron)
+  }else if(id==='music'){
+    base(m,p,'open')
+    m.box(0,-.56,z,4.29,.74,1.15,p.wood)
+    m.box(0,-.16,2.29,4.15,.11,.06,brass)
+    for(let j=-8;j<=8;j++){
+      m.box(j*.24,.41,z,.22,1.04,.11,cream)
+      if(j<8&&![2,6].includes((j+8)%7))m.box(j*.24+.12,.19,z+.12,.13,.57,.09,deep)
+    }
+    m.box(0,-.09,1.74,1.53,.085,1.03,cream)
+    for(let j=0;j<4;j++)m.box(0,-.03,1.92+j*.18,1.29,.06,.057,iron)
+  }else if(id==='herbs'){
+    m.box(0,0,.09,4.17,1.82,1.49,p.wood)
+    for(let j=-2;j<=2;j++)for(let i=0;i<3;i++){
+      m.box(j*.8,.91,.17+i*.45,.74,.12,.414,tint(p.wood,1.42))
+      m.box(j*.8,.98,.31+i*.45,.28,.07,.14,cream)
+    }
+    m.box(0,0,1.58,4.39,1.94,.16,p.trim)
+    for(let j=0;j<3;j++)jar(m,j*.68-1.65,.1,1.75,j%2?green:brass)
+    m.round(.93,0,1.75,.44,.54,ceramic,.69)
+    m.line(.92,0,2.18,1.53,0,2.92,p.wood,4)
+  }else return false
+  return true
+}
+
 function counter(m,p,id,desk){
+  if(desk)return writingDesk(m,p,id)
+  if(serviceDesk(m,p,id))return
   if(id==='stew'||id==='oven'||id==='forge')return range(m,p,id)
   const dining=['breakfast','tea','dining'].includes(id)
-  const work=['map','prints','artist','tools','specimen','binding','sails','clay','loom','game'].includes(id)
-  base(m,p,desk?'desk':dining||work?'open':'counter')
+  const work=['map','artist','tools','specimen','clay','loom','game'].includes(id)
+  base(m,p,dining||work?'open':'counter')
   const z=1.31,bottles=[p.cloth,brass,blue,p.accent,p.trim]
   if(['cocktails','fondue','pizza','grill'].includes(id))return houseSpecial(m,p,id,z)
   if(dining)return setTable(m,p,id==='tea')
@@ -211,7 +369,7 @@ function counter(m,p,id,desk){
     }
     for(let i=0;i<3;i++)crock(m,.41+i*.61,.22,z,i===1?cream:p.trim)
     m.round(1.13,-.51,z,.41,.93,0xaf7137,.34)
-  }else if(['cheese','bread','ice','soup','syrup','baskets'].includes(id)){
+  }else if(['cheese','bread','soup','syrup','baskets'].includes(id)){
     m.box(0,0,z,4,1.69,.085,ceramic)
     for(let j=-1;j<=1;j++){
       const x=j*1.32
@@ -220,22 +378,19 @@ function counter(m,p,id,desk){
       }else if(id==='cheese'){
         m.round(x,.12,z+.09,.58,.42,0xf5b543)
         m.round(x,.12,z+.51,.5,.09,0xffdb79)
-      }else if(id==='ice'){
-        m.round(x,0,z+.07,.16,.63,0xbb7738,.35)
-        m.tuft(x,0,z+.81,.39,[0xffb1a2,cream,0x89b684][j+1])
       }else if(id==='baskets'){
         for(let k=0;k<5;k++)m.round(x,0,z+.1+k*.11,.48+k*.03,.11,k%2?brass:0xa25b2f)
         m.round(x,0,z+.65,.49,.05,0x70492b)
       }else crock(m,x,0,z+.1,id==='soup'?iron:0xaa6134,true)
     }
-  }else if(['blooms','herbs','seed','specimen','botany'].includes(id)){
+  }else if(['blooms','seed','specimen'].includes(id)){
     for(let j=-2;j<=2;j++){
       if(id==='seed'||id==='specimen'){
         m.box(j*.79,0,z,.76,1.43,.27,p.wood)
         for(let k=-1;k<=1;k++)m.tuft(j*.79,k*.41,z+.36,.23,k?green:bottles[j+2],j%2?1.86:.78)
       }else bloom(m,j*.83,(j%2)*.34,z,bottles[j+2])
     }
-  }else if(['sky','lamp','stargazing','clay','mill'].includes(id)){
+  }else if(['sky','clay','mill'].includes(id)){
     m.round(0,0,z,.86,.25,id==='mill'?stone:p.wood)
     if(id==='mill'){
       m.round(0,0,z+.26,.81,.44,stone)
@@ -245,14 +400,14 @@ function counter(m,p,id,desk){
       m.round(0,0,z+.27,.39,.6,0xbc6841,.65)
       m.round(0,0,z+.87,.65,.52,0xe49258,.28)
     }else{
-      m.tuft(0,0,z+.96,.71,id==='lamp'?0xffde89:blue)
+      m.tuft(0,0,z+.96,.71,blue)
       for(let j=0;j<16;j++){
         const t=j*Math.PI/8
         m.round(.93*Math.cos(t),0,z+.96+.93*Math.sin(t),.115,.14,brass)
       }
     }
     for(const d of [-1,1])jar(m,d*1.59,.16,z,d===1?p.trim:p.cloth)
-  }else if(['loom','sails','dye','sewing','tools','chimes'].includes(id)){
+  }else if(['loom','tools','chimes'].includes(id)){
     if(id==='loom'||id==='chimes'){
       for(const s of [-1,1])m.box(s*1.7,-.44,z,.18,.23,1.91,p.wood)
       m.box(0,-.44,z+1.84,3.77,.29,.15,p.wood)
@@ -267,21 +422,21 @@ function counter(m,p,id,desk){
         m.box(j*.78,-.47,z+.09,.62,.43,.24,iron)
       }else m.round(j*.75,.39,z,.31,.47+.26*Math.cos(j),bottles[j+2])
     }
-  }else if(['honey','jam','medicine','goods','shells'].includes(id)){
+  }else if(['honey','jam','goods','shells'].includes(id)){
     m.box(0,-.47,z,4.11,.76,.35,p.wood)
     for(let j=-2;j<=2;j++){
       const c=id==='honey'?honey:id==='jam'?(j%2?p.cloth:0x773c51):bottles[j+2]
       jar(m,j*.78,-.45,z+.36,c)
       if(id==='shells')m.tuft(.78*j,.45,z+.17,.32,j%2?cream:0xf89978,.61)
-      else jar(m,j*.78,.45,z,id==='medicine'?cream:c)
+      else jar(m,j*.78,.45,z,c)
     }
   }else{
-    if(id==='keys'||id==='ticket'){
+    if(id==='keys'){
       m.box(-1.31,0,z,1.03,.81,.75,p.trim)
       m.box(-1.31,.32,z+.68,1.13,.25,.36,brass)
       m.round(1.46,.21,z,.38,.18,iron)
       m.round(1.46,.21,z+.17,.34,.36,brass,.12)
-    }else if(['artist','watercolour','prints','photos','map','plans'].includes(id)){
+    }else if(['artist','photos','map','plans'].includes(id)){
       for(let j=-2;j<=2;j++)m.round(j*.47,-.62,z,.18,.16,bottles[j+2])
       m.box(-1.6,.11,z,.74,.85,.045,cream)
       m.box(-1.6,.11,z+.05,.59,.67,.04,blue)
@@ -289,33 +444,88 @@ function counter(m,p,id,desk){
       for(let j=-1;j<=1;j++)m.line(1.61,0,z+.31,1.61+j*.29,0,z+1.23,p.wood)
     }else{
       for(let j=0;j<4;j++)m.box(-1.48,.12,z+j*.137,.98,.96,.132,bottles[j])
-      if(id==='mail')jar(m,1.53,.15,z,p.cloth)
-      else lamp(m,1.52,-.28,z,p)
+      lamp(m,1.52,-.28,z,p)
     }
     folio(m,0,.15,z,p)
-    if(id==='music')for(let i=-4;i<=4;i++)m.box(i*.19,.78,z+.04,.16,.32,.087,i%3?cream:deep)
   }
 }
-function seating(m,p,id){
-  const sofa=id==='bench'
-  for(const d of [-1,1]){
-    const x=d*(sofa?1.02:1.56)
-    m.box(x,0,.08,sofa?1.94:1.11,1.78,.48,p.wood)
-    m.box(x,0,.56,sofa?1.94:1.18,1.82,.24,p.cloth)
-    m.box(x,0,.79,.69,1.27,.06,p.accent)
-    m.box(sofa?x:d*2,sofa?-.79:0,.34,sofa?2:.21,sofa?.2:1.82,1.01,p.wood)
-  }
-  if(sofa)return
-  m.round(0,0,.11,.18,.83,iron)
-  m.round(0,0,.94,.94,.16,p.wood)
-  if(id==='game'||id==='school')folio(m,0,0,1.12,p)
-  else for(const d of [-1,1])crock(m,d*.39,0,1.11,d<0?cream:p.trim)
+function localSeating(m,p,id){
+  if(id==='school'){
+    for(const x of [-1.07,1.07]){
+      for(const s of [-1,1]){
+        m.box(x+s*.74,-.28,.06,.15,.94,.98,p.trim)
+        m.box(x+s*.56,.62,.08,.13,.32,.53,p.wood)
+      }
+      m.box(x,.61,.57,1.38,.52,.14,p.wood)
+      m.box(x,.85,.62,1.38,.13,.57,p.trim)
+      m.box(x,-.33,1.04,1.81,1.13,.15,tint(p.wood,1.49))
+      folio(m,x,-.35,1.2,p)
+    }
+  }else if(id==='station'||id==='fairhall'){
+    for(const x of [-1.71,0,1.71])m.box(x,0,.05,.14,1.4,.68,iron)
+    for(let j=0;j<4;j++){
+      m.box(0,-.61+j*.39,.72,4.21,.34,.13,p.wood)
+      m.box(0,-.77,.85+j*.22,4.21,.18,.18,id==='station'?p.trim:p.cloth)
+    }
+    if(id==='station'){
+      m.box(1.11,.07,.86,1.21,.78,.81,0xab6233)
+      for(const x of [.79,1.45])m.box(x,.07,.86,.1,.82,.84,brass)
+      m.box(1.11,.07,1.7,.46,.14,.12,iron)
+    }
+  }else if(id==='go'||id==='tea'){
+    for(const s of [-1,1]){
+      m.box(s*1.59,.05,.09,1.14,1.49,.24,p.cloth)
+      for(const k of [-1,1])m.box(s*1.59,k*.51,.34,1.14,.08,.04,p.accent)
+      m.box(s*.64,0,.12,.16,1.31,.48,p.wood)
+      if(id==='tea'){
+        for(const k of [-1,1])m.round(s*2.05,k*.59,.09,.089,1.41,brass)
+        for(let j=0;j<4;j++)m.box(s*2.05,.01,.79+j*.183,.12,1.27,.093,brass)
+      }
+    }
+    m.box(0,0,.59,1.73,1.69,.13,p.wood)
+    if(id==='tea')for(const s of [-1,1])crock(m,.38*s,0,.73,cream)
+    else folio(m,0,0,.73,p)
+  }else if(id==='inn'||id==='cafe'||id==='ice'){
+    for(const s of [-1,1]){
+      const x=s*1.55
+      m.round(x,0,.05,.51,.55,p.wood)
+      m.round(x,0,.6,.64,.27,p.cloth)
+      if(id!=='ice'){
+        m.box(s*2,0,.65,.28,1.49,.98,p.cloth)
+        for(const k of [-1,1])m.box(x,k*.69,.49,1.22,.24,.66,p.trim)
+        m.box(x+s*.21,0,.88,.31,.62,.52,p.accent)
+      }
+    }
+    m.round(0,0,.08,.19,.97,brass)
+    m.round(0,0,1.05,.81,.15,id==='ice'?cream:p.wood)
+    if(id==='inn')bloom(m,0,0,1.21,p.cloth)
+    else for(const s of [-1,1])crock(m,s*.35,.07,1.21,id==='ice'?p.cloth:cream)
+  }else if(['fondue','canteen','quaygrill'].includes(id)){
+    for(const x of [-1.59,1.59])m.box(x,0,.08,.27,1.22,.94,p.wood)
+    m.box(0,0,1.02,4.29,1.64,.17,tint(p.wood,1.38))
+    for(const y of [-.84,.84])m.box(0,y,.16,3.87,.29,.39,p.trim)
+    for(const x of [-1.43,0,1.43]){
+      m.box(x,0,1.2,1,1.67,.037,p.cloth)
+      m.round(x,0,1.25,.42,.08,cream)
+      m.tuft(x,.02,1.38,.26,brass,.53)
+    }
+  }else return false
+  return true
 }
+
 function wing(m,p,id){
   if(id==='bed')return bedding(m,p)
-  if(['bench','lounge','school','game','dining'].includes(id))return seating(m,p,id)
   if(['stove','oven','range'].includes(id))return range(m,p,id)
-  if(['camera','scope','lens','easel'].includes(id)){
+  if(id==='lens'){
+    for(const d of [-1,1]){
+      m.round(d,0,.03,.71,.42,p.wood)
+      m.round(d,0,.46,.28,.61,brass)
+      for(let i=0;i<6;i++)m.round(d,0,1.08+i*.24,.62+.19*Math.sin(i*.57),.19,i%2?0x7dcddd:cream)
+      m.round(d,0,2.51,.66,.14,brass)
+    }
+    return
+  }
+  if(['camera','scope','easel'].includes(id)){
     for(const i of [-1,1])m.line(0,0,1.77,i*1.15,.55,.07,p.wood,4)
     m.line(0,0,1.77,0,-.81,.07,p.wood,4)
     if(id==='easel'){
@@ -478,7 +688,7 @@ function kitchenette(a,{counter,table,tag},p,hand){
 // Each bed and its cabinet share the room number used by the desk.
 function guestWing(a,{suites,decor,level}){
   const p=decor.scheme
-  const quilts=[0x4a7d80,0x993e52,0x456552,0xb06c31]
+  const quilts=[[0x4a7d80,0x993e52,0x456552,0xb06c31],[0x3a5686,0x7679a5,0x276575,0x488e9a],[0x86475b,0x813040,0xa55630,0xad8544]][level-1]
   const edging=0xd4ab64
   a.id=0
   for(const [i,color] of [p.wood,edging,0x733341].entries())
@@ -511,7 +721,8 @@ function guestWing(a,{suites,decor,level}){
       a.box(c.x,c.y+c.d*.55,.39+k*.38,.19,.11,.08,brass)
     }
     const top=fitted(a,c)
-    if((index+level)%2)bloom(top,0,0,1.24,color)
+    if(level===3)crock(top,0,0,1.24,color,true)
+    else if((index+level)%2)bloom(top,0,0,1.24,color)
     else for(let j=0;j<3;j++)a.box(c.x+j*.05,c.y,1.24+j*.115,.67,.43,.1,[cream,color,edging][j])
     a.id=0
     for(const [from,to] of [[x,door-.91],[door+.91,x+4.5]]){
@@ -556,13 +767,16 @@ export function furnish(a,room,level,beddingColor){
   a.id=302
   if(room.house.id==='clinic')examBed(fitted(a,side))
   else if(room.house.id==='bluehour')velvetBooth(fitted(a,side))
-  else wing(fitted(a,side),beddingColor?{...p,cloth:beddingColor}:p,feature)
+  else{
+    const unit=fitted(a,side)
+    if(level||!localSeating(unit,p,room.house.id))wing(unit,beddingColor?{...p,cloth:beddingColor}:p,feature)
+  }
   if(!level&&room.floors.length===1&&display!=='home'){
     a.id=303
     const note=fitted(a,decor.desk)
     base(note,p,'desk')
     folio(note,0,0,1.31,p)
-    if(decor.rug%2)lamp(note,1.42,0,1.31,p)
+    if(p.material==='brick'||p.material==='slate')lamp(note,1.42,0,1.31,p)
     else bloom(note,-1.51,0,1.31,p.accent)
   }
   a.id=0

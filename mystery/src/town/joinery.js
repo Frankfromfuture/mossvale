@@ -1,3 +1,4 @@
+import {builtIn} from './built-ins.js'
 import {brass,cream,deep,iron,stone,tint,mix} from './raster.js'
 import {pot} from './scenery.js'
 
@@ -146,28 +147,86 @@ function carpet(a,{scheme:p,main:m,rug},cloth){
   }
 }
 
-export function interiorShell(a,decor,cottage,hotel=false){
-  const {scheme:p,wall}=decor
-  const plaster=cottage?mix(cottage.wall,cream,.63):p.plaster
-  a.box(0,0,-.45,13.5,10.84,.45,p.wood)
-  if(p.tile){
+function paving(a,p){
+  const {floor,material,trim,accent}=p
+  // Flush seams. Slabs and woven mats have no raised lips to cast little shadows.
+  const top=(x,y,w,d,c,z=.03)=>a.box(x,y,z,w,d,0,c)
+  if(material==='tatami'){
+    for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
+      const x=i*2.69,y=j*3.59
+      top(x,y,2.61,3.52,tint(floor,(i+j)%2?1.04:.96))
+      for(const d of [-1,1])top(x+d*1.23,y,.13,3.51,trim,.039)
+      for(let s=-4;s<=4;s++)top(x,y+s*.37,2.24,.06,tint(floor,.87),.039)
+    }
+  }else if(material==='parquet'){
+    for(let i=-4;i<=4;i++)for(let j=-3;j<=3;j++)for(let n=-1;n<=1;n++){
+      const across=(i+j)%2===0,c=tint(floor,.87+.23*a.r())
+      top(i*1.5+(across?0:n*.5),j*1.52+(across?n*.51:0),across?1.49:.49,across?.49:1.51,c)
+    }
+  }else if(material==='brick'||material==='slate'){
+    const brick=material==='brick',rows=brick?16:9,w=brick?1.35:2.25,d=10.8/rows
+    for(let j=0;j<rows;j++)for(let x=-6.75-(j%2)*w/2;x<6.74;x+=w){
+      const l=Math.max(-6.75,x),r=Math.min(6.75,x+w)
+      top((l+r)/2,(j+.5)*d-5.4,r-l-.045,d-.045,tint(floor,.88+.18*a.r()))
+    }
+    for(const side of [-1,1])top(5.86*side,0,.14,10.72,mix(floor,accent,.55),.038)
+  }else if(p.tile){
     for(let j=-5;j<=5;j++)for(let i=-6;i<=6;i++){
-      a.box(i,j,0,.978,.975,.03,tint(p.floor,(i+j)%2?.96:1.08))
-      if((i+j)%2===0)a.box(i,j,.031,.225,.225,.01,p.trim)
+      const alt=(i+j)%2===0,check=material==='check'
+      top(i*1.04,j*.98,1.01,.956,check&&alt?mix(floor,trim,.52):tint(floor,alt?.96:1.04))
+      if(!check&&alt)top(i*1.04,j*.98,.21,.21,trim,.038)
+    }
+    if(material==='mosaic')for(const d of [-1,1]){
+      top(5.77*d,0,.15,9.02,trim,.038)
+      top(0,4.5*d,11.7,.15,trim,.038)
     }
   }else{
     for(let j=0;j<24;j++){
       const y=-5.16+j*.45
-      a.box(0,y,-.01,13.46,.43,.035,tint(p.floor,.92+.15*a.r()))
-      for(let i=-2;i<=2;i++)a.box(i*3.1+j%2*1.4-.8,y,.026,.039,.41,.008,p.wood)
+      top(0,y,13.46,.43,tint(floor,.92+.15*a.r()))
+      for(let i=-2;i<=2;i++)top(i*3.1+j%2*1.4-.8,y,.039,.41,p.wood,.037)
     }
   }
-  if(!hotel)carpet(a,decor,cottage?.rug??p.cloth)
+}
+
+function inlay(a,decor,cottage,hotel){
+  const {scheme:p}=decor
+  if(hotel)return
+  if(cottage||p.material==='kilim'||p.material==='bedroom'){
+    carpet(a,decor,cottage?.rug??p.cloth)
+  }else if(p.material==='runner'){
+    for(const [i,c] of [p.trim,p.accent,p.cloth].entries())
+      a.box(0,1.32,.04+i*.016,3.2-i*.23,7.19-i*.14,.015,c)
+    for(let i=-3;i<=3;i++)for(const x of [-1.02,1.02])
+      a.box(x,1.43+i*.96,.09,.16,.29,.012,p.accent)
+  }else if(p.material==='compass'){
+    const at=(t,r,z)=>[r*Math.cos(t),1+r*Math.sin(t),z]
+    for(const [i,c] of [p.accent,p.trim,p.floor].entries())a.round(0,1,.04+i*.012,3.29-i*.12,.012,c,32)
+    for(let i=0;i<8;i++){
+      const t=i*Math.PI/4,tip=at(t,i%2?1.72:2.86,.09)
+      a.tri(at(0,0,.09),at(t-.39,.84,.09),tip,p.accent)
+      a.tri(at(0,0,.09),at(t+.39,.84,.09),tip,p.trim)
+    }
+  }
+}
+
+export function interiorShell(a,decor,cottage,hotel=false){
+  const {scheme:p,wall}=decor
+  const plaster=cottage?mix(cottage.wall,cream,.63):p.plaster
+  a.box(0,0,-.45,13.5,10.84,.45,p.wood)
+  paving(a,p)
+  inlay(a,decor,cottage,hotel)
   a.box(-6.6,0,0,.31,10.73,4.06,plaster)
   a.box(0,-5.24,0,13.37,.31,4.06,plaster)
   for(const h of [.06,3.94]){
     a.box(-6.58,0,h,.38,10.78,.25,p.wood)
     a.box(0,-5.23,h,13.41,.36,.25,p.wood)
+  }
+  const slats=['boards','slate','brick'].includes(p.material)
+  const screen=p.material==='tatami'
+  if(!cottage){
+    a.box(-6.39,0,.12,.18,10.66,.78,p.trim)
+    a.box(-6.26,0,.86,.19,10.66,.091,p.accent)
   }
   for(const j of [-1,0,1]){
     const y=j*3.44-.09
@@ -178,7 +237,14 @@ export function interiorShell(a,decor,cottage,hotel=false){
     a.box(-6.16,y,2.23,.12,2.05,.12,cream)
     a.box(-6.18,y,.93,.51,2.31,.17,p.wood)
     if(!cottage){
-      for(const d of [-1,1]){
+      if(slats){
+        for(let i=0;i<4;i++)a.box(-6.09,y,2.72+i*.18,.14,2.32,.12,i%2?p.trim:p.wood)
+      }else if(screen){
+        for(const d of [-1,1]){
+          a.box(-6.12,y+d*.56,1.15,.1,.07,2.2,p.wood)
+          a.box(-6.12,y,2.23+d*.57,.1,2.09,.066,p.wood)
+        }
+      }else for(const d of [-1,1]){
         a.box(-6.13,y+d*1.12,.78,.24,.4,2.83,p.cloth)
         a.box(-6.11,y+d*1.12,1.74,.29,.41,.127,brass)
       }
@@ -190,9 +256,11 @@ export function interiorShell(a,decor,cottage,hotel=false){
       }
     }
   }
-  for(let j=0;j<5;j++)if(!cottage||j===0||j===4)bay(a,(j-2)*2.5,wall[j],p)
+  for(let j=0;j<5;j++)if(wall[j]!=='#'&&(!cottage||j===0||j===4))bay(a,(j-2)*2.5,wall[j],p)
+  const start=wall.indexOf('#'),end=wall.lastIndexOf('#')
+  if(start>=0)builtIn(a,decor,(start+end-4)*1.25,(end-start+1)*2.5)
   // Small entry runner. Leave the threshold and stair treads uncovered.
-  if(hotel)return
+  if(hotel||p.material==='runner'||p.material==='compass')return
   for(let j=-1;j<=1;j++)a.box(j*.53,4.08,.065,.49,.83,.034,j?p.trim:p.accent)
   for(const i of [-1,1])a.box(0,4.08+i*.31,.101,1.61,.056,.01,cream)
 }

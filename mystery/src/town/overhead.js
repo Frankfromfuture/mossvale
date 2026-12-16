@@ -78,7 +78,7 @@ export class Overhead{
     if(!button){
       button=document.createElement(self?'span':'button')
       button.className='overhead'+(self?' self':'')
-      if(kind==='prop'&&(b.house?.id==='clinic'||b.house?.id==='bluehour'))button.classList.add('venue-pin')
+      if(kind==='prop'&&b.type==='furniture')button.classList.add('venue-pin')
       button.setAttribute('aria-label',label)
       // Pointer gestures are handled with the street. Keep native keyboard activation.
       if(!self)button.onclick=e=>{if(!e.detail)this.activateBadge(button.subject,button.subject.chatter)}

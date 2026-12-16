@@ -9,7 +9,9 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.37** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.38** · [完整更新记录](CHANGELOG.md)
+
+走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛染坊门口能看到三口深浅不同的染缸。楼上是街坊的家，书桌上有人摊着画纸，有人放着刚采的叶子。
 
 在「游戏设置 → 测试模式」输入密码，点选建筑、家具或景观。点「移动」后再点新位置，每次旋转 90°。删除前需要确认，点「撤销」可退回上一步。布局保存在当前浏览器，刷新后重新上锁。
 
@@ -189,7 +191,9 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.37** · [Full changelog](CHANGELOG.md)
+Current version **0.7.38** · [Full changelog](CHANGELOG.md)
+
+A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and three vats of indigo at the dye works. Upstairs, residents leave sketches and fresh leaves on their desks.
 
 Open Game settings → Test mode and enter the passcode. Select a building, furnishing or landscape item. Choose Move and tap a destination, rotate in 90° steps, or confirm deletion. Undo reverses the last edit. Your layout stays in this browser and editing locks again on reload.
 
