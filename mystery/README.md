@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.5** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.6** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-橘猫趴在石桥上打盹，纸页后的小镇街景缓缓移过。初次来点「开始游戏」，有存档时点「继续游戏」。想回到主菜单，打开声音设置，点「返回主菜单」。
+橘猫趴在石桥上打盹，纸页后的小镇街景缓缓移过。初次来点「开始游戏」，有存档时点「继续游戏」。想回到主菜单，打开游戏设置，点「返回主菜单」。
 
 清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
@@ -14,7 +14,9 @@
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
-第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在设置里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
+第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
+
+在线对话默认使用青苔镇提供的 DeepSeek Flash。想用自己的密钥，打开「游戏设置 → API 接入」，选「使用自己的 API」，选择服务商、填写模型名称和 API Key，再点「启用个人 API」。切回「青苔镇默认」会清除个人密钥。
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
@@ -40,7 +42,7 @@
 
 每人每天买一份。来客挑自己想要的东西，比当天的收购价多给 3 枚铜币。居民按当天的收购价买心仪的物品或口粮。销售和送礼各算各的，帮忙办心愿时选「交给对方」。
 
-点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。在线自由交谈由 DeepSeek Flash 生成，离线版也可以聊近况、做买卖和结伴。
+点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。离线版也可以聊近况、做买卖和结伴。
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
@@ -72,13 +74,13 @@
 
 ## English
 
-Current version **0.7.5** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.6** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
 At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. As you walk, the lamps stay steady while their reflections ripple in the river.
 
-A ginger cat naps on the stone bridge above the menu. The camera pans slowly across the town behind it. Choose 开始游戏 to start or 继续游戏 to resume. To return to the menu, open 声音设置 and choose 返回主菜单.
+A ginger cat naps on the stone bridge above the menu. The camera pans slowly across the town behind it. Choose 开始游戏 to start or 继续游戏 to resume. To return to the menu, open 游戏设置 and choose 返回主菜单.
 
 Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
@@ -86,7 +88,9 @@ Hover or press and hold to see the name above the object. A gold outline traces 
 
 The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
-The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones to mute the game or adjust the master volume, music, ambience and sound effects.
+The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
+
+Online dialogue uses the town’s DeepSeek Flash account by default. To use your own key, open 游戏设置 → API 接入 and select 使用自己的 API. Choose a provider, enter the model ID and API key, then select 启用个人 API. Switching back to 青苔镇默认 clears your key.
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
@@ -109,7 +113,7 @@ Tap a resident or visitor to walk over and talk. Tap their portrait to open thei
 
 Each character buys one item per day. Visitors pay three coins above the daily price for a specific item. Residents buy a favorite item or food at the daily price. Gifts and errands have their own dialogue choices.
 
-Choose 问心愿 to hear a resident’s request before you agree. DeepSeek Flash handles online free-form messages. Preset topics, trades and outings work offline.
+Choose 问心愿 to hear a resident’s request before you agree. Preset topics, trades and outings work offline.
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 

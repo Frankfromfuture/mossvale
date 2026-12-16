@@ -3,6 +3,7 @@ import {byId,rooms,objects,dist,seaside} from './world.js'
 import {day,title,climate,weather} from './life.js'
 import {icon} from './sprites.js'
 import {defaults} from './town-audio.js'
+import {apiPane,bindAPI} from './town-api.js'
 import {$,meta,actions,para,grid} from './panels.js'
 import {rest,partner,corner,invitations} from './company.js'
 import {keepsakes,corners} from '../../shared/town-residents.mjs'
@@ -162,23 +163,34 @@ export class SlowLife{
         b('回忆册',icon('book'),()=>this.album())+b('布置小屋',icon('house'),()=>this.decorate())+
         b('回家',icon('lamp'),()=>this.backHome())+b('请客喝茶',restIcon('home'),()=>this.choose('home'))+
         b('街坊闲聊',actionIcon('chat'),()=>ui.app.residents.conversations())+
-        b('声音设置',icon('settings'),()=>this.sound(true))
+        b('游戏设置',icon('settings'),()=>this.settings(true))
       return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }
-  sound(fromLife=false){
+  settings(fromLife=false){
     const {ui,s}=this
     const tracks=[['volume','总音量'],['music','音乐'],['nature','环境'],['effects','音效']]
     ui.push(()=>({
-      title:'声音设置',badge:'settings',kind:'sound-settings',
-      html:'<div class="mixer">'+tracks.map(([key,label])=>'<label class="fader">'+
+      title:'游戏设置',badge:'settings',kind:'game-settings',
+      html:'<div class="setting-tabs" role="group" aria-label="设置分类">'+
+        '<button aria-pressed="true" aria-controls="game-sound">声音</button>'+
+        '<button aria-pressed="false" aria-controls="game-api">API 接入</button></div>'+
+        '<section id="game-sound"><div class="mixer">'+tracks.map(([key,label])=>'<label class="fader">'+
         '<input type="range" min="0" max="100" aria-orientation="vertical" data-level="'+key+'" id="mix-'+key+'">'+
         label+'<output for="mix-'+key+'" aria-hidden="true"></output></label>').join('')+'</div>'+
         '<div class="mix-actions"><button data-mute role="switch"><span data-symbol="sound"></span>静音<i></i></button>'+
-        '<button data-reset>恢复默认</button></div>'+
+        '<button data-reset>恢复默认</button></div></section>'+
+        '<section id="game-api" hidden>'+apiPane()+'</section>'+
         (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):'')+
         (ui.app.atTitle?'':actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
+        const tabs=root.querySelectorAll('.setting-tabs button')
+        for(const tab of tabs)tab.onclick=()=>{
+          for(const item of tabs){
+            item.setAttribute('aria-pressed',String(item===tab))
+            $(item.getAttribute('aria-controls')).hidden=item!==tab
+          }
+        }
         const mute=root.querySelector('[data-mute]'),sliders=root.querySelectorAll('[data-level]')
         function paint(input){
           const value=Math.round(s[input.dataset.level]*100)
@@ -209,6 +221,7 @@ export class SlowLife{
         mute.onclick=()=>{s.sound=!s.sound;commit()}
         root.querySelector('[data-reset]').onclick=()=>{Object.assign(s,defaults);commit()}
         sync()
+        return bindAPI(root)
       }
     }))
   }

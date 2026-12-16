@@ -1,5 +1,6 @@
 import {chatFacts} from './company.js'
 import {climate} from './life.js'
+import {personalId,apiErrors} from './town-api.js'
 
 // Keep typed drafts and the last exchange per speaker in this tab.
 const drafts=new Map(),last=new Map()
@@ -141,6 +142,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
       if(topic!=='wish'&&life.once('chat'+p.id))life.bond(p,1)
     }
     if(offline)return exchange(text,fallback,after)
+    const apiId=personalId()
     const controller=request=new AbortController()
     const timeout=setTimeout(()=>controller.abort(),25000)
     const {s}=life
@@ -149,9 +151,12 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     const old=[...history.childNodes],reply=begin(text)
     if(!topic){input.value='';app.beep(508,.045)}
     try{
-      const response=await fetch('./api/town-chat',{method:'POST',credentials:'same-origin',signal:controller.signal,
-        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,...(p.profile?{profile:p.profile}:{}),...(topic?{topic}:{text})})})
-      if(!response.ok)throw Error(String(response.status))
+      const response=await fetch('./api/town-chat',{method:'POST',credentials:'same-origin',redirect:'error',signal:controller.signal,
+        headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,apiId,...(p.profile?{profile:p.profile}:{}),...(topic?{topic}:{text})})})
+      if(!response.ok){
+        const info=apiId?await response.json().catch(()=>null):null
+        throw Error(info?.error||String(response.status))
+      }
       const data=await response.json()
       if(request!==controller)return
       if(data.id!==p.id||typeof data.line!=='string'||!data.line.trim())throw Error('empty')
@@ -159,10 +164,11 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
       answer(reply,text,data.line,after)
     }catch(error){
       if(request!==controller)return
-      if(topic&&fallback)return answer(reply,text,fallback,after)
+      if(topic&&fallback&&!apiId)return answer(reply,text,fallback,after)
       history.replaceChildren(...old)
       if(!topic)input.value=text
-      status.textContent=error.message==='429'?'歇一会儿再聊吧。':'没听清，再说一次吧。'
+      status.textContent=error.message==='429'?'歇一会儿再聊吧。'
+        :apiId?(apiErrors[error.message]||apiErrors.api_unavailable):'没听清，再说一次吧。'
       status.hidden=false
       locked(false)
     }finally{
