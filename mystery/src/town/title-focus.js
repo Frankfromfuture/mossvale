@@ -4,6 +4,8 @@ import {blendPixel} from './raster.js'
 // Filter the frame about to be presented, never the cached street itself.
 // Each row has a target variance. A [1,2,1] pass at spacing r adds r²/2.
 let output,pixels,tmp,levels
+let strength=1
+export function setTitleFocus(value){strength=value}
 function focusLevels(h){
   const max=h*.0065,passes=[]
   let variance=0
@@ -21,6 +23,7 @@ function focusLevels(h){
   return passes
 }
 export function titleFocus(frame){
+  if(!strength)return frame
   const {width:w,height:h}=frame
   if(output?.width!==w||output.height!==h){
     output=new ImageData(w,h)
@@ -41,7 +44,7 @@ export function titleFocus(frame){
         }
       }
       for(let y=0;y<rows;y++){
-        const weight=weights[y]
+        const weight=Math.round(weights[y]*strength)
         const i=(start+side*y)*w
         const upper=i-side*Math.min(y,r)*w,lower=i+side*Math.min(rows-1-y,r)*w
         for(let x=0;x<w;x++){

@@ -12,6 +12,7 @@ import {canvas,W} from './vendor/engine.js'
 import license from './vendor/LICENSE'
 import {View} from './view.js'
 import {Opening,randomPan,drawStill} from './opening.js'
+import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
@@ -35,7 +36,8 @@ try{
   if(save&&Number.isFinite(save.minutes)&&save.hero&&Number.isFinite(save.hero.x)&&Number.isFinite(save.hero.y))loaded=save
 }catch{}
 const life=new Life(loaded),s=life.s
-let view,room=null,storey=-1,mini=null,clockKey='',lastFrame=0,lastSave=0,elapsed=0
+const previous=lastView(s)
+let view,room=null,storey=-1,mini=null,clockKey='',lastFrame=0,lastSave=0,elapsed=previous?.time??0
 const keys=new Set(),pointers=new Map()
 function toast(msg){
   clearTimeout(toastId);$('toast').textContent=msg
@@ -44,7 +46,18 @@ function toast(msg){
 function save(){
   // Reading the guide or leaving the title must not create or migrate a game.
   if(!title.hidden)return
-  try{life.savePositions();localStorage.setItem(slot,JSON.stringify(s));mutedStore=false;return true}
+  try{
+    life.savePositions()
+    const data=JSON.stringify(s)
+    try{localStorage.setItem(slot,data)}
+    catch(error){
+      if(error.name!=='QuotaExceededError')throw error
+      forgetPhoto()
+      localStorage.setItem(slot,data)
+    }
+    mutedStore=false
+    return true
+  }
   catch{if(!mutedStore){mutedStore=true;toast('此窗口只保留本次游玩进度。')}}
 }
 const audio=new TownAudio(s,toast)
@@ -251,7 +264,10 @@ function play(g){
   release();heads.clear()
   if(!life.hero.flight)life.hero.path=[]
   life.hero.walking=false;life.target=null
-  if(!mini)streetZoom=view.mapZoom
+  if(!mini){
+    streetZoom=view.mapZoom
+    captureView(s,view,elapsed)
+  }
   mini=new Arcade(g,life,beep)
   view.mapZoom=g.roof?1:2;syncZoom()
   $('town-hud').hidden=true
@@ -279,24 +295,35 @@ function showTitle(resume,pan){
   $('stage').inert=true
   $('town-hud').hidden=$('indoors').hidden=true
   title.hidden=false
-  view.layout()
-  opening=new Opening(view,life,elapsed,pan)
+  opening=new Opening(view,life,elapsed,pan,lastView(s))
+  opening.resume=resume
   start.textContent=resume?'继续游戏':'开始游戏'
   start.disabled=false
   lastFrame=nextFrame=0
 }
 function returnToTitle(){
+  captureView(s,view,elapsed)
   ui.close()
   showTitle(true)
   start.focus({preventScroll:true})
 }
 function enterTown(){
-  if(!opening)return
+  if(!opening||opening.trip)return
+  if(opening.resume&&opening.glide()){
+    title.inert=true
+    lastFrame=0
+    return
+  }
+  finishEntry()
+}
+function finishEntry(){
   opening.close()
   opening=null
   title.hidden=true
+  title.inert=false
   $('stage').inert=false
   view.layout(view.mapZoom===.5)
+  syncZoom()
   $('town-hud').hidden=false
   address()
   $('indoors').hidden=!room
@@ -404,8 +431,22 @@ window.addEventListener('keyup',e=>{
   if(mini?.key===e.code){mini.key='';mini.up()}
 })
 window.addEventListener('blur',release)
-window.addEventListener('pagehide',save)
-document.addEventListener('visibilitychange',()=>{lastFrame=0;release();audio.visibility();if(document.hidden)save()})
+// A browser can emit both events for the same exit. Encode the scene only once.
+let savedOnHide=false
+function saveOnExit(){
+  if(savedOnHide||!title.hidden||!view)return
+  savedOnHide=true
+  if(!mini)captureView(s,view,elapsed)
+  save()
+}
+window.addEventListener('pagehide',saveOnExit)
+window.addEventListener('pageshow',()=>{savedOnHide=false})
+document.addEventListener('visibilitychange',()=>{
+  lastFrame=0
+  if(document.hidden)saveOnExit()
+  else savedOnHide=false
+  release();audio.visibility()
+})
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
@@ -508,7 +549,7 @@ function animate(now){
   requestAnimationFrame(animate)
   if(document.hidden||ui.open){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
-    opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0)
+    if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now
     return
   }
@@ -552,18 +593,26 @@ function animate(now){
 }
 window.addEventListener('resize',()=>{
   closeZoomMenu()
-  if(!view)return drawStill(still,firstPan)
-  if(opening){view.layout();opening.layout();return}
+  if(!view)return drawStill(still,firstPan,photo)
+  if(opening){opening.layout();return}
   endPreview();view.layout(!mini&&view.mapZoom===.5)
   view.draw(life,elapsed,0,mini)
   if(!mini&&!slow.mode)heads.update(view,life)
 })
 refresh()
-if(still.complete)drawStill(still,firstPan)
-else still.onload=()=>drawStill(still,firstPan)
+let photo=previous
+const source=loadPhoto(previous)
+if(source){
+  const fallback=still.src
+  still.onerror=()=>{photo=null;still.onerror=null;still.src=fallback}
+  still.src=source
+}else photo=null
+const paintStill=()=>drawStill(still,firstPan,photo)
+if(still.complete&&still.naturalWidth)paintStill()
+else still.onload=paintStill
 requestAnimationFrame(async()=>{
   view=new View(await townArt())
-  still.onload=null
+  still.onload=still.onerror=null
   still.remove()
   showTitle(!!loaded,firstPan)
   document.body.classList.remove('preparing')

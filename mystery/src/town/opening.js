@@ -1,5 +1,6 @@
 import {STILL,W,H,ctx,canvas} from './vendor/engine.js'
 import {DENSITY,streetUnit,resizeViewport,present} from './frame.js'
+import {setTitleFocus} from './title-focus.js'
 
 export const randomPan=()=>({x:(Math.random()-.5)*1.7,y:(Math.random()-.5)*1.7})
 const panX=x=>345*Math.sin(x)
@@ -15,8 +16,19 @@ function positionFrame(x,y){
 
 // The bundled still is the town at 1x, centered on the opening pan at
 // (1920,1068) in the street atlas. Match the live camera's pixel snapping.
-export function drawStill(still,pan){
+export function drawStill(still,pan,photo){
   if(!still.naturalWidth)return
+  if(photo){
+    resizeViewport(photo.zoom===.5)
+    const w=still.naturalWidth,h=still.naturalHeight
+    const scale=Math.max((W-4)/w,(H-4)/h)
+    // Fill the overscan, then align the saved pixels exactly for an unchanged viewport.
+    ctx.drawImage(still,0,0,W,H)
+    ctx.drawImage(still,(W-w*scale)/2,(H-h*scale)/2,w*scale,h*scale)
+    present(ctx.getImageData(0,0,W,H))
+    document.body.classList.remove('preparing')
+    return
+  }
   resizeViewport(false)
   const offset=(origin,coord,size,span)=>{
     const center=Math.round(coord)
@@ -33,46 +45,75 @@ export function drawStill(still,pan){
   document.body.classList.remove('preparing')
 }
 
-// Pan the ordinary outdoor camera. Only its position changes while the
-// menu is open, so the clock, weather and people stay at the saved instant.
+// Move the camera while the clock, weather and people stay at the saved instant.
 export class Opening {
-  constructor(view,life,time,pan=randomPan()){
+  constructor(view,life,time,pan=randomPan(),saved){
     this.view=view
     this.life=life
     this.time=time
-    this.zoom=view.mapZoom
-    view.mapZoom=1
+    this.zoom=saved?.zoom??view.mapZoom
+    view.mapZoom=saved?.zoom??1
     view.follow=false
     view.followAt=null
-    view.lookingAtRoof=true
+    view.lookingAtRoof=saved?.roof??true
     view.hideMarker=true
     view.game=view.gameZoom=view.returnPoint=null
-    this.x=pan.x
-    this.y=pan.y
+    this.baseU=saved?.u??view.art.ox
+    this.baseV=saved?.v??view.art.oy-48
+    this.x=saved?0:pan.x
+    this.y=saved?0:pan.y
     this.dx=(Math.random()<.5?-1:1)*(.027+Math.random()*.016)
     this.dy=(Math.random()<.5?-1:1)*(.036+Math.random()*.021)
     this.layout()
   }
   layout(){
+    this.view.layout(this.view.mapZoom===.5)
     this.left=null
     this.draw(0)
   }
+  glide(){
+    if(STILL)return false
+    const {view,life}=this
+    // Resolve the regular follow target once, including stairs and room framing.
+    view.follow=true
+    view.track(life,0)
+    view.follow=false
+    const [u,v]=view.art.at(view.cx,view.cy)
+    const du=u-this.u,dv=v-this.v
+    const distance=Math.hypot(du/W,dv/H)*view.mapZoom/view.streetStep
+    this.trip={u:this.u,v:this.v,du,dv,age:0,duration:Math.min(1.8,.55+distance*1.25)}
+    this.left=null
+    return true
+  }
   draw(dt){
     if(STILL&&this.left!==null)return
-    this.x+=this.dx*dt
-    this.y+=this.dy*dt
-    const {view}=this,{art,streetStep:step}=view
-    const u=(art.ox+panX(this.x))/step
-    const v=(art.oy-48+panY(this.y))/step
+    const {view,trip}=this,{art,mapZoom}=view
+    if(trip){
+      trip.age+=dt
+      const t=Math.min(1,trip.age/trip.duration)
+      if(t===1)return true
+      const k=t*t*(3-2*t)
+      this.u=trip.u+trip.du*k
+      this.v=trip.v+trip.dv*k
+      setTitleFocus(1-k)
+    }else{
+      this.x+=this.dx*dt
+      this.y+=this.dy*dt
+      this.u=this.baseU+panX(this.x)/mapZoom
+      this.v=this.baseV+panY(this.y)/mapZoom
+    }
+    const step=view.streetStep/mapZoom
+    const u=this.u/step,v=this.v/step
     const left=Math.round(u),top=Math.round(v)
     positionFrame(u,v)
-    if(this.left===left&&this.top===top)return
+    if(!trip&&this.left===left&&this.top===top)return
     this.left=left;this.top=top
     const center=art.world(left*step,top*step)
     view.cx=center.x;view.cy=center.y
     view.draw(this.life,this.time)
   }
   close(){
+    setTitleFocus(1)
     canvas.style.removeProperty('transform')
     this.view.mapZoom=this.zoom
     this.view.hideMarker=!!this.life.hero.rest
