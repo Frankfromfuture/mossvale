@@ -110,8 +110,15 @@ export function shore(x){
   const t=clamp((Math.abs(x-14)-11)/13,0,1)
   return 46.8+.118*(x-13)*(1-t)+t*(5.4+1.5*Math.cos(.18*x))+beachWave(x)
 }
-export const sand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
+const originalSand=(x,y)=>y>34.35&&(y>shore(x)-10.2+.74*Math.sin(x*.35)||
   ((x-15)/18.2)**2+((y-44.5)/11.6)**2<1+.054*Math.sin(y*1.4+x*.86))
+// The eastern cove reaches up to the former shell shop. Keep the shore
+// and the promenade north of the pennants at their surveyed positions.
+const shellLot=addresses[byId.shellshop.i]
+const eastBeach={x:half(blockX(shellLot.x)),y:half(blockY(shellLot.y))}
+export const sand=(x,y)=>originalSand(x,y)||(
+  y>34.35&&Math.abs(x-eastBeach.x)<12&&
+  ((x-eastBeach.x)/11.4)**4+((y-eastBeach.y-6)/10.1)**2<1+.038*Math.sin(x*1.72+y*.74))
 export const ocean=(x,y)=>y>43&&y>shore(x)
 const oldRidge=x=>-66+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
 export function foothill(x){
@@ -204,7 +211,7 @@ for(const b of houses){
     continue
   }
   if(frontage[b.id]){
-    const lane=waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
+    const lane=b.id==='shellshop'?-21.5:waterfront[b.id]?34:b.id==='home'?32.5:base>=-3?quay.y:b.id==='ranger'?-50.5:b.id==='inn'?-24:-9
     roads.push([b.x,Math.min(b.door.y-1,lane),b.x,Math.max(b.door.y,lane),1.3])
     continue
   }
@@ -299,16 +306,17 @@ export const games=[
  ['tie-break','红土网球',11,-34,'点击或按空格回球。击球早晚决定方向，和对手打一次抢七。'],
  ['mini-ramp','半管滑板',-6,35,'限时 60 秒。下坡时按住加速，上坡时松开，腾空后按住抓板。'],
  ['frescobol','沙滩板球',12,36,'轻点回球，按住松开扣杀，双击挑高球。试着和搭档多打几轮。'],
- ['cricket','街巷板球',-29,-21,'用方向键瞄准空隙，按空格挥棒。五轮内追上对手，留意三次出局的限制。'],
+ ['cricket','街巷板球',eastBeach.x,eastBeach.y,'用方向键瞄准空隙，按空格挥棒。五轮内追上对手，留意三次出局的限制。'],
  ['snowball-fight','雪地双打',snowfield.x,snowfield.y,'一局 60 秒，两人一队。用 WASD 移动，鼠标或空格蓄力投球。二号玩家用方向键和回车键。'],
  ['angle','河湾垂钓',-17,7.8,'浮漂沉下去再按一下。三条鱼就能装满鱼篓。'],
  ['orchard','果园接苹果',-26,4.1,'左右移动篮子，接住红苹果，避开青果。'],
  ['slalom','河道划艇',-7,17.7,'左右掌舵，穿过成对的红黄浮标。'],
  ['chime','码头听音',24,7,'看清铜钟亮起的次序，照着敲一遍。每轮多响一声。']
 ].map(([id,name,x,y,help,roof],i)=>{
-  const pt=i===0||id==='snowball-fight'?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
+  const surveyed=id==='cricket'||id==='snowball-fight'
+  const pt=i===0||surveyed?{x,y}:i===1?{x:bridges[1],y:riverY}:roof?byId[roof]:i>=8||y>=32?districtPoint(x,y):{x:lot(x),y:lot(y)}
   const linked={angle:12,orchard:9,slalom:34,chime:22}[id]
-  const spot=linked?objects[linked]:i===1||roof||id==='snowball-fight'?pt:survey(pt.x,pt.y)
+  const spot=linked?objects[linked]:i===1||roof||surveyed?pt:survey(pt.x,pt.y)
   return {id,name,x:spot.x,y:spot.y,help,roof,i,type:'game',r:0,door:roof?byId[roof].door:null}
 })
 // Half extents, open approach and the street that leads to the playing surface.
@@ -318,7 +326,7 @@ const courts=[
  // checked separately, and the playable roof is sized by terraceSize.
  [3.25,2.95,0,0,'山雀旅店 · 风铃晒台'],[7.5,4.5,-5,0,'北山俱乐部'],
  [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
- [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
+ [6.7,3.35,-4.3,0,'椰湾东滩'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
 // Each landing and tree owns one interaction, including the alternatives
 // reached from its ordinary town menu. Keep the directory's default sites.
@@ -340,7 +348,8 @@ for(const [i,g] of fields.entries()){
   if(g.roof)g.z=byId[g.roof].h+5.7
   g.door??={x:g.x+dx,y:g.y+dy}
 }
-export const onField=(x,y,pad=0)=>fields.some(g=>Math.abs(g.x-x)<g.rx+pad&&Math.abs(g.y-y)<g.ry+pad)
+const onPlot=(plots,x,y,pad)=>plots.some(g=>Math.abs(g.x-x)<g.rx+pad&&Math.abs(g.y-y)<g.ry+pad)
+export const onField=(x,y,pad=0)=>onPlot(fields,x,y,pad)
 export const places=[...houses,...objects]
 export const place=id=>byId[id]||objects.find(a=>a.id===id)
 export function inside(a,x,y,pad=0){
@@ -351,15 +360,21 @@ export function garden(x,y){
   x/=1.1;y=y<0?y/1.1:y
   return (x+58)**2/27+(y+33)**2/12<1 || (x-41)**2/32+(y+28)**2/8<1 || (x+39)**2/15+(y-26)**2/16<1 || (x+18.2)**2/45+(y+27.4)**2/16<1 || (x-31)**2/39+(y+18.4)**2/19<1
 }
-export const palms=[-63,-55,-45,-39,-31,-21,-16,31,38,44,53,58,64].map(x=>({x,y:shore(x)-7.88+Math.sin(x*1.4),r:.27}))
+// Keep the crowns off the batter and the far wicket in the isometric view.
+export const palms=[-63,-55,-45,-39,-31,-21,-16,31,36,48,53,58,64].map(x=>({
+  x,y:shore(x)-(x===36?3.2:7.88)+Math.sin(x*1.4),r:.27
+}))
 export const trees=[]
 // Keep the original planting survey independent of the new northern roads.
-const oldPlaces=places.filter(p=>p.y>=-61)
+// Run the seeded survey against its original lots before clearing the
+// new beach. Otherwise moving a single building reshuffles distant trees.
+const oldPlaces=places.filter(p=>p.y>=-61).map(p=>p===byId.shellshop?{...p,...eastBeach}:p)
+const plantedFields=fields.map(g=>g.id==='cricket'?{...g,...survey(lot(-29),lot(-21))}:g)
 const rng=random(807)
 for(let i=0;i<9600;i++){
   const x=rng()*162-81,y=rng()*123-68
   const e=Math.min(edge(x,y),y-oldRidge(x)),a=bank(x,y)
-  if(sand(x,y)||ocean(x,y)||eastPark(x,y)||onField(x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
+  if(originalSand(x,y)||ocean(x,y)||eastPark(x,y)||onPlot(plantedFields,x,y,1.26)||Math.abs(x-railX)<1.73&&Math.abs(y)<14||parkRadius(x,y)<1.05)continue
   if(e<.38||a<.56||plaza(x,y)||street(x,y,true)<.75||garden(x,y))continue
   if(e>5.5&&a>2.2&&rng()<(y< -33?.41:Math.abs(x)>33||y>32?.64:.89))continue
   if(gatherings.some(o=>dist(o,{x,y})<4.1)||Math.abs(x-railX)<2&&Math.abs(y)<13)continue
@@ -529,7 +544,7 @@ for(let i=trees.length-1;i>=0;i--){
   const t=trees[i]
   // The camera sees over the south bank. Leave the nearer row farther back
   // so a crown cannot cover either lantern or a traveller at the threshold.
-  if(onAvenue(t.x,t.y,.66)||Math.abs(t.x)>67&&Math.abs(t.y-quay.y-1.1)<bridgeHalf+2.5||
+  if(sand(t.x,t.y)||onAvenue(t.x,t.y,.66)||Math.abs(t.x)>67&&Math.abs(t.y-quay.y-1.1)<bridgeHalf+2.5||
      standards.some(p=>dist(t,p)<1.38)||houses.some(b=>frontage[b.id]&&inside(b,t.x,t.y,.55)))trees.splice(i,1)
 }
 // At 30 degrees a metre of height projects 1.225 m back along both map

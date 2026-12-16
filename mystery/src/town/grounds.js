@@ -222,14 +222,22 @@ export function shoreObject(A,{kind,x,y}){
   }
 }
 function wicket(A,x,y){
-  A.box(x,y,0,pitch.w,pitch.d,.075,0xb99767)
-  A.box(x,y,.08,11.23,2.08,.016,0xdcc08c)
+  // Firm sand between the creases, with chalk corners and a low timber
+  // windbreak on the landward side. Keep both wicket positions unchanged.
+  A.box(x,y,0,pitch.w,pitch.d,.075,0xe7bf82)
+  A.box(x,y,.08,11.23,2.08,.016,0xdab074)
+  for(const i of [-1,1])for(const j of [-1,1]){
+    const u=x+i*(pitch.w/2-.18),v=y+j*(pitch.d/2-.18)
+    A.box(u-i*.46,v,.076,1,.074,.013,cream)
+    A.box(u,v-j*.34,.076,.074,.74,.013,cream)
+  }
   for(const k of [-1,1]){
     for(let j=-1;j<=1;j++)A.box(x+k*4.73,y+.21*j,.087,.086,.076,.93,cream)
     A.box(x+k*4.73,y,1,.11,.52,.08,brass)
     A.box(x+k*4.19,y,.1,.08,2.39,.012,cream)
   }
-  for(let j=-6;j<=6;j++)A.box(x+j,y-2.91,0,.97,.32,1+.14*A.r(),j%2?0xae7051:0xc08360)
+  for(let j=-6;j<=6;j++)A.box(x+j,y-2.91,0,.13,.14,.67+.14*A.r(),timber)
+  for(const h of [.22,.48])A.box(x,y-2.91,h,12.22,.11,.14,0xb57b48)
   A.line([x-5.9,y-2.91,3.92],[x+5.9,y-2.91,3.92],deep)
   for(let k of [-1,1])A.box(x+5.9*k,y-2.91,0,.14,.14,4.1,timber)
   for(let j=-6;j<=6;j++){

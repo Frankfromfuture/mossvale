@@ -56,7 +56,7 @@ export const frontage={
   ...waterfront,home:[6,27],chimes:[-64.5,-2],bee:[-36.5,-2],flower:[-25.5,-2],cafe:[-15,-2.5],
   books:[18.5,-2.5],shop:[28,-2],station:[38,-2.5],
   bread:[-22,-14.5],hall:[-10,-17.5],post:[13.5,-18.5],inn:[9,-31.5],
-  ranger:[6.5,-55]
+  ranger:[6.5,-55],shellshop:[-36.5,-26.5]
 }
 // Keep the original object numbers for picked fruit, errands and light switches.
 const verges={

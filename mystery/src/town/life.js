@@ -137,7 +137,12 @@ export class Life {
       const venue=roomAt(outside)?.house
       if(venue?.menu)outside=venue.door
     }
-    s.townPlan=7
+    // An outdoor save on the old cricket strip can now fall inside the
+    // shop. Keep it on the same street. Saved interiors follow their room id.
+    if(!room&&data?.hero&&!(data.townPlan>=8)&&roomAt(outside)?.house.id==='shellshop'){
+      outside=byId.shellshop.door
+    }
+    s.townPlan=8
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),color:0xed4c29,i:25}
