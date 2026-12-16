@@ -30,6 +30,8 @@ if(window.FontFace){
 // One slot in this browser's local storage. Older saves keep their original photo keys.
 const slot='mossvale.pixel-town.v1'
 const title=$('town-title'),start=$('title-play')
+const loadingLines=['正清除屋顶积水','匆忙赶回上次的位置','正在追小野猫','正在调无人机角度','正在收衣服']
+$('loading').textContent=loadingLines[Math.floor(Math.random()*loadingLines.length)]+'…'
 const firstPan=randomPan(),still=$('opening-still')
 let loaded,opening,toastId,mutedStore=false
 try{
