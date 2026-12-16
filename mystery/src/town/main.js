@@ -159,12 +159,14 @@ function stairs(dir){
 function exitRoom(){
   if(room)go(room.house.door)
 }
-function go(b,direct=false){
+let requestOnArrival
+function go(b,direct=false,invitation){
   endPreview()
   if(ui.open||ui.anchor)ui.close()
+  requestOnArrival=null
   if(b.type==='game'&&b.roof&&!direct)return play(b)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
-    ui.talk(b);return
+    ui.talk(b,invitation);return
   }
   // After a pan, keep the selected destination in sight until the walker
   // catches up. A fresh drag can still take over the camera at any point.
@@ -173,6 +175,7 @@ function go(b,direct=false){
   // A street tap takes the walker through the door to the first service
   // point. Map directions still stop at the entrance.
   life.visit(direct&&b.type==='house'?rooms[b.i].fixtures[0]:b)
+  if(invitation)requestOnArrival={person:b,invitation}
   if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)
   $('hover').hidden=true
 }
@@ -185,13 +188,15 @@ function travel(b){
 }
 function arrive(o){
   toast('')
+  const invitation=requestOnArrival?.person===o?requestOnArrival.invitation:null
+  requestOnArrival=null
   if(slow.arrive(o))return
   switch(o.type){
     case 'junction':toast('到达'+o.name);save();break
     case 'discussion':ui.app.residents.listen(o.conversation,true);break
-    case 'person':ui.talk(o);break
+    case 'person':
+    case 'visitor':ui.talk(o,invitation);break
     case 'acre':ui.app.farm.visit(o);break
-    case 'visitor':ui.app.farm.visitor(o);break
     case 'house':save();break
     case 'furniture':
       if(o.steps)save()

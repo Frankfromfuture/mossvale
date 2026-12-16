@@ -1,5 +1,6 @@
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
+import {endChat} from './smalltalk.js'
 import {residents,pastimes,corners,keepsakes} from '../../shared/town-residents.mjs'
 
 export function corner(life){
@@ -86,6 +87,7 @@ function nearby(hero){
 }
 export function partner(life,p,act){
   releaseFriend(life)
+  endChat(life,p)
   life.company={person:p,act,retarget:0,joined:false}
   if(life.invite===p.id)life.invite=null
   p.outing=null;p.social=0;p.inside=false;p.friend=''

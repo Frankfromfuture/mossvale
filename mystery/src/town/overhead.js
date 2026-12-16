@@ -29,8 +29,8 @@ export class Overhead{
   anchor(scene){
     const {ui,box}=this
     const a=ui.anchor
-    const subject=a.type==='person'?scene.people.find(q=>q.id===a.id&&this.view.visible(q)):a
-    if(!subject){ui.close();return}
+    const subject=scene.speaker||a
+    if(scene.speaker&&!this.view.visible(subject)){ui.close();return}
     const {x,y}=this.point(subject)
     const vv=window.visualViewport,viewH=vv?.height||innerHeight
     const writing=box.classList.contains('town-talk')&&(innerHeight-viewH>90||viewH<570)
@@ -42,7 +42,7 @@ export class Overhead{
     const top=writing?topEdge+7:short?66:compact?(this.view.room?128:73):94
     const bottom=writing?topEdge+viewH-10:innerHeight-(short?65:compact?155:114)
     const at=clamp(x-w/2,8,innerWidth-w-8)
-    const head=subject.type==='person'&&this.view.head(subject)
+    const head=scene.speaker&&this.view.head(subject)
     const gap=head?.foot?(head.foot.sy-head.sy)*this.rect.height/H:9
     const above=head?38:17
     const below=y-above-h<top&&y+gap+18+h<bottom

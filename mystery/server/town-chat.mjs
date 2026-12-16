@@ -1,6 +1,6 @@
 import {createHash,randomBytes} from 'node:crypto'
 import {profile,townPerson} from '../shared/town-special.mjs'
-import {cast,rolePrompt} from './town-cast.mjs'
+import {cast,rolePrompt,visitingSpeaker} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
 const maxRequestBytes=8192
@@ -65,10 +65,10 @@ export function createTownChat({provider,production=false,request=fetch}){
     const editing=input?.profile?.id===input?.id&&typeof input?.id==='string'
     const custom=editing?profile(input.profile):null
     if(editing&&!custom)return send(400)
-    const npc=custom?townPerson(custom):cast.get(input?.id),topic=input?.topic
+    const npc=custom?townPerson(custom):cast.get(input?.id)??visitingSpeaker(input?.id,input?.state?.visitorJob),topic=input?.topic
     if(!npc||!valid(input.state))return send(400)
     if(topic!==undefined&&topic!=='wish'&&topic!=='news')return send(400)
-    if(topic==='wish'&&input.state.favour!==0)return send(409)
+    if(topic==='wish'&&(npc.visitor||input.state.favour!==0))return send(409)
     const text=typeof input.text==='string'?input.text.trim():''
     if(topic?input.text!==undefined:!text||text.length>160)return send(400)
 
@@ -101,8 +101,8 @@ export function createTownChat({provider,production=false,request=fetch}){
     res.once('close',cancel)
     const timer=setTimeout(cancel,22000)
     try{
-      const signature=custom?createHash('sha256').update(JSON.stringify(custom)).digest('hex'):''
-      const historyKey=cast.has(npc.id)?npc.id:'legacy'
+      const signature=custom?createHash('sha256').update(JSON.stringify(custom)).digest('hex'):npc.visitor?npc.job:''
+      const historyKey=npc.visitor||cast.has(npc.id)?npc.id:'legacy'
       const history=session.turns.get(historyKey)
       const previous=signature===history?.signature?history.messages:[]
       // A topic is an action, not the player's unsent draft. Store only the

@@ -1,8 +1,7 @@
 import {chatFacts} from './company.js'
 import {climate} from './life.js'
 
-// The last exchange and unsent drafts belong to this tab only. Neither is
-// added to the save file or inserted as markup.
+// Keep typed drafts and the last exchange per speaker in this tab.
 const drafts=new Map(),last=new Map()
 export function forgetTalk(id){drafts.delete(id);last.delete(id)}
 const node=(name,style,text='')=>{
@@ -11,26 +10,24 @@ const node=(name,style,text='')=>{
   return el
 }
 
-export function attachTalk(box,p,life,app,resume,onTopic){
+export function attachTalk(box,p,life,app,onTopic){
   const words=box.querySelector('.words'),greeting=words.querySelector('p')
   const history=node('div','talk-lines'),status=node('div','talk-notice')
+  history.setAttribute('role','log')
   greeting.replaceWith(history)
   history.append(greeting)
-  const previous=last.get(p.id)
   const showQuestion=text=>{
     const line=node('div','my-line')
     line.append(node('b','','我'),document.createTextNode(text))
-    history.replaceChildren(line)
+    history.append(line)
+    while(history.childElementCount>11)history.firstChild.remove()
   }
-  if(resume&&previous&&Date.now()-previous.at<7200000){
+  const previous=last.get(p.id)
+  if(previous&&Date.now()-previous.at<7200000){
+    history.replaceChildren()
     showQuestion(previous.text);history.append(node('p','',previous.line))
   }
-  if(location.protocol==='file:'){
-    const live=node('a','talk-offline','去线上小镇，和街坊自由交谈')
-    live.href='https://www.iambrizo.com/mossvale/';live.target='_blank';live.rel='noopener noreferrer'
-    words.append(live)
-    return
-  }
+  const offline=location.protocol==='file:'
   const form=node('form','talk-ink')
   form.innerHTML='<label><input type="text" maxlength="160" autocomplete="off" enterkeyhint="send" spellcheck="false"></label><button type="submit">发送</button>'
   const input=form.querySelector('input'),send=form.querySelector('button')
@@ -39,16 +36,22 @@ export function attachTalk(box,p,life,app,resume,onTopic){
   input.value=drafts.get(p.id)||''
   status.hidden=true
   status.setAttribute('role','status')
-  words.append(status,form)
+  words.append(status)
+  if(offline){
+    const live=node('a','talk-offline','去线上小镇，和街坊自由交谈')
+    live.href='https://www.iambrizo.com/mossvale/';live.target='_blank';live.rel='noopener noreferrer'
+    words.append(live)
+  }else words.append(form)
   const actions=words.querySelector('.actions')
-  let request,frame,complete,composing=false
+  let request,frame,complete,timer,composing=false,busy=false,closed=false
   const edit=()=>{
     if(input.value)drafts.set(p.id,input.value)
     else drafts.delete(p.id)
-    send.disabled=!!request||!input.value.trim()
+    send.disabled=busy||!input.value.trim()
     status.hidden=true
   }
-  const locked=busy=>{
+  const locked=value=>{
+    busy=value
     input.readOnly=busy
     send.disabled=busy||!input.value.trim()
     actions.inert=busy
@@ -66,17 +69,16 @@ export function attachTalk(box,p,life,app,resume,onTopic){
     if(e.key==='Enter'&&e.repeat)e.preventDefault()
   })
   send.addEventListener('pointerdown',e=>{if(input===document.activeElement)e.preventDefault()})
-  const reveal=(reply,line)=>{
+  const reveal=(reply,line,done)=>{
     const chars=Array.from(line)
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches){reply.textContent=line;return}
-    // Reserve the complete line first so the balloon never jumps between glyphs.
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches){reply.textContent=line;done();return}
     const said=node('span',''),rest=node('span','unsaid',line)
     reply.setAttribute('aria-label',line)
     reply.append(said,rest)
     const start=performance.now(),delay=Math.min(33,1350/chars.length)
     let shown=0
     complete=()=>{
-      cancelAnimationFrame(frame);reply.textContent=line;complete=null
+      cancelAnimationFrame(frame);reply.textContent=line;complete=null;done()
     }
     const step=now=>{
       const n=1+Math.floor((now-start)/delay)
@@ -92,22 +94,57 @@ export function attachTalk(box,p,life,app,resume,onTopic){
     frame=requestAnimationFrame(step)
   }
   history.addEventListener('click',()=>complete?.())
-  async function speak(topic){
-    const text=topic==='wish'?'问心愿':topic==='news'?'聊聊近况':input.value.trim()
-    if(request||composing||!text)return
-    complete?.()
+  function begin(text){
+    locked(true)
+    status.hidden=true
+    showQuestion(text)
+    const reply=node('p','talk-wait',p.name+'在想')
+    reply.append(node('i',''),node('i',''),node('i',''))
+    history.append(reply)
+    history.scrollTop=history.scrollHeight
+    return reply
+  }
+  // Scripted offers and free speech share the balloon. Only the selected
+  // button supplies a game action. Closing this conversation cancels it.
+  function answer(reply,text,line,after,depart=false){
+    reply.className='town-answer'
+    reply.replaceChildren()
+    app.beep(714,.052)
+    reveal(reply,line,()=>{
+      history.scrollTop=history.scrollHeight
+      timer=setTimeout(()=>{
+        if(closed||life.speaker!==p)return
+        locked(false)
+        last.set(p.id,{text,line,at:Date.now()})
+        const note=after?.()
+        if(closed)return
+        const heart=box.querySelector('.caption em')
+        if(heart)heart.lastChild.textContent=String(life.s.hearts[p.id]||0)
+        if(note){status.textContent=note;status.hidden=false}
+        app.save();app.refresh()
+      },depart?820:120)
+    })
+  }
+  function exchange(text,line,after,depart){
+    if(closed||busy)return
+    const reply=begin(text)
+    timer=setTimeout(()=>answer(reply,text,line,after,depart),230)
+  }
+  async function speak(topic,fallback,followUp=false){
+    const text=topic==='wish'?'最近有什么我能帮忙的吗？':topic==='news'?(followUp?'后来呢？我还想听。':'这两天过得怎么样？'):input.value.trim()
+    if(closed||busy||composing||!text)return
+    const after=()=>{
+      if(topic)onTopic(topic)
+      if(topic!=='wish'&&life.once('chat'+p.id))life.bond(p,1)
+    }
+    if(offline)return exchange(text,fallback,after)
     const controller=request=new AbortController()
-    const timer=setTimeout(()=>controller.abort(),25000)
+    const timeout=setTimeout(()=>controller.abort(),25000)
     const {s}=life
     const state={...chatFacts(life,p),minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
-    const old=[...history.childNodes]
-    showQuestion(text)
-    const waiting=node('p','talk-wait',p.name+'在想')
-    waiting.append(node('i',''),node('i',''),node('i',''))
-    history.append(waiting);history.scrollTop=0
-    status.hidden=true
+    if(p.type==='visitor')Object.assign(state,{visitorJob:p.job,bought:life.today('sale-'+p.id)})
+    const old=[...history.childNodes],reply=begin(text)
     if(!topic){input.value='';app.beep(508,.045)}
-    locked(true)
     try{
       const response=await fetch('./api/town-chat',{method:'POST',credentials:'same-origin',signal:controller.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({id:p.id,state,...(p.profile?{profile:p.profile}:{}),...(topic?{topic}:{text})})})
@@ -116,34 +153,27 @@ export function attachTalk(box,p,life,app,resume,onTopic){
       if(request!==controller)return
       if(data.id!==p.id||typeof data.line!=='string'||!data.line.trim())throw Error('empty')
       if(!topic)drafts.delete(p.id)
-      last.set(p.id,{text,line:data.line,at:Date.now()})
-      const reply=node('p','town-answer')
-      waiting.replaceWith(reply)
-      reveal(reply,data.line)
-      if(topic)onTopic(topic)
-      if(topic!=='wish'&&life.once('chat'+p.id)){
-        life.bond(p,1);app.save()
-        const heart=box.querySelector('.caption em')
-        if(heart)heart.lastChild.textContent=String(s.hearts[p.id])
-      }
-      app.beep(714,.052)
+      answer(reply,text,data.line,after)
     }catch(error){
       if(request!==controller)return
+      if(topic&&fallback)return answer(reply,text,fallback,after)
       history.replaceChildren(...old)
       if(!topic)input.value=text
-      status.textContent=error.message==='429'?'歇一会儿再聊吧。':topic?'没听清，点「'+text+'」再问一次吧。':'没听清，再说一次吧。'
+      status.textContent=error.message==='429'?'歇一会儿再聊吧。':'没听清，再说一次吧。'
       status.hidden=false
+      locked(false)
     }finally{
-      clearTimeout(timer)
-      if(request===controller){request=null;locked(false)}
+      clearTimeout(timeout)
+      if(request===controller)request=null
     }
   }
   form.addEventListener('submit',e=>{e.preventDefault();speak()})
   return {
-    ask:speak,
+    ask:speak,exchange,
     dispose(){
+      closed=true
       const pending=request;request=null;pending?.abort()
-      cancelAnimationFrame(frame)
+      cancelAnimationFrame(frame);clearTimeout(timer)
     }
   }
 }

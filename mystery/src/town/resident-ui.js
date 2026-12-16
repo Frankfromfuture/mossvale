@@ -284,8 +284,8 @@ export class ResidentUI{
         html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+actionIcon(code,moving)+escape(where(life,p)))+
         '<div class="actions resident-profile-tools">'+(guest?'':this.star(p))+
           ui.btn(icon('pencil')+'<span>编辑'+(guest?'职业':'<span class="extra">人物</span>')+'</span>',()=>guest?this.changeTrade(p):this.edit(p))+
-          (guest?'':ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+
-          ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.slow.trip('home',p,byId.home)))+
+          ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.go(p,false,{act:'walk'}))+
+          ui.btn(icon('tea')+'<span><span class="extra">请来</span>喝茶</span>',()=>ui.app.go(p,false,{act:'home',goal:byId.home}))+
           ui.btn('<span>去找'+escape(p.name)+'</span>',()=>ui.app.go(p),'strong')+'</div>'+
         '<div class="pocket-totals"><span>'+icon('coin')+b.coins+' 币</span><span>'+icon('bread')+'饱腹 '+Math.round(b.full)+'</span><span>'+icon('heart')+'心情 '+Math.round(b.mood)+'</span></div>'+
         '<div class="guest-tabs diary-tabs">'+['今天的打算','生活账本','朋友','闲聊'].map((name,i)=>ui.btn(name,()=>{tab=i;ui.show()},tab===i?'chosen':'')).join('')+'</div>'+

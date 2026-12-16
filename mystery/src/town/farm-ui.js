@@ -3,7 +3,6 @@ import {farmEntry,upperEntry,fieldCount,halfBeds,site} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
 import {purchaseFromPlayer} from './livelihood.js'
-import {anecdotes} from './caravans.js'
 import {clock,climate,raining} from './life.js'
 import {actions,meta,head,para} from './panels.js'
 
@@ -232,17 +231,35 @@ export class FarmUI {
         actions(this.btn('吃点东西',()=>this.snack())+this.btn('打造铜镐',()=>this.project('pick'))+this.ride(farmEntry,'回农庄',false)))
     })
   }
-  visitor(p){
-    const {ui,s,life}=this,[who,say,k]=anecdotes[p.lane],key='sale-'+p.id,cost=price(s,k)+3
-    ui.push(()=>this.screen(p.name+' · '+p.job,k,meta(who+' · 身上有 '+p.book.coins+' 币')+para(say)+para('你带了'+title(k)+'吗？我愿意多给三枚铜币。')+
-      actions(this.act(life.today(key)?'今天买到了':p.book.coins<cost?'今天钱不够':'卖一份 · '+cost+' 币',()=>{
-        if(life.today(key)||p.book.coins<cost)return {ok:false,msg:'今天买不了这份了。'}
-        const r=this.game.ship(k,1,true)
-        if(!r.ok)return r
-        purchaseFromPlayer(p,s.minutes,k,cost)
-        s.wallet+=3;this.f.income+=3;life.once(key)
-        return {ok:true,msg:p.name+'付了 '+(price(s,k)+3)+' 币。'}
-      },true,life.today(key)||p.book.coins<cost)+this.btn('人物资料',()=>ui.app.residents.open(p))+this.btn('看看赶集路线',()=>this.book()))))
+  quote(p){
+    const {s,life}=this,guest=p.type==='visitor'
+    if(life.today('sale-'+p.id))return {line:'今天的份我已经买到了。明天再来问问吧。'}
+    const wanted=guest?[p.want]:[...new Set([p.want,'bread','apple','turnip'])]
+    const premium=guest?3:0
+    const offers=wanted.map(k=>({k,cost:price(s,k)+premium,day:this.game.d}))
+    const affordable=offers.filter(o=>o.cost<=p.book.coins)
+    if(!affordable.length)return {line:'我手头只剩 '+p.book.coins+' 枚铜币，今天先不买了。'}
+    const stock=affordable.filter(o=>s.bag[o.k]>0)
+    const {k,cost}=stock[0]||affordable[0]
+    if(!stock.length)return {line:'我想买一份'+title(k)+'，愿意出 '+cost+' 枚铜币。你下次带来好不好？'}
+    const line=stock.length===1?'正好缺一份'+title(k)+'，我出 '+cost+' 枚铜币，卖给我吗？':
+      '我今天只买一份。'+stock.map(o=>title(o.k)+' '+o.cost+' 币').join('，')+'。你想卖哪样？'
+    return {line,offers:stock}
+  }
+  sellOne(p,offer){
+    const {k,cost,day}=offer,{life,s}=this
+    const current=this.quote(p)
+    if(day!==this.game.d||!current.offers?.some(o=>o.k===k&&o.cost===cost))
+      return '刚才的报价变了，咱们重新谈吧。'
+    const sale=this.game.ship(k,1,true)
+    if(!sale.ok)return sale.msg
+    purchaseFromPlayer(p,s.minutes,k,cost)
+    const extra=cost-price(s,k)
+    s.wallet+=extra;this.f.income+=extra
+    life.once('sale-'+p.id)
+    const msg='卖给'+p.name+'一份'+title(k)+'，收到 '+cost+' 枚铜币。'
+    life.record(msg)
+    return msg
   }
   visit(o){
     const {ui,game,f}=this,id=o.id

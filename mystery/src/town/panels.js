@@ -1,4 +1,5 @@
 import {menus} from './dining.js'
+import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
@@ -23,6 +24,15 @@ const recipes={home:[{apple:2},'jam','熬果酱'],mill:[{wheat:1},'flour','磨�
 const venues={inn:'laundry',school:'cricket',station:'tie-break',bath:'frescobol',boat:'slalom',beacon:'stari-most',bee:'orchard',fish:'angle',hall:'chime',wood:'mini-ramp',flower:'balote',stars:'snowball-fight'}
 const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}
 const provider=k=>objects.find(o=>o.kind===source[k])||byId[source[k]]||byId[Object.keys(goodsAt).find(a=>goodsAt[a].includes(k))]||byId[Object.keys(recipes).find(a=>recipes[a][1]===k)]
+const invitations={
+  sit:['坐下来歇一会儿？','好，给我留个位置。'],tea:['一起喝杯茶吗？','好啊，我就坐你旁边。先让我闻闻茶香。'],
+  home:['来我家喝茶吧？','好呀，咱们坐窗边吧。'],walk:['陪我散散步吧？','好，你带路，我跟着你。'],
+  lantern:['一起提灯走走？','好啊，去河边看灯影。'],read:['去图书馆看书吗？','好，我正想找本新书。'],
+  coffee:['去桥头喝杯咖啡？','好，咱们去坐窗边。'],nap:['去沙滩晒太阳吧？','走吧，我想听着海浪打个盹。'],
+  picnic:['一起去野餐吗？','好呀，我来找棵树荫大的。'],paint:['一起去画山景？','好，我想先画山顶那片云。'],
+  bath:['去泡温泉吗？','好，正好暖暖身子。'],fish:['一起去钓鱼？','走吧，我知道哪儿的鱼多。'],
+  skip:['去河边打水漂吧？','好，咱们比比谁扔得远。'],boat:['一起去坐船吗？','好啊，我来划第一程。']
+}
 export class Panels{
   constructor(life,app){
     this.life=life;this.s=life.s;this.app=app;this.layer=$('layer')
@@ -64,7 +74,7 @@ export class Panels{
     if(this.anchor||this.open)this.close()
     this.app.release()
     this.anchor=anchor
-    if(anchor.type==='person')this.life.speaker=anchor.person||anchor
+    if(anchor.type==='person'||anchor.type==='visitor')this.life.speaker=anchor.person||anchor
     this.stack=[fn];this.show()
     if(this.life.speaker)this.app.zoom('detail')
   }
@@ -80,7 +90,7 @@ export class Panels{
       const portrait=this.life.speaker?face(this.life.speaker):icon(placeArt(this.anchor))
       const caption=portrait+'<b>'+title+(detail?'<small>'+esc(detail)+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close())+'><span data-symbol="close"></span></button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
-      if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.resume,screen.onTopic)
+      if(screen.chat)this.dialogue=attachTalk(this.speech,this.life.speaker,this.life,this.app,screen.onTopic)
       this.speech.hidden=false
       this.app.refresh()
       return
@@ -188,93 +198,128 @@ export class Panels{
         actions(this.btn('吃点东西',()=>this.app.farm.snack())+this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}
     })
   }
-  talk(subject){
-    const {s,life}=this,p=subject.person||subject,w=p.want,cold=p.profile?.tie==='仇人'
-    const previous=()=>s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
+  talk(p,invitation){
+    const {s,life,app}=this,w=p.want,guest=p.type==='visitor',cold=p.profile?.tie==='仇人'
     const hello=greeting(life,p)
-    let line=hello.endsWith('，')?hello+previous():hello||previous(),page='hello',giftPage=0,resume=true
-    const say=(value,state='hello',note='')=>{resume=false;line=value;page=state;this.app.save();this.show(note)}
-    const offline=location.protocol==='file:'
-    const ask=()=>{
-      if(!s.favours[p.id]){
-        if(page!=='wish')return this.btn('问心愿',()=>offline?say(p.request,'wish'):this.dialogue.ask('wish'),'strong')
-        return this.btn(icon(w)+'答应帮忙 · '+title(w),()=>{
-          s.favours[p.id]=1
-          life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
-          say(cold?'行。那我先走了。':'多谢！我常去'+byId[p.work].name+'。到时候来找我就好。','hello','心愿已记下')
-        },'strong')
-      }
-      if(s.favours[p.id]===1){
-        if(!s.bag[w]){
-          const b=provider(w)
-          return page==='need'?this.go(b):this.btn('找'+title(w),()=>say('去'+items[w][2]+'找找看吧。','need'),'strong')
-        }
-        return this.btn(icon(w)+'交给对方 · '+title(w),()=>{
-          if(life.deliver(p))say(cold?'东西收到了。咱们的事以后再说。':'对，就是这个！我正等着呢。下回去广场，记得叫我。','hello','铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':''))
-        },'strong')
-      }
-      return this.btn('约去广场',()=>{
-        if(shelter(climate(s))){say('咱们等天晴了再去吧。');return}
-        life.stand(true);life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
-        this.app.go(objects[0])
-      })
-    }
-    const gift=()=>{
-      const keys=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
-      const list=keys.slice(giftPage*4,giftPage*4+4).map(k=>this.btn(icon(k)+title(k)+' × '+Number(s.bag[k]),()=>{
-        if(!life.once('gift'+p.id))return
-        const birthday=(day(s)-1)%48===p.i*2,affection=(k===w?3:1)+(birthday?2:0)
-        life.add(k,-1);life.bond(p,affection)
-        remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
-        say(cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello',(birthday?'生日礼物　':'')+'好感 +'+affection)
-      })).join('')
-      return list+(keys.length>4?this.btn('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);this.show()}):'')+this.btn('返回',()=>say(previous()))
-    }
-    // Change only the action row. Keep the speaker, typewriter, current
-    // answer and any unsent draft in place while the player follows up.
-    const onTopic=next=>{
+    const welcome=s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
+    const line=hello.endsWith('，')?hello+welcome:hello||welcome
+    const button=this.btn.bind(this)
+    let page='hello',giftPage=0,offers=[]
+    // Swap only the choices. The history, keyboard and draft stay with the speaker.
+    const menu=next=>{
       page=next
       const row=this.speech.querySelector('.actions')
       const refocus=row.contains(document.activeElement)
       for(const el of row.querySelectorAll('[data-ui]'))this.handlers.delete(+el.dataset.ui)
       row.innerHTML=choices()
-      if(refocus)row.querySelector(next==='hello'?'.more':'button:enabled')?.focus({preventScroll:true})
+      if(refocus)row.querySelector('button:enabled')?.focus({preventScroll:true})
     }
-    const back=()=>offline||page==='need'?say(previous()):onTopic('hello')
-    const news=()=>{
-      if(!offline)return this.dialogue.ask('news')
-      const first=life.once('chat'+p.id)
-      if(first)life.bond(p,1)
-      const visits=byId[p.visit].name
-      const info=shelter(climate(s))?'等'+(raining(climate(s))?'雨':'雪')+'小些，我就去'+visits+'。':(p.book.chats?.length?'前阵子和'+p.book.chats[0].name+'聊起了'+p.book.chats[0].topic+'。':'')+'我今天还想去一趟'+visits+'，你也去看看吧。'
-      say(page==='news'?p.line:info,page==='news'?'hello':'news',first?'好感 +1':'')
+    const say=(question,reply,next='hello',effect)=>{
+      this.dialogue.exchange(question,reply,()=>{
+        const note=effect?.()
+        if(this.anchor===p)menu(next)
+        return note
+      })
+    }
+    const leave=(question,reply,act)=>this.dialogue.exchange(question,reply,act,true)
+    const back=()=>button('返回',()=>menu('hello'))
+    const visit=place=>button('去'+place.name,()=>leave('去'+place.name+'怎么走？','我指给你看，沿这条路走就到了。',()=>app.go(place)))
+    const invite=({act,goal})=>{
+      const [ask,answer]=invitations[act]||['陪我出去走走吗？','好呀，你带路。']
+      leave(ask,cold?'就一会儿。走吧。':answer,()=>goal?app.slow.trip(act,p,goal):app.slow.start(act,p))
+    }
+    const chat=()=>{
+      const recent=p.book.chats?.[0]
+      const news=recent?'刚才和'+recent.name+'聊起了'+recent.topic+'。'+(recent.started?recent.first:recent.reply):
+        guest?'今天我在'+p.trail.name+'转了转，想买点'+title(w)+'带回去。':'我今天还想去一趟'+byId[p.visit].name+'，你也去看看吧。'
+      this.dialogue.ask('news',page==='news'?p.line:news,page==='news')
+    }
+    const sell=()=>{
+      const quote=app.farm.quote(p)
+      offers=quote.offers||[]
+      say('我带了些东西，你想买点什么？',quote.line,offers.length?'sale':'hello')
+    }
+    const sale=offer=>{
+      const {k,cost}=offer
+      const question=title(k)+'一份，'+cost+' 枚铜币，行吗？'
+      const current=app.farm.quote(p)
+      if(!current.offers?.some(o=>o.k===k&&o.cost===cost&&o.day===offer.day)){
+        say(question,'等一等，咱们再核对一下价钱和东西吧。');return
+      }
+      say(question,'成交！这 '+cost+' 枚铜币给你。','hello',()=>app.farm.sellOne(p,offer))
+    }
+    const wish=()=>{
+      if(!s.favours[p.id]){
+        if(page!=='wish')return button('问心愿',()=>this.dialogue.ask('wish',p.request))
+        return button(icon(w)+'答应帮忙 · '+title(w),()=>say('好，我帮你找'+title(w)+'。',
+          cold?'行，那就拜托你了。':'多谢！我常去'+byId[p.work].name+'，到时候来找我就好。','hello',()=>{
+            s.favours[p.id]=1
+            life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
+            return '心愿已记下'
+          }),'strong')
+      }
+      if(s.favours[p.id]===1){
+        if(!s.bag[w])return button('找'+title(w),()=>say(title(w)+'在哪儿能找到？','去'+items[w][2]+'找找看吧。','need'))
+        return button(icon(w)+'交给对方 · '+title(w),()=>say('你要的'+title(w)+'，我带来了。',
+          cold?'东西收到了。咱们的事以后再说。':'对，就是这个！我正等着呢。下回去广场，记得叫我。','hello',()=>{
+            if(life.deliver(p))return '铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':'')
+            return '背包里没有'+title(w)+'了。'
+          }),'strong')
+      }
+      return button('约去广场',()=>{
+        const question='一起去广场吗？'
+        if(shelter(climate(s)))return say(question,'咱们等天晴了再去吧。')
+        leave(question,'好，就在喷泉旁边碰头。',()=>{
+          life.stand(true);life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
+          app.go(objects[0])
+        })
+      })
+    }
+    const gifts=()=>Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
+    const offerGift=()=>{
+      giftPage=0
+      const question='我想送你点东西。'
+      if(life.today('gift'+p.id))return say(question,'今天已经收过你的礼物啦，留着下次吧。')
+      if(!gifts().length)return say(question,'你空着手来陪我说说话，我也很高兴。')
+      say(question,cold?'是什么？':'是给我的吗？让我猜猜。','gift')
+    }
+    const give=k=>say('这份'+title(k)+'送给你。',cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello',()=>{
+      if(!s.bag[k]||!life.once('gift'+p.id))return
+      const birthday=!guest&&(day(s)-1)%48===p.i*2,affection=(k===w?3:1)+(birthday?2:0)
+      life.add(k,-1);life.bond(p,affection)
+      remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
+      return (birthday?'生日礼物　':'')+'好感 +'+affection
+    })
+    const farm=()=>{
+      const pass=s.farmGuests.includes(p.id)
+      return button('一起去农庄',()=>leave('去我农庄转转？','好啊，带我去看看田里种了什么。',()=>{
+        app.slow.start('walk',p);app.go({...farmEntry,type:'junction'})
+      }),'strong')+(farmMember(p)?'':button(pass?'取消常客':'设为常客',()=>say(
+        pass?'以后来农庄前先跟我约一声吧。':'以后想来农庄，随时都能来。',
+        pass?'好，我等你的邀请。':'那太好啦，谢谢你！','farm',()=>
+          life.toggleFarmGuest(p)?p.name+'可以随时来农庄了。':'下次来农庄要先邀请'+p.name+'。')))+back()
     }
     const choices=()=>{
-      if(page==='gift')return gift()
-      if(page==='wish'||page==='need')return ask()+this.btn('再想想',back)
-      if(page==='more')return this.btn('送礼',()=>say(Object.keys(s.bag).length?'给我的吗？':'等你下次来。','gift'),'',life.today('gift'+p.id))+
-        this.btn('陪坐',()=>this.app.slow.start('sit',p))+this.btn('散步',()=>this.app.slow.start('walk',p))+
-        this.btn('农庄',()=>onTopic('farm'))+this.btn('资料',()=>this.app.residents.open(p))+this.btn('返回',()=>onTopic('hello'))
-      if(page==='farm'){
-        const invite=this.btn('一起去农庄',()=>{
-          if(life.hero.flight)return this.show('下了楼梯再出发吧。')
-          this.app.slow.start('walk',p)
-          this.app.go({...farmEntry,type:'junction'})
-        },'strong')
-        const pass=farmMember(p)?'':this.btn(s.farmGuests.includes(p.id)?'取消常客':'设为常客',()=>{
-          const added=life.toggleFarmGuest(p)
-          this.app.save()
-          onTopic('farm')
-          this.app.toast(added?p.name+'可以随时来农庄了。':'以后再来农庄，要先邀请'+p.name+'。')
-        })
-        return invite+pass+this.btn('返回',()=>onTopic('more'))
+      if(page==='sale')return offers.map(o=>button(icon(o.k)+'卖一份'+title(o.k)+' · '+o.cost+' 币',()=>sale(o),'strong')).join('')+back()
+      if(page==='gift'){
+        const keys=gifts(),start=giftPage*4
+        return keys.slice(start,start+4).map(k=>button(icon(k)+title(k)+' × '+Number(s.bag[k]),()=>give(k))).join('')+
+          (keys.length>4?button('换一页',()=>{giftPage=(giftPage+1)%Math.ceil(keys.length/4);menu('gift')}):'')+back()
       }
-      const question=this.btn('聊聊近况',news)
-      if(page==='news')return this.go(byId[p.visit])+question+this.btn('返回',back)
-      return ask()+question+this.btn('更多',()=>onTopic('more'),'more')
+      if(page==='wish')return wish()+button('再想想',()=>menu('hello'))
+      if(page==='need')return (provider(w)?visit(provider(w)):'')+back()
+      if(page==='farm')return farm()
+      if(page==='more')return button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
+        button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
+        button('人物资料',()=>app.residents.open(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
+      return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
+        button(actionIcon('cash')+'销售',sell,'talk-main')+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main')+
+        button('送礼',offerGift)+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }
     const relation=p.profile?.details?.tie??p.profile?.tie
-    this.at(subject,()=>({title:p.name,detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,chat:page==='hello',resume,onTopic,html:para(esc(line))+actions(choices())}))
+    this.at(p,()=>({title:esc(p.name),detail:[relation,p.job].filter(Boolean).join(' · '),heart:s.hearts[p.id]||0,
+      chat:true,onTopic:menu,html:para(esc(line))+actions(choices())}))
+    if(invitation)invite(invitation)
   }
   weather(){
     const {s,life}=this
@@ -291,6 +336,7 @@ export class Panels{
   }
   help(){
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('黄箭头指着你。鼠标悬停或按住物件，名称会浮在它上方。金色轮廓勾出全貌，物件旁还有提示圈。轻点目标，走到跟前就能互动。点屋外的街道走出来。头顶的白色气泡显示当前动作。向右的三角表示正在赶路，旁边的图标表示打算做什么。点街坊的动作图标就能聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
+      head('和街坊、来客说话')+para('点人物走到身边，直接打字或选「聊天」。想卖东西就点「销售」，听完报价，再点想卖的那一份。点「喝茶」或「散步」，等对方答应后一起出发。对方还没说完时收起气泡，就会取消这次动作。')+
       head('街坊闲聊')+para('两人聊天时，点任一人头顶的三个点，就能听他们聊什么。点「加入聊天」，走到他们身边再选一句话接上。在「生活 → 街坊闲聊」里可以翻看话题、开关自动闲聊，或随机挑一对碰面的街坊聊聊。点「居民」选一个人，进「闲聊」就能读到他最近的对话。')+
       head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。从农庄南门往东走就到风谷集，可以买种子、卖收成。每季 12 天，初十有花车。')+actions(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       actions(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+

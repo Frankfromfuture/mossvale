@@ -450,7 +450,7 @@ export class Life {
       if(dest.steps)return dest
       const b=dest.type==='house'?rooms[dest.i].entry:dest
       if(dist(this.hero,closest(b.door||b))>((dest.type==='person'||dest.type==='visitor')?2.25:.95))return {type:'blocked'}
-      if(dest.type==='person')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)
+      if(dest.type==='person'||dest.type==='visitor')dest.yaw=Math.atan2(this.hero.y-dest.y,this.hero.x-dest.x)
       return dest
     }
     return null

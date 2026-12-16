@@ -556,8 +556,13 @@ export class View{
     const sz=Math.max(.49*DENSITY,.68*k)
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
-    const cast=life.speaker?[...life.people.filter(p=>p!==life.speaker),life.hero,life.speaker]:[...life.people,life.hero]
-    for(const p of [...life.visitors,...cast]){
+    const cast=[...life.visitors,...life.people,life.hero]
+    if(life.speaker){
+      const index=cast.indexOf(life.speaker)
+      if(index!==-1)cast.splice(index,1)
+      cast.push(life.speaker)
+    }
+    for(const p of cast){
       if(this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       // Keep the walker on its legal approach cell while sitting on a fixture.

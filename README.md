@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.6.1** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -43,7 +43,11 @@
 
 黄箭头标出你的位置。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
-点街坊头顶的动作图标，写一句话，点「发送」。想送礼、陪坐、散步或看资料，点「更多」。24 位街坊各有脾气和说话习惯。点「问心愿」，听街坊说说缺什么、为什么需要。点「聊聊近况」，能接着上次的话题往下聊。在线对话由 DeepSeek Flash 生成，关闭思考模式。离线版保留近况、心愿和送礼。
+点居民或来客，走到身边就能说话。可以直接打字，或点「聊天」问近况。点「销售」听报价，选好物品，等对方确认成交，铜币就会到账。点「喝茶」或「散步」，等对方答应再一起行动。收起气泡会取消尚未执行的动作。切换选项时，写到一半的话会留在输入框。
+
+每人每天买一份。来客挑自己想要的东西，比当天的收购价多给 3 枚铜币。居民按当天的收购价买心仪的物品或口粮。销售和送礼各算各的，帮忙办心愿时选「交给对方」。
+
+点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。在线自由交谈由 DeepSeek Flash 生成，离线版也可以聊近况、做买卖和结伴。
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
@@ -159,7 +163,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.6.1** · [Full changelog](CHANGELOG.md)
+Current version **0.7.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -190,7 +194,11 @@ Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机
 
 A yellow arrow marks your position. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
 
-Tap a resident’s activity icon, type a message and press 发送. Open 更多 to give a gift, sit together, take a walk or view their profile. All 24 residents have distinct personalities and voices. Tap 问心愿 to hear what someone needs and why, or 聊聊近况 to catch up where you left off. Online dialogue uses DeepSeek Flash with thinking disabled. Offline, you can still ask for news, help with wishes and give gifts.
+Tap a resident or visitor to walk over and talk. Type a message or choose 聊天 to ask how they are. Choose 销售 to hear an offer, then pick one item to sell. The payment goes through after the buyer answers. Select 喝茶 for tea or 散步 for a walk. Closing the bubble cancels a pending action. The message box keeps your draft as you browse options.
+
+Each character buys one item per day. Visitors pay three coins above the daily price for a specific item. Residents buy a favorite item or food at the daily price. Gifts and errands have their own dialogue choices.
+
+Choose 问心愿 to hear a resident’s request before you agree. DeepSeek Flash handles online free-form messages. Preset topics, trades and outings work offline.
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 

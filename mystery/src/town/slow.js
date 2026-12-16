@@ -126,11 +126,7 @@ export class SlowLife{
     const {ui,life,s}=this
     ui.push(()=>({title:act==='home'?'请朋友来家里':'想和谁一起？',badge:'heart',kind:'residents',
       html:grid([...life.people].sort((a,b)=>(s.hearts[b.id]||0)-(s.hearts[a.id]||0)||dist(a,life.hero)-dist(b,life.hero))
-        .map(p=>ui.row(p.name,p.job,'邀请',()=>{
-          if(act==='home')this.trip(act,p,byId.home)
-          else if(goal)this.trip(act,p,goal)
-          else this.start(act,p,seat)
-        },face(p))).join(''))}))
+        .map(p=>ui.row(p.name,p.job,'邀请',()=>ui.app.go(p,false,{act,goal:act==='home'?byId.home:goal||seat}),face(p))).join(''))}))
   }
   outings(){
     const {ui}=this
