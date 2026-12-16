@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.14** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.15** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -26,7 +26,9 @@
 
 名册里有 24 位居民和 32 位来客。点居民头像，选「编辑人物 → 日常」，就能从 46 种职业里挑选工作。点来客头像后直接选「编辑职业」。下拉框旁会显示工作地点、班次和日薪。
 
-每个人都有自己的钱包。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。晚饭后有人听唱片，有人去散步，夜里各自回家。
+每个人都有自己的钱包。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。午饭和晚饭错开吃，有人回家做饭，有人挑还有空位的餐馆。
+
+晚饭后，街坊和来客会按性格和喜好挑条路走走。沿街逛、去河边看灯、到公园歇脚，或去海滩吹风。路上碰见熟人，聊完接着走，到点各自回家。去蓝调小酒吧听唱片的人也会错开时间。
 
 在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从 16 处住所中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
 
@@ -76,7 +78,7 @@
 
 ## English
 
-Current version **0.7.14** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.15** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -101,6 +103,8 @@ The camera zooms in to 2× when you talk to a resident. Close the speech bubble 
 Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
 The directory also lists 32 visitors. Choose 编辑人物 → 日常 for a resident or 编辑职业 for a visitor to select one of 46 occupations and preview the workplace, shift and daily rate. Each person earns and spends their own coins. The 生活账本 tab shows work, groceries, meals and outings. Open 朋友 to see who they spend time with.
+
+Meal times vary. Some people cook at home, while others pick a restaurant with seats available. Visits to the jazz bar are staggered, too. Residents and visitors choose walks through the streets and parks, along the river or down on the beach. Their interests and personalities shape the route. They stop to rest, pick up the walk after a chat and head home at bedtime.
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from 16 homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 

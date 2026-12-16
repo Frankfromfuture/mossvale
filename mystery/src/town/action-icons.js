@@ -134,6 +134,7 @@ function purpose(life,p,to){
   if(trip)return trip.act==='walk'?'friends':rest[trip.act]?.[0]||'friends'
   if(!self){
     if(life.invite===p.id)return 'friends'
+    if(p.stroll)return p.phase==='fair'?'lantern':'pin'
     if(p.activity==='tour')return 'pin'
     const code=plannedIcon(p,p.activity,to,p.task)
     if(code!=='idle'&&code!=='walk')return code
@@ -155,6 +156,8 @@ export function action(life,p){
   if(p.walking||p.path?.length||p.flight){
     const to=hero?life.target:p.to
     const verb=p.flight?(p.flight.to>p.flight.from?'上楼':'下楼'):to?.name?'前往'+to.name:'走路'
+    if(!hero&&p.stroll&&!p.flight&&life.company?.person!==p)
+      return [purpose(life,p,to),to.name+' · '+p.task,true]
     return [purpose(life,p,to),verb,true]
   }
   if(p.lantern)return rest.lantern
@@ -163,6 +166,7 @@ export function action(life,p){
   if(hero)return ['idle','驻足']
   if(life.company?.person===p)return ['idle','和你在一起']
   if(life.invite===p.id)return ['wait','等你赴约']
+  if(p.stroll)return p.phase==='fair'?['lantern','驻足看河灯']:['sit','停下来歇脚']
   if(p.activity==='meet'&&!p.social)return ['wait','等朋友']
   if(p.to?.event&&events[p.to.kind])return events[p.to.kind]
   if(p.activity==='meet'&&p.to?.id==='inn')return ['sit','在门厅小聚']

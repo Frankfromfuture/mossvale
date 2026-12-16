@@ -2,10 +2,11 @@
 // The day planner is shared by the street, the profile and fast-forward.
 import {careers,interests,timeOffset} from '../../shared/town-special.mjs'
 import {residents,workLines} from '../../shared/town-residents.mjs'
-import {byId,objects,fields,gatherings,mod,clamp,dist,roomAt} from './world.js'
+import {byId,rooms,fields,gatherings,hash,mod,clamp,dist,roomAt} from './world.js'
 import {shopPrice,title,dateOf,farmDay,energy} from './farm.js'
 import {site} from './highland.js'
 import {menus} from './dining.js'
+import {habits,stroll} from './stroll.js'
 
 const pay={学生:18,退休:21,暂时休息:16,医生:36,旅店老板:35,站长:32,老师:30,调酒师:31,矿工:32,
   厨师:29,奶酪师:30,披萨师:29,烧烤师:31,守塔人:30,观星人:32,摄影师:29,磨坊主:30,面包师:27,
@@ -100,20 +101,27 @@ export function itinerary(s,p,wet){
   const home=byId[p.home],job=contract(p),meet=rendezvous(p,day,wet)
   const i=p.i+day,lag=(p.i%6)*6,offset=timeOffset(p.profile?.clock)
   const wake=clamp(354+lag+offset+(job.late?54:job.early?-36:0),288,meet.slot===0?408:468)
-  const rows=[]
+  const rows=[],seed=day*100+p.i,{likes,outgoing}=habits(p)
+  const stagger=(key,n)=>6*Math.floor(hash(seed,key)*n)
   const add=(t,kind,phase,place,task,atHome=false)=>rows.push({t,kind,phase,place,task,atHome})
   const duty=t=>add(t,'work','work',byId[p.work],p.workTask||workLines[p.i])
-  const free=t=>add(t,...leisure(s,p,day,wet))
+  const free=t=>{
+    const likes=p.profile?.likes
+    if(!wet&&likes&&(!p.profile.details||p.profile.details.likes)&&['散步','闲逛'].includes(likes[(day-1)%likes.length]))
+      rows.push({t,kind:'leisure',phase:'walk',...stroll(p,seed+17,byId[p.work])})
+    else add(t,...leisure(s,p,day,wet))
+  }
   const shop=t=>add(t,'shop','visit',byId[i%3?'shop':'bread'],i%3?'采购苹果':'采购面包')
   const sleep=t=>add(t,'sleep','home',home,'回家休息')
   add(0,'night','home',home,'在家休息')
   add(wake,'early','early',home,'在家吃早饭',true)
   add(wet&&meet.slot===1?552:meetingTime[meet.slot],'meet',wet?'rain':extra(p)?'visit':'play',meet.place,'和朋友'+meet.task)
   const start=meet.slot===0?552:wake+54
-  const noon=meet.slot===1?726:684+lag
+  const noon=meet.slot===1?708+stagger(1,9):666+stagger(1,11)
   if(job.late)free(start)
   else duty(start)
-  add(noon,'lunch','lunch',diner(p,day,0),'吃午饭')
+  const lunchHome=hash(seed,2)<(outgoing ? .16 : .32)
+  add(noon,'lunch','lunch',lunchHome?home:diner(p,day,0),lunchHome?'在家做午饭':'吃午饭',lunchHome)
   if(job.late){
     shop(meet.slot===2?906:noon+84)
     duty(meet.slot===2?1002:906+lag)
@@ -122,33 +130,74 @@ export function itinerary(s,p,wet){
       if(p.i===residents.length)free(noon+84)
       else duty(noon+84)
     }
-    shop(912+lag)
+    shop(900+stagger(3,9))
     if(meet.slot!==3)free(1008+lag)
   }
-  const supper=meet.slot===3?1140:1080+lag
-  add(supper,'dinner','dinner',i%3===0?home:diner(p,day,1),i%3===0?'在家吃晚饭':'吃晚饭',i%3===0)
+  const supper=meet.slot===3?1128+stagger(4,8):1068+stagger(4,14)
+  const cook=hash(seed,5)<(/烘焙|做饭|厨师|面包师/.test(likes) ? .76 : outgoing ? .32 : .55)
+  const dinner=cook?home:diner(p,day,1)
+  add(supper,'dinner','dinner',dinner,cook?'在家做晚饭':'吃晚饭',cook)
+  const evening=supper+72+stagger(6,4)
+  const bedtime=job.late?1332+lag:clamp(1296+stagger(7,10)+offset,1272,1362)
+  const walkAt=(t,from)=>rows.push({t,kind:'evening',phase:s.festival?'fair':'walk',...stroll(p,seed,from,s.festival)})
   if(job.late)duty(supper+84)
-  else if(s.festival&&!wet)add(1218,'evening','fair',objects[0],'参加河灯会')
-  else if(meet.slot===3)free(1218)
-  else if(!wet&&i%3===1)add(1182+lag,'evening','visit',byId.bluehour,'听爵士唱片')
-  else add(1182+lag,'evening',wet?'rain':'walk',wet?byId.tea:objects[0],wet?'听雨喝茶':'在喷泉边散步')
-  sleep(job.late?1332+lag:clamp(1296+lag+offset,1272,1362))
+  else if(wet){
+    const k=Math.floor(hash(seed,8)*indoor.length)
+    add(evening,'evening','rain',byId[indoor[k]],pastimes[k])
+  }else if(s.festival)walkAt(evening,dinner)
+  else if(meet.slot===3)free(evening)
+  else{
+    const jazz=hash(seed,9)<(/音乐|爵士|乐手/.test(likes) ? .64 : outgoing ? .31 : .09)
+    const leave=evening+48+stagger(10,4)
+    if(jazz&&leave+36<=bedtime){
+      add(evening,'evening','visit',byId.bluehour,'听爵士唱片')
+      walkAt(leave,byId.bluehour)
+    }else walkAt(evening,dinner)
+  }
+  sleep(bedtime)
   rows.sort((a,b)=>a.t-b.t)
   const end=rows[rows.findLastIndex(r=>r.kind==='work')+1].t
   return p.agenda={day,wet,festival:s.festival,rows,end,meet,job}
 }
-export function current(s,p,wet){
+// Decide when leaving, counting people on the way as well as those seated.
+// Hold the choice until the next activity so two diners never chase a vacancy.
+function reserve(s,p,row,people){
+  const home=byId[p.home],b=p.book
+  const busy=new Map()
+  const load=place=>{
+    if(!busy.has(place))busy.set(place,people.filter(q=>q!==p&&
+      (q.to===place||place===byId.bluehour&&q.work===place.id)).length)
+    return busy.get(place)
+  }
+  const space=place=>load(place)<Math.min(6,rooms[place.i].seats.length-2)
+  if(row.kind==='evening'&&row.place.type==='house'&&!space(row.place)){
+    if(row.phase==='rain')return {place:home,task:'在家听雨'}
+    return {phase:'walk',...stroll(p,farmDay(s)*100+p.i,p)}
+  }
+  if(!['lunch','dinner'].includes(row.kind))return
+  const done=b.done[row.kind]
+  if(done?.shop)return {place:byId[done.shop],atHome:done.home,cheap:done.cheap,task:done.task}
+  if(row.atHome)return
+  const affordable=place=>dishes[place.id].some(k=>shopPrice(s,k)<=b.coins)
+  const cheap=!affordable(row.place)
+  if(cheap&&!count(b)&&affordable(byId.bread)&&space(byId.bread))
+    return {place:byId.bread,cheap:true,task:'买个面包吃'}
+  if(!cheap){
+    const options=restaurants.map(id=>byId[id]).filter(place=>space(place)&&affordable(place))
+    const score=place=>dist(p,place)+load(place)*12-(place===row.place?25:0)
+    const choice=options.sort((a,b)=>score(a)-score(b))[0]
+    if(choice&&dist(p,choice)<112)return {place:choice}
+  }
+  return {place:home,atHome:true,cheap,task:row.kind==='lunch'?'在家做午饭':'在家做晚饭'}
+}
+export function current(s,p,wet,people){
   const a=itinerary(s,p,wet),t=mod(s.minutes,1440)
   const row=a.rows.findLast(r=>r.t<=t)
-  // A lean purse changes both the destination and the meal, before setting off.
-  if((row.kind==='dinner'||row.kind==='lunch')&&p.book&&!row.atHome){
-    const b=p.book,done=b.done[row.kind]
-    const cheap=done?done.cheap:b.coins<Math.min(...dishes[row.place.id].map(k=>shopPrice(s,k)))
-    if(cheap){
-      const home=done?done.home:count(b)>0||b.coins<shopPrice(s,'bread')
-      return {...row,place:byId[home?p.home:'bread'],atHome:home,cheap:true,task:home?'回家吃点东西':'买个面包吃'}
-    }
+  if(people&&!row.settled){
+    Object.assign(row,reserve(s,p,row,people))
+    row.settled=true
   }
+  if(row.kind==='shop'&&p.book?.done.shop&&!row.packed)Object.assign(row,{packed:true,place:byId[p.home],task:'收拾食材'})
   return row
 }
 
@@ -160,16 +209,19 @@ function consume(b){
 function meal(s,p,kind){
   const b=p.book,shop=p.to.id,label={early:'早饭',lunch:'午饭',dinner:'晚饭'}[kind]
   const home=p.atHome
-  b.done[kind]={home,cheap:p.cheap}
+  b.done[kind]={home,cheap:p.cheap,shop,task:p.task}
   const list=home?[]:dishes[shop]||[]
   const choice=list.filter(k=>shopPrice(s,k)<=b.coins)
   const ordered=choice.length?choice[(p.i+b.day)%choice.length]:null
-  const cost=ordered?shopPrice(s,ordered):0
-  const k=ordered||consume(b)
+  // Use the cupboard first. Pay for fresh ingredients only if it is empty.
+  const ingredient=home&&kind!=='early'&&!count(b)&&b.coins>=shopPrice(s,'apple')?'apple':null
+  const bought=ordered||ingredient,cost=bought?shopPrice(s,bought):0
+  const k=bought||consume(b)
   p.mealProp=k?(k==='soup'?'cup':'loaf'):null
   if(k)b.full=Math.min(100,b.full+19+(energy[k]||4))
   else b.mood=Math.max(0,b.mood-12)
-  postEntry(p,s.minutes,label+' · '+(k?title(k):'没吃上')+' · '+p.to.name,-cost)
+  const cooked=home&&kind!=='early'&&({bread:'烤面包',apple:'烤苹果',turnip:'萝卜汤'})[k]
+  postEntry(p,s.minutes,label+' · '+(cooked?'自制'+cooked:k?title(k):'没吃上')+' · '+p.to.name,-cost)
 }
 function groceries(s,p){
   const b=p.book,k=p.to.id==='shop'?'apple':'bread'

@@ -3,6 +3,7 @@ import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
+import {nextStop} from './stroll.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
 import {farmEntry,resurvey,site,inFarm} from './highland.js'
 import {smallTalk,endChat} from './smalltalk.js'
@@ -241,7 +242,7 @@ export class Life {
     remember(this,p,'wish');this.s.favours[p.id]=2;this.bond(p,3)
     const n=jobsDone(this.s)
     this.record('帮'+p.name+'找到了'+title(p.want)+'，收到 12 枚铜币。')
-    if(n===6){this.s.festival=true;this.record('河灯会筹备好了。晴朗的傍晚六点，大家在喷泉边碰头。')}
+    if(n===6){this.s.festival=true;this.record('河灯会筹备好了。晴天傍晚六点亮灯，晚饭后沿两岸走走吧。')}
     return true
   }
   time(n){
@@ -319,20 +320,23 @@ export class Life {
       }
       if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
       const spot=p.outing?.spot
-      const {phase,task,place:goal,kind,atHome,cheap}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet)
+      const {phase,task,place:goal,kind,atHome,cheap,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet,this.townsfolk)
       if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
       p.mealProp=null;p.atHome=atHome;p.cheap=cheap
       p.activity=kind;p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
-      this.go(p,goal)
+      this.go(p,goal,stroll)
     }
   }
-  go(p,dest){
+  go(p,dest,stroll){
     endChat(this,p)
+    p.stroll=stroll?{...stroll,leg:0}:null
     const to=dest.door||dest
     const enter=dest.type==='house'
     const angle=this.r()*Math.PI*2,r=.52+this.r()*1.12
     p.to=dest;p.wait=0
-    if(dest.event){
+    if(p.stroll){
+      p.to=p.destination=nextStop(this,p,true)
+    }else if(dest.event){
       const side=p.outing?.index??(mod(p.i-(day(this.s)-1)*5,6)<3?0:1)
       p.destination=dest.event.seats[side]
     }else if(enter){
@@ -430,6 +434,17 @@ export class Life {
       }
       p.inside=!!roomAt(p)
       attend(this,p,present)
+      // Consume only the time left after arrival. Conversations pause both
+      // the route and the stop timer. The next agenda row ends the walk.
+      while(p.stroll&&(p.wait-=present)<=0){
+        const left=-p.wait
+        p.to=p.destination=nextStop(this,p)
+        pathTo(p,p.destination,0,true)
+        p.pace=p.stroll.pace
+        present=walk(p,left*p.pace/1.6)/p.pace*1.6
+        if(p.path.length)break
+        p.walking=false
+      }
     }
     wander(this,sim,walk)
   }
