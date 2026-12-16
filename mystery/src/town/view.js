@@ -17,7 +17,7 @@ import {Weather,gust} from './weather.js'
 import {washing} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
-import {StreetLamps,lamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
+import {StreetLamps,riversideLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
@@ -255,10 +255,12 @@ export class View{
   mixLight(light,dirty){
     const {alpha,dual}=light
     if(dirty||this.lightAlpha!==alpha&&dual){
-      const start=this.beginLight,end=this.endLight
-      if(!dual||!alpha)bakedPix.set(start)
-      else if(alpha===256)bakedPix.set(end)
-      else for(let i=0;i<bakedPix.length;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
+      if(dual){
+        const start=this.beginLight,end=this.endLight
+        if(!alpha)bakedPix.set(start)
+        else if(alpha===256)bakedPix.set(end)
+        else for(let i=0;i<bakedPix.length;i++)bakedPix[i]=blendPixel(start[i],end[i],alpha)
+      }
       this.lightAlpha=alpha
       // Wind shifts source pixels after the static pass. Keep their colour
       // in step with the branches that remain in place.
@@ -266,12 +268,15 @@ export class View{
         pixels[j+3]=bakedPix[pixels[j]+pixels[j+1]*W]
       }
     }
-    pix.set(bakedPix);zb.set(bakedZ)
+    pix.set(bakedPix)
+    // A fresh street pass already restored depth for shading.
+    if(!dirty)zb.set(bakedZ)
   }
   sample(life,light){
     const s=life.s
     const a=this.art,k=this.scale,{noon,wet,sky,dual,a:first,b:last}=light
-    const lo=this.beginLight,hi=this.endLight
+    // When both light samples agree, pan the finished colours directly.
+    const lo=dual?this.beginLight:bakedPix,hi=this.endLight
     const room=this.openRoom,plane=this.plane,deck=plane?.art,b=room?.house,lift=plane?.z||0
     if(room)this.shell??=new Uint32Array(W*H)
     const step=factor/k
@@ -418,6 +423,7 @@ export class View{
         (!patch||x<patch[0]||y<patch[1]||x>=patch[2]||y>=patch[3])
       retained=[dx,dy,keep]
       if(offset)for(const buffer of [lo,hi,tag,heights,material,focus,floor,air.inside,E.kinds,E.staticShadow]){
+        if(buffer===hi&&!dual)continue
         buffer.copyWithin(Math.max(0,-offset),Math.max(0,offset))
       }
       if(offset&&room&&!changing)shell.copyWithin(Math.max(0,-offset),Math.max(0,offset))
@@ -436,27 +442,30 @@ export class View{
     }
     // The camera changes the depth origin. Compute it from the original
     // height, never by adding frame-to-frame deltas to a rounded depth.
-    const depthRects=retained&&!dy?fresh:[[0,0,W,H]]
+    const depthRects=retained&&!dy?fresh:[[0,0,W,H]],depthScale=k/SIN
     for(const [left,top,right,bottom] of depthRects)for(let y=top;y<bottom;y++){
       const base=(y+.5-OY)*E.GRADIENT_Y
       for(let x=left,i=y*W+left;x<right;x++,i++){
-        const z=heights[i],depth=z< -90?-1e9:base+z*k/SIN
+        const z=heights[i],depth=z< -90?-1e9:base+z*depthScale
         bakedZ[i]=depth;groundZ[i]=floor[i]?depth:-1e9
       }
     }
-    this.outskirts.measure()
+    let measureBlur=!retained||this.outskirts.first<=this.outskirts.last
     if(retained)this.wind.retain(...retained,changing||relight)
     zb.set(bakedZ)
     for(const rect of fresh){
       const [left,top,right,bottom]=rect
       for(let y=top;y<bottom;y++)for(let x=left,i=left+y*W;x<right;x++,i++){
         E.kinds[i]=1
+        if(focus[i])measureBlur=true
         const m=material[i],mat=m&127
         if((mat===3&&tag[i]<TREE)||mat===8){
           this.wind.seed(i,x,y,Math.floor((x+phaseX)*step),Math.floor((y+phaseY)*step),heights[i],k,mat,m&SHADED,first.night,sky)
         }
       }
     }
+    // A sharp viewport stays sharp until an incoming strip reaches the edge.
+    if(measureBlur)this.outskirts.measure()
     // Only newly exposed strips need shading. Both endpoints reuse the same
     // depth, outlines and geometry, so moving people never enter the blend.
     const bake=(buffer,{night,wet,sky},next)=>{
@@ -647,20 +656,9 @@ export class View{
         }
       }
     }
-    for(const o of lamps){
-      if(o.group==='porch'&&this.openRoom?.house.id==='farmstead')continue
-      const z=o.z??2.8,q=this.project(o.x,o.y,z),range=k*44
-      if(q.sx< -range||q.sx>W+range||q.sy< -range||q.sy>H+range)continue
-      const intensity=lampStrength(s,o,night)
-      if(!intensity)continue
-      const power=intensity*(o.power??1)
-      if(night)lampReflection(this,o,tick,night*power)
-      const radius=(o.bulb??.33)*k*Math.sqrt(intensity)
-      E.sphere((o.x-this.cx)*k,(o.y-this.cy)*k,z*k,radius,o.group==='garden'?[246,190,97]:[255,223,112],'gloss')
-      const x=Math.round(q.sx),y=Math.round(q.sy)
-      // Include the near corner of the glass and the pixel rounding of the depth map.
-      if(inFrame(x,y)&&zb[x+y*W]<=q.d+(o.bulb?o.bulb*1.55+.23:.52)*k)
-        glow(x,y,Math.ceil(k*(o.halo??14)),1.16*power)
+    if(night)for(const o of riversideLamps){
+      const f=lampStrength(s,o,night)
+      if(f)lampReflection(this,o,tick,night*f*(o.power??1))
     }
     if(s.festival&&night>.08){
       const flame=fadeBetween(.08,.26,night)
@@ -698,9 +696,7 @@ export class View{
     if(!session)this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
-      const x=OX+(u-this.art.ox-(this.cx-this.cy)*X)*k/factor
-      const y=OY+(v-this.art.oy-(this.cx+this.cy)*X*.5)*k/factor
-      const ix=Math.round(x),iy=Math.round(y)
+      const ix=Math.round(u/this.cache.step)-this.cache.x,iy=Math.round(v/this.cache.step)-this.cache.y
       if(inFrame(ix,iy)&&this.tag[ix+iy*W]===i+1&&this.heights[ix+iy*W]<3.3)
         glow(ix,iy,Math.ceil(k*10),night*.55)
     }

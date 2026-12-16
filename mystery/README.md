@@ -1,12 +1,12 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.39.1** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.39.2** · [完整版本记录](../CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
 清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
-入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。
+入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。沿路走动时，灯光稳稳地落在灯柱上，河里的倒影随水波晃动。
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -60,11 +60,11 @@
 
 ## English
 
-Current version **0.39.1** · [Full changelog](../CHANGELOG.md)
+Current version **0.39.2** · [Full changelog](../CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
-At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths.
+At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. As you walk, the lamps stay steady while their reflections ripple in the river.
 
 Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 

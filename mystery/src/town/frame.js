@@ -19,7 +19,14 @@ export function resizeViewport(wide){
   // Fit up to three samples in the same distant cell, each covering a whole
   // number of device pixels. Retain the lighter grid on touch screens so
   // walking does not require moving 2.25 times as many pixels per frame.
-  const pixel=wide&&!matchMedia('(pointer: coarse)').matches?Math.min(pitch/2,Math.ceil(pitch/3)):pitch/2
+  const touch=matchMedia('(pointer: coarse)').matches
+  let pixel=wide&&!touch?Math.min(pitch/2,Math.ceil(pitch/3)):pitch/2
+  // Budget the software canvas on smaller phones. Keep the same world
+  // pitch, pointer mapping and CSS controls, and never rescale mid-walk.
+  if(touch&&(navigator.hardwareConcurrency<=4||navigator.deviceMemory<=4)){
+    const target=Math.ceil(dpr*Math.sqrt(w*h/200000))
+    pixel=Math.max(pixel,Math.min(pitch*.75,target))
+  }
   DENSITY=pitch/pixel
   const cols=2*Math.ceil(w*dpr/(2*pixel)),rows=2*Math.ceil(h*dpr/(2*pixel))
   const changed=resizeFrame(cols,rows)

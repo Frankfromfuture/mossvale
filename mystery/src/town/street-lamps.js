@@ -1,4 +1,4 @@
-import {W,pix,rgb,ground} from './vendor/engine.js'
+import {W,S,pix,rgb,ground} from './vendor/engine.js'
 import {clamp,houses,mod,objects,hash} from './world.js'
 import {blendPixel} from './raster.js'
 import {fadeBetween} from './daylight.js'
@@ -9,7 +9,7 @@ import {farmGate,pathLights} from './highland.js'
 // the depth-tested glass. Decorative posts never consume a saved object ID.
 const farmhouse=houses.find(b=>b.id==='farmstead')
 const porch=[-1,1].map(side=>({x:farmhouse.x+side*1.08,y:farmhouse.y+farmhouse.d/2+.21,z:2.04}))
-export const lamps=objects.filter(o=>o.kind==='lamp')
+const lamps=objects.filter(o=>o.kind==='lamp')
 function group(key,points,z,bulb,halo,power,spread=1){
   for(const p of points)lamps.push({kind:'lamp',id:key+'-'+p.x+'-'+p.y,i:lamps.length+500,
     x:p.x,y:p.y,z:p.z??z,bulb,halo,power,spread,group:key})
@@ -21,12 +21,14 @@ group('entrance',farmGate,2.94,.47,19,1.12,1.22)
 group('porch',porch,2.04,.22,10,.68,.67)
 group('garden',pathLights,1.03,.205,10,.51,.62)
 
+// River glints are animated; their sources belong to the static scenery.
+export const riversideLamps=lamps.filter(p=>p.y>=5&&p.y<=13)
 const opening={bluehour:11,fondue:10,pizzeria:10,quaygrill:10,bread:5,cafe:7,fish:6,inn:0,station:5,beacon:0,clinic:6,bath:9}
 const closing={bluehour:24,fondue:22,pizzeria:22,quaygrill:23,bread:21.25,cafe:22,fish:21.5,inn:24,station:22,beacon:24,clinic:21,bath:22.5,books:21.5,shop:21.5,stars:23}
 const limit=x=>clamp(x,0,1)
 export function lampStrength(s,o,night){
   if(s.lamps[o.id]!=null)return +s.lamps[o.id]
-  const start=o.group==='entrance'?.16:.17+.09*hash(o.x*10,o.y*10)
+  const start=o.start??(.17+.09*hash(o.x*10,o.y*10))
   return fadeBetween(start,start+.19,night)
 }
 export const shuttersOpen=h=>h>=8&&h<20
@@ -87,8 +89,8 @@ function windowLight(v,p,rect){
     }
   }
 }
-function pool(v,p,rect,wet){
-  const k=v.scale,{sx,sy}=v.project(p.x,p.y)
+function pool(v,p,rect,wet,at=v.project(p.x,p.y)){
+  const k=v.scale,{sx,sy}=at
   const win=p.kind!=='lamp'
   const size=p.spread??1
   const r=k*size*(win?19:wet?29:24),length=wet?45*k*size:r*.5
@@ -138,8 +140,40 @@ function signSpill(v,b,rect,night,wet){
     }
   }
 }
+// A lamp, its halo and its pavement pool must use the very same pixel
+// origin as the post, even when just one edge of the viewport is repainted.
+// Check the static atlas once, not the live depth of a walker or a leaf.
+function source(art,p){
+  const z=p.z??2.8,[u,v]=art.at(p.x,p.y,z),base=art.at(p.x,p.y)[1]
+  const surface=art.z[Math.floor(u)+Math.floor(v)*art.w]
+  return {...p,u,v,base,visible:surface<=z+Math.max(.4,(p.bulb??.33)*1.25),
+    z,bulb:p.bulb??.33,halo:p.halo??14,power:p.power??1,
+    start:p.group==='entrance'?.16:.17+.09*hash(p.x*10,p.y*10)}
+}
+function lightGlass(view,p,sx,sy,rect,intensity){
+  const [left,top,right,bottom]=rect,k=view.scale,r=p.halo*k
+  if(sx+r<left||sy+r<top||sx-r>=right||sy-r>=bottom)return
+  // Keep the bronze grille and the rim of the glass visible at night.
+  const garden=p.group==='garden',core=Math.max(1.1,p.bulb*k*S*.78)
+  const warm=garden?rgb(248,187,83):rgb(255,219,108)
+  const power=intensity*p.power
+  for(let y=Math.max(top,Math.floor(sy-r));y<Math.min(bottom,sy+r);y++){
+    const dy=y+.5-sy
+    for(let x=Math.max(left,Math.floor(sx-r));x<Math.min(right,sx+r);x++){
+      const dx=x+.5-sx,i=y*W+x,d2=dx*dx+dy*dy
+      if(d2>=r*r||view.air.inside[i]||view.heights[i]>p.z+1.1)continue
+      const d=Math.sqrt(d2),halo=(1-d/r)*power
+      let c=pix[i]
+      if(d<core+.5&&Math.abs(view.heights[i]-p.z)<.68)
+        c=blendPixel(c,warm,Math.round(164*intensity*limit(core+.5-d)))
+      pix[i]=rgb((c&255)+halo*134,(c>>8&255)+halo*84,(c>>16&255)+halo*26)
+    }
+  }
+}
+
 export class StreetLamps{
   constructor(art){
+    this.sources=lamps.map(p=>source(art,p))
     this.windows=art.windows.map(p=>({...p,from:0,to:0}))
     this.list=[]
     this.changed=[]
@@ -185,9 +219,19 @@ export class StreetLamps{
       if(p.level===0&&p.z<3)pool(v,p,rect,wet)
     }
     if(night>.04)for(const b of signs)if(b!==v.openRoom?.house)signSpill(v,b,rect,night,wet)
-    if(night)for(const p of lamps){
-      const f=night*lampStrength(s,p,night)*(p.power??1)
-      if(f&&(p.group!=='porch'||v.openRoom?.house!==farmhouse))pool(v,{...p,f},rect,wet)
+    const {x,y,step}=v.cache
+    for(const p of this.sources){
+      if(p.group==='porch'&&v.openRoom?.house===farmhouse)continue
+      const sx=p.u/step-x,sy=p.v/step-y,base=p.base/step-y
+      const margin=36*v.scale
+      if(sx+margin<rect[0]||sx-margin>=rect[2]||base+margin*1.6<rect[1]||sy-margin>=rect[3])continue
+      const intensity=lampStrength(s,p,night)
+      if(!intensity)continue
+      if(night){
+        p.f=night*intensity*p.power
+        pool(v,p,rect,wet,{sx,sy:base})
+      }
+      if(p.visible)lightGlass(v,p,sx,sy,rect,intensity)
     }
   }
 }
