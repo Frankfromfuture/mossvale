@@ -65,7 +65,8 @@ function tree(A,{x,y,h=3.9,kind}){
       if(j<6)A.line([x,y,h*.24],[u,v,z],timber,3)
       A.tuft(u,v,z,s*(.41+A.r()*.41),tint(c,.82+.37*t+A.r()*.14),.96)
       if(kind==='blossom')A.tuft(u-.21,v+.26,z+.36,.21,A.pick([cream,0xffcec4,0xffb8a3]),.78,.68)
-      if(kind==='apple')A.tuft(u+.37,v+.38,z+.24,.136,red,.25)
+      // Keep the small leaf tufts and the map's seeded drawing sequence.
+      if(kind==='apple')A.tuft(u+.37,v+.38,z+.24,.136,tint(c,.85+.26*t),.25)
     }
   }
   A.id=tag

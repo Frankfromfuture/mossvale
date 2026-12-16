@@ -1,3 +1,4 @@
+import {fruitSpurs,inLeaves} from './fruit.js'
 import * as E from './vendor/engine.js'
 import {fadeBetween} from './daylight.js'
 import {mix} from './raster.js'
@@ -44,8 +45,14 @@ export function farmScene(view,s,t,night){
         for(const v of [-1,1])dot(x+.09*v,y,.86,.137,0x739b2e)
         dot(x-.09,y+.18,.74,.077,white)
       }else{
-        for(let j=0;j<3;j++)dot(x+shift+.14*(j-1),y+.07,h-j%2*.19,.152,c.tint)
-        dot(x+shift,y,h+.13,.09,0x97c748)
+        // Stagger ripe clusters down the stem and tuck each under a leaf.
+        const r=c.key==='tomato'?.137:c.key==='berry'?.098:.077
+        for(let j=0;j<3;j++){
+          const side=(i+j)%2?1:-1,u=x+shift+side*(j===0?.07:.145),v=y+.05*(j-1)
+          const z=h-.06-j*.18
+          dot(u,v,z,r,c.tint)
+          dot(u+.065-side*.044,v+.069,z+r,.096,j===1?0x58842d:0x86aa37,'rough')
+        }
       }
     }else if(a>.55&&!grain)dot(x+shift,y,h,.115,0xfff3bf)
   }
@@ -110,9 +117,8 @@ export function farmScene(view,s,t,night){
         dot(u,v,h,.084,straw);dot(u,v,h+.086,.061,white)
       }
     }else if(id==='orchard'){
-      for(let j=0;j<12;j++){
-        const u=x+Math.sin(j*2.4),v=y+Math.cos(j*2.4),h=2.76+.67*Math.sin(j*3.6)
-        if(f.stock[id]||season==='春')dot(u+.59,v+.71,h+.38,f.stock[id]?.18:.1,f.stock[id]?red:0xffd3b3)
+      if(f.stock[id]||season==='春'){
+        for(const spot of fruitSpurs(view.art,o))inLeaves(view,E,spot,!f.stock[id])
       }
     }else if(id==='press'){
       for(let j=0;j<2;j++)if(f.crates[j])dot(x+j*1.16-.58,y+.72,1.24,.14,straw)

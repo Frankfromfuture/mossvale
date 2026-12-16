@@ -368,7 +368,14 @@ export const trees=[]
 // Keep the original planting survey independent of the new northern roads.
 // Run the seeded survey against its original lots before clearing the
 // new beach. Otherwise moving a single building reshuffles distant trees.
-const oldPlaces=places.filter(p=>p.y>=-61).map(p=>p===byId.shellshop?{...p,...eastBeach}:p)
+const oldPlaces=places.filter(p=>p.y>=-61).map(p=>{
+  if(p===byId.shellshop)return {...p,...eastBeach}
+  if(p===objects[11]){
+    const q=districtPoint(fixtures[11][2],fixtures[11][3])
+    return {...p,...survey(q.x,q.y)}
+  }
+  return p
+})
 const plantedFields=fields.map(g=>g.id==='cricket'?{...g,...survey(lot(-29),lot(-21))}:g)
 const rng=random(807)
 for(let i=0;i<9600;i++){

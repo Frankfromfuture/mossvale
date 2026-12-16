@@ -63,11 +63,25 @@ function glow(x,y,r,strength=1){
 // covered surfaces. Fade the obstructing storeys as a whole so a court
 // edge never cuts a straight hole through a neighbouring facade.
 function courtOccluders(art,match){
-  if(!match?.bounds)return null
+  if(!match?.bounds&&match?.id!=='orchard')return null
   if(!match.occluders){
     const ids=match.occluders=new Set()
-    const target=art.targets[401+match.game.i]
-    if(target)for(const index of target.covered.keys())ids.add(art.tag[index])
+    if(match.id==='orchard'){
+      // A fruit tree has no floor polygon. Sample the player's real lane
+      // from shoes to head once, including the space in front for the basket.
+      const {game,lane}=match
+      for(let x=-3;x<=3;x+=.25){
+        const u=game.x+lane.x+x*lane.dx,v=game.y+lane.y+x*lane.dy
+        for(const [offset,z] of [[0,.2],[.38,1.08],[0,1.8]]){
+          const [a,b]=art.at(u+offset,v+offset,z)
+          const j=Math.floor(b)*art.w+Math.floor(a)
+          if(art.z[j]>z+.1)ids.add(art.tag[j])
+        }
+      }
+    }else{
+      const target=art.targets[401+match.game.i]
+      if(target)for(const index of target.covered.keys())ids.add(art.tag[index])
+    }
   }
   return match.occluders
 }
@@ -312,7 +326,8 @@ export class View{
     this.nap=nap
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
-    const key=[k,light.key,this.game?.bounds?this.game.id:null,switches,closed,nap].join('/')
+    const venue=this.game?.id==='orchard'?this.game.game.fixture.id:this.game?.bounds?this.game.id:null
+    const key=[k,light.key,venue,switches,closed,nap].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)

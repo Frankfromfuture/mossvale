@@ -1,3 +1,4 @@
+import {fruitSpurs,inLeaves} from './fruit.js'
 import {clamp,stream,canWalk} from './world.js'
 import {arc,lerp,red,teal,gold,white,wood,dark,screenAxis} from './court.js'
 
@@ -85,24 +86,25 @@ function pickingLane(g){
   return best
 }
 const basketAt=(lane,x,z)=>[lane.x+x*lane.dx+.38,lane.y+x*lane.dy+.38,z]
-const branches=[[-1.14,2.74],[-.54,3.28],[.16,2.59],[.75,3.47],[1.24,2.63]]
-function fruit(a,p,bad){
-  a.ball(p,.23,bad?0x88bb39:red,true)
-  a.line([p[0],p[1],p[2]+.17],[p[0]+.1,p[1],p[2]+.37],.036,wood)
-  a.ball([p[0]+.16,p[1],p[2]+.32],.079,0x549346)
+function fruit(a,p,bad,r=.181){
+  a.ball(p,r,bad?0x8eb83b:0xd94a2c)
+  a.line([p[0],p[1],p[2]+r*.78],[p[0]+.061,p[1],p[2]+r+.079],.024,wood)
+  a.ball([p[0]+.1,p[1],p[2]+r+.05],.057,0x54823b)
 }
 function orchard(a,s){
   const lane=s?.lane
   const aim=s?basketAt(lane,s.goal,1.08):null
-  const picked=s?clamp(Math.round(s.goal/1.33)+2,0,4):-1
-  for(const [i,[x,h]] of branches.entries()){
-    const p=screenAxis(x,1.02,h)
-    if(i===picked&&!s.over){
-      const u=clamp(s.t/(1.31-s.turn*.031),0,1)
-      // An apple falls from its branch into the open lane in front of the trunk.
-      fruit(a,arc(p,aim,u,(h-1.08)*.25),s.bad)
-    }else fruit(a,p,false)
-    if(!s)a.target(p,.42)
+  const spurs=fruitSpurs(a.view.art,a.g.fixture)
+  const dropping=s?.started&&!s.over
+  const picked=dropping?Math.round(clamp(s.goal/6+.5,0,1)*(spurs.length-1)):-1
+  for(const [i,spot] of spurs.entries()){
+    if(i!==picked)inLeaves(a.view,a.engine,spot)
+  }
+  if(dropping){
+    // Only a detached apple leaves the crown. Its first frame and its
+    // landing share the map's depth projection with the branch and basket.
+    const p=spurs[picked]?.p??[0,0,3.2],u=clamp(s.t/(1.31-s.turn*.031),0,1)
+    fruit(a,arc(p,aim,u,(p[2]-aim[2])*.25),s.bad,lerp(.134,.181,Math.min(1,u*6)))
   }
   const x=s?.x??0
   const squash=s?.caught?Math.sin(clamp((s.age-s.caught)/.31,0,1)*Math.PI):0
