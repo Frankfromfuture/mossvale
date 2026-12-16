@@ -1,7 +1,7 @@
 import {capacity} from './farm.js'
 import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
-import {byId,objects,games,mod} from './world.js'
+import {byId,objects,games,playSites,mod} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
 
@@ -187,10 +187,10 @@ export class TownUI extends Panels{
     const {life,s}=this
     this.push(()=>{
       let description='',a=''
-      const nearGame=id=>{
-        const g=games.find(g=>g.id===id)
+      const nearGame=()=>{
+        const g=playSites.get(o)
         description=g.help
-        a+=this.btn('玩'+g.name,()=>this.challenge({...g,x:o.x,y:o.y}),'strong')
+        a+=this.btn('玩'+g.name,()=>this.challenge(g),'strong')
       }
       const harvest=(key,label,n=1)=>{
         description='每天可以来取一次。'
@@ -209,7 +209,7 @@ export class TownUI extends Panels{
           description='遮阳伞下有两把空椅子，正好能看清海上的浮标。'
           a+=this.btn('躺着看云',()=>this.app.slow.start('nap'))+this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')})+this.go(games[5],'去打沙滩板球')
           break
-        case 'apple':harvest('apple','摘苹果',2);nearGame('orchard');break
+        case 'apple':harvest('apple','摘苹果',2);nearGame();break
         case 'rack':harvest('wood','拾边角料',2);break
         case 'wild':harvest('flower','采花');break
         case 'herb':harvest('herb','采薄荷');break
@@ -261,9 +261,9 @@ export class TownUI extends Panels{
           description='阿团在路边伸了个懒腰，蹭了蹭你的裤腿。'
           a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return '阿团钻进花丛，又叼着一枝花跑回来。'})
           a+=this.deal('喂一条鱼',{fish:1},{shell:2});break
-        case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame('angle');break
-        case 'bell':nearGame('chime');break
-        case 'ferry':nearGame('slalom');a+=this.travel(o,ferry);break
+        case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame();break
+        case 'bell':nearGame();break
+        case 'ferry':nearGame();a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
         case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','seed','wheat']:['fish','shell']);break
       }

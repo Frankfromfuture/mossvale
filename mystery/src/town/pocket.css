@@ -24,7 +24,7 @@
 
 /* Scale the panels, not the canvas or the screen coordinates of a speech tail. */
 .hud-clock,.hud-tools,.controls,.dialog.wood,#speech>.caption,#speech>.words,
-#indoors.wood,#camera-bar.wood,#mini .wood,#mini>#scales{zoom:var(--ui-scale)}
+#indoors.wood,#camera-bar.wood{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
 #hover,#toast{font-size:14px}
 
@@ -59,7 +59,6 @@
 #scales{flex:1;justify-content:space-evenly;border-radius:24px;background:transparent;box-shadow:none;padding:0;color:var(--deep);font:700 14px/1.1 var(--ui)}
 #scales button{min-width:54px;padding:3px 6px;height:44px;flex:1;clip-path:none;border-radius:22px;gap:2px;white-space:nowrap}
 #scales [aria-pressed=true]{color:white;background:var(--blue);box-shadow:none;text-shadow:none}
-#mini>#scales{background:var(--cream);box-shadow:var(--lift);border:2px solid var(--deep);padding:2px}
 
 /* The version link occupies the first 240px on smaller desktop windows. */
 .shortcuts,.shortcuts>div{display:flex;gap:var(--gap);align-items:center}
@@ -249,15 +248,15 @@
 }
 
 /* Keep the same colors when the player walks inside or opens a conversation. */
-#indoors.wood,#camera-bar.wood,#mini .wood,#speech,#speech.town-talk{
+#indoors.wood,#camera-bar.wood,#speech,#speech.town-talk{
   border:2px solid var(--deep);border-radius:18px;background:var(--cream);box-shadow:var(--lift);
   color:var(--deep);font-family:var(--ui);filter:none
 }
-#indoors.wood button,#mini button.wood,#camera-bar.wood [data-act=shutter]{
+#indoors.wood button,#camera-bar.wood [data-act=shutter]{
   color:white;border-radius:13px;clip-path:none;background:var(--blue);text-shadow:none;box-shadow:none
 }
 #indoors button:before,#camera-bar [data-act=shutter]:before{display:none}
-#storey,#score,#mini header small{color:var(--blue);text-shadow:none}
+#storey,#score{color:var(--blue);text-shadow:none}
 #speech{padding:3px;width:calc(350px * var(--ui-scale));max-width:calc((100vw - 20px) * var(--ui-scale))}
 #speech.town-talk{width:calc(388px * var(--ui-scale))}
 #speech .caption,#speech .words{background:var(--cream);box-shadow:none;text-shadow:none;color:var(--deep)}
@@ -398,7 +397,6 @@
 @media(max-width:1200px){
   #layer{padding-bottom:calc(var(--base) + 42px)}
   #layer .dialog{max-height:min(91dvh,100dvh - var(--top) - var(--base) - 48px)}
-  #mini footer{bottom:calc(var(--base) + 42px)}
 }
 @media(max-width:740px){
   #camera-bar{bottom:calc(var(--base) + 44px)}
@@ -467,4 +465,50 @@
  .furrows{gap:4px}
  .farmlot{gap:5px}
  .farmlot button{padding-inline:7px}
+}
+
+/* An activity is a readout on the town HUD. The street below stays draggable. */
+#activity{
+  pointer-events:auto;position:absolute;bottom:calc(var(--cell) + 32px);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:10px;padding:6px 7px 6px 13px;max-width:100%;width:max-content;
+  background:var(--cream);border:2px solid var(--deep);border-radius:21px;box-shadow:var(--lift)
+}
+#sport{display:flex;flex:none}
+#sport .px{width:32px;height:32px}
+.activity-info{display:grid;gap:3px;min-width:0;max-width:34em;line-height:1.28}
+.activity-score{display:flex;flex-wrap:wrap;gap:0 12px;align-items:baseline}
+#gameName{font-size:15px}
+#score{font-size:14px}
+#prompt{font-size:14px;font-weight:500}
+#town-hud #activity button{
+  flex:none;min-width:44px;min-height:44px;background:var(--blue);color:white;
+  border-radius:16px;box-shadow:inset 0 -3px #074b9f;clip-path:none
+}
+#town-hud #activity .finish{background:var(--faint);box-shadow:inset 0 -3px #cfdaeb}
+.finish .px{display:block;width:20px;height:20px;filter:brightness(.26) sepia(1) hue-rotate(175deg)}
+#activity button:active{transform:translateY(1px)}
+#again{padding-inline:10px;font-size:14px}
+#power{appearance:none;width:100%;height:6px;border:none;border-radius:3px;overflow:hidden;background:#dbe5f2}
+#power::-webkit-progress-bar{background:#dbe5f2}
+#power::-webkit-progress-value{background:var(--orange)}
+#power::-moz-progress-bar{background:var(--orange)}
+@media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
+  #activity{bottom:110px;gap:6px;padding:6px 5px 6px 10px}
+  #prompt{font-size:13px}
+  #sport .px{width:25px;height:25px}
+  #activity:has(#again:not([hidden])) #sport{display:none}
+  /* Pull the two shortcut columns above the players on portrait courts. */
+  #town-hud:has(#activity:not([hidden])) .shortcuts{
+    --cell:clamp(33px,10vw,44px);--gap:1px;padding-top:61px;justify-content:center
+  }
+  #town-hud:has(#activity:not([hidden])) .shortcuts>div{flex-direction:row}
+  #town-hud:has(#activity:not([hidden])) .shortcuts button{min-width:0}
+  #town-hud:has(#activity:not([hidden])) .shortcuts b{font-size:11px;line-height:13px;padding:1px 3px}
+}
+@media(max-height:590px){
+  #activity{bottom:0;max-width:calc(100% - 234px);padding:3px 5px 3px 9px;gap:5px}
+  #activity #sport,#activity #gameName{display:none}
+  #town-hud:has(#activity:not([hidden])) .shortcuts{padding-top:46px;--cell:32px}
+  #town-hud:has(#activity:not([hidden])) .shortcuts b{display:none}
+  #town-hud:has(#activity:not([hidden])) #farm-toggle{bottom:34px}
 }

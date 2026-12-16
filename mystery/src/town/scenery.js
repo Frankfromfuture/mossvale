@@ -250,8 +250,8 @@ function fixture(A,o){
     case 'apple':tree(A,o);break
     case 'pier': case 'ferry':
       dock(A,x,y,y>stream(x)?-1:1);A.id=101+i
-      if(kind==='ferry')skiff(A,x,y+(y>stream(x)?-3.5:3.5),blue)
-      else {A.box(x+.64,y,.02,.42,.4,.36,blue);A.line([x+.64,y,.3],[x+1.2,y+1.1,1.51],timber,2)}
+      // Rod, float and skiff move with the activity, even at rest.
+      if(kind==='pier')A.box(x+.64,y,.02,.42,.4,.36,blue)
       break
     case 'plot':
       A.box(x,y,0,2.56,1.94,.13,0x815032)
@@ -272,9 +272,7 @@ function fixture(A,o){
       A.round(x,y,0,.235,1,kind==='pump'?iron:red,7)
       A.box(x,y,.65,.79,.16,.19,kind==='pump'?iron:red)
       A.round(x,y,1,.26,.16,iron,6,.08);break
-    case 'bell':
-      A.box(x,y,0,.14,.14,2.55,timber);A.box(x+.36,y,2.44,.88,.15,.13,timber)
-      A.round(x+.58,y,1.71,.35,.69,brass,9,.14);break
+    case 'bell':break // The four playable bells are drawn on the quay.
     case 'stop':
       A.box(x,y,0,.115,.115,2.48,iron);A.box(x,y,1.75,1.11,.134,.82,greenSlate);A.box(x,y+.07,1.93,.79,.08,.42,cream);break
     case 'rack':

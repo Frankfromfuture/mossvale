@@ -1,4 +1,5 @@
 import {clamp} from './world.js'
+import {raining} from './life.js'
 import {arc,lerp} from './court.js'
 import {roof,drawRoof,clothAt} from './rooftop.js'
 export {roof}
@@ -49,7 +50,7 @@ function release(s){
 function updateItem(s,c,dt){
   const t=s.t
   if(c.state==='packed'||c.state==='lost')return
-  if(c.state!=='drop'&&s.weather>=2)c.wet=Math.min(1,c.wet+dt*(s.weather===4?.065:.032))
+  if(c.state!=='drop'&&raining(s.sky))c.wet=Math.min(1,c.wet+dt*(s.sky===4?.065:.032))
   switch(c.state){
     case 'drag':{
       // Move the centre towards the grip. Heavier fabric trails the hand.
@@ -96,7 +97,6 @@ export const washing={
       }
     }
   },
-  weather(s){return s.t>=24?4:s.t>=12?2:1},
   down(s,p,key){
     if(!p){
       const list=s.items.filter(available)
@@ -137,7 +137,7 @@ export const washing={
     const total=s.items.length,n=s.pile.length
     s.status=s.score+' 分 · '+n+'/'+total+' 件'
     s.hint=s.overBasket?'松手放进藤篮':s.items.some(c=>c.state==='air')?'起风了，抓住飞走的衣物！':
-      s.weather>=2?'衣物淋湿会折分，先收大件':idle
+      raining(s.sky)?'衣物淋湿会折分，先收大件':idle
     s.meter=s.started?Math.max(0,1-t/40):null
     if(n+s.lost===total||(t>=40&&!s.items.some(c=>c.state==='drop'))){
       s.drag=null;s.overBasket=false

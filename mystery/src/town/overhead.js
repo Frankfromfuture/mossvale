@@ -140,7 +140,7 @@ export class Overhead{
     if(!this.ui.anchor&&view.room&&!scene.hero.flight){
       for(const o of view.plane.fixtures)add(o,'prop',o.name)
     }
-    if(!this.ui.anchor&&!view.room){
+    if(!this.ui.anchor&&!view.room&&!view.game){
       for(const o of sites){
         if(o.kind==='soil'||dist(o,scene.hero)>(o.market?2.8:7))continue
         if(!scene.s.farm.built[o.id]&&['hive','fold','coop','press','glass','orchard'].includes(o.id)&&dist(o,scene.hero)>3.8)continue

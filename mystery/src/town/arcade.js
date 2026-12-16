@@ -6,13 +6,7 @@ import {tennis,beach,cricket,snow} from './matches.js'
 import {fishing,apples,boat,bells} from './riverside.js'
 import {venues,bridge} from './venues.js'
 
-// The inn uses its own model units for hanging cloth and basket hit tests.
 const standard=[360,280],winter=[520,360]
-function field(rule,diagonal,pixels,offset,surface=0,x=0,grid=standard){
-  const scale=pixels*Math.SQRT2/(10*diagonal)
-  const z=surface+offset/(scale*10*Math.cos(Math.PI/6))
-  return [rule,x,0,z,scale,grid]
-}
 // Fit the projection of the actual playing surface, including vertical travel.
 // The input grid remains stable across phone, desktop and manual zoom.
 function venueFrame(v){
@@ -23,16 +17,16 @@ function venueFrame(v){
 const formats={
   balote:[bowls],
   'stari-most':[dive,(bridge.target+bridge.takeoff)/2],
-  laundry:field(washing,(roof.width+roof.depth)*roof.scale,roof.span,roof.offset,roof.z),
+  laundry:[washing,0,0,roof.z+.93],
   'tie-break':[tennis],
   'mini-ramp':[skate],
   frescobol:[beach],
   cricket:[cricket],
   'snowball-fight':[snow],
-  angle:[fishing,.14,2.48,.92,2.65],
-  orchard:[apples,1.34,1.64,2.7,2.59],
-  slalom:[boat,0,0,.21,2.06],
-  chime:[bells,0,0,1.98,2.25]
+  angle:[fishing,.14,2.48,.92],
+  orchard:[apples,1.34,1.64,1.87],
+  slalom:[boat,0,0,.21],
+  chime:[bells,1.03,1.03,2.05]
 }
 // Street warmups share the real court coordinates and never start a round.
 export function warmup(court,time){
@@ -42,12 +36,12 @@ const prizes={angle:['fish',1],orchard:['apple',4],slalom:['shell',4],chime:['pa
 export class Arcade{
   constructor(game,life,beep,seed=Math.random()*1e7|0){
     this.game=game;this.id=game.id;this.life=life;this.beep=beep
-    const [rule,x=0,y=0,z,scale=1,grid]=formats[this.id]
+    const [rule,x=0,y=0,z]=formats[this.id]
     const venue=venues[this.id]
     this.rule=rule
     this.bounds=venue&&venueFrame(venue)
-    this.focus=[x,y,this.bounds?.z??z,scale]
-    this.grid=venue?(this.id==='snowball-fight'?winter:standard):grid
+    this.focus=[x,y,this.bounds?.z??z]
+    this.grid=this.id==='snowball-fight'?winter:standard
     this.rand=random(seed+day(life.s)*711+game.i)
     this.gaits=[]
     this.score=0;this.turn=0;this.t=0;this.age=0;this.held=0
@@ -57,10 +51,9 @@ export class Arcade{
     rule.init(this)
   }
   get sky(){return climate(this.life.s)}
-  get weather(){return this.rule.weather?.(this)??this.sky}
   get camera(){
-    const [x,y,z,scale]=this.rule.camera?.(this)||this.focus
-    return {cx:this.game.x+x-z*1.224745,cy:this.game.y+y-z*1.224745,scale}
+    const [x,y,z]=this.rule.camera?.(this)||this.focus
+    return {cx:this.game.x+x-z*1.224745,cy:this.game.y+y-z*1.224745}
   }
   get message(){return this.note||this.hint}
   get stats(){return this.status||this.score+' 分'}
@@ -69,13 +62,30 @@ export class Arcade{
   }
   get horizontal(){return this.axis('ArrowLeft','ArrowRight','KeyA','KeyD')}
   get vertical(){return this.axis('ArrowUp','ArrowDown','KeyW','KeyS')}
+  // Only the playing surface and the space above it own a new press.
+  // Once grabbed, a ball or piece of laundry can be dragged past the edge.
+  contains(view,q){
+    if(this.game.roof)return !!view.roofAt?.(q.sx,q.sy)
+    const v=venues[this.id]
+    if(v){
+      // An isometric ray moves equally in x and y as its elevation changes.
+      const [x,y]=this.point(view,q).at(v.water??v.z)
+      const left=this.id==='stari-most'?bridge.target-1.6:-v.w/2
+      const lift=(v.z+v.rise-(v.water??v.z))*1.224745
+      return Math.max(0,left-x-.28,-v.d/2-y-.28)<=Math.min(lift,v.w/2-x+.28,v.d/2-y+.28)
+    }
+    const center=view.project(view.cx,view.cy)
+    const dx=(q.sx-center.sx)/(10*view.scale),dy=(q.sy-center.sy)/(10*view.scale)
+    const [w,h]=this.rule.reach
+    return Math.abs(dx)<=w&&Math.abs(dy)<=h
+  }
   // The pointer is unprojected onto the same horizontal plane as the prop.
   point(view,q){
     if(!q)return null
     const v=view.unproject(q.sx,q.sy),g=this.game
     // Normalize drag distances and lanes to the original game grid.
-    const center=view.project(view.cx,view.cy),[width,height]=this.grid??standard
-    const factor=this.bounds?view.scale*this.bounds.width/(width*.72):this.grid?view.scale/this.focus[3]:view.scale
+    const center=view.project(view.cx,view.cy),[width,height]=this.grid
+    const factor=this.bounds?view.scale*this.bounds.width/(width*.72):view.scale
     const sx=width/2+(q.sx-center.sx)/factor,sy=height/2+(q.sy-center.sy)/factor
     const {scale=1,z:base=0}=this.rule.surface||{}
     return {sx,sy,at(z=0){

@@ -66,7 +66,7 @@ export class Opening {
     view.followAt=null
     view.lookingAtRoof=saved?.roof??true
     view.hideMarker=true
-    view.game=view.gameZoom=view.returnPoint=null
+    view.game=view.returnPoint=null
     this.baseU=saved?.u??view.art.ox
     this.baseV=saved?.v??view.art.oy-48
     this.x=saved?0:pan.x

@@ -63,6 +63,10 @@ export class Court{
     const hand=this.paintPlayer(slot,p,x,y,z,{yaw,bend,arm,other,turn,lean,stance:.13+stride,band})
     return [p[0]+(hand[0]-x)/this.k,p[1]+(hand[1]-y)/this.k,hand[2]/this.k]
   }
+  target(p,r){
+    const {sx,sy,d}=this.project(p)
+    this.view.playTargets.push({g:this.g,sx,sy,d,r:r*this.k*this.engine.S})
+  }
   ring([x,y,z],r,c,n=16){
     for(let j=0;j<n;j++){
       const t=j*Math.PI*2/n

@@ -16,7 +16,7 @@ import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
-import {dist,mod,places,games,fields,closest,objects,seaside,windPark,rooms} from './world.js'
+import {dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -66,7 +66,7 @@ const beep=(hz,duration)=>audio.beep(hz,duration)
 function listen(){
   audio.unlock()
   audio.apply()
-  audio.ambience?.update(life,mini?.weather??climate(s))
+  audio.ambience?.update(life,climate(s))
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
@@ -145,7 +145,7 @@ function zoom(mode){
   view.draw(life,elapsed,0,mini)
   syncZoom()
   $('hover').hidden=true
-  if(!mini&&!slow.mode)heads.update(view,life)
+  if(!slow.mode)heads.update(view,life)
 }
 function stepZoom(direction){
   endPreview()
@@ -180,12 +180,13 @@ function exitRoom(){
 }
 let requestOnArrival
 function go(b,direct=false,invitation){
+  if(mini)leaveGame(true)
   endPreview()
   if(ui.open||ui.anchor)ui.close()
   requestOnArrival=null
   // A street tap joins the activity in place. The directory still gives
   // walking directions, including a route from inside another building.
-  if(b.type==='game'&&(b.roof||direct&&fields.includes(b)&&!room&&!life.hero.flight))return play(b)
+  if(b.type==='game'&&(b.roof||direct&&!room&&!life.hero.flight))return play(b,direct)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
   }
@@ -240,18 +241,24 @@ function arrive(o){
   if(o.type)beep(698)
 }
 let streetZoom=1
-function leaveGame(){
+function leaveGame(here=false){
   if(!mini)return
+  const g=mini.game
   release();mini=null
-  view.mapZoom=streetZoom;syncZoom()
-  zoomToggle.after($('scales'))
-  $('mini').hidden=true;$('indoors').hidden=!room
-  $('town-hud').hidden=false
-  save();refresh();canvas.focus({preventScroll:true})
+  if(here&&!room&&!life.hero.flight){
+    // A street gesture continues from the venue's walkable access point.
+    // Do not send the player back across town or leave them in the river.
+    Object.assign(life.hero,closest(g.door||g))
+    life.locate()
+    view.returnPoint=null
+    view.follow=false;view.followAt=null
+  }else view.mapZoom=streetZoom
+  syncZoom()
+  $('activity').hidden=true;$('indoors').hidden=!room
+  address();save();refresh();canvas.focus({preventScroll:true})
 }
 function matchUI(){
   const write=(k,t)=>{if($(k).textContent!==t)$(k).textContent=t}
-  write('gameTime',clock(s.minutes)+' · '+weather[mini.weather])
   write('score',mini.stats)
   write('prompt',mini.message)
   $('power').hidden=mini.meter==null||mini.over
@@ -259,26 +266,27 @@ function matchUI(){
   $('again').hidden=!mini.over
   if(mini.over&&!mini.saved){save();mini.saved=true}
 }
-function play(g){
+function play(g,direct=false){
   if(ui.open||ui.anchor)ui.close()
   life.stand(true)
-  release();heads.clear()
+  release()
   if(!life.hero.flight)life.hero.path=[]
   life.hero.walking=false;life.target=null
   if(!mini){
     streetZoom=view.mapZoom
     captureView(s,view,elapsed)
   }
-  mini=new Arcade(g,life,beep)
-  view.mapZoom=g.roof?1:2;syncZoom()
-  $('town-hud').hidden=true
-  $('mini').append($('scales'))
-  $('indoors').hidden=true;$('mini').hidden=false
+  const resume=g.roof&&!mini&&view.laundry instanceof Arcade&&!view.laundry.over
+  mini=resume?view.laundry:new Arcade(g,life,beep)
+  if(g.roof)view.laundry=mini
+  if(direct&&g.fixture){mini.down();mini.up()}
+  view.mapZoom=g.roof?view.roofZoom:2;syncZoom()
+  $('indoors').hidden=true;$('activity').hidden=false
   $('sport').innerHTML=icon(gameArt[g.i]);$('gameName').textContent=g.name
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -361,6 +369,7 @@ document.addEventListener('click',e=>{
   const action=e.target.closest('[data-act]')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if((view||!title.hidden)&&action&&acts[action]&&!ui.open){
+    if(mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
     if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
     beep(587,.064)
     acts[action]()
@@ -402,14 +411,20 @@ window.addEventListener('keydown',e=>{
   if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
   if(mini){
     if(c==='Escape'){leaveGame();return}
-    if([...left,...right,...up,...down,'Enter','ShiftRight'].includes(c)){
-      e.preventDefault();keys.add(c)
+    const motion=[...left,...right,...up,...down].includes(c)
+    const steer=mini.id==='snowball-fight'||(!['laundry','stari-most','mini-ramp','angle','chime'].includes(mini.id)&&[...left,...right].includes(c))
+    if(!mini.over&&((motion&&steer)||c==='Enter'||c==='ShiftRight')){
+      e.preventDefault();keys.add(c);return
     }
-    if(c==='Space'||/^Digit[1-5]$/.test(c)){
+    if(!mini.over&&(c==='Space'||/^Digit[1-5]$/.test(c))){
       e.preventDefault()
       if(!e.repeat){mini.key=c;mini.down(null,c)}
+      return
     }
-    return
+    if(motion||['KeyF','KeyP','KeyL','KeyM','KeyB','KeyG','KeyJ','KeyN','Slash','Space'].includes(c)){
+      leaveGame(true)
+      if(motion)view.follow=true
+    }else return
   }
   if(c==='Escape'&&ui.anchor){ui.close();return}
   if(c==='Escape'&&(life.company||life.hero.rest||life.hero.lantern||life.appointment)){life.stand(true);life.target=null;life.hero.path=[];return}
@@ -476,15 +491,16 @@ function press(e){
   canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
   clearTimeout(hoverTimer);waiting=null
-  const hit=!mini&&!slow.mode&&!pointers.size?pointAt(e):null
+  const local=mini&&!mini.over&&!pointers.size&&!e.target.closest('.overhead')&&mini.contains(view,canvasXY(e))
+  const hit=!local&&!slow.mode&&!pointers.size?pointAt(e):null
   const entry=e.target.closest('.overhead')?hit?.chatter:null
-  pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:true})
+  pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:!local})
   showHover(hit)
   if(pointers.size>=2){
     spread=pinch()
     for(const p of pointers.values()){p.moved=true;p.pan=false}
     if(mini){mini.cancel();mini.pointer=null}
-  }else if(mini){
+  }else if(local){
     mini.pointer=e.pointerId;mini.down(mini.point(view,canvasXY(e)))
   }
 }
@@ -496,6 +512,10 @@ function drag(e,p){
     // first stretch in the pan, even if the browser delivered only an up.
     if(Math.hypot(dx,dy)<(e.pointerType==='mouse'?4:8))return
     p.moved=true;endPreview()
+    if(mini){
+      leaveGame(true)
+      if(e.type!=='pointerup')pointers.set(e.pointerId,p)
+    }
     canvas.style.cursor='grabbing'
   }
   p.x=e.clientX;p.y=e.clientY
@@ -513,14 +533,16 @@ function move(e){
     if(spread&&Math.abs(d-spread)>33){stepZoom(d<spread?-1:1);spread=0}
     return
   }
-  if(mini){
-    if(e.pointerId===mini.pointer||e.pointerType==='mouse')mini.move(mini.point(view,canvasXY(e)))
+  if(mini&&!mini.over&&(e.pointerId===mini.pointer||!p&&e.pointerType==='mouse'&&mini.contains(view,canvasXY(e)))){
+    mini.move(mini.point(view,canvasXY(e)))
+    canvas.style.cursor='crosshair'
+    if(view.pointed)showHover(null)
     return
   }
   if(p)return drag(e,p)
   if(slow.mode||e.pointerType!=='mouse')return
   const hit=pointAt(e)
-  preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
+  if(!mini)preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
   showHover(hit)
   canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
 }
@@ -532,14 +554,14 @@ function cancelPress(e){
 function lift(e){
   const p=pointers.get(e.pointerId)
   pointers.delete(e.pointerId)
-  if(mini){
-    if(mini.pointer===e.pointerId){mini.pointer=null;mini.up(mini.point(view,canvasXY(e)))}
-    return
+  if(mini?.pointer===e.pointerId){
+    mini.pointer=null;mini.up(mini.point(view,canvasXY(e)));return
   }
   if(!p||ui.open)return
   drag(e,p)
   canvas.style.cursor='grab'
   endPreview()
+  if(!p.moved&&mini)leaveGame(true)
   if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);activateBadge(p.hit,p.entry)}
 }
 for(const surface of [canvas,heads.layer]){
@@ -588,8 +610,8 @@ function animate(now){
   if(view.preview&&!view.visible(view.preview.person))endPreview()
   view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)
-  audio.ambience?.update(life,mini?.weather??climate(s),mini?null:view.birds.visible)
-  if(!mini&&!slow.mode)heads.update(view,life)
+  audio.ambience?.update(life,climate(s),view.birds.visible)
+  if(!slow.mode)heads.update(view,life)
   if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
     toast(life.company.murmur);life.company.murmur=null
   }
@@ -601,9 +623,10 @@ window.addEventListener('resize',()=>{
   closeZoomMenu()
   if(!view)return drawStill(still,firstPan,photo)
   if(opening){opening.layout();return}
-  endPreview();view.layout(!mini&&view.mapZoom===.5)
+  endPreview();view.layout(view.mapZoom===.5)
+  if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)
-  if(!mini&&!slow.mode)heads.update(view,life)
+  if(!slow.mode)heads.update(view,life)
 })
 refresh()
 let photo=previous

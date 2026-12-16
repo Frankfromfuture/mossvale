@@ -63,14 +63,16 @@
       <button id="settings" data-act="settings" aria-label="游戏设置"><span data-sticker="settings"></span><b>设置</b></button>
     </div>
   </nav>
-</div>
-<div id="mini" hidden>
-  <header>
-    <div class="scoreboard wood"><b id="score"></b><small id="gameTime"></small></div>
-    <div class="match-name wood"><span id="sport"></span><b id="gameName"></b></div>
-    <button class="wood leave" data-act="exit"><span data-icon="back"></span>离场</button>
-  </header>
-  <footer><div class="prompt-box wood"><progress id="power" max="1" hidden aria-label="蓄力"></progress><div id="prompt" aria-live="polite"></div></div><button class="wood" id="again" data-act="again" hidden>再来一局</button></footer>
+  <section id="activity" aria-labelledby="gameName" hidden>
+    <span id="sport"></span>
+    <div class="activity-info">
+      <div class="activity-score"><b id="gameName"></b><strong id="score"></strong></div>
+      <div id="prompt" aria-live="polite"></div>
+      <progress id="power" max="1" hidden aria-label="蓄力"></progress>
+    </div>
+    <button id="again" data-act="again" hidden>再玩</button>
+    <button class="finish" data-act="exit" aria-label="结束活动，恢复原视角" title="结束活动，恢复原视角 Esc"><span data-icon="close"></span></button>
+  </section>
 </div>
 <div class="wood" id="camera-bar" hidden>
   <button data-act="cancelPhoto" aria-label="收起相机"><span data-icon="close"></span></button>

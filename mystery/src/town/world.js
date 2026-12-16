@@ -315,7 +315,19 @@ const courts=[
  [5.75,3.3,0,0,'南堤滑板公园'],[6.8,4.3,-3.9,0,'椰湾沙滩'],
  [6.7,3.35,-4.3,0,'磨坊后街'],[6.45,4.7,3.9,2.3,'杉林雪场']
 ]
+// Each landing and tree owns one interaction, including the alternatives
+// reached from its ordinary town menu. Keep the directory's default sites.
+const siteRules={pier:'angle',apple:'orchard',ferry:'slalom',bell:'chime'}
+export const playSites=new Map()
+for(const o of objects){
+  if(!Object.hasOwn(siteRules,o.kind))continue
+  const g=games.find(g=>g.id===siteRules[o.kind])
+  const site=g.x===o.x&&g.y===o.y?g:{...g,x:o.x,y:o.y}
+  site.fixture=o
+  playSites.set(o,site)
+}
 export const fields=games.slice(0,8)
+export const playSpots=[...fields,...playSites.values()]
 export const northFence={x:fields[3].x,y:fields[3].y-4.5,half:6.98}
 for(const [i,g] of fields.entries()){
   const [rx,ry,dx,dy,district]=courts[i]

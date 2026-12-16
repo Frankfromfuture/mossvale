@@ -5,7 +5,7 @@ import {raiseBuildings} from './farm-buildings.js'
 import {farmScene} from './husbandry.js'
 import {sites,ridgeTag} from './highland.js'
 import * as E from './vendor/engine.js'
-import {DENSITY,streetUnit as factor,resizeViewport,courtFit,present,inFrame} from './frame.js'
+import {DENSITY,streetUnit as factor,resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
@@ -17,14 +17,14 @@ import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {Weather,gust} from './weather.js'
-import {washing} from './laundry.js'
+import {washing,roof} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {StreetLamps,riversideLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
-import {clamp,mod,houses,rooms,objects,ground,games,fields,bank,edge,ocean,roomAt} from './world.js'
+import {clamp,mod,houses,rooms,objects,ground,games,playSpots,playSites,bank,edge,ocean,roomAt} from './world.js'
 import {climate,shelter,raining} from './life.js'
 
 // A broad opening in the clouds splits into narrower shafts. Both axes
@@ -103,6 +103,7 @@ export class View{
     washing.init(this.laundry)
     this.roofTime=0
     this.onCourt=new Set()
+    this.playTargets=[]
     this.heads=new Map()
     this.layout()
   }
@@ -122,7 +123,12 @@ export class View{
   }
   get renderZoom(){return this.mapZoom*DENSITY}
   get streetStep(){return factor/DENSITY}
-  get scale(){return (this.gameZoom??1)*this.renderZoom}
+  get scale(){return this.renderZoom}
+  get roofZoom(){
+    // Fit the whole clothesline and basket at one of the street zoom stops.
+    const span=(roof.width+roof.depth)*roof.scale*S*Math.SQRT1_2
+    return W/DENSITY>2*span+24&&H/DENSITY>span+130?2:1
+  }
   beach(){this.cx=14.1;this.cy=41.7;this.follow=false}
   park(gate){
     const east=gate.x>0
@@ -168,7 +174,7 @@ export class View{
       }
     }
     if(this.follow)this.lookingAtRoof=false
-    const outside=this.lookingAtRoof||this.game?.game.roof
+    const outside=this.lookingAtRoof||this.game
     const p=life.hero,near=outside?null:life.threshold
     this.room=outside?null:life.room
     if(!near&&(!this.cache||p.walking))
@@ -216,7 +222,6 @@ export class View{
   frameCourt(life,dt,session){
     if(session&&!this.game)this.returnPoint={cx:this.cx,cy:this.cy}
     this.game=session
-    this.gameZoom=null
     if(!session&&this.returnPoint){
       Object.assign(this,this.returnPoint)
       this.returnPoint=null
@@ -225,7 +230,6 @@ export class View{
     if(!session)return
     const goal=session.camera
     this.cx=goal.cx;this.cy=goal.cy
-    if(session.game.roof)this.gameZoom=goal.scale*courtFit(session.grid)
     // Keep the same 2× pitch on a narrow phone. Only pan sideways if a
     // player would run past the edge; this reuses the overlapping map.
     if(session.rule.followX&&session.bounds.width*this.scale>W){
@@ -312,7 +316,7 @@ export class View{
     this.nap=nap
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
-    const key=[k,light.key,this.game?.id,switches,closed,nap].join('/')
+    const key=[k,light.key,this.game?.bounds?this.game.id:null,switches,closed,nap].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
@@ -341,13 +345,10 @@ export class View{
         let surface=a,idx=j,facade=0
         // On a crowded block the neighboring roof can be taller than the court.
         // Reveal the same underlying pixels used for walk-in houses.
-        if(this.game&&!this.game.game.roof&&a.tag[j]>0&&a.tag[j]<=houses.length){
-          const g=this.game.game,h=houses[a.tag[j]-1]
-          if(blockers?.has(a.tag[j])){
-            const fade=Math.min(1,a.z[j]/3.2)
-            facade=256-Math.round(230*fade)
-            surface=a.behind
-          }else if(!blockers&&h.x+h.y>g.x+g.y)surface=a.behind
+        if(blockers?.has(a.tag[j])&&a.tag[j]>0&&a.tag[j]<=houses.length){
+          const fade=Math.min(1,a.z[j]/3.2)
+          facade=256-Math.round(230*fade)
+          surface=a.behind
         }
         if(room){
           // Store the exterior colour separately. Only the floor below it
@@ -397,7 +398,7 @@ export class View{
         let color=folded?folded.c:surface.color[idx]
         if(facade)color=blendPixel(color,a.color[j],facade)&0xffffff
         let tone=dither
-        if((!this.game||this.game.bounds)&&surface===a&&!folded){
+        if(surface===a&&!folded){
           color=streetTexture(a,idx,wide)
           // Keep one dither value per source texel up close. At distance,
           // reduce the contrast of the pattern rather than merging outlines.
@@ -567,10 +568,11 @@ export class View{
       E.box(x-.042*k,y-.042*k,1.34*k,x+.042*k,y+.042*k,2.48*k,color(0x624938))
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
     }
-    for(const g of fields){
-      if(g.roof||this.game?.id===g.id)continue
+    this.playTargets.length=0
+    for(const g of playSpots){
+      if(g.roof||this.game?.game===g)continue
       const {sx,sy}=this.project(g.x,g.y)
-      const reach=(g.rx+g.ry)*k*7.08
+      const reach=g.fixture?7*k*S:(g.rx+g.ry)*k*7.08
       if(sx+reach<0||sx-reach>W||sy+reach<0||sy-reach>H)continue
       // A nearby resident already visible in the street keeps their place.
       if(squads[g.id]?.some(i=>{
@@ -634,6 +636,7 @@ export class View{
   indicate(item){
     if(!item?.type)return
     const hover=item===this.pointed
+    if(item.fixture)item=item.fixture
     if(item.type==='game'&&item.roof)item=houses.find(b=>b.id===item.roof)
     if(item.type==='furniture'){
       if(item.house!==this.openRoom?.house)item=item.house
@@ -671,6 +674,13 @@ export class View{
     }
     if(this.roofAt?.(sx,sy))return games[2]
     if(near)return near
+    // Moving props have real screen-space hit areas. A wall or tree in
+    // front of a moored boat must not become a shortcut through the wall.
+    for(const t of this.playTargets){
+      const reach=Math.max(t.r,(touch?8:4)*DENSITY)
+      if((sx-t.sx)**2+(sy-t.sy)**2<=reach**2&&bakedZ[j]<t.d+reach/S)return t.g
+    }
+    if(raw>=TREE&&id>100&&objects[id-101]?.kind==='apple')return playSites.get(objects[id-101])
     // A tree or decorative railing can cover the entire handle of a small
     // prop. A selectable foreground object always gets the first pick.
     if(!id&&this.heights[j]>.15){
@@ -688,7 +698,11 @@ export class View{
     if(id>=401)return games[id-401]
     if(id>=301)return this.plane?.fixtures[id-301]
     if(this.air.inside[j])return {...this.unproject(sx,sy+this.plane.z*COS*S*k),level:this.level}
-    if(id>100)return objects[id-101]
+    if(id>100){
+      const o=objects[id-101]
+      if(o.kind==='pier'&&this.unproject(sx,sy).y>o.y+.86)return playSites.get(o)
+      return o
+    }
     if(id>0)return houses[id-1]
     const p=this.unproject(sx,sy)
     if(Math.abs(p.x-games[5].x)<sandCourt.w/2&&Math.abs(p.y-games[5].y)<sandCourt.d/2)return games[5]
@@ -711,10 +725,10 @@ export class View{
   }
   draw(life,time,dt=0,session=null){
     // A temporary hover changes the camera only, never the frame buffers.
-    const wide=!session&&(this.preview?.mapZoom??this.mapZoom)===.5
+    const wide=(this.preview?.mapZoom??this.mapZoom)===.5
     if(wide!==this.wideFrame)this.layout(wide)
     this.frameCourt(life,dt,session)
-    const s=life.s,k=this.scale,sky=session?.weather??climate(s),p=life.hero
+    const s=life.s,k=this.scale,sky=climate(s),p=life.hero
     const light=this.daylight.sample(s,sky,dt),{night}=light
     if(raiseBuildings(this.art,s.farm)){this.cache=null;this.destination.source=null}
     this.sample(life,light)
@@ -760,7 +774,7 @@ export class View{
     this.people(life,E.STILL?0:time,dt,sky)
     this.roofAt=null
     this.roofTime+=dt
-    if((!session||session.game.roof)&&this.openRoom?.house.id!=='inn'){
+    if(this.openRoom?.house.id!=='inn'){
       const lightKey=[sky,night,this.wet,s.minutes%1440<720].join('/')
       if(this.roofKey!==lightKey){
         this.roofKey=lightKey
@@ -769,19 +783,18 @@ export class View{
       }
       // Keep the wind phase across the camera move. Reuse idle geometry
       // between wind ticks, but draw held fabric on every input frame.
-      const windTime=session?this.roofTime:Math.floor(this.roofTime*E.WIND_FPS)/E.WIND_FPS
-      const state=session||this.laundry
+      const washingNow=session?.game.roof
+      const windTime=washingNow?this.roofTime:Math.floor(this.roofTime*E.WIND_FPS)/E.WIND_FPS
+      const state=washingNow?session:this.laundry
       state.windTime=windTime
       state.breeze=.67+.34*gust(windTime,sky)
-      washing.draw(state,court||new Court(this,games[2],E))
+      washing.draw(state,washingNow?court:new Court(this,games[2],E))
     }
-    if(!session||session.bounds){
-      this.birds.update(life,dt)
-      this.birds.overhead(this,E,life,dt,night,sky)
-      this.birds.draw(this,E,night)
-    }
+    this.birds.update(life,dt)
+    this.birds.overhead(this,E,life,dt,night,sky)
+    this.birds.draw(this,E,night)
     edges(this.shadowScale,k,this.material)
-    if(!session||session.bounds)this.outskirts.draw(pix,zb,bakedZ)
+    this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
       const ix=Math.round(u/this.cache.step)-this.cache.x,iy=Math.round(v/this.cache.step)-this.cache.y
@@ -798,7 +811,7 @@ export class View{
       const hand=this.project(p.x+.32,p.y-.29,this.height(p)+.82)
       glow(Math.round(hand.sx),Math.round(hand.sy),Math.round(17*k),.78)
     }
-    if(!session&&night>.12&&!this.room&&!shelter(sky)){
+    if(night>.12&&!this.room&&!shelter(sky)){
       for(let i=0;i<13;i++){
         const x=p.x+5*Math.sin(i*11.7)+.48*Math.sin(tick*.6+i),y=p.y+4*Math.cos(i*9.3)+.37*Math.sin(tick+i)
         if(bank(x,y)>4&&y> -32&&Math.abs(x)<37)continue

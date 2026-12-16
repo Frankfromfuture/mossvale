@@ -7,7 +7,6 @@ import {lerp} from './court.js'
 const inn=byId.inn
 export const roof={
   ...terraceSize,scale:inn.d/terraceSize.depth,z:inn.h+.38,
-  span:276,offset:-15,
   lines:[
     {left:-6.8,right:9.1,y:-3.68,z:4.38},
     {left:-9.2,right:9.1,y:-.1,z:4.04},
@@ -210,9 +209,10 @@ export function drawRoof(s,court){
   const t=e.STILL?0:s.windTime
   // The street only needs a new mesh when the wind advances. A grab in
   // progress is sampled every frame, independently of the weather clock.
-  if(view.game||a.last!==t||a.playing!==!!view.game){
+  const playing=!!view.game?.game.roof
+  if(playing||a.last!==t||a.playing!==playing){
     decorate(a,s,t)
-    a.last=t;a.playing=!!view.game
+    a.last=t;a.playing=playing
   }
   const left=origin.sx-a.ox*k,top=origin.sy-a.oy*k
   const x0=Math.max(0,Math.ceil(left)),x1=Math.min(W,Math.ceil(left+a.w*k))

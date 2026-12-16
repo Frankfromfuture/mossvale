@@ -5,19 +5,11 @@ import {titleFocus} from './title-focus.js'
 // Render samples per world cell. The camera and pointer coordinates share it.
 export let DENSITY=2
 export const streetUnit=X*Math.SQRT2/S
-let viewport
-// Laundry retains its own grid for the clothes and basket.
-export function courtFit([width,height]){
-  const {w,h,dpr,pitch}=viewport
-  const pixels=Math.max(1,Math.floor(Math.min(w/width,(h-40)/height)*dpr))
-  return pixels/pitch
-}
 export function resizeViewport(wide){
   const {width:w,height:h}=canvas.parentElement.getBoundingClientRect()
   if(!w||!h)return false
   const dpr=window.devicePixelRatio||1
   const pitch=Math.max(1,Math.round(Math.max(w/480,h/420)*dpr))
-  viewport={w,h,dpr,pitch}
   // Fit up to three samples in the same distant cell, each covering a whole
   // number of device pixels. Retain the lighter grid on touch screens so
   // walking does not require moving 2.25 times as many pixels per frame.
