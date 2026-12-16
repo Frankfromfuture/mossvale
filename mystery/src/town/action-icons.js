@@ -4,9 +4,11 @@ const ivory='#fff1c5',blue='#8bd5ed',navy='#5888bd',red='#f06c52',gold='#ffbf46'
   green='#84c87e',mint='#9ce3c4',rose='#ffabaf',wood='#c88d59',violet='#c7a8e6',ink='#352338'
 const path=(d,fill='none')=>'<path d="'+d+'" fill="'+fill+'"/>'
 const dot=(x,y,r,c=ivory)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
-const art=(fill,shape,lines='',details='')=>'<svg class="action-art" viewBox="0 0 20 20" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+
-  '<path d="'+shape+'" fill="none" stroke="#fff5cc" stroke-width="3.4"/><g stroke="'+ink+'" stroke-width="1.45">'+path(shape,fill)+
-  '<g stroke-width="1.2">'+(lines?path(lines):'')+details+'</g></g></svg>'
+const art=(fill,shape,lines='',details='')=>({
+  rim:'<path d="'+shape+'" fill="none" stroke="#fff5cc" stroke-width="3.4"/>',
+  body:'<g stroke="'+ink+'" stroke-width="1.45">'+path(shape,fill)+
+    '<g stroke-width="1.2">'+(lines?path(lines):'')+details+'</g></g>'
+})
 const steam='M6 6Q4 5 6 3M10 6Q8 4 10 2M14 6Q12 5 14 3'
 const cover='M2 4Q6 2 10 5Q14 2 18 4V16Q14 14 10 17Q6 14 2 16Z'
 const paper='M4 3H13L16 6V18H4Z'
@@ -14,6 +16,8 @@ const ball=(fill,seams)=>art(fill,'M18 10a8 8 0 1 1-16 0a8 8 0 1 1 16 0',seams)
 const icons={
   chat:art(ivory,'M4 3H16Q18 3 18 5V12Q18 14 16 14H10L6 18V14H4Q2 14 2 12V5Q2 3 4 3Z','', [6,10,14].map(x=>dot(x,8.6,.68,ink)).join('')),
   idle:art(green,'M3 13Q1 5 17 2Q19 17 6 16Z','M2 18L13 7M7 13L6 9M10 10L14 11'),
+  pin:art(red,'M10 18Q3 11 3 8A7 7 0 1 1 17 8Q17 11 10 18Z','',dot(10,8,2.8,'#fff')),
+  friends:art(blue,'M2 17Q2 9 7 9Q12 9 12 17Z','',path('M10 17Q10 10 14 10Q18 10 18 17Z',gold)+dot(14,7,3,gold)+dot(7,6,3.5,blue)),
   walk:art(gold,'M4 3H10L11 9L17 12Q19 13 17 17H3L2 12L4 10Z','M3 14H17M4 6H10M8 9H11M10 11H14',path('M4 3H10V6H4Z',red)),
   run:art(red,'M5 6L8 9L11 6L14 11L18 13V16H5L2 13Z','M3 13L7 14H17M10 9L12 8M11 11L14 10M2 3H8M2 6H3'),
   stairs:art(wood,'M2 13H7V8H12V3H18V17H2Z','M3 9L9 3M5 3H9V7M7 13H18M12 8H18'),
@@ -74,7 +78,20 @@ const icons={
   flag:art(red,'M4 2Q8 5 12 3L18 4L16 8L18 12L12 11Q7 13 4 10Z','M4 2V18'),
   wait:art(blue,'M5 2H15Q15 7 11 10Q15 14 15 18H5Q5 14 9 10Q5 7 5 2Z','M3 2H17M3 18H17M7 6H13',path('M7 16L10 13L13 16Z',gold))
 }
-export function actionIcon(code){return icons[code]||icons.idle}
+const svg=(w,h,body)=>'<svg class="action-art" viewBox="0 0 '+w+' '+h+'" aria-hidden="true" stroke-linejoin="round" stroke-linecap="round">'+body+'</svg>'
+const arrow=path('M3.5 5.5L9 10L3.5 14.5Z',ink)
+export function actionIcon(code,moving=false){
+  const {rim,body}=icons[code]||icons.idle
+  return moving?svg(30,20,arrow+'<g transform="translate(10 0)">'+rim+body+'</g>'):svg(20,20,rim+body)
+}
+// Leave the same room for the activity on the road. Only the frame grows.
+export function headIcon(code,moving){
+  const w=moving?30:24,mid=w/2
+  const frame='<path fill="#fff" stroke="'+ink+'" stroke-width="1.5" d="M3 1H'+(w-3)+'V3H'+(w-1)+'V16H'+(w-3)+'V18H'+(mid+1)+'L'+(mid-4)+' 23V18H3V16H1V3H3Z"/>'
+  const dots=[7,12,17].map(x=>dot(x,9.5,1.65,ink)).join('')
+  const symbol=code==='chat'?dots:'<g transform="translate('+(moving?10:4)+' 1.5) scale(.8)">'+(icons[code]||icons.idle).body+'</g>'
+  return svg(w,24,frame+(moving?arrow:'')+symbol)
+}
 const jobs={
   学生:'book',老师:'teach',上班族:'files',医生:'health',咖啡师:'coffee',画师:'paint',乐手:'music',作家:'write',摄影师:'camera',
   花艺师:'flower',面包师:'loaf',木匠:'hammer',运动员:'run',邮差:'letter',店主:'cash',护林员:'pine',自由职业:'write',退休:'chess',
@@ -101,16 +118,46 @@ export function plannedIcon(p,kind,place,task){
   if(kind==='work')return jobs[p.job]||'files'
   return scheduled[kind]||events[place?.kind]?.[0]||interests.find(([match])=>match.test(task))?.[1]||'idle'
 }
+const destinations={
+  home:'home',farmstead:'home',mill:'grain',school:'book',inn:'bed',stars:'scope',wood:'hammer',bread:'loaf',
+  hall:'clock',post:'letter',clinic:'health',bee:'bee',flower:'flower',cafe:'coffee',books:'book',shop:'shop',
+  station:'rail',beacon:'lantern',fish:'meal',bath:'bath',boat:'boat',tea:'tea',studio:'paint',go:'chess',
+  seedhouse:'seed',lens:'camera',luthier:'music',bluehour:'cocktail',fondue:'cheese',pizzeria:'pizza',quaygrill:'grill',
+  board:'files',box:'letter',bench:'sit',apple:'apple',pier:'fish',plot:'seed',stall:'shop',stop:'rail',wild:'flower',
+  rack:'hammer',pump:'waves',ferry:'boat',well:'waves',beach:'waves',picnic:'loaf',koi:'fish',parasol:'sit',lamp:'lantern',
+  soil:'seed',ship:'crate',porch:'letter',coop:'breakfast',fold:'sheep',hive:'bee',press:'apple',glass:'seed',
+  orchard:'apple',lode:'ore',grove:'pine',glen:'seed',hayloft:'grain',seedbar:'seed',trade:'shop',parade:'flag',bistro:'meal'
+}
+function purpose(life,p,to){
+  const self=p===life.hero,trip=self?life.appointment:life.company?.person===p?life.company:null
+  if(p.lantern)return 'lantern'
+  if(trip)return trip.act==='walk'?'friends':rest[trip.act]?.[0]||'friends'
+  if(!self){
+    if(life.invite===p.id)return 'friends'
+    if(p.activity==='tour')return 'pin'
+    const code=plannedIcon(p,p.activity,to,p.task)
+    if(code!=='idle'&&code!=='walk')return code
+  }
+  if(!to)return 'flag'
+  if(['person','discussion'].includes(to.type))return 'friends'
+  if(to.type==='visitor')return 'shop'
+  if(to.type==='game')return 'ball'
+  if(to.steps)return 'stairs'
+  if(to.kind==='bed')return 'bed'
+  if(to.type==='furniture'&&to.i===2)return 'book'
+  return events[to.kind]?.[0]||destinations[to.house?.id||to.kind||to.id]||'flag'
+}
 export function action(life,p){
   const hero=p===life.hero
   if(life.speaker&&(hero||p===life.speaker))return ['chat',hero?'和'+life.speaker.name+'聊天':'和你聊天']
   if(p.chatter)return ['chat','和'+p.chatter.name+'聊'+p.chatter.topic]
-  if(p.flight)return ['stairs',p.flight.to>p.flight.from?'上楼':'下楼']
-  if(p.lantern)return rest.lantern
-  if(p.walking||p.path?.length){
+  if(p===life.target)return ['wait','等你走近']
+  if(p.walking||p.path?.length||p.flight){
     const to=hero?life.target:p.to
-    return [hero?'run':'walk',to?.name?'前往'+to.name:'走路']
+    const verb=p.flight?(p.flight.to>p.flight.from?'上楼':'下楼'):to?.name?'前往'+to.name:'走路'
+    return [purpose(life,p,to),verb,true]
   }
+  if(p.lantern)return rest.lantern
   if(p.rest)return rest[p.rest.act]||rest.sit
   if(p.performing&&events[p.performing])return events[p.performing]
   if(hero)return ['idle','驻足']

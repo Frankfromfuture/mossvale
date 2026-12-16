@@ -308,8 +308,10 @@ export class Life {
   }
   routeNPCs(reset=false){
     const slot=programme(this.s),wet=shelter(climate(this.s))
+    const waiting=this.target?.conversation
     for(const p of this.townsfolk){
       rollDay(this.s,p)
+      if(p.chatter&&(waiting?.p===p||waiting?.q===p))continue
       if(p===this.company?.person||this.target===p||this.speaker===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue

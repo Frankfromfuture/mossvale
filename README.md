@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.5.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.6.0** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -37,7 +37,9 @@
 
 在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「发呆模式」，听一阵雨，轻点画面回来。
 
-人物头顶的细线图标跟着动作变，交谈时才显示气泡。在「生活 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
+人物头顶的白色气泡里是当前动作。赶路时，向右的小三角旁边会显示目的动作，比如吃饭或上课。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
+
+在「生活 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
 黄箭头标出你的位置。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
@@ -157,7 +159,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.5.0** · [Full changelog](CHANGELOG.md)
+Current version **0.6.0** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -183,7 +185,8 @@ Open 生活 with L to sit by the river, invite someone for a walk or a boat ride
 
 Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
-The icon above each character shows their current activity. A speech bubble appears only during a conversation. Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
+White bubbles show each character’s activity. A right-pointing triangle beside the icon means the character is on the way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
+Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
 A yellow arrow marks your position. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
 

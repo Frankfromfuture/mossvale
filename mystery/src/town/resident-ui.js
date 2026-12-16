@@ -1,5 +1,5 @@
 import {action,actionIcon,plannedIcon} from './action-icons.js'
-import {randomChat,endChat} from './smalltalk.js'
+import {randomChat,endChat,meetingSpot,speakUp} from './smalltalk.js'
 import {careers,detailLimits,editDetails,genders,interpret,profile,placesOfStay,residentDraft,storyLimits,townPerson,validName} from '../../shared/town-special.mjs'
 import {memoryText,residents} from '../../shared/town-residents.mjs'
 import {byId,roomAt,mod} from './world.js'
@@ -138,7 +138,8 @@ function chatRows(entries){
   return '<div class="chat-history">'+entries.map(({person,c})=>{
     const [first,second]=c.started?[person.name,c.name]:[c.name,person.name]
     return '<article><b>'+actionIcon('chat')+escape(c.topic)+'</b><small>第 '+(Math.floor(c.at/1440)+1)+' 天 · '+clock(c.at)+' · '+escape(c.place)+'</small>'+
-      '<p><strong>'+escape(first)+'</strong>　'+escape(c.first)+'</p><p><strong>'+escape(second)+'</strong>　'+escape(c.reply)+'</p></article>'
+      '<p><strong>'+escape(first)+'</strong>　'+escape(c.first)+'</p><p><strong>'+escape(second)+'</strong>　'+escape(c.reply)+'</p>'+
+      (c.response?'<p><strong>我</strong>　'+escape(c.response.line)+'</p><p><strong>'+escape(c.response.by)+'</strong>　'+escape(c.response.answer)+'</p>':'')+'</article>'
   }).join('')+'</div>'
 }
 function diary(ui,p,tab){
@@ -171,8 +172,8 @@ function diary(ui,p,tab){
   const active=a.rows.findLast(r=>r.t<=t)
   return '<div class="guest-agenda">'+a.rows.map(row=>{
     const now=row===active,r=now&&row.kind===p.activity?{...row,place:p.to,task:p.task}:row
-    const [code,verb]=now?action(life,p):[plannedIcon(p,r.kind,r.place,r.task),r.task]
-    return '<div class="'+(now?'now':'')+'"><time>'+clock(row.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+actionIcon(code)+escape(verb)+'</span></div>'
+    const [code,verb,moving]=now?action(life,p):[plannedIcon(p,r.kind,r.place,r.task),r.task]
+    return '<div class="'+(now?'now':'')+'"><time>'+clock(row.t)+'</time><b>'+escape(r.place.name)+'</b><span>'+actionIcon(code,moving)+escape(verb)+'</span></div>'
   }).join('')+'</div>'
 }
 
@@ -198,6 +199,34 @@ export class ResidentUI{
       ui.layer.querySelector('.body').scrollTop=scroll
       ui.layer.querySelector('[data-star="'+p.id+'"]')?.focus({preventScroll:true})
     })+' data-star="'+p.id+'">'+icon('star')+'</button>'
+  }
+  listen(conversation,joined=false){
+    const {ui,life}=this,{p,q,options}=conversation
+    if(!life.conversations.includes(conversation))return ui.app.toast('他们已经聊完了。')
+    const c=p.chatter
+    if(joined)life.hero.yaw=Math.atan2((p.y+q.y)/2-life.hero.y,(p.x+q.x)/2-life.hero.x)
+    const say=(person,line)=>'<div class="street-line'+(person===life.hero?' mine':'')+'">'+face(person)+
+      '<div><strong>'+escape(person===life.hero?'我':person.name)+'</strong><p>'+escape(line)+'</p></div></div>'
+    const reply=i=>{
+      speakUp(life,conversation,i)
+      ui.app.save()
+      ui.show()
+    }
+    ui.push(()=>{
+      let lines=say(p,c.first)+say(q,c.reply),buttons
+      if(c.response){
+        lines+=say(life.hero,c.response.line)+say(c.response.by===p.name?p:q,c.response.answer)
+        buttons=ui.btn('告别',()=>ui.close(),'strong')
+      }else if(joined){
+        buttons=options.map(([line],i)=>ui.btn(escape(line),()=>reply(i),'chat-choice')).join('')
+      }else{
+        buttons=ui.btn('离开',()=>ui.close())+ui.btn('加入聊天',()=>ui.app.go(meetingSpot(life,conversation)),'strong')
+      }
+      return {title:escape(c.topic),kind:'street-chat',badge:'people',html:
+        meta(clock(c.at)+'　·　'+escape(c.place))+
+        lines+(joined&&!c.response?head('你想说什么？'):'')+'<div class="actions">'+buttons+'</div>',
+        ready:root=>{if(c.response)root.querySelector('.body').scrollTop=root.querySelector('.body').scrollHeight}}
+    })
   }
   conversations(){
     const {life,ui}=this,{s}=life
@@ -250,8 +279,9 @@ export class ResidentUI{
       const recent=guest?[]:memories(life.s,p).slice(0,3)
       const bond=guest?'':'<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
       const b=p.book
+      const [code,,moving]=action(life,p)
       return {title:guest?'来客资料':'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+actionIcon(action(life,p)[0])+escape(where(life,p)))+
+        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+'　·　'+actionIcon(code,moving)+escape(where(life,p)))+
         '<div class="actions resident-profile-tools">'+(guest?'':this.star(p))+
           ui.btn(icon('pencil')+'<span>编辑'+(guest?'职业':'<span class="extra">人物</span>')+'</span>',()=>guest?this.changeTrade(p):this.edit(p))+
           (guest?'':ui.btn(icon('walk')+'<span><span class="extra">一起</span>散步</span>',()=>ui.app.slow.start('walk',p))+

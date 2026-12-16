@@ -188,6 +188,7 @@ function arrive(o){
   if(slow.arrive(o))return
   switch(o.type){
     case 'junction':toast('到达'+o.name);save();break
+    case 'discussion':ui.app.residents.listen(o.conversation,true);break
     case 'person':ui.talk(o);break
     case 'acre':ui.app.farm.visit(o);break
     case 'visitor':ui.app.farm.visitor(o);break
@@ -249,7 +250,13 @@ function play(g){
   matchUI();save();canvas.focus({preventScroll:true})
 }
 const ui=new TownUI(life,{go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
-const heads=new Overhead(ui,go)
+function activateBadge(person,entry){
+  if(!entry)return go(person,true)
+  const chat=life.conversations.find(({p,q})=>p===person||q===person)
+  if(chat&&entry===person.chatter)ui.app.residents.listen(chat)
+  else toast('他们聊完了，可以到「街坊闲聊」看记录。')
+}
+const heads=new Overhead(ui,activateBadge)
 const slow=ui.app.slow=new SlowLife(ui,()=>view)
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
@@ -372,7 +379,8 @@ function press(e){
   const x=e.clientX,y=e.clientY
   clearTimeout(hoverTimer);waiting=null
   const hit=!mini&&!slow.mode&&!pointers.size?pointAt(e):null
-  pointers.set(e.pointerId,{x,y,hit,moved:false,pan:true})
+  const entry=e.target.closest('.overhead')?hit?.chatter:null
+  pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:true})
   showHover(hit)
   if(pointers.size>=2){
     spread=pinch()
@@ -434,7 +442,7 @@ function lift(e){
   drag(e,p)
   canvas.style.cursor='grab'
   endPreview()
-  if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);go(p.hit,true)}
+  if(!p.moved&&!slow.mode&&p.hit){beep(465,.05);activateBadge(p.hit,p.entry)}
 }
 for(const surface of [canvas,heads.layer]){
   surface.addEventListener('pointerdown',press)

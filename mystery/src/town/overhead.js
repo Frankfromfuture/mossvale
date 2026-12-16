@@ -1,4 +1,4 @@
-import {action,actionIcon} from './action-icons.js'
+import {action,headIcon} from './action-icons.js'
 import {sites} from './highland.js'
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
@@ -12,8 +12,8 @@ const glyph={
 }
 const svg=k=>'<svg viewBox="0 0 16 16" width="24" height="24" shape-rendering="crispEdges" aria-hidden="true">'+glyph[k]+'</svg>'
 export class Overhead{
-  constructor(ui,go){
-    this.ui=ui;this.go=go
+  constructor(ui,activateBadge){
+    this.ui=ui;this.activateBadge=activateBadge
     this.layer=document.getElementById('heads')
     this.box=document.getElementById('speech')
     this.active=new Map()
@@ -73,14 +73,14 @@ export class Overhead{
     t.style.left=Math.round(clamp(x,half,innerWidth-half))+'px'
     t.style.top=Math.round(clamp(y,48,innerHeight-10))+'px'
   }
-  mark(b,p,kind,label,half,code='',self=false){
+  mark(b,p,kind,label,half,code='',self=false,moving=false){
     let button=this.active.get(b.id)
     if(!button){
       button=document.createElement(self?'span':'button')
       button.className='overhead'+(self?' self':'')
       button.setAttribute('aria-label',label)
       // Pointer gestures are handled with the street. Keep native keyboard activation.
-      if(!self)button.onclick=e=>{if(!e.detail)this.go(button.subject,true)}
+      if(!self)button.onclick=e=>{if(!e.detail)this.activateBadge(button.subject,button.subject.chatter)}
       this.layer.append(button)
       this.active.set(b.id,button)
     }
@@ -90,9 +90,10 @@ export class Overhead{
     const across=view.destination.crosses(view.cache,(x-half)*k,(y-39)*k,(x+half)*k,y*k)
     button.classList.toggle('across-outline',across)
     if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
-    if(button.dataset.kind!==kind||button.dataset.action!==code){
+    if(button.dataset.kind!==kind||button.dataset.action!==code||button.moving!==moving){
       button.dataset.kind=kind;button.dataset.action=code
-      button.innerHTML=code?actionIcon(code):glyph[kind]?svg(kind):icon(placeArt(b))+label
+      button.moving=moving;button.classList.toggle('en-route',moving)
+      button.innerHTML=code?headIcon(code,moving):glyph[kind]?svg(kind):icon(placeArt(b))+label
     }
     const px=Math.round(p.x),py=Math.round(p.y)
     if(px!==button.px||py!==button.py){
@@ -123,15 +124,15 @@ export class Overhead{
     for(const [person,head] of view.heads){
       if(head.sx<0||head.sx>=W||head.foot.sy<0||head.sy>=H)continue
       const p=this.point(person),self=person===scene.hero
-      const [code,verb]=action(scene,person)
+      const [code,verb,moving]=action(scene,person),half=moving?15:12
       const label=(self?'我':person.name)+' · '+verb
-      p.x=clamp(p.x,14,innerWidth-14)
+      p.x=clamp(p.x,half+2,innerWidth-half-2)
       p.y=clamp(p.y-(self?6:0),28,innerHeight)
-      const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<21&&Math.abs(v.y-p.y)<21)
-      while(p.y>49&&taken())p.y-=22
-      if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-22:22),14,innerWidth-14)
-      occupied.push({...p,half:12});visible.add(person.id)
-      const button=this.mark(person,p,'action',label,13,code,self)
+      const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<23)
+      while(p.y>51&&taken())p.y-=24
+      if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-30:30),half+2,innerWidth-half-2)
+      occupied.push({...p,half});visible.add(person.id)
+      const button=this.mark(person,p,'action',label,half,code,self,moving)
       const wish=scene.s.favours[person.id]===1&&scene.s.bag[person.want]
       button.classList.toggle('wish',!!wish)
       button.classList.toggle('starred',!self&&scene.starred(person))

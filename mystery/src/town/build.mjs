@@ -92,7 +92,7 @@ export async function buildTown(dist){
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
-  const page=html.replace('{{TOWN_VERSION}}',version==='0.5.0'?'0.5':version).replace('/*TOWN_STYLE*/',()=>[css,symbols,
+  const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,'')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
     controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
