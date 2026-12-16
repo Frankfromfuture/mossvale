@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.29** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.30** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -17,7 +17,7 @@
 
 这台设备的浏览器会自动保存一份进度，连同相册、街坊回忆和比赛成绩一起留在本地。换设备或浏览器，存档各自独立。
 
-清晨，石桥下浮着一层薄雾。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
+清晨，石桥下浮着一层薄雾。走过拱桥，脚边的影子顺着桥面起伏。贴墙走时，影子会沿墙脚折上去。上午咖啡馆撑起遮阳棚，过了午饭时间，橘猫会在广场打盹。傍晚沿河走，屋顶慢慢染上金色，天色转蓝，路灯一盏盏亮起来。街坊回家后，卧室的灯会亮起来。雨停后，屋檐和树叶还在滴水，石板路要过约 45 个游戏分钟才干透。
 
 入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。路灯的铜檐下，两面玻璃一明一暗。暖光落在石板上，河里的倒影随水波晃动。
 
@@ -69,7 +69,7 @@
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。桥头立着一对石灯柱，沿街店门前的石板一直铺到大路上。按 M 打开地图，在「交通」里选滨河大道西口或东口，就能走到门前。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图，在「交通」里选滨河大道西口或东口，就能走到门前。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
@@ -181,7 +181,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.29** · [Full changelog](CHANGELOG.md)
+Current version **0.7.30** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -191,7 +191,7 @@ Your first visit opens on a sunny morning, with a street scene chosen at random.
 
 Each browser on each device keeps one local save, including your photos, memories with residents and high scores.
 
-Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
+Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge and folds up nearby walls. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
@@ -238,7 +238,7 @@ Choose 问心愿 to hear a resident’s request before you agree. Preset topics,
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-Riverside Avenue follows the north bank. A pair of stone lanterns marks each bridge out of town at the east and west gates. Stone paths lead from the shop doors onto the avenue. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M and choose 交通 to walk to either gate or a junction.
+Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M and choose 交通 to walk to either gate or a junction.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 

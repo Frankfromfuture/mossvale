@@ -11,6 +11,7 @@ import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
 import {sandCourt} from './venues.js'
 import {drawActor} from './actors.js'
+import {actorShadows} from './actor-shadows.js'
 import {gameMotion} from './motion.js'
 import {Silhouette,Destination} from './silhouette.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
@@ -39,15 +40,9 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
 const SHADED=128
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
-export function edges(sun=1,scale=1,material){
-  // The shared engine takes caster heights in world units. Scale only the
-  // queued shadow endpoints, keeping the actors' geometry unchanged.
-  if(sun!==1)for(let j=0;j<E.pendingShadows.length;j+=2){
-    const [x,y,z]=E.pendingShadows[j]
-    E.pendingShadows[j]=[x,y,z*sun]
-  }
-  E.flushShadows();E.pendingShadows.length=0
+export function edges(sun,scale,material,heights){
   E.applyShadows(bakedZ)
+  actorShadows(E,heights,material,scale,sun)
   // An enlarged atlas texel spans several columns. Test the change in world
   // height, in the same depth units used by sample(), at walking zoom and closer.
   E.shadeEdges(rimLimit(scale),material)
@@ -796,7 +791,7 @@ export class View{
       this.birds.overhead(this,E,life,dt,night,sky)
     }
     this.birds.draw(this,E,night)
-    edges(this.shadowScale,k,this.material)
+    edges(this.shadowScale,k,this.material,this.heights)
     this.outskirts.draw(pix,zb,bakedZ)
     if(night)for(const [i,[u,v]] of this.art.lights.entries()){
       if(i===this.openRoom?.house.i)continue
