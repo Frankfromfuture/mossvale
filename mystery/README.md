@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.45** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.46** · [完整版本记录](../CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -12,7 +12,7 @@
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-第一次来，主菜单会随机映出晴天早晨的一角。你可能正对着喷泉，也可能看见桥头的街摊。点「开始游戏」，镜头从眼前的街景移到主角身边。下次来，画面从上次离开的地方缓缓平移，点「继续游戏」就能回到主角身边。游戏设置里可以「返回主菜单」。
+主菜单的字标和选项直接落在街景上。白天字标是暗金色，镇上入夜后字标和选项一起变白。第一次来，主菜单会随机映出晴天早晨的一角。你可能正对着喷泉，也可能看见桥头的街摊。点「开始游戏」，镜头从眼前的街景移到主角身边。下次来，画面从上次离开的地方缓缓平移，点「继续游戏」就能回到主角身边。游戏设置里可以「返回主菜单」。
 
 这台设备的浏览器会自动保存一份进度，连同相册、街坊回忆和比赛成绩一起留在本地。换设备或浏览器，存档各自独立。
 
@@ -102,7 +102,7 @@
 
 ## English
 
-Current version **0.7.45** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.46** · [Full changelog](../CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -116,7 +116,7 @@ Open Game settings → Test mode and enter the passcode. Select a building, furn
 
 At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. Under each copper cap, one pane of glass glows a little brighter than the other. Your shadow turns as you pass a lamp. Between two lamps, you may see a second, fainter shadow. After rain, streaks of gold run along the paving stones.
 
-Your first visit opens on a sunny morning, with a street scene chosen at random. You might see the fountain or the stalls near the bridge. Tap 开始游戏 and the camera glides over to your character. On your next visit, the view pans slowly from the spot where you left off. Tap 继续游戏 to glide back to your character. To return to the menu, open 游戏设置 and choose 返回主菜单.
+The title and menu appear directly over the town. The wordmark is antique gold by day. Both the title and menu turn white at night. Your first visit opens on a sunny morning, with a street scene chosen at random. You might see the fountain or the stalls near the bridge. Tap 开始游戏 and the camera glides over to your character. On your next visit, the view pans slowly from the spot where you left off. Tap 继续游戏 to glide back to your character. To return to the menu, open 游戏设置 and choose 返回主菜单.
 
 Each browser on each device keeps one local save, including your photos, memories with residents and high scores.
 

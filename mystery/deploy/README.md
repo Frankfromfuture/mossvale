@@ -371,4 +371,4 @@ sudo -n python3 /srv/mossvale-mystery/current/deploy/publish.py rollback
 
 ## 小镇网页图标与链接预览
 
-从 0.7.27 起，发布小镇时将 `dist/town-icon.png` 和 `dist/town-share.png` 随 `town.js` 一起放入发布目录的 `www/`，保留原文件名。使用 [小镇 Nginx 配置](town-nginx.conf) 中的两个图片路径。网页标签和主屏幕共用 180×180 的送货主角图标，分享卡片读取 1200×630 的完整标志。离线单页已内嵌标志和图标。
+从 0.7.27 起，发布小镇时将 `dist/town-icon.png` 和 `dist/town-share.png` 随 `town.js` 一起放入发布目录的 `www/`，保留原文件名。使用 [小镇 Nginx 配置](town-nginx.conf) 中的两个图片路径。网页标签和主屏幕共用 180×180 的图标，分享卡片读取 1200×630 的完整标志。0.7.46 起使用暗金色 M 图标和双语字标。离线单页已内嵌标志和图标。
