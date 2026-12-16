@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.40.0** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.40.1** · [完整更新记录](CHANGELOG.md)
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
@@ -17,7 +17,7 @@
 
 入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。沿路走动时，灯光稳稳地落在灯柱上，河里的倒影随水波晃动。
 
-点建筑或物件，金色轮廓会标出目标，光圈落在门口或物件旁。人物会自己走过去，到店里就走到柜台前。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
+鼠标悬停或用手指按住建筑、物件时，屏幕上方会显示名称。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
 左上角一栏显示天气、时间、流速、背包和铜币。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -155,7 +155,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.40.0** · [Full changelog](CHANGELOG.md)
+Current version **0.40.1** · [Full changelog](CHANGELOG.md)
 
 [Play Mossvale](https://www.iambrizo.com/mossvale/) · [Local preview](http://127.0.0.1:4331/town.html)
 
@@ -163,7 +163,7 @@ At dusk, follow the red banners along Riverside Avenue to the square. Green bann
 
 Mist hangs under the bridge at dawn. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
-Tap or click a building or object. A gold outline marks your choice and a ring shows where to approach. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
+Hover or press and hold to see the name at the top of the screen. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
 The top-left bar shows the weather, clock, game speed, backpack and coin balance. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 

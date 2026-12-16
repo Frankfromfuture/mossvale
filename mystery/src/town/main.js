@@ -89,6 +89,12 @@ function endPreview(){
   if(view?.preview){view.restore();syncZoom()}
   $('hover').hidden=true
 }
+function showHover(hit){
+  view.pointed=hit?.type?hit:null
+  const label=$('hover')
+  label.hidden=!view.pointed
+  if(view.pointed)label.textContent=hit.name+(hit.type==='person'&&hit.job?' · '+hit.job:'')
+}
 function preview(person,pos){
   if(person&&person===view.preview?.person)return
   if(person&&person===waiting){waitingPoint=pos;return}
@@ -367,8 +373,7 @@ function press(e){
   clearTimeout(hoverTimer);waiting=null
   const hit=!mini&&!slow.mode&&!pointers.size?pointAt(e):null
   pointers.set(e.pointerId,{x,y,hit,moved:false,pan:true})
-  view.pointed=hit?.type?hit:null
-  $('hover').hidden=true
+  showHover(hit)
   if(pointers.size>=2){
     spread=pinch()
     for(const p of pointers.values()){p.moved=true;p.pan=false}
@@ -410,15 +415,8 @@ function move(e){
   if(slow.mode||e.pointerType!=='mouse')return
   const hit=pointAt(e)
   preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
-  view.pointed=hit?.type?hit:null
+  showHover(hit)
   canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
-  const t=$('hover')
-  t.hidden=!hit?.type
-  if(hit?.type){
-    t.textContent=hit.name+(hit.job?' · '+hit.job:'')
-    t.style.left=Math.max(82,Math.min(innerWidth-82,e.clientX))+'px'
-    t.style.top=Math.max(58,e.clientY-15)+'px'
-  }
 }
 function cancelPress(e){
   if(!pointers.delete(e.pointerId))return
@@ -485,10 +483,6 @@ function animate(now){
     toast(life.company.murmur);life.company.murmur=null
   }
   if(slow.mode)heads.clear()
-  if(view.preview){
-    const head=view.head(view.preview.person),r=heads.rect
-    $('hover').style.top=Math.max(58,r.top+head.sy*r.width/W-42)+'px'
-  }
   refresh()
   if(now-lastSave>6000){lastSave=now;save()}
 }

@@ -33,7 +33,11 @@ a{color:#1d6152;text-decoration:underline;text-underline-offset:3px}
   box-shadow:inset 0 0 0 2px #2a1a27,inset 0 0 0 3px #c69159;text-shadow:0 2px #241a25
 }
 #hover,#toast{position:fixed;z-index:3;pointer-events:none;max-width:calc(100vw - 20px);font-size:15px}
-#hover{transform:translate(-50%,-100%);white-space:nowrap}
+#hover{
+  top:calc(var(--top) + 58px);left:50%;transform:translateX(-50%);
+  max-width:calc(100vw - 142px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+body:has(#indoors:not([hidden])) #hover{top:calc(var(--top) + 108px)}
 #toast{bottom:calc(var(--base) + 98px);left:50%;transform:translateX(-50%);color:var(--gold);width:max-content;text-align:center;z-index:8;padding:9px 18px}
 #toast:empty{display:none}
 /* Keep the middle of the map open. Transparent parts of the HUD pass taps on to the streets. */
@@ -176,6 +180,7 @@ small,.meta{color:var(--muted);font-size:14px}
 /* Interaction labels, heads and speech are positioned in map space. */
 #heads{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
 .overhead{position:absolute;left:0;top:0;min-width:40px;min-height:39px;pointer-events:auto;padding:5px;touch-action:none}
+.overhead.across-outline{opacity:.28}
 .overhead svg{width:22px;height:22px;filter:drop-shadow(0 2px #332030b3)}
 .overhead[data-kind=prop]{min-height:33px;white-space:nowrap;font-size:14px;gap:4px;padding:4px 9px}
 .overhead[data-kind=prop] svg{width:19px;height:19px}

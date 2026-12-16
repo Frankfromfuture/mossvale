@@ -128,6 +128,7 @@ export class Art{
     this.folded=new Map()
     this.color=new Uint32Array(n)
     this.tag=new Uint16Array(n)
+    this.targets=[]
     this.mat=new Uint8Array(n)
     this.id=0;this.fx=0;this.lights=[]
   }
@@ -143,8 +144,41 @@ export class Art{
     // Only the parts hidden by buildings need a second layer.
     this.behind=new Array(Math.ceil(this.z.length/128))
   }
+  // Keep the top surface of each selectable prop where it loses a depth
+  // test, regardless of draw order. Visible pixels already live in tag.
+  record(id,i,z,c,hidden){
+    if(id>=TREE)id=this.crowns[id-TREE].tag
+    if(!id)return
+    const a=this.targets[id]??={left:this.w,right:0,top:this.h,bottom:0,covered:new Map()}
+    const y=Math.floor(i/this.w),x=i-y*this.w
+    a.left=Math.min(a.left,x);a.right=Math.max(a.right,x+1)
+    a.top=Math.min(a.top,y);a.bottom=Math.max(a.bottom,y+1)
+    if(hidden){
+      const old=a.covered.get(i)
+      if(!old||z>=old.z-.0008)a.covered.set(i,{z,c})
+    }
+  }
+  overlap(i,id,z,c,hidden){
+    const previous=this.tag[i]
+    if(id===previous)return
+    if(id)this.record(id,i,z,c,hidden)
+    if(previous&&!hidden)this.record(previous,i,this.z[i],this.color[i],true)
+  }
+  coveredAt(x,y){
+    const i=x+y*this.w
+    let id=0,z=-99
+    for(let n=1;n<this.targets.length;n++){
+      const a=this.targets[n]
+      if(!a||x<a.left||x>=a.right||y<a.top||y>=a.bottom)continue
+      const pixel=a.covered.get(i)
+      if(pixel&&pixel.z>z){id=n;z=pixel.z}
+    }
+    return id
+  }
   put(i,z,c,fx=this.fx){
-    if(z<this.z[i]-.0008)return
+    const hidden=z<this.z[i]-.0008
+    this.overlap(i,this.id,z,c,hidden)
+    if(hidden)return
     if(this.behind&&(this.tag[i]===0||this.tag[i]>=101)){
       const a=this.behind[i>>7]??={z:new Float32Array(128),color:new Uint32Array(128),tag:new Uint16Array(128),mat:new Uint8Array(128)}
       const j=i&127

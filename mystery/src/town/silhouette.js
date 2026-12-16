@@ -1,6 +1,7 @@
-import {W,H,pix,zb,rgb} from './vendor/engine.js'
-import {blendPixel,TREE} from './raster.js'
+import {W,H,pix,zb,bakedPix,bakedZ,rgb} from './vendor/engine.js'
+import {blendPixel,TREE,Z} from './raster.js'
 import {DENSITY} from './frame.js'
+import {streetLight} from './light.js'
 
 const light=rgb(255,255,206),gold=rgb(255,197,49),ink=rgb(84,46,27)
 
@@ -56,53 +57,104 @@ export class Silhouette{
   }
 }
 
-// Keep the outline in the same world-pixel grid as the cached street. Only
-// rebuild it when a clipped target enters the frame, or its surface changes.
+// Sample the complete target, including hidden texels. Store the mask in
+// world pixels so walking and panning only translate its outline.
 export class Destination{
-  trace(view,id,bounds){
-    const {cache,tag,art}=view
-    const [x0,y0,x1,y1]=bounds
-    const left=Math.max(0,x0),top=Math.max(0,y0),right=Math.min(W,x1),bottom=Math.min(H,y1)
-    const edge=this.edge=[]
-    this.id=id;this.map=cache
-    this.complete=left===x0&&right===x1&&top===y0&&bottom===y1
-    const matches=i=>tag[i]===id||tag[i]>=TREE&&art.crowns[tag[i]-TREE].tag===id
-    for(let y=top;y<bottom;y++)for(let x=left,i=y*W+x;x<right;x++,i++){
-      if(!matches(i))continue
-      if(x&&!matches(i-1)||x<W-1&&!matches(i+1)||y&&!matches(i-W)||y<H-1&&!matches(i+W))
-        edge.push(x+cache.x,y+cache.y)
+  trace(view,id,source,bounds){
+    const {step}=view.cache
+    const room=source!==view.art?view.openRoom:null
+    const scale=room?room.house.scale:1
+    const dx=room?room.center[0]-.5-source.ox*scale:0
+    const dy=room?room.center[1]-.5-source.oy*scale-view.plane.z*Z:0
+    const left=Math.floor((bounds.left*scale+dx)/step)-1
+    const top=Math.floor((bounds.top*scale+dy)/step)-1
+    const w=Math.ceil((bounds.right*scale+dx)/step)-left+2
+    const h=Math.ceil((bounds.bottom*scale+dy)/step)-top+2
+    const mask=new Uint8Array(w*h),edge=[],hidden=[]
+    for(let y=1;y<h-1;y++){
+      const v=Math.floor((Math.floor((top+y)*step)-dy)/scale)
+      if(v<bounds.top||v>=bounds.bottom)continue
+      for(let x=1;x<w-1;x++){
+        const u=Math.floor((Math.floor((left+x)*step)-dx)/scale)
+        if(u<bounds.left||u>=bounds.right)continue
+        const i=v*source.w+u,t=source.tag[i]
+        if(t===id||t>=TREE&&source.crowns[t-TREE].tag===id)mask[y*w+x]=1
+        else{
+          const p=bounds.covered.get(i)
+          if(!p)continue
+          mask[y*w+x]=2
+          hidden.push(left+x,top+y,p.c)
+        }
+      }
+    }
+    for(let y=1;y<h-1;y++)for(let x=1,i=y*w+1;x<w-1;x++,i++)
+      if(mask[i]&&(!mask[i-1]||!mask[i+1]||!mask[i-w]||!mask[i+w]))edge.push(left+x,top+y)
+    Object.assign(this,{source,id,step,left,top,w,h,mask,edge,hidden,tone:null})
+  }
+  reveal(view){
+    const {cache,daylight}=view,{hidden,mask,w,h}=this
+    const {sky,night,dawn,wet}=daylight.current
+    const tone=[sky,Math.round(night*64),dawn,Math.round(wet*32)].join('/')
+    if(hidden.length&&this.tone!==tone){
+      const shade=streetLight(view.pal,sky,night,dawn,wet)
+      const colors=this.colors=new Uint32Array(hidden.length/3)
+      for(let j=0;j<colors.length;j++)colors[j]=shade(hidden[3*j+2],0,.5,.24)
+      this.tone=tone
+    }
+    for(let j=0;j<hidden.length;j+=3){
+      const x=hidden[j]-cache.x,y=hidden[j+1]-cache.y
+      if(x<0||x>=W||y<0||y>=H)continue
+      const i=x+y*W
+      pix[i]=blendPixel(pix[i],this.colors[j/3],154)
+    }
+    // Actors and moving foliage cover the visible surface after sampling.
+    // Restore only the overlap with this target, leaving the rest opaque.
+    const l=this.left-cache.x,t=this.top-cache.y
+    const start=Math.max(0,l),end=Math.min(W,l+w)
+    for(let y=Math.max(0,t);y<Math.min(H,t+h);y++){
+      for(let x=start,i=y*W+x,j=(y-t)*w+x-l;x<end;x++,i++,j++)
+        if(mask[j]===1&&zb[i]!==bakedZ[i])pix[i]=blendPixel(pix[i],bakedPix[i],148)
     }
   }
-  draw(view,item,id){
-    const {cache,scale:k,art}=view
-    const indoor=item.type==='furniture',house=item.type==='house'
-    const z=indoor?view.plane.z:view.height(item)
-    const {sx,sy}=view.project(item.x,item.y,z)
-    const roof=house&&art.roofs[item.i]
-    const span=(item.type==='game'?116:56)*k
-    const bounds=roof?[Math.floor(roof.left/cache.step)-cache.x,Math.floor(roof.top/cache.step)-cache.y,
-      Math.ceil(roof.right/cache.step)-cache.x,Math.ceil(roof.bottom/cache.step)-cache.y]:
-      [Math.floor(sx-span),Math.floor(sy-1.65*span),Math.ceil(sx+span),Math.ceil(sy+span)]
-    if(id&&bounds[0]<W&&bounds[2]>0&&bounds[1]<H&&bounds[3]>0){
-      const old=this.map
-      if(id!==this.id||old!==cache&&(!this.complete||old.step!==cache.step||old.plane!==cache.plane))
-        this.trace(view,id,bounds)
-      const edge=this.edge
-      for(let j=0;j<edge.length;j+=2){
-        const x=edge[j]-cache.x,y=edge[j+1]-cache.y
-        if(x<=0||x>=W-1||y<=0||y>=H-1)continue
-        const i=x+y*W
-        pix[i-W]=pix[i+W]=pix[i-1]=pix[i+1]=gold
-      }
-      for(let j=0;j<edge.length;j+=2){
-        const x=edge[j]-cache.x,y=edge[j+1]-cache.y
-        if(x>=0&&x<W&&y>=0&&y<H)pix[x+y*W]=light
-      }
+  crosses(cache,l,t,r,b){
+    if(!this.shown)return false
+    l+=cache.x;t+=cache.y;r+=cache.x;b+=cache.y
+    if(r<this.left||b<this.top||l>=this.left+this.w||t>=this.top+this.h)return false
+    const cx=Math.floor((l+r)/2)-this.left,cy=Math.floor((t+b)/2)-this.top
+    if(cx>=0&&cy>=0&&cx<this.w&&cy<this.h&&this.mask[cy*this.w+cx])return true
+    for(let j=0;j<this.edge.length;j+=2){
+      const x=this.edge[j],y=this.edge[j+1]
+      if(x>=l&&x<=r&&y>=t&&y<=b)return true
     }
-    const at=item.door||item
-    const q=view.project(at.x,at.y,indoor?z:view.height(at))
-    const r=Math.round(Math.max(7*DENSITY,Math.min(18*DENSITY,k*(at===item?9+(item.r||0)*6:9))))
-    this.ring(Math.round(q.sx),Math.round(q.sy),r)
+    return false
+  }
+  draw(view,item,id,hover){
+    const {cache,scale:k,art}=view,indoor=item.type==='furniture'
+    const source=indoor?view.plane.art:art,bounds=source.targets[id]
+    if(bounds){
+      this.shown=true
+      if(this.id!==id||this.source!==source||this.step!==cache.step)this.trace(view,id,source,bounds)
+      if(hover)this.reveal(view)
+    }
+    const house=item.type==='house'||item.roof||art.additions?.has(item.id)&&['coop','fold','glass'].includes(item.id)
+    if(!house){
+      const at=item.door||item
+      const q=view.project(at.x,at.y,indoor?view.plane.z:view.height(at))
+      const r=Math.round(Math.max(7*DENSITY,Math.min(18*DENSITY,k*(at===item?9+(item.r||0)*6:9))))
+      this.ring(Math.round(q.sx),Math.round(q.sy),r)
+    }
+    if(!bounds)return
+    const edge=this.edge
+    for(let j=0;j<edge.length;j+=2){
+      const x=edge[j]-cache.x,y=edge[j+1]-cache.y
+      if(x<=0||x>=W-1||y<=0||y>=H-1)continue
+      const i=x+y*W
+      pix[i-W]=pix[i+W]=pix[i-1]=pix[i+1]=gold
+    }
+    for(let j=0;j<edge.length;j+=2){
+      const x=edge[j]-cache.x,y=edge[j+1]-cache.y
+      if(x>=0&&x<W&&y>=0&&y<H)pix[x+y*W]=light
+    }
   }
   ring(cx,cy,r){
     if(cx+r+3<0||cx-r-3>=W||cy+r<0||cy-r>=H)return

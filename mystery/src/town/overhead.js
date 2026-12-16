@@ -52,7 +52,7 @@ export class Overhead{
     box.style.left=Math.round(at)+'px';box.style.top=Math.round(yy)+'px'
     box.style.setProperty('--tip',Math.round(clamp(x-at,13,w-13))+'px')
   }
-  mark(b,p,kind,label){
+  mark(b,p,kind,label,half){
     let button=this.active.get(b.id)
     if(!button){
       button=document.createElement('button')
@@ -64,6 +64,10 @@ export class Overhead{
       this.active.set(b.id,button)
     }
     button.subject=b
+    const {rect,view}=this
+    const x=p.x-rect.left,y=p.y-rect.top,k=W/rect.width
+    const across=view.destination.crosses(view.cache,(x-half)*k,(y-39)*k,(x+half)*k,y*k)
+    button.classList.toggle('across-outline',across)
     if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label)
     if(button.dataset.kind!==kind){
       button.dataset.kind=kind
@@ -88,7 +92,7 @@ export class Overhead{
       const crowded=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<35)
       if(view.level&&b.kind==='bed'&&crowded())p.y-=22
       if(kind!=='star'&&crowded())return
-      occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label)
+      occupied.push({...p,half});visible.add(b.id);this.mark(b,p,kind,label,half)
     }
     for(const p of scene.people)if(scene.starred(p)&&view.visible(p)&&view.heads.has(p))
       add(p,'star','和'+p.name+'聊天（已标星）')

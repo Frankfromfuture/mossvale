@@ -145,6 +145,7 @@ export function raiseBuildings(art,f){
     const [x,y]=art.at(o.x,o.y)
     for(let v=0;v<a.h;v++)for(let u=0;u<a.w;u++){
       const i=v*a.w+u,j=(Math.round(y)-a.oy+v)*art.w+Math.round(x)-a.ox+u
+      if(a.tag[i])art.overlap(j,a.tag[i],a.z[i],a.color[i],a.z[i]<art.z[j])
       if(a.tag[i]&&a.z[i]>=art.z[j]){
         for(const k of ['z','tag','mat','sun','color'])art[k][j]=a[k][i]
       }else if(a.sun[i]&&art.z[j]<.17){

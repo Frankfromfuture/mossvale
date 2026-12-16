@@ -593,6 +593,8 @@ export class View{
   }
   indicate(item){
     if(!item?.type)return
+    const hover=item===this.pointed
+    if(item.type==='game'&&item.roof)item=houses.find(b=>b.id===item.roof)
     if(item.type==='furniture'){
       if(item.house!==this.openRoom?.house)item=item.house
       else if(item.level!==this.level)return
@@ -600,7 +602,7 @@ export class View{
     const id=item.type==='house'?item.i+1:item.type==='object'?101+item.i:
       item.type==='furniture'?301+item.i:item.type==='game'&&!item.roof?401+item.i:
       item.type==='acre'?ridgeTag+sites.indexOf(item):item.tag
-    this.destination.draw(this,item,id)
+    this.destination.draw(this,item,id,hover)
   }
   nearbyProp(x,y){
     // Extend small visible props into blank pixels only. A finger on a
@@ -618,7 +620,7 @@ export class View{
   hit(life,{sx,sy},touch=false){
     if(!inFrame(sx,sy))return null
     const k=this.scale,j=Math.floor(sx)+Math.floor(sy)*W,raw=this.tag[j]
-    const id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw||(touch?this.nearbyProp(Math.floor(sx),Math.floor(sy)):0)
+    let id=raw>=TREE?this.art.crowns[raw-TREE].tag:raw
     let best=Infinity,near=null
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
@@ -629,6 +631,18 @@ export class View{
     }
     if(this.roofAt?.(sx,sy))return games[2]
     if(near)return near
+    // A tree or decorative railing can cover the entire handle of a small
+    // prop. A selectable foreground object always gets the first pick.
+    if(!id&&this.heights[j]>.15){
+      const {x,y,step}=this.cache
+      const u=Math.floor((x+Math.floor(sx))*step),v=Math.floor((y+Math.floor(sy))*step)
+      if(this.air.inside[j]){
+        const {art,z}=this.plane,{center,house}=this.openRoom
+        id=art.coveredAt(Math.floor(art.ox+(u+.5-center[0])/house.scale),
+          Math.floor(art.oy+(v+.5+z*Z-center[1])/house.scale))
+      }else id=this.art.coveredAt(u,v)
+    }
+    if(!id&&touch&&!raw)id=this.nearbyProp(Math.floor(sx),Math.floor(sy))
     if(id>=ridgeTag)return sites[id-ridgeTag]
     if(id>=gateTag)return townGates[id-gateTag]
     if(id>=401)return games[id-401]
@@ -662,7 +676,7 @@ export class View{
     this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=session?.weather??climate(s),p=life.hero
     const light=this.daylight.sample(s,sky,dt),{night}=light
-    if(raiseBuildings(this.art,s.farm))this.cache=null
+    if(raiseBuildings(this.art,s.farm)){this.cache=null;this.destination.source=null}
     this.sample(life,light)
     E.pendingShadows.length=0
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
@@ -700,7 +714,6 @@ export class View{
       }
     }
     this.streetPlay(life,tick)
-    if(!session&&!this.hideMarker)this.indicate(to?.type?to:this.pointed)
     this.people(life,E.STILL?0:time,dt,sky)
     const court=session&&new Court(this,session.game,E)
     this.roofAt=null
@@ -754,7 +767,12 @@ export class View{
     this.ambient.particles(tick,beat,sky,night)
     this.air.sky(this,tick,sky,night)
     this.outline.draw()
-    if(court)court.overlay(session.age);else this.marker(p)
+    this.destination.shown=false
+    if(court)court.overlay(session.age)
+    else{
+      this.marker(p)
+      if(!this.hideMarker)this.indicate(this.pointed??to)
+    }
     present()
   }
   marker(p){
