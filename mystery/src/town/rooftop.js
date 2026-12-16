@@ -221,20 +221,20 @@ export function drawRoof(s,court){
   // A pixel on an orthographic ray has depth (screenY * cot(theta) + z / sin(theta)).
   // Compare it with live people, trees and facades before painting or picking.
   const depth=v=>(v+.5-e.OY)*e.GRADIENT_Y+elevation
-  // A cutaway owns the same pixels for drawing and hit testing. Even a
-  // higher roof across the street must stay behind the visible floor.
+  // Keep the moving foreground visible without taking the room's hits.
   const palette=view.roofPalette,interior=view.openRoom&&view.air.inside
   for(let v=y0;v<y1;v++){
     const start=Math.floor((v-top)/k)*a.w,base=depth(v)
     for(let u=x0;u<x1;u++){
       const i=start+Math.floor((u-left)/k),z=a.z[i],j=v*W+u
-      if(z< -90||interior?.[j]||base+z*rise<zb[j])continue
+      if(z< -90||base+z*rise<zb[j])continue
       const c=a.color[i]
       let ink=palette.get(c)
       if(ink===undefined){
         ink=view.roofLight(c,0,.5,0)
         palette.set(c,ink)
       }
+      if(interior?.[j]){view.cover?.terrace(u,v,ink);continue}
       pix[j]=ink;zb[j]=base+z*rise
     }
   }

@@ -19,6 +19,7 @@ import {riversideRest,cottageWeather} from './riverside-rest.js'
 import {shelfAt} from './cottage.js'
 import {makeRoom} from './room.js'
 import {RoomLight} from './room-light.js'
+import {Cutaway,coverAlpha} from './cutaway.js'
 import {roomGrid,RoomDetail,packed} from './room-sampling.js'
 import {lightBar} from './venue-light.js'
 import {Weather,gust} from './weather.js'
@@ -410,19 +411,19 @@ export class View{
           surface=a.behind
         }
         if(room){
-          // Store the exterior colour separately. Only the floor below it
-          // contributes depth, furniture ids and indoor weather masking.
-          shell[i]=0
-          if(a.tag[j]===1+b.i&&a.z[j]>=lift-.04){
-            const stamp=a.sun[j],shadow=fromSun(stamp)
-            const c=shade(a.color[j],a.mat[j],dither,shadow,a.tag[j])
-            shell[i]=c
-            surface=a.behind
-          }
+          // Only the active floor supplies depth, weather and interaction.
+          // A neighbouring roof in front stays visible through the cutaway.
           const ru=grid.col(x+phaseX),rv=grid.row(y+phaseY)
           const cell=ru+rv*deck.w
-          if(ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03){
-            surface=deck;idx=cell
+          const inside=ru>=0&&rv>=0&&ru<deck.w&&rv<deck.h&&deck.z[cell]>=-.03
+          const own=a.tag[j]===1+b.i,z=a.z[j]
+          shell[i]=0
+          if(own&&z>=lift-.04)surface=a.behind
+          if(inside){surface=deck;idx=cell}
+          if(inside?z>lift+deck.z[cell]*b.scale+.04:own&&z>=lift-.04){
+            const alpha=coverAlpha(b,room.pitch,lift,z,own,inside)
+            const c=shade(a.color[j],a.mat[j],dither,fromSun(a.sun[j]))
+            shell[i]=(c&0xffffff)|(alpha<<24)
           }
         }
         if(surface===a.behind){
@@ -605,21 +606,6 @@ export class View{
     if(dual)bake(hi,last,true)
     this.mixLight(light,true,patches)
   }
-  translucentRoof(){
-    const room=this.openRoom
-    if(!room||this.cut>=1)return
-    const {x,y,step}=this.cache
-    const roof=this.art.roofs[room.house.i]
-    const l=Math.max(0,Math.floor(roof.left/step)-x),r=Math.min(W,Math.ceil(roof.right/step)-x)
-    const top=Math.max(0,Math.floor(roof.top/step)-y),bottom=Math.min(H,Math.ceil(roof.bottom/step)-y)
-    const fade=this.cut*this.cut*(3-2*this.cut)
-    const opacity=Math.round(256*(1-fade))
-    for(let row=top;row<bottom;row++)for(let i=row*W+l,end=row*W+r;i<end;i++){
-      const c=this.shell[i]
-      if(!c)continue
-      pix[i]=blendPixel(pix[i],c,opacity)
-    }
-  }
   court(g,life,time){
     const match=this.game?.game===g?this.game:null
     const moving=match?.rule.footwork
@@ -691,11 +677,14 @@ export class View{
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
+      const furniture=this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&this.preview?.person!==p
       if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
+      else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const first=E.pendingShadows.length
       const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,sz/k)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
-      if(foreground)this.outline.restoreBackdrop()
+      if(furniture)this.cover.afterActor(E)
+      else if(foreground)this.outline.restoreBackdrop()
       else if(this.preview?.person===p)this.outline.trace()
       // A narrow sun-facing rim keeps clothes legible against the pavement.
       if(this.indoor&&this.room)this.indoor.actor(this,E,foot,head,sz,x,y,z,first,E.pendingShadows.length)
@@ -823,7 +812,7 @@ export class View{
     const beat=this.wind.draw(tick,sky,this,night)
     this.indoor?.begin(this,E,tick)
     if(this.plane?.art?.neon&&!(this.cut===1&&this.cache.detail))lightBar(this,E,tick)
-    this.translucentRoof()
+    this.cover=this.openRoom?(this.cutaway??=new Cutaway()).begin(this,W,H):null
     this.ambient.draw(this,life,tick,beat,sky,night)
     farmScene(this,s,tick,night)
     const to=life.target
@@ -921,6 +910,6 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
-    present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null)
+    present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish())
   }
 }

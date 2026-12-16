@@ -1,9 +1,8 @@
 import {W,H,pix,zb,bakedPix,bakedZ,rgb} from './vendor/engine.js'
 import {blendPixel,TREE,Z} from './raster.js'
-import {DENSITY} from './frame.js'
 import {streetLight} from './light.js'
 
-const light=rgb(255,255,206),gold=rgb(255,197,49),ink=rgb(84,46,27)
+const light=rgb(255,255,206),gold=rgb(255,197,49)
 
 // Compare depth just before and just after this actor is painted. The mask
 // follows the actual hat, umbrella, clothes and moving limbs at any zoom.
@@ -129,19 +128,12 @@ export class Destination{
     return false
   }
   draw(view,item,id,hover){
-    const {cache,scale:k,art}=view,indoor=item.type==='furniture'||item.type==='decor'
+    const {cache,art}=view,indoor=item.type==='furniture'||item.type==='decor'
     const source=indoor?view.plane.art:art,bounds=source.targets[id]
     if(bounds){
       this.shown=true
       if(this.id!==id||this.source!==source||this.step!==cache.step)this.trace(view,id,source,bounds)
       if(hover)this.reveal(view)
-    }
-    const house=item.type==='house'||item.roof||art.additions?.has(item.id)&&['coop','fold','glass'].includes(item.id)
-    if(!house){
-      const at=item.door||item
-      const q=view.project(at.x,at.y,indoor?view.plane.z:view.height(at))
-      const r=Math.round(Math.max(7*DENSITY,Math.min(18*DENSITY,k*(at===item?9+(item.r||0)*6:9))))
-      this.ring(Math.round(q.sx),Math.round(q.sy),r)
     }
     if(!bounds)return
     const edge=this.edge
@@ -154,24 +146,6 @@ export class Destination{
     for(let j=0;j<edge.length;j+=2){
       const x=edge[j]-cache.x,y=edge[j+1]-cache.y
       if(x>=0&&x<W&&y>=0&&y<H)pix[x+y*W]=light
-    }
-  }
-  ring(cx,cy,r){
-    if(cx+r+3<0||cx-r-3>=W||cy+r<0||cy-r>=H)return
-    if(this.radius!==r){
-      this.radius=r
-      this.stamp=[]
-      for(let y=-r;y<=r;y++)for(let x=-r-3;x<=r+3;x++){
-        const d=Math.abs(Math.hypot(x,2*y)-r)
-        if(d<=3)this.stamp.push(x,y,d<1?light:d<2?gold:0)
-      }
-    }
-    const stamp=this.stamp
-    for(let j=0;j<stamp.length;j+=3){
-      const x=cx+stamp[j],y=cy+stamp[j+1]
-      if(x<0||x>=W||y<0||y>=H)continue
-      const i=x+y*W
-      pix[i]=stamp[j+2]||blendPixel(pix[i],ink,190)
     }
   }
 }

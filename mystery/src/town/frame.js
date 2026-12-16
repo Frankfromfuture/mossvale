@@ -54,13 +54,14 @@ export function resizeViewport(wide,near=false){
 // Geometry, movement, depth and picking stay on the economical world grid.
 // The two source canvases go straight to device pixels in the same pass.
 let street
-export function present(frame=image,detail=null){
+export function present(frame=image,detail=null,cover=null){
   const width=outputWidth||W,height=outputHeight||H
   if(canvas.width!==width||canvas.height!==height){
     canvas.width=width;canvas.height=height
   }
   if(!outputWidth){
     ctx.putImageData(canvas.parentElement.inert?titleFocus(frame):frame,0,0)
+    if(cover)ctx.drawImage(cover.canvas,cover.left,cover.top)
     return
   }
   street??=document.createElement('canvas').getContext('2d')
@@ -71,6 +72,7 @@ export function present(frame=image,detail=null){
   ctx.imageSmoothingEnabled=false
   ctx.drawImage(street.canvas,0,0,width,height)
   if(detail)ctx.drawImage(detail.canvas,...roomRect(detail,width/W,height/H))
+  if(cover)ctx.drawImage(cover.canvas,...roomRect(cover,width/W,height/H))
 }
 export function inFrame(sx,sy){return sx>=0&&sx<W&&sy>=0&&sy<H}
 export function canvasXY(ev){

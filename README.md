@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.40** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.7.41** · [完整更新记录](CHANGELOG.md)
 
 在 1× 和 2× 下，室内和街道都按屏幕的实际像素绘制。看杉树小学黑板上的粉笔线和窗户上的细框，放大后线条依然匀整。阳光会沿着地板移动，炉火和霓虹也会照亮附近的家具。
 
@@ -27,7 +27,7 @@
 
 入夜后，沿滨河大道的红旗灯柱走到钟楼广场，转向北坡路，顺着绿旗路灯就能找到农庄。南门两边各有一盏铜顶门灯，田边的小灯只照亮脚下几步路。路灯的铜檐下，两面玻璃一明一暗。从灯下走过，影子会绕着脚边转。两盏路灯之间，有时能看到一深一浅两道人影。雨后的石板路上，灯光拖出一条金色的倒影。
 
-鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件旁还会出现提示圈。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
+鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
 左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
@@ -193,7 +193,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.40** · [Full changelog](CHANGELOG.md)
+Current version **0.7.41** · [Full changelog](CHANGELOG.md)
 
 At 1× and 2×, rooms and streets render directly to the screen’s pixel grid. Look for the fine chalk lines and window frames at the school. Sunlight moves across the floor, while firelight and neon play over nearby furniture.
 
@@ -211,7 +211,7 @@ Each browser on each device keeps one local save, including your photos, memorie
 
 Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge and folds up nearby walls. It stretches west in the morning, tucks under your feet at noon and reaches east by evening. The café rolls out its awning in the morning, and the ginger cat naps in the square after lunch. At dusk, the roofs turn gold, the light cools to blue and street lamps come on one by one. Bedroom windows light up as residents come home. After a shower, the trees and eaves keep dripping while the paving dries over 45 in-game minutes.
 
-Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. Objects also have a ground ring. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
+Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
 The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
