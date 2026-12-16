@@ -19,7 +19,7 @@ const para=t=>'<p>'+t+'</p>'
 const head=t=>'<h3>'+t+'</h3>'
 const grid=t=>'<div class="grid">'+t+'</div>'
 const actions=t=>'<div class="actions">'+t+'</div>'
-const goodsAt={...menus,mill:['wheat','flour'],bread:['bread'],post:['paper'],flower:['flower','seed'],cafe:['tea'],shop:['seed','wheat','apple','water'],clinic:['herb'],bee:['honey'],fish:['fish'],wood:['wood'],boat:['shell'],books:['book'],stars:['star']}
+const goodsAt={...menus,mill:['wheat','flour'],bread:['bread'],post:['paper'],flower:['flower','seed'],cafe:['tea'],shop:['seed','wheat','apple','turnip','tomato','water'],clinic:['herb'],bee:['honey'],fish:['fish'],wood:['wood'],boat:['shell'],books:['book'],stars:['star']}
 const recipes={home:[{apple:2},'jam','熬果酱'],mill:[{wheat:1},'flour','磨面粉'],bread:[{flour:1},'bread','烤面包'],clinic:[{herb:1,water:1},'teaLeaf','泡薄荷茶'],wood:[{wood:2},'toy','做小木船'],fish:[{fish:1},'soup','熬鱼汤']}
 const venues={inn:'laundry',school:'cricket',station:'tie-break',bath:'frescobol',boat:'slalom',beacon:'stari-most',bee:'orchard',fish:'angle',hall:'chime',wood:'mini-ramp',flower:'balote',stars:'snowball-fight'}
 const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}

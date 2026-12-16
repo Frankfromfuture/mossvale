@@ -94,6 +94,15 @@ export class TownUI extends Panels{
   }
   furniture(room,spot){
     const b=room.house,id=b.id
+    if(spot.kind==='kitchen'||spot.kind==='table'){
+      this.at(spot,()=>{
+        const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')
+        const note=spot.kind==='kitchen'?'水槽旁是备菜的木案，铜锅搁在黑石灶上。':'菜做好了，就端到这张小桌上。'
+        return {title:spot.name,detail:b.name,html:para(note)+cooks.map(p=>
+          this.personRow(p,p.path.length?'正在赶往'+p.to.name:p.task,'查看',()=>this.profile(p))).join('')}
+      })
+      return
+    }
     if(id==='farmstead'&&spot.kind==='bed'){this.app.farm.sleep();return}
     if(id==='farmstead'&&!spot.level&&spot.i===1){this.app.farm.book(2);return}
     if(spot.level){
@@ -265,7 +274,7 @@ export class TownUI extends Panels{
         case 'bell':nearGame();break
         case 'ferry':nearGame();a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
-        case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','seed','wheat']:['fish','shell']);break
+        case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
       }
       return {title:o.name,badge:placeArt(o),html:para(description)+actions(a)}
     })

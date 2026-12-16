@@ -138,7 +138,11 @@ export class Overhead{
       button.classList.toggle('starred',!self&&scene.starred(person))
     }
     if(!this.ui.anchor&&view.room&&!scene.hero.flight){
-      for(const o of view.plane.fixtures)add(o,'prop',o.name)
+      for(const o of view.plane.fixtures){
+        if((o.kind==='kitchen'||o.kind==='table')&&view.pointed!==o&&
+          scene.townsfolk.some(p=>p.stage&&p.to===o.house&&dist(p,o)<2))continue
+        add(o,'prop',o.name)
+      }
     }
     if(!this.ui.anchor&&!view.room&&!view.game){
       for(const o of sites){

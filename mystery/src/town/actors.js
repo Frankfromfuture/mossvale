@@ -7,6 +7,8 @@ import {motion,footfall,smooth} from './motion.js'
 const ink=0x302536,navy=0x283850,leather=0x68402c,wood=0xb0713d,cream=0xffedc8,gold=0xffcc4f
 const {sin,cos,abs,max}=Math
 
+const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
+
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
 export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
@@ -165,9 +167,21 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
     return [chest+sin(swingBy)*.86,sway+side*(reach+.035),sh-cos(swingBy)*(.89-run*.168)]
   }
   let right=swing(-1),left=swing(1)
-  const daily=p.walking?null:p.mealProp||(p.activity==='shop'?'basket':null)
+  const carrying=(p.stage==='store'||p.stage==='prep')&&p.book.errand?.paid&&p.walking
+  const kitchen=p.stage==='serve'&&p.walking?'tray':carrying?'basket':null
+  const daily=kitchen||(!p.walking&&(p.mealProp||stationProps[p.stage]))
   const item=sport?null:p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:daily||prop
   switch(item){
+    case 'spoon':
+      right=[chest+.64+.13*cos(4*t),-.14+.18*beat,sh-.19+.05*beat]
+      left=[chest+.61,.28,sh-.44]
+      break
+    case 'produce':
+      right=[chest+.56+.12*beat,-.12,sh-.57+.13*cos(t*8)]
+      left=[chest+.59,.17,sh-.64]
+      break
+    case 'tray':
+      right=[body+.18,-.28,handle];left=[body+.18,.28,handle];break
     case 'book':case 'scope':case 'watch':case 'cup':case 'letter':
       right=[body+.067,-.23,handle+.17+pause*(item==='book'?.29:.56)]
       break
@@ -196,6 +210,11 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null){
   }
   function gesture(hand,f,s,h,amount){
     hand[0]+=(f-hand[0])*amount;hand[1]+=(s-hand[1])*amount;hand[2]+=(h-hand[2])*amount
+  }
+  if(p.stage==='pick'&&!p.walking&&!sport&&!act){
+    const reachOut=.5+.5*beat
+    gesture(left,chest+.32+reachOut*.48,.26,sh-.52+.29*reachOut,1)
+    dot(...left,.151,p.book.errand?.key==='fish'?0x739ba2:0xed6c32)
   }
   if(chat>.001&&item!=='lute')gesture(left,chest+.49,reach+.17+.11*beat,sh+.035+.2*sin(4*t-.45),smooth(chat))
   if(play>.001)gesture(right,chest+.54,-reach,sh+.43*beat,smooth(play))
@@ -269,6 +288,7 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run}){
   shape(f,s,h,[
     [-.291,.136,r*.57,null,.05],[-.236,.205,r*.82,skin,.041],
     [-.081,.27,r,skin,.018],[.092,.28,r,skin],[.214,.231,r*.84,skin],
+    if(carrying&&!act)carry('basket',left,right,{dot,line})
     [.293,0,0,skin,-.025]])
   const back=front=>front<.38?locks:null
   shape(f,s,h,[
@@ -420,6 +440,23 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bead(.413,-.4,.2+.29*pause,.1,0x6ea8c3)
       break
     case 'wood':
+    case 'produce':
+      bead(.072,.067,-.056,.165,0xe05934)
+      bead(.054,.136,.116,.099,0x559340)
+      break
+    case 'spoon':
+      bar(-.06,0,.18,.23,.064,-.48,.036,wood)
+      bead(.24,.066,-.47,.094,wood)
+      for(let i=0;i<3;i++){
+        const u=(t*1.1+i/3)%1
+        bead(.41+.11*sin(u*7+i),.09+i*.072,-.21+u*.89,.081-.049*u,cream)
+      }
+      break
+    case 'tray':
+      bar(.03,-.035,.035,.03,.605,.035,.138,cream)
+      bar(.04,.106,.146,.04,.462,.146,.123,0xd58332)
+      bead(.044,.281,.271,.071,0x76a847)
+      break
       for(const v of [0,.22]){
         bar(-.69,-.156,v,.577,-.156,v,.116,wood)
         bead(.58,-.156,v,.116,0xe7b478)

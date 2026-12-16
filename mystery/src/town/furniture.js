@@ -425,6 +425,44 @@ function corner(a,{x,y},kind,p){
     a.box(x,y+.68,.53,.31,.12,.105,brass)
   }
 }
+// A slate hob with a lidded copper pot, a rinsing basin and a butcher block.
+// Mirror the cooking end toward the cook, keeping the board at the entry.
+function kitchenette(a,{counter,table},p,hand){
+  a.id=305
+  const m=fitted(a,counter)
+  base(m,p,'counter')
+  m.box(0,0,1.31,4.4,2,.11,stone)
+  m.box(-1.62*hand,0,1.43,.93,1.52,.08,iron)
+  m.box(-1.62*hand,0,1.52,.71,1.18,.045,blue)
+  m.line(-1.94*hand,-.66,1.47,-1.94*hand,-.66,2.04,brass)
+  m.line(-1.94*hand,-.66,2.04,-1.56*hand,-.66,2.04,brass)
+  m.box(-.25*hand,0,1.43,1.62,1.72,.1,deep)
+  m.round(-.25*hand,0,1.54,.72,.1,iron)
+  m.round(-.25*hand,0,1.64,.58,.59,0xb95831,.67)
+  for(const d of [-1,1])m.box(-.25*hand+d*.71,0,2,.31,.24,.11,brass)
+  m.round(-.25*hand,0,2.23,.69,.15,brass,.49)
+  m.round(-.25*hand,0,2.38,.14,.15,iron)
+  m.box(1.34*hand,.11,1.43,1.46,1.39,.13,0xe9b170)
+  for(let i=0;i<3;i++){
+    const x=(.93+.36*i)*hand
+    m.tuft(x,.26,1.76,.23,i===1?0xf9c64a:0xc73a29)
+    m.tuft(x,.22,1.98,.12,green)
+  }
+  crock(m,1.81*hand,-.57,1.48,p.trim)
+  for(let i=-1;i<=1;i++)m.tuft((1.79+.17*i)*hand,-.57,2.03,.17,green,1.6)
+  a.id=306
+  const {x,y}=table
+  for(const i of [-1,1])for(const j of [-1,1])a.box(x+i*.69,y+j*.52,.06,.14,.14,1,p.wood)
+  a.box(x,y,1.04,1.87,1.53,.15,tint(p.wood,1.42))
+  a.box(x,y,1.2,.82,1.57,.04,p.cloth)
+  for(const i of [-1,1]){
+    a.box(x+i*.29,y,1.24,.075,1.55,.025,cream)
+    a.round(x+i*.52,y+.13,1.26,.31,.08,ceramic,12)
+    a.round(x+i*.52,y+.13,1.35,.2,.05,p.accent,10)
+  }
+  a.round(x,y-.41,1.26,.19,.37,p.trim,8,.13)
+  a.tuft(x,y-.41,1.83,.24,0xfed875,.16,1.1)
+}
 export function furnish(a,room,level,beddingColor){
   const {decor}=room.floors[level],{main,side,scheme:p,feature,display,corners}=decor
   a.id=301
@@ -455,7 +493,10 @@ export function furnish(a,room,level,beddingColor){
     else bloom(note,-1.51,0,1.31,p.accent)
   }
   a.id=0
-  room.corners.forEach((spot,i)=>corner(a,spot,corners[i],p))
+  if(room.kitchen&&!level){
+    kitchenette(a,room.kitchen,p,decor.hand)
+    a.id=0
+  }else room.corners.forEach((spot,i)=>corner(a,spot,corners[i],p))
   room.niches.forEach(({x,y},i)=>{
     const k=(room.house.i+level*2+i)%4
     if(k===0){

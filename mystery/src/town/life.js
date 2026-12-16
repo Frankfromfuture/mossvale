@@ -3,6 +3,7 @@ import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,route,dist,clamp,mod,canWalk,random} from './world.js'
 import {visitors,wander} from './caravans.js'
+import {station} from './household.js'
 import {nextStop} from './stroll.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
 import {farmEntry,resurvey,site,inFarm} from './highland.js'
@@ -258,7 +259,10 @@ export class Life {
     // A skip advances the same walks and arrivals as live play. Stop at
     // six-minute schedule boundaries so meals and shifts cannot be skipped.
     while(s.minutes<end){
-      const next=Math.min(end,(Math.floor(s.minutes/6)+1)*6)
+      let next=Math.min(end,(Math.floor(s.minutes/6)+1)*6)
+      // Don't round every handover at a shared stove up to six minutes.
+      if(next-s.minutes>2&&this.townsfolk.some(p=>p.stage==='cook'||p.stage==='prep'))
+        next=s.minutes+2
       this.advancePeople(next-s.minutes)
       s.minutes=next
       for(const p of this.townsfolk)payroll(p,next)
@@ -320,15 +324,19 @@ export class Life {
       }
       if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
       const spot=p.outing?.spot
-      const {phase,task,place:goal,kind,atHome,cheap,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet,this.townsfolk)
+      const {phase,task,place:goal,kind,atHome,cheap,stage,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:current(this.s,p,wet,this.townsfolk)
       if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
+      if(!reset&&stage==='pay'&&p.stage==='pick'&&p.to===goal&&p.activity===kind){
+        p.stage=stage;p.task=task;continue
+      }
       p.mealProp=null;p.atHome=atHome;p.cheap=cheap
       p.activity=kind;p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
-      this.go(p,goal,stroll)
+      this.go(p,goal,stroll,stage)
     }
   }
-  go(p,dest,stroll){
+  go(p,dest,stroll,stage){
     endChat(this,p)
+    p.stage=stage
     p.stroll=stroll?{...stroll,leg:0}:null
     const to=dest.door||dest
     const enter=dest.type==='house'
@@ -336,6 +344,8 @@ export class Life {
     p.to=dest;p.wait=0
     if(p.stroll){
       p.to=p.destination=nextStop(this,p,true)
+    }else if(stage&&stage!=='empty'&&stage!=='rest'){
+      p.destination=station(p,this.townsfolk)
     }else if(dest.event){
       const side=p.outing?.index??(mod(p.i-(day(this.s)-1)*5,6)<3?0:1)
       p.destination=dest.event.seats[side]
@@ -345,6 +355,11 @@ export class Life {
       const peer=p.activity==='meet'&&this.townsfolk.find(q=>q!==p&&q.to===dest&&q.activity==='meet'&&q.agenda?.meet.group===p.agenda.meet.group)
       const free=slots.filter(v=>!used.has(v))
       if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
+      const kitchen=rooms[dest.i].kitchen
+      if(kitchen&&p.phase!=='home'){
+        const reserved=a=>[kitchen.prep,kitchen.cook,...kitchen.chairs].some(b=>dist(a,b)<.8)
+        free.sort((a,b)=>Number(reserved(a))-Number(reserved(b)))
+      }
       p.destination=free[0]||slots[p.i%slots.length]
     }else p.destination={x:to.x+r*Math.cos(angle),y:to.y+r*Math.sin(angle)}
     p.inside=false;pathTo(p,p.destination,p.phase==='home'?p.bedroom:0,!this.canEnterFarm(p))
@@ -352,7 +367,8 @@ export class Life {
     const t=mod(this.s.minutes,1440),next=p.agenda?.rows.find(r=>r.t>t)?.t??1440
     let length=0,from=p
     for(const step of p.path){length+=dist(from,step);from=step}
-    p.pace=clamp(1.6*length/Math.max(1,next-t-12),2.46+p.i%5*.17,3.95)
+    const reserve=stage==='pick'&&p.atHome?48:stage==='prep'?30:12
+    p.pace=clamp(1.6*length/Math.max(1,next-t-reserve),2.46+p.i%5*.17,stage?4.6:3.95)
   }
   stand(all=false){
     this.appointment=null

@@ -83,7 +83,7 @@ const weather=[
 ]
 const free=new Set(['meet','outing','leisure','tour','evening','shop','lunch','dinner'])
 function available(life,p){
-  return free.has(p.activity)&&!p.flight&&!p.rest&&!p.chatter&&p!==life.speaker&&p!==life.target&&
+  return free.has(p.activity)&&(!p.stage||p.stage==='serve'||p.stage==='rest')&&!p.flight&&!p.rest&&!p.chatter&&p!==life.speaker&&p!==life.target&&
     p!==life.company?.person&&p.id!==life.invite&&(!p.path.length||['tour','leisure','evening'].includes(p.activity))
 }
 function nearby(p,q){

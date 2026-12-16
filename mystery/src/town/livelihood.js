@@ -7,6 +7,7 @@ import {shopPrice,title,dateOf,farmDay,energy} from './farm.js'
 import {site} from './highland.js'
 import {menus} from './dining.js'
 import {habits,stroll} from './stroll.js'
+import {household,workAtStation,recipes} from './household.js'
 
 const pay={学生:18,退休:21,暂时休息:16,医生:36,旅店老板:35,站长:32,老师:30,调酒师:31,矿工:32,
   厨师:29,奶酪师:30,披萨师:29,烧烤师:31,守塔人:30,观星人:32,摄影师:29,磨坊主:30,面包师:27,
@@ -48,7 +49,7 @@ export function postEntry(p,minute,what,amount=0){
   if(b.history.length>18)b.history.pop()
 }
 const count=b=>Object.values(b.stock).reduce((s,n)=>s+n,0)
-const food=['bread','apple','turnip']
+const food=['bread','apple','turnip','tomato','fish']
 const restaurants=['fish','pizzeria','fondue','quaygrill','bread']
 const dishes={...menus,fish:['soup'],bread:['bread']}
 const outings=[[0,1,3],[2,4,1],[0,2,3],[4,5,0]]
@@ -111,7 +112,7 @@ export function itinerary(s,p,wet){
       rows.push({t,kind:'leisure',phase:'walk',...stroll(p,seed+17,byId[p.work])})
     else add(t,...leisure(s,p,day,wet))
   }
-  const shop=t=>add(t,'shop','visit',byId[i%3?'shop':'bread'],i%3?'采购苹果':'采购面包')
+  const shop=t=>add(t,'shop','visit',byId.shop,'买菜')
   const sleep=t=>add(t,'sleep','home',home,'回家休息')
   add(0,'night','home',home,'在家休息')
   add(wake,'early','early',home,'在家吃早饭',true)
@@ -133,11 +134,16 @@ export function itinerary(s,p,wet){
     shop(900+stagger(3,9))
     if(meet.slot!==3)free(1008+lag)
   }
-  const supper=meet.slot===3?1128+stagger(4,8):1068+stagger(4,14)
+  // Allow for the detour around the farm and a chance conversation after
+  // unloading groceries. Visitors can have a full town crossing ahead.
+  const outing=!job.late&&meet.slot!==3?rows.at(-1):null
+  const trip=outing?dist(home,outing.place):0
+  const tourEnd=outing?outing.t+Math.max(66+stagger(11,3),6*Math.ceil((trip*.55+18)/6)):0
+  const supper=meet.slot===3?1128+stagger(4,8):Math.max(1068+stagger(4,14),tourEnd)
   const cook=hash(seed,5)<(/烘焙|做饭|厨师|面包师/.test(likes) ? .76 : outgoing ? .32 : .55)
   const dinner=cook?home:diner(p,day,1)
   add(supper,'dinner','dinner',dinner,cook?'在家做晚饭':'吃晚饭',cook)
-  const evening=supper+72+stagger(6,4)
+  const evening=supper+Math.max(72+stagger(6,4),cook&&trip?6*Math.ceil((trip*.5+30)/6):0)
   const bedtime=job.late?1332+lag:clamp(1296+stagger(7,10)+offset,1272,1362)
   const walkAt=(t,from)=>rows.push({t,kind:'evening',phase:s.festival?'fair':'walk',...stroll(p,seed,from,s.festival)})
   if(job.late)duty(supper+84)
@@ -177,6 +183,7 @@ function reserve(s,p,row,people){
   if(!['lunch','dinner'].includes(row.kind))return
   const done=b.done[row.kind]
   if(done?.shop)return {place:byId[done.shop],atHome:done.home,cheap:done.cheap,task:done.task}
+  if(b.errand?.kind===row.kind)return {place:home,atHome:true}
   if(row.atHome)return
   const affordable=place=>dishes[place.id].some(k=>shopPrice(s,k)<=b.coins)
   const cheap=!affordable(row.place)
@@ -192,17 +199,23 @@ function reserve(s,p,row,people){
 }
 export function current(s,p,wet,people){
   const a=itinerary(s,p,wet),t=mod(s.minutes,1440)
-  const row=a.rows.findLast(r=>r.t<=t)
+  let row=a.rows.findLast(r=>r.t<=t)
+  // If the stove was busy, finish the meal before the following outing.
+  // A later appointment or bedtime still clears an interrupted errand.
+  const meal=p.book?.errand?.kind
+  if((meal==='dinner'||meal==='lunch')&&row.kind!==meal&&!p.book.done[meal]&&row.kind!=='sleep'){
+    const previous=a.rows[a.rows.indexOf(row)-1]
+    if(previous?.kind===meal)row=previous
+  }
   if(people&&!row.settled){
     Object.assign(row,reserve(s,p,row,people))
     row.settled=true
   }
-  if(row.kind==='shop'&&p.book?.done.shop&&!row.packed)Object.assign(row,{packed:true,place:byId[p.home],task:'收拾食材'})
-  return row
+  return people&&household(s,p,row,people)||row
 }
 
-function consume(b){
-  const k=food.find(k=>b.stock[k]>0)
+function consume(b,preferred){
+  const k=b.stock[preferred]>0?preferred:food.find(k=>b.stock[k]>0)
   if(k&&!--b.stock[k])delete b.stock[k]
   return k
 }
@@ -213,21 +226,18 @@ function meal(s,p,kind){
   const list=home?[]:dishes[shop]||[]
   const choice=list.filter(k=>shopPrice(s,k)<=b.coins)
   const ordered=choice.length?choice[(p.i+b.day)%choice.length]:null
-  // Use the cupboard first. Pay for fresh ingredients only if it is empty.
-  const ingredient=home&&kind!=='early'&&!count(b)&&b.coins>=shopPrice(s,'apple')?'apple':null
-  const bought=ordered||ingredient,cost=bought?shopPrice(s,bought):0
-  const k=bought||consume(b)
-  p.mealProp=k?(k==='soup'?'cup':'loaf'):null
+  const cost=ordered?shopPrice(s,ordered):0
+  const k=ordered||consume(b,p.stage==='serve'?b.errand.key:null)
+  p.mealProp=k?(['soup','turnip','tomato'].includes(k)?'cup':'loaf'):null
+  if(p.stage==='serve'){
+    b.errand.left=8
+    const r=rooms[p.to.i],table=r.world(r.kitchen.table)
+    p.yaw=Math.atan2(table.y-p.y,table.x-p.x)
+  }
   if(k)b.full=Math.min(100,b.full+19+(energy[k]||4))
   else b.mood=Math.max(0,b.mood-12)
-  const cooked=home&&kind!=='early'&&({bread:'烤面包',apple:'烤苹果',turnip:'萝卜汤'})[k]
+  const cooked=p.stage==='serve'&&recipes[k]
   postEntry(p,s.minutes,label+' · '+(cooked?'自制'+cooked:k?title(k):'没吃上')+' · '+p.to.name,-cost)
-}
-function groceries(s,p){
-  const b=p.book,k=p.to.id==='shop'?'apple':'bread'
-  const price=shopPrice(s,k),n=Math.max(0,Math.min(2-count(b),Math.floor(b.coins/price)))
-  if(n)b.stock[k]=(b.stock[k]||0)+n
-  postEntry(p,s.minutes,n?'买了'+title(k)+' × '+n+' · '+p.to.name:count(b)>=2?'家中存粮充足':'钱不够，改天再买',-price*n)
 }
 export function befriend(p,q,minute,place){
   const a=p.book,b=q.book
@@ -252,7 +262,7 @@ function social(life,p){
 export function rollDay(s,p){
   const b=p.book,d=farmDay(s)
   if(b.day===d)return
-  b.day=d;b.done={};b.worked=0;delete b.shift
+  b.day=d;b.done={};b.worked=0;delete b.shift;delete b.errand
 }
 export function attend(life,p,minutes){
   const s=life.s,b=p.book,kind=p.activity
@@ -269,10 +279,15 @@ export function attend(life,p,minutes){
       postEntry(p,s.minutes,'工间加餐 · '+title(snack))
     }
   }
-  if(b.done[kind])return
+  if(b.done[kind]&&p.stage!=='store'){
+    // Clear the place after eating instead of occupying it until the next outing.
+    if(p.stage==='serve'&&(b.errand.left-=minutes)<=0)b.errand.stage='rest'
+    return
+  }
+  if(p.stage&&!workAtStation(s,p,minutes,postEntry,life.townsfolk))return
   b.done[kind]=true
   if(kind==='work')postEntry(p,s.minutes,'到岗 · '+p.to.name)
-  else if(kind==='shop')groceries(s,p)
+  else if(kind==='shop')postEntry(p,s.minutes,p.task)
   else if(['early','lunch','dinner'].includes(kind))meal(s,p,kind)
   else if(kind==='sleep'){
     b.full=Math.max(0,b.full-30)

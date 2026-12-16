@@ -1,3 +1,4 @@
+import {homes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
 const details={
@@ -29,16 +30,28 @@ export function floorPlan(b){
   const plan=furnishing(b,0),hand=plan.hand
   const note=count>1?{x:5.18*hand,y:0,w:2.1,d:4.32}:plan.desk
   const corners=[-1,1].map(sign=>({x:sign*5,y:3.76,w:1.82,d:1.52}))
+  // In a shared house the residents cook downstairs, opposite the stairs.
+  // The entry, service counter and upper-floor work bays stay in place.
+  const kitchen=Object.hasOwn(homes,b.id)?{
+    counter:{x:-4.25*hand,y:3.85,w:3.5,d:1.5},
+    table:corners.find(o=>o.x*hand>0)
+  }:null
   // Narrow spaces against the back wall fit a freestanding piece only when
   // the adjacent cabinet stops short. Keep the cottage photo and shelves free.
   const niches=b.id==='home'?[]:[plan.side,note].filter(o=>o.y-o.d/2>=-2.43)
     .map(o=>({x:o.x,y:-3.19,w:1.46,d:1.13}))
   const blocks=[plan.main,plan.side,note,...niches,{x:0,y:-4.72,w:13,d:1.22},...corners]
+  if(kitchen)blocks.push(kitchen.counter)
   const approach=o=>Math.abs(o.x)>4?{x:Math.sign(o.x)*3.17,y:o.y}:{x:o.x,y:o.y+o.d/2+.85}
   // One world-space floor for collision, furniture, residents and the cutaway.
   const scale=b.scale
   const world=({x,y})=>({x:b.x+x*scale,y:b.y+y*scale})
   const local=({x,y})=>({x:(x-b.x)/scale,y:(y-b.y)/scale})
+  if(kitchen){
+    kitchen.prep=world({x:-1.87*hand,y:3.65})
+    kitchen.cook=world({x:-3.24*hand,y:2.06})
+    kitchen.chairs=[world({x:3.18*hand,y:3.65}),world({x:3.52*hand,y:1.99}),world({x:1.98*hand,y:3.65})]
+  }
   const entry=world({x:0,y:3.4})
   function passable(x,y){
     const u=(x-b.x)/scale,v=(y-b.y)/scale
@@ -73,7 +86,13 @@ export function floorPlan(b){
       stair(2,level<count-1?1:-1)
       if(level<count-1)stair(3,-1)
     }else if(count>1)stair(2,1)
+    if(!level&&kitchen){
+      const add=(kind,name,spot,door)=>props.push({kind,name,id:b.id+'-'+kind,type:'furniture',house:b,
+        i:props.length,level,...world(spot),door,z:1.6*scale,w:spot.w*scale,d:spot.d*scale})
+      add('kitchen','厨房',kitchen.counter,kitchen.prep)
+      add('table','家用餐桌',kitchen.table,kitchen.chairs[0])
+    }
     return {level,z,fixtures:props,decor}
   })
-  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,flightX,corners,niches,story,passable,entry,world,local,seats}
+  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
 }

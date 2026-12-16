@@ -107,6 +107,7 @@ const rest={
 }
 export const restIcon=act=>actionIcon(rest[act]?.[0])
 const events={band:['music','合奏'],teaTable:['tea','品茶'],chess:['chess','下棋'],sketch:rest.paint,dance:['dance','跳舞'],bonfire:['fire','围炉']}
+const stationIcons={pick:'shop',pay:'cash',store:'crate',rest:'sit',prep:'apple',cook:'grill',serve:'meal',empty:'home'}
 const scheduled={night:'sleep',sleep:'sleep',early:'breakfast',lunch:'meal',dinner:'soup',shop:'shop',tour:'walk'}
 const interests=[
   [/书|读|故事/,'book'],[/手冲|咖啡/,'coffee'],[/温泉/,'bath'],[/棋|对弈/,'chess'],[/茶/,'tea'],[/爵士/,'radio'],[/听人试琴/,'music'],
@@ -134,6 +135,7 @@ function purpose(life,p,to){
   if(trip)return trip.act==='walk'?'friends':rest[trip.act]?.[0]||'friends'
   if(!self){
     if(life.invite===p.id)return 'friends'
+    if(p.stage)return stationIcons[p.stage]
     if(p.stroll)return p.phase==='fair'?'lantern':'pin'
     if(p.activity==='tour')return 'pin'
     const code=plannedIcon(p,p.activity,to,p.task)
@@ -156,6 +158,12 @@ export function action(life,p){
   if(p.walking||p.path?.length||p.flight){
     const to=hero?life.target:p.to
     const verb=p.flight?(p.flight.to>p.flight.from?'上楼':'下楼'):to?.name?'前往'+to.name:'走路'
+    if(p.stage&&!p.flight&&life.company?.person!==p&&life.invite!==p.id){
+      if(p.stage==='serve')return ['meal','端菜上桌',true]
+      if(p.stage==='cook')return ['grill','走到灶台前',true]
+      if(p.stage==='store'||p.stage==='prep'&&p.book.errand?.paid)return ['shop','提菜篮回'+to.name,true]
+      if(p.stage==='prep')return ['apple','去厨房备菜',true]
+    }
     if(!hero&&p.stroll&&!p.flight&&life.company?.person!==p)
       return [purpose(life,p,to),to.name+' · '+p.task,true]
     return [purpose(life,p,to),verb,true]
@@ -166,6 +174,7 @@ export function action(life,p){
   if(hero)return ['idle','驻足']
   if(life.company?.person===p)return ['idle','和你在一起']
   if(life.invite===p.id)return ['wait','等你赴约']
+  if(p.stage)return [stationIcons[p.stage],p.task]
   if(p.stroll)return p.phase==='fair'?['lantern','驻足看河灯']:['sit','停下来歇脚']
   if(p.activity==='meet'&&!p.social)return ['wait','等朋友']
   if(p.to?.event&&events[p.to.kind])return events[p.to.kind]
