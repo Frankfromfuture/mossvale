@@ -2,6 +2,7 @@ import {random} from './world.js'
 import {day,climate,title} from './life.js'
 import {bowls,dive,skate} from './sports.js'
 import {washing,roof} from './laundry.js'
+import {courtOrigin} from './court.js'
 import {tennis,beach,cricket,snow} from './matches.js'
 import {fishing,apples,boat,bells} from './riverside.js'
 import {venues,bridge} from './venues.js'
@@ -82,7 +83,7 @@ export class Arcade{
   // The pointer is unprojected onto the same horizontal plane as the prop.
   point(view,q){
     if(!q)return null
-    const v=view.unproject(q.sx,q.sy),g=this.game
+    const v=view.unproject(q.sx,q.sy),g=courtOrigin(view,this.game)
     // Normalize drag distances and lanes to the original game grid.
     const center=view.project(view.cx,view.cy),[width,height]=this.grid
     const factor=this.bounds?view.scale*this.bounds.width/(width*.72):view.scale

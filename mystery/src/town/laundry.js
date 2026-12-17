@@ -190,6 +190,8 @@ export const washing={
     }
   },
   draw(s,a){
+    // Put cloth and parapets in the depth buffer before tracing the worker.
+    drawRoof(s,a)
     if(a.view.game===s){
       const w=s.worker,c=s.job?.c,weight=s.job?.reach||0
       const right=c&&onRoof(c.x,c.y,Math.min(c.z,3.32))
@@ -197,6 +199,5 @@ export const washing={
       const left=c?.fold?onRoof(c.x-.54*Math.sin(w.yaw),c.y+.54*Math.cos(w.yaw),c.z-.25):null
       a.actor(onRoof(w.x,w.y,.04),w.yaw,{right,left,weight,bend,lean:bend*.7+.12*weight})
     }
-    drawRoof(s,a)
   }
 }

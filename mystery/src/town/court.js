@@ -34,15 +34,24 @@ export function skateboard(at,line){
     }
   }
 }
+// The inn is sampled on the street's integer map grid. Use that same
+// anchor for the terrace, the worker and the inverse pointer projection.
+export function courtOrigin(view,game){
+  if(!game.roof)return game
+  const {x,y,step}=view.cache
+  const [u,v]=view.art.at(game.x,game.y)
+  return view.unproject(u/step-x,v/step-y)
+}
 export class Court{
   constructor(view,game,engine,paintPlayer){
     this.paintPlayer=paintPlayer
     this.engine=engine
     this.view=view;this.g=game;this.k=view.scale
+    this.origin=courtOrigin(view,game)
     this.bodyScale=1
     this.markers=[]
   }
-  at([x,y,z]){return [(this.g.x+x-this.view.cx)*this.k,(this.g.y+y-this.view.cy)*this.k,z*this.k]}
+  at([x,y,z]){return [(this.origin.x+x-this.view.cx)*this.k,(this.origin.y+y-this.view.cy)*this.k,z*this.k]}
   project(p){return this.engine.project(...this.at(p))}
   ball(p,r,c,gloss=false){this.engine.sphere(...this.at(p),r*this.k,color(c),gloss?'gloss':'solid')}
   line(a,b,r,c,end=r){this.engine.capsule(this.at(a),this.at(b),r*this.k,end*this.k,()=>color(c),'solid')}

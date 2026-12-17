@@ -595,7 +595,10 @@ export class View{
       this.onCourt.add(p)
       pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
       const first=E.pendingShadows.length
+      const trackHero=g.roof&&p===life.hero
+      if(trackHero)this.heroOutline.begin(E.project(x,y,z),sz)
       const head=drawActor(p,x,y,z,sz,time,false,false,0,ACTOR_SCALE,pose)
+      if(trackHero)this.heroOutline.trace()
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       return head
     })
@@ -630,7 +633,6 @@ export class View{
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
     this.outline.clear()
-    this.heroOutline.clear()
     const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
@@ -831,11 +833,11 @@ export class View{
         glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(6*k),flame)
       }
     }
+    this.heroOutline.clear()
     this.onCourt.clear()
     this.streetPlay(life,tick)
     const court=session&&this.court(session.game,life,E.STILL?0:session.age)
     if(court&&!session.game.roof)session.draw(court)
-    this.people(life,E.STILL?0:time,dt,sky)
     this.roofAt=null
     this.roofTime+=dt
     if(this.openRoom?.house.id!=='inn'){
@@ -854,6 +856,8 @@ export class View{
       state.breeze=.67+.34*gust(windTime,sky)
       washing.draw(state,washingNow?court:new Court(this,games[2],E))
     }
+    // A walker behind the inn must see the same occluders as the rooftop worker.
+    this.people(life,E.STILL?0:time,dt,sky)
     if(life.s.speed){
       this.birds.update(life,dt)
       this.birds.overhead(this,E,life,dt,night,sky)

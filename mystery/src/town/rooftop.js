@@ -200,8 +200,12 @@ function feedback(s,e,origin,k){
 }
 export function drawRoof(s,court){
   const {engine:e,view}=court
-  const origin=court.project([0,0,roof.z]),scale=court.k*roof.scale
-  const k=scale*e.S/(Math.SQRT2*X)
+  // Sample in map pixels. A world→screen→world round trip can flip a
+  // texel exactly on the middle seam as the camera crosses a pixel.
+  const {x:phaseX,y:phaseY,step}=view.cache
+  const [mapU,mapV]=view.art.at(court.g.x,court.g.y,roof.z)
+  const origin={sx:mapU/step-phaseX,sy:mapV/step-phaseY}
+  const scale=court.k*roof.scale,k=roof.scale/step
   const {pix,zb,W,H}=e
   if(origin.sx+216*k<0||origin.sx-216*k>=W||origin.sy+137*k<0||origin.sy-167*k>=H)return
   const a=view.terrace??=buildRoof()
@@ -214,9 +218,11 @@ export function drawRoof(s,court){
     decorate(a,s,t)
     a.last=t;a.playing=playing
   }
-  const left=origin.sx-a.ox*k,top=origin.sy-a.oy*k
-  const x0=Math.max(0,Math.ceil(left)),x1=Math.min(W,Math.ceil(left+a.w*k))
-  const y0=Math.max(0,Math.ceil(top)),y1=Math.min(H,Math.ceil(top+a.h*k))
+  const left=mapU/step-a.ox*k,top=mapV/step-a.oy*k
+  const x0=Math.max(0,Math.ceil(left)-phaseX),x1=Math.min(W,Math.ceil(left+a.w*k)-phaseX)
+  const y0=Math.max(0,Math.ceil(top)-phaseY),y1=Math.min(H,Math.ceil(top+a.h*k)-phaseY)
+  const column=u=>Math.floor((u+phaseX-left)/k)
+  const row=v=>Math.floor((v+phaseY-top)/k)*a.w
   const elevation=roof.z*court.k/e.SIN,rise=scale/e.SIN
   // A pixel on an orthographic ray has depth (screenY * cot(theta) + z / sin(theta)).
   // Compare it with live people, trees and facades before painting or picking.
@@ -224,9 +230,9 @@ export function drawRoof(s,court){
   // Keep the moving foreground visible without taking the room's hits.
   const palette=view.roofPalette,interior=view.openRoom&&view.air.inside
   for(let v=y0;v<y1;v++){
-    const start=Math.floor((v-top)/k)*a.w,base=depth(v)
+    const start=row(v),base=depth(v)
     for(let u=x0;u<x1;u++){
-      const i=start+Math.floor((u-left)/k),z=a.z[i],j=v*W+u
+      const i=start+column(u),z=a.z[i],j=v*W+u
       if(z< -90||base+z*rise<zb[j])continue
       const c=a.color[i]
       let ink=palette.get(c)
@@ -241,7 +247,7 @@ export function drawRoof(s,court){
   view.roofAt=(x,y)=>{
     const u=Math.floor(x),v=Math.floor(y)
     if(u<x0||u>=x1||v<y0||v>=y1||interior?.[v*W+u])return false
-    const z=a.z[Math.floor((v-top)/k)*a.w+Math.floor((u-left)/k)]
+    const z=a.z[row(v)+column(u)]
     return z> -90&&Math.abs(zb[v*W+u]-depth(v)-z*rise)<.001
   }
   if(s.reward)feedback(s,e,origin,k)
