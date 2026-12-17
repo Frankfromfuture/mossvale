@@ -6,7 +6,7 @@ export const items={
  tea:['咖啡',5,'桥头咖啡馆'],flower:['鲜花',4,'河岸花丛、铃兰花铺'],herb:['薄荷',4,'薄荷丛、白桦诊所'],honey:['蜂蜜',5,'蜂蜜小院'],
  fish:['河鱼',7,'河湾垂钓、河鲜摊'],soup:['鱼汤',11,'鲈鱼食堂'],wood:['木料',4,'木料堆、榉木工坊'],paper:['明信片',3,'青鸟邮局'],
  book:['故事书',4,'旧河图书馆'],seed:['麦种',1,'果蔬摊、三桥杂货店'],water:['清水',1,'石井、手压水泵'],shell:['贝壳',5,'椰湾潮间带、河道划艇、小舟船坞'],
- star:['星图',6,'北山天文台'],jam:['苹果酱',9,'河畔小屋'],teaLeaf:['薄荷茶',7,'白桦诊所'],toy:['木船',10,'榉木工坊']
+ star:['星图',6,'北山天文台'],jam:['苹果酱',9,'河畔民宿'],teaLeaf:['薄荷茶',7,'白桦诊所'],toy:['木船',10,'榉木工坊']
 }
 export const title=k=>items[k]?.[0]||k
 export const residents=[
@@ -43,10 +43,10 @@ export const pastimes={
  sit:'并肩坐了一会儿',tea:'一起喝了杯茶',coffee:'一起喝了咖啡',read:'一起看书',
  nap:'躺着看云',paint:'一起写生',bath:'一起泡了温泉',picnic:'一起野餐',
  walk:'一起散步',lantern:'提灯散步',fish:'在岸边钓鱼',boat:'一起坐船看风景',skip:'在河边打水漂',
- home:'到河畔小屋做客',photo:'一起拍了张照片',mail:'收到一张明信片',
+ home:'到河畔民宿做客',photo:'一起拍了张照片',mail:'收到一张明信片',
  party:'参加了街坊小聚',wish:'一起办完了心愿',gift:'收到一份礼物'
 }
-export const corners=['街角','河边','椰湾沙滩','榉树公园','风铃公园','北山','河畔小屋','桥头咖啡馆','旧河图书馆','暖泉浴场','窗边','广场']
+export const corners=['街角','河边','椰湾沙滩','榉树公园','风铃公园','北山','河畔民宿','桥头咖啡馆','旧河图书馆','暖泉浴场','窗边','广场']
 export const keepsakes={lamp:'暖灯',herb:'薄荷盆栽',flower:'花瓶',shell:'贝壳风铃',toy:'木船',book:'故事书',apple:'果篮',star:'星图',tea:'茶壶',photo:'墙上的照片'}
 export function memoryText(m){
   if(!m||typeof m.act!=='string'||!Object.hasOwn(pastimes,m.act)||!Number.isInteger(m.place)||!corners[m.place]||

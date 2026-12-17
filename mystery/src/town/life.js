@@ -6,6 +6,8 @@ import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {loadHouse} from './farm-house.js'
 import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
+import {cat,settleCat,roam} from './farm-cat.js'
+import {shift,workCounter,guestService} from './river-inn.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {bedFor,tuckIn,rise} from './bedtime.js'
 import {practiceSpot} from './practice.js'
@@ -20,7 +22,7 @@ export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
-const stops=objects.filter(o=>!inFarm(o.x,o.y)&&['stall','pier','spring','bench','apple','board','wild','cat','park','duck','picnic','kite'].includes(o.kind))
+const stops=objects.filter(o=>!inFarm(o.x,o.y)&&['stall','pier','spring','bench','apple','board','wild','park','duck','picnic','kite'].includes(o.kind))
 export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:farmEntry.x,y:farmEntry.y},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
@@ -108,6 +110,7 @@ export function plan(s,p){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
+    settleCat(s)
     s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
     this.conversations=[]
     const priorFarm=!!s.farm||s.interior?.id==='farmstead'
@@ -117,6 +120,7 @@ export class Life {
     if(s.interior?.id==='farmstead'&&s.interior.level>=s.farm.house.levels)s.interior.level=0
     s.accounts={...data?.accounts}
     s.visits={...data?.visits}
+    s.riverInn={balance:0,worker:null,...data?.riverInn}
     this.visitors=[]
     if(raining(climate(s)))advanceFarm(this,s.minutes,s.minutes,()=>true)
     this.r=random(309+day(s))
@@ -223,6 +227,7 @@ export class Life {
     }
   }
   savePositions(){
+    this.s.farmCat={x:cat.x,y:cat.y}
     for(const p of this.townsfolk){
       const q=p.flight?.start||p
       p.book.position={x:q.x,y:q.y,level:p.flight?.from??p.level}
@@ -335,6 +340,7 @@ export class Life {
       for(const p of this.people)payroll(p,next)
     }
     this.routeNPCs()
+    roam(this,n,walk)
     advanceFarm(this,old,end,t=>raining(climate(s,t)))
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
@@ -397,7 +403,7 @@ export class Life {
       if(p.outing&&(slot!==p.outing.slot||p.outing.until<=this.s.minutes))p.outing=null
       const spot=p.outing?.spot
       const {phase,task,place:goal,kind,atHome,cheap,stage,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:
-        p.type==='visitor'?visitPlan(this.s,p,wet,this.townsfolk):current(this.s,p,wet,this.townsfolk)
+        p.type==='visitor'?visitPlan(this.s,p,wet,this.townsfolk):shift(this,p)||current(this.s,p,wet,this.townsfolk)
       if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
       // Midnight changes the ledger, but the sleeper keeps the same pillow.
       if(!reset&&phase==='home'&&kind==='night'&&p.phase===phase&&p.to===goal&&p.berth){
@@ -427,6 +433,8 @@ export class Life {
     p.berth=enter&&(p.activity==='sleep'||p.activity==='night')&&dest.id===p.home?bedFor(rooms[dest.i],p):null
     if(p.berth){
       p.destination=p.berth.approach
+    }else if(p.activity==='barista'){
+      p.destination=rooms[dest.i].seats[0]
     }else if(p.room&&p.phase==='home'&&dest.id==='inn'){
       const suite=rooms[dest.i].floors[p.bedroom].suites.find(o=>o.number===p.room)
       p.destination=suite.door
@@ -444,7 +452,7 @@ export class Life {
       const slots=rooms[dest.i].seats
       const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest&&q.targetLevel===p.targetLevel).map(q=>q.destination))
       const peer=p.activity==='meet'&&this.townsfolk.find(q=>q!==p&&q.to===dest&&q.activity==='meet'&&q.agenda?.meet.group===p.agenda.meet.group)
-      const free=slots.filter(v=>!used.has(v))
+      const free=slots.filter((v,i)=>!used.has(v)&&(dest!==byId.home||i>0))
       if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
       const kitchen=rooms[dest.i].kitchen
       if(kitchen&&p.targetLevel===kitchen.level){
@@ -473,6 +481,12 @@ export class Life {
     this.target=dest
     let goal=dest.landing||(dest.type==='acre'&&dest.door)||dest
     if(dest.type==='house')goal=rooms[dest.i].entry
+    if(dest===cat){
+      cat.path=[];cat.wait=22;cat.walking=false
+      const approach=[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,y])=>closest({x:cat.x+x,y:cat.y+y}))
+        .filter(q=>dist(q,cat)<.94&&!roomAt(q)).sort((a,b)=>dist(this.hero,a)-dist(this.hero,b))
+      goal=approach[0]||cat
+    }
     if(dest.type==='person'||dest.type==='visitor'){
       const d=dist(this.hero,dest)
       const indoor=roomAt(dest)
@@ -548,10 +562,12 @@ export class Life {
       if(p.inside&&p.to?.type==='house'&&!p.stage&&!p.social){
         const floor=rooms[p.to.i].floors[p.level]
         const face=p.activity==='early'?floor.fixtures.find(o=>o.kind==='table'):
-          ['work','lunch','dinner','sight'].includes(p.activity)?floor.fixtures[0]:null
+          ['work','barista','espresso','lunch','dinner','sight'].includes(p.activity)?floor.fixtures[0]:null
         if(face&&!face.removed)p.yaw=Math.atan2(face.y-p.y,face.x-p.x)
       }
-      if(p.type==='visitor')guestArrival(this,p)
+      if(p.activity==='barista')workCounter(this,p)
+      else if(p.type==='visitor'&&p.to===byId.home&&(p.activity==='espresso'||p.berth))guestService(this,p)
+      else if(p.type==='visitor')guestArrival(this,p)
       else attend(this,p,present)
       // Consume only the time left after arrival. Conversations pause both
       // the route and the stop timer. The next agenda row ends the walk.

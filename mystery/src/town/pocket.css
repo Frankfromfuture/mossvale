@@ -687,3 +687,13 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
   .match-tip{margin:2px 0 0}
   .match-slots{margin-top:4px}
 }
+
+.dialog.river-desk .body{padding:10px 16px 16px}
+.inn-book{display:grid;grid-template-columns:repeat(4,1fr);background:#dfeee9;border-radius:14px;padding:10px 0}
+.inn-book>div{display:grid;text-align:center;gap:2px;color:#175750}
+.inn-book>div+div{border-left:1px solid #a3cdc3}
+.inn-book small{font-size:13px}
+.river-desk h3{font-size:17px;margin:14px 0 4px;padding-top:9px;border-top:1px solid #dbceb3}
+.river-desk .meta{font-size:14px;margin:5px 0;line-height:1.5}
+.river-desk .meta .px{width:18px;height:18px}
+.river-desk .actions button{min-height:38px}

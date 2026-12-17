@@ -29,7 +29,8 @@ import {washing,roof} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {outdoorTags,relative,attached} from './placement.js'
-import {StreetLamps,riversideLamps,lampStrength,shuttersOpen,catNap} from './street-lamps.js'
+import {cat} from './farm-cat.js'
+import {StreetLamps,riversideLamps,lampStrength,shuttersOpen} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
 import {streetLight} from './light.js'
@@ -321,15 +322,14 @@ export class View{
     const hour=mod(s.minutes,1440)/60
     this.sun=direction(light.solar)
     this.sun.strength=(1-light.night)*[1,.72,.32,.62,.2,.38][sky]
-    const closed=!shuttersOpen(hour),nap=catNap(hour)
+    const closed=!shuttersOpen(hour)
     this.lamps.update(life,light,hour)
     const switches=JSON.stringify(s.lamps)
-    this.nap=nap
     this.wet=wet
     this.dawn=hour<8&&sky!==3&&!raining(sky)?clamp(1-Math.abs(hour-6.25)/1.7,0,1):0
     const venue=this.game?.id==='orchard'?this.game.game.fixture.id:this.game?.bounds?this.game.id:null
     const live=!E.canvas.parentElement.inert
-    const key=[k,light.key,venue,switches,closed,nap,live].join('/')
+    const key=[k,light.key,venue,switches,closed,live].join('/')
     const prev=this.cache
     const dx=phaseX-(prev?.x??0),dy=phaseY-(prev?.y??0)
     const reusable=prev?.key===key&&(!room||!prev.room||room===prev.room)
@@ -422,7 +422,7 @@ export class View{
           continue
         }
         const interior=surface===deck,kind=surface.mat[idx]
-        const folded=surface===a&&(kind===10&&closed||kind===11&&nap)?a.folded.get(idx):null
+        const folded=surface===a&&kind===10&&closed?a.folded.get(idx):null
         const z=interior?surface.z[idx]*b.scale+lift:folded?.z??surface.z[idx]
         const mat=interior?6:folded?.mat??kind,g=interior?z-lift<.12:z<.12||mat===1
         heights[i]=z;tag[i]=folded&&kind===10?folded.tag:surface.tag[idx]
@@ -609,6 +609,8 @@ export class View{
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
     }
     this.playTargets.length=0
+    if(!this.room&&!this.game&&Math.abs(cat.x-this.cx)<55&&Math.abs(cat.y-this.cy)<55)
+      this.playTargets.push({g:cat,...this.project(cat.x,cat.y,cat.nap?.26:.48),r:6*k})
     for(const g of playSpots){
       if(g.roof||this.game?.game===g)continue
       const {sx,sy}=this.project(g.x,g.y)
@@ -862,11 +864,12 @@ export class View{
       if(inFrame(ix,iy)&&this.tag[ix+iy*W]===i+1&&this.heights[ix+iy*W]<3.3)
         glow(ix,iy,Math.ceil(k*10),night*.55)
     }
-    if(this.room?.cottage&&!s.cottage.dark){
+    if(this.room?.cottage&&!this.level&&!s.cottage.dark){
       for(const [i,item] of s.cottage.shelf.entries())if(item==='lamp'){
-        const fixture=this.plane.fixtures[i<3?0:i===5?1:2]
-        if(fixture.removed)continue
-        const [x,y,z]=shelfAt[i],pos=attached(fixture,x,y),lamp=this.project(pos.x,pos.y,(z+.86)*this.room.house.scale)
+        const fixture=i<3?this.plane.fixtures[0]:i===5?this.plane.fixtures[1]:null
+        if(fixture?.removed)continue
+        const [x,y,z]=shelfAt[i],pos=fixture?attached(fixture,x,y):this.room.world({x,y})
+        const lamp=this.project(pos.x,pos.y,(z+.86)*this.room.house.scale)
         glow(Math.round(lamp.sx),Math.round(lamp.sy),Math.ceil(20*k),.52+night*.41)
       }
     }

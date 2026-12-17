@@ -9,7 +9,7 @@ import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
 
-const cat=objects.find(o=>o.kind==='cat')
+import {cat} from './farm-cat.js'
 const shadeTrees=trees.filter(o=>o.kind!=='cypress')
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -393,7 +393,8 @@ export class Ambient{
     const wind=gust(t,sky)
     if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)
     this.footprints(t,life,sky)
-    if(!cat.removed&&view.nap&&this.near(cat.x,cat.y,0)){
+    if(!cat.nap&&this.near(cat.x,cat.y,.44))walkingCat(view,t)
+    if(cat.nap&&this.near(cat.x,cat.y,0)){
       const x=(cat.x-view.cx)*this.k,y=(cat.y-view.cy)*this.k,k=this.k
       const fur=color(0xde853d),paws=color(0xffd79b)
       E.castShadow(x,y,.2*k,.5*k)
@@ -488,4 +489,31 @@ export class Ambient{
       }
     }
   }
+}
+
+// Local +X runs from the tail to the nose. Opposite paws share a stride.
+function walkingCat(view,t){
+  const k=view.scale,c=Math.cos(cat.yaw),s=Math.sin(cat.yaw)
+  const x=(cat.x-view.cx)*k,y=(cat.y-view.cy)*k
+  const ball=(u,v,z,r,col)=>E.sphere(x+(c*u-s*v)*k,y+(s*u+c*v)*k,z*k,r*k,col)
+  const fur=color(0xf49a46),ginger=color(0xc9652c),white=color(0xffe5b7),ink=color(0x442826)
+  const step=cat.step*7,walk=cat.walking?1:0,bob=.022*Math.sin(t*3)+walk*.028*Math.sin(2*step)
+  E.castShadow(x,y,.21*k,.52*k)
+  ball(-.14,0,.39+bob,.304,ginger)
+  ball(.12,0,.4+bob,.295,fur)
+  ball(.39,0,.62+bob,.289,fur)
+  for(const d of [-1,1]){
+    ball(.34,d*.174,.803+bob,.119,ginger)
+    ball(.33,d*.195,.907+bob,.065,ginger)
+    ball(.617,d*.136,.663+bob,.048,ink)
+    ball(.607,d*.073,.54+bob,.095,white)
+    for(const leg of [-1,1]){
+      const u=leg*.211,v=d*.139,phase=d*leg*walk
+      ball(u,v,.24+bob,.113,fur)
+      ball(u+.038+.103*phase*Math.sin(step),v,.113+.098*Math.max(0,phase*Math.cos(step)),.106,white)
+    }
+  }
+  ball(.704,0,.582+bob,.04,ink)
+  for(let i=0;i<9;i++)
+    ball(-.33-.263*Math.sin(i*.27),.141*Math.sin(t*2.1+i*.2),.39+.074*i,.084,i>6?white:i%3?ginger:fur)
 }

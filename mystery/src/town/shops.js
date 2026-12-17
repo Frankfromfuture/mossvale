@@ -1,3 +1,4 @@
+import {openInn} from './river-desk.js'
 import {openBoutique} from './boutique-ui.js'
 import {television} from './television.js'
 import {capacity} from './farm.js'
@@ -22,6 +23,7 @@ export class TownUI extends Panels{
       this.life.time(20);this.app.travel(b)
     })).join('')
   }
+  riverInn(){openInn(this)}
   hotelRegister(){
     this.push(()=>{
       const floors=rooms[byId.inn.i].floors.slice(1)
@@ -52,9 +54,8 @@ export class TownUI extends Panels{
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
       if(id==='loom'||id==='oven'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
-      if(id==='home')a+=this.btn('布置小屋',()=>slow.decorate(),'strong')+this.btn('请朋友做客',()=>slow.choose('home'))+this.btn('煮杯茶',()=>slow.start('tea'))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
-      if(id==='wood')a+=this.btn('给小屋挑张桌子',()=>slow.decorate('table'))
+      if(id==='wood')a+=this.btn('给咖啡馆挑木桌',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
       if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'))
       if(id==='books')a+=this.btn('坐下看书',()=>slow.start('read'))
@@ -85,9 +86,8 @@ export class TownUI extends Panels{
       }
       switch(id){
         case 'shop':a+=this.btn('卖东西',()=>this.market(),'strong');break
-        case 'home':case 'inn':
+        case 'inn':
           a+=this.btn('睡到明早',()=>{life.time(1440-mod(s.minutes,1440)+420);this.close();this.app.toast('早上好。今天又有新鲜的果子可摘了。')})
-          if(id==='home')a+=this.btn('翻日记',()=>this.log())
           break
         case 'mill':a+=this.once('mill','帮忙装袋',()=>{life.add('wheat');life.time(35);return '装完最后一袋，'+life.people[0].name+'分了你一把小麦。'});break
         case 'school':a+=this.once('school','给孩子们读故事',()=>{life.time(40);life.add('paper');life.bond(life.people[1],1);return '孩子们画了一张杉树明信片送给你。'});break
@@ -113,6 +113,7 @@ export class TownUI extends Panels{
   }
   furniture(room,spot){
     const b=room.house,id=b.id
+    if(id==='home'&&(spot.i===0||spot.i===1))return this.riverInn()
     if(spot.kind==='suite'){
       this.at(spot,()=>{
         const guest=this.life.visitors.find(p=>p.room===spot.number)
@@ -165,7 +166,7 @@ export class TownUI extends Panels{
       const act=side?this.btn('去'+room.fixtures[0].name,()=>this.app.go(room.fixtures[0]),'strong')+
           this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))}):
         (game?this.go(game,'去'+game.name):this.btn('看看街坊的心愿',()=>this.jobs()))
-      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act+(id==='home'?this.btn('布置小屋',()=>this.app.slow.decorate()):'')+(id==='cafe'?this.btn('坐下喝咖啡',()=>this.app.slow.start('coffee')):''))}
+      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act+(id==='cafe'?this.btn('坐下喝咖啡',()=>this.app.slow.start('coffee')):''))}
     })
   }
   gathering(o){
@@ -305,7 +306,7 @@ export class TownUI extends Panels{
           break
         }
         case 'cat':
-          description='阿团在路边伸了个懒腰，蹭了蹭你的裤腿。'
+          description='阿团在田边伸了个懒腰，蹭了蹭你的裤腿。'
           a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return '阿团钻进花丛，又叼着一枝花跑回来。'})
           a+=this.deal('喂一条鱼',{fish:1},{shell:2});break
         case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame();break

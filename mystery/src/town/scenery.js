@@ -291,14 +291,6 @@ function fixture(A,o){
     case 'rack':
       for(let j=0;j<5;j++)A.box(x,y+(j%2)*.4,Math.floor(j/2)*.31,2.14,.38,.26,tint(timber,1+j*.14))
       break
-    case 'cat':
-      A.fx=11
-      A.tuft(x,y,.28,.33,0xcf7736,.05,.79);A.tuft(x+.19,y+.17,.55,.245,0xf39b46,.01)
-      for(let k of [-1,1]){
-        A.box(x+.19+k*.14,y+.17,.68,.09,.12,.16,0xce7129)
-        A.box(x+.19+k*.114,y+.39,.55,.05,.046,.06,iron)
-      }
-      A.line([x-.3,y,.24],[x-.64,y,.74],0xd2843b,3);A.fx=0;break
     default:
       for(let j=0;j<18;j++){
         const u=x+A.r()*1.53-.76,v=y+A.r()*1.21-.61
@@ -502,7 +494,7 @@ export async function townArt(){
     const loaded=await background.ground
     if(loaded<A.w)await fill(loaded)
   }
-  for(const o of objects)fixture(layer,o)
+  for(const o of objects)if(o.kind!=='cat')fixture(layer,o)
   for(const p of standards){layer.id=p.tag;standard(layer,p);layer.id=0}
   const townRandom=A.r
   A.r=random(571)

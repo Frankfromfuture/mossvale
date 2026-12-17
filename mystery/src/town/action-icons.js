@@ -103,7 +103,7 @@ const jobs={
   陶艺师:'pot',牧场工:'sheep',制种师:'seed',矿工:'ore',车夫:'case',裁缝:'scissors',糕点师:'cake'
 }
 const rest={
-  sit:['sit','坐着歇脚'],nap:['sleep','小睡'],read:['book','看书'],tea:['tea','喝茶'],home:['tea','在家喝茶'],
+  sit:['sit','坐着歇脚'],nap:['sleep','小睡'],read:['book','看书'],tea:['tea','喝茶'],home:['tea','在民宿喝茶'],
   coffee:['coffee','喝咖啡'],boat:['boat','坐船看风景'],skip:['waves','打水漂'],picnic:['loaf','野餐'],
   bath:['bath','泡温泉'],paint:['paint','写生'],fish:['fish','钓鱼'],lantern:['lantern','提灯散步'],walk:['walk','散步']
 }
@@ -118,6 +118,7 @@ const interests=[
   [/歇脚|门厅小聚/,'sit'],[/串门/,'home']
 ]
 export function plannedIcon(p,kind,place,task){
+  if(kind==='barista'||kind==='espresso')return 'coffee'
   if(kind==='departure')return 'flag'
   if(place?.type==='game')return place.id==='mini-ramp'?'board':'ball'
   if(kind==='sight')return destinations[place.id]||'pin'

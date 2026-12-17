@@ -923,7 +923,7 @@ export function furnish(a,room,level,beddingColor){
   else if(room.house.id==='bluehour')velvetBooth(fitted(a,side))
   else{
     const unit=fitted(a,side)
-    if(level||!localSeating(unit,p,room.house.id))wing(unit,beddingColor?{...p,cloth:beddingColor}:p,feature)
+    if(level||!localSeating(unit,p,room.house.id==='home'?'cafe':room.house.id))wing(unit,beddingColor?{...p,cloth:beddingColor}:p,feature)
   }
   if(!level&&room.floors.length===1&&display!=='home'){
     a.id=303

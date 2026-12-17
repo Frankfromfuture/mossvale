@@ -18,7 +18,7 @@ const trips=[
   ['fish','去钓台垂钓','fish',find('pier')],['skip','去河边打水漂','shell',find('pier')],
   ['boat','坐船看风景','toy',find('ferry')],['lantern','提灯散步','lamp',null]
 ]
-const invitationLines=['我想去桥头喝杯咖啡，给你留个靠窗的位子？','山顶的云刚散开一小块，带上画板一起去吧。','带块布，咱们去榉树下吃点东西？','我想去河边吹吹风，你也来吗？','今天有空吗？想去河畔小屋讨杯茶喝。']
+const invitationLines=['我想去桥头喝杯咖啡，给你留个靠窗的位子？','山顶的云刚散开一小块，带上画板一起去吧。','带块布，咱们去榉树下吃点东西？','我想去河边吹吹风，你也来吗？','今天有空吗？想去河畔民宿讨杯茶喝。']
 export class SlowLife{
   constructor(ui,view){
     this.ui=ui;this.view=view;this.s=ui.s;this.life=ui.life
@@ -33,9 +33,9 @@ export class SlowLife{
     if(c.growth!==stage){c.growth=stage;this.invalidate()}
   }
   invalidate(){
-    const v=this.view(),floor=this.cottageRoom.floors[0]
-    floor.art=null
-    if(v){v.prepared=v.prepared.filter(q=>q!==floor);v.cache=null}
+    const v=this.view(),floors=this.cottageRoom.floors
+    for(const floor of floors)floor.art=null
+    if(v){v.prepared=v.prepared.filter(q=>!floors.includes(q));v.cache=null}
   }
   refurnish(){this.plant();this.invalidate();this.ui.app.save()}
   decorate(initial='rug'){
@@ -64,19 +64,20 @@ export class SlowLife{
         choices+=meta('点图上编号选择位置，拖动可互换。'+(slot+1)+' 号'+surfaces[slot]+' · '+(keepsakes[c.shelf[slot]]||'还空着')+'。换下的物件收回背包。')+
           actions(owned.map(k=>edit(icon(k)+keepsakes[k],()=>place(k))).join('')+(c.shelf[slot]?edit('收起来',()=>place('')):'')+
             edit(c.dark?'打开暖灯':'关掉暖灯',()=>{c.dark=!c.dark}))+
-          meta('把鲜花、薄荷、贝壳、木船、书、苹果、星图或咖啡带到小屋，挑个位置放好。')
+          meta('把鲜花、薄荷、贝壳、木船、书、苹果、星图或咖啡带到咖啡馆，挑个位置放好。')
       }else{
         choices=actions(tones[category].slice(1).map((name,i)=>ui.btn(name,()=>{
           c[category]=i;this.refurnish();ui.show()
         },c[category]===i?'strong':'')).join(''))
       }
-      return {title:'我的河畔小屋',kind:'interior',badge:'house',
-        html:'<canvas class="preview-room" aria-label="小屋实景预览"></canvas>'+actions(nav)+choices+
+      return {title:'布置河畔民宿',kind:'interior',badge:'house',
+        html:'<canvas class="preview-room" aria-label="民宿实景预览"></canvas>'+actions(nav)+choices+
           actions(ui.btn('选一张照片',()=>this.album())+ui.btn('请朋友做客',()=>this.choose('home'))+
-          ui.btn(life.room===this.cottageRoom?'看看房间':'去河畔小屋',()=>this.visitHouse(byId.home),'strong')),
+          ui.btn(life.room===this.cottageRoom?'看看房间':'去河畔民宿',()=>this.visitHouse(byId.home),'strong')),
         ready:root=>{
-          this.view().prepare(this.cottageRoom)
-          const art=this.cottageRoom.floors[0].art,canvas=root.querySelector('canvas')
+          const level=category==='bedding'?1:0
+          this.view().prepare(this.cottageRoom,level)
+          const art=this.cottageRoom.floors[level].art,canvas=root.querySelector('canvas')
           if(category!=='shelf')showInterior(canvas,art)
           else arrange(canvas,art,slot,(from,to)=>{
             slot=to
@@ -126,7 +127,7 @@ export class SlowLife{
   }
   choose(act,seat,goal){
     const {ui,life,s}=this
-    ui.push(()=>({title:act==='home'?'请朋友来河畔小屋':'想和谁一起？',badge:'heart',kind:'residents',
+    ui.push(()=>({title:act==='home'?'请朋友来河畔民宿':'想和谁一起？',badge:'heart',kind:'residents',
       html:grid([...life.people].sort((a,b)=>(s.hearts[b.id]||0)-(s.hearts[a.id]||0)||dist(a,life.hero)-dist(b,life.hero))
         .map(p=>ui.personRow(p,p.job,'邀请',()=>ui.app.go(p,false,{act,goal:act==='home'?byId.home:goal||seat}))).join(''))}))
   }
@@ -162,7 +163,7 @@ export class SlowLife{
         b('约人陪坐',restIcon('sit'),()=>this.choose(resting?.act||'sit',resting?.seat))+
         b('结伴散步',restIcon('walk'),()=>this.choose('walk'))+b('出去走走',icon('park'),()=>this.outings())+
         b('发呆模式',icon('moon'),()=>this.quiet())+b('拿起相机',icon('camera'),()=>this.camera())+
-        b('回忆册',icon('book'),()=>this.album())+b('布置小屋',icon('house'),()=>this.decorate())+
+        b('回忆册',icon('book'),()=>this.album())+b('河畔民宿',icon('house'),()=>ui.riverInn())+
         b('回家',icon('lamp'),()=>this.visitHouse(byId.farmstead))+b('请客喝茶',restIcon('home'),()=>this.choose('home'))+
         b('街坊闲聊',actionIcon('chat'),()=>ui.app.residents.conversations())+
         b('游戏设置',icon('settings'),()=>this.settings({fromLife:true}))

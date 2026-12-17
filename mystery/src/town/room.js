@@ -36,7 +36,7 @@ function staircase(a,room,level){
 
 export function makeRoom(room,level=0){
   const {decor}=room.floors[level]
-  const home=room.house.id==='home'?(room.cottage??{shelf:[],table:0,wall:2,rug:0,curtains:1,bedding:1}):null
+  const home=!level&&room.house.id==='home'?(room.cottage??{shelf:[],table:0,wall:2,rug:0,curtains:1,bedding:1}):null
   const a=new Art(380,248,147,room.house.i+1041+level*83)
   a.captureFloor()
   const shell=turnArt(a,room.house),layer=placedArt(shell,room.floors[level].parts,room)
@@ -44,7 +44,7 @@ export function makeRoom(room,level=0){
   if(clinic||bar)venueShell(shell,decor.scheme,bar)
   else interiorShell(shell,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites||room.floors[level].farm)
   if(home)cottageWalls(layer,home)
-  furnish(layer,room,level,home&&fabric[home.bedding])
+  furnish(layer,room,level,level&&room.cottage?fabric[room.cottage.bedding]:null)
   if(home)ornaments(layer,home)
   if(room.floors.length>1)staircase(shell,room,level)
   a.id=0

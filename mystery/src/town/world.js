@@ -44,7 +44,7 @@ export function districtPoint(x,y){
 export {terraceSize}
 // Public entrances always face the quay (+Y). The id also binds interior, services and jobs.
 export const houses=[
- ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
+ ['home','河畔民宿',4,23,5.4,4.2,5.4,0xf6dbab,0xad5032,'一楼是咖啡馆，沿木梯上楼就是河景客房。'],
  ['mill','风车磨坊',-19,-19,5,5,5.5,0xede1c6,0x863e28,'风轮带动石磨，面粉从楼板的缝里簌簌往下落。'],
  ['school','杉树小学',-7,-24,7,4.6,5.6,0xf2cf8e,0x87513b,'讲台上放着一颗红苹果，黑板上的三角形和圆还没擦掉。'],
  ['inn','山雀旅店',5,-25,6,5.5,(guestFloors+1)*2.7,0xfdf1cf,0x9b4635,'一楼办理入住，二到四楼是客房。顶楼上方是风铃晒台。'],
@@ -573,7 +573,7 @@ for(const t of trees)for(const g of fields){
   const x=t.x-g.x,y=t.y-g.y,d=Math.max(x-g.rx,y-g.ry)
   if(d>0&&x-d>=-g.rx&&y-d>=-g.ry)t.h=Math.min(t.h,Math.max(1.2,d*.66))
 }
-registerStreet(objects,[...standards,...curbLights,...farmGate,...pathLights],trees,palms,sites,houses,rooms)
+registerStreet(objects.filter(o=>o.kind!=='cat'),[...standards,...curbLights,...farmGate,...pathLights],trees,palms,sites,houses,rooms)
 registerRooms(rooms)
 let railIndex=0
 for(const [x,y,n,along] of rails){
@@ -621,7 +621,7 @@ const solids=new Map()
 function buildSolids(){
   solids.clear()
   for(const b of [...objects,...sites.filter(o=>o.r),...posts,...standards,...gatePillars,...curbLights,...farmGate,...pathLights,...trees,...beachObstacles,...palms]){
-    if(b.removed)continue
+    if(b.removed||b.kind==='cat')continue
     const base=descriptor(b)
     const box=base&&b.type==='object'&&(b.turn||base.x!==b.x||base.y!==b.y)
     const pad=b.h ? .1 : (b.type==='object'||b.type==='acre') ? .3 : .23

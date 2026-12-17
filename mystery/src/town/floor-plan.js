@@ -4,7 +4,7 @@ import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
 const details={
-  home:['小灶','窗边的床','收好的果子就放在床脚的篮子里。'],
+  home:['咖啡吧台','临窗双人座','从窗边能望见河面，楼上是留给旅客的河景房。'],
   mill:['石磨','麦袋','两种麦粒分格收好，靠窗的格子留给今年的新麦。'],
   school:['讲台','课桌','一张纸条从课本里掉下来，上面写着“放学去后街”。'],
   inn:['登记台','等候区','壁炉旁的沙发留给刚进镇的客人。二到四楼每层四间，沿走廊都能走到木梯。'],
@@ -85,6 +85,7 @@ export function floorPlan(b){
     if(level){
       props[0].name='书桌';props[0].kind='paper'
       props[1].name='休息';props[1].kind='bed'
+      if(b.id==='home'){props[0].name='客房书桌';props[1].name='河景房 · 客床'}
       props.pop()
       stair(2,level<count-1?1:-1)
       if(level<count-1)stair(3,-1)

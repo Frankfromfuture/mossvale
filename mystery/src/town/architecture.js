@@ -270,7 +270,7 @@ export function house(A,b){
     A.id=0;return
   }
   const shutter=id==='clinic'?0x8695a1:mix(p.trim,c,.12)
-  const shop=b.awning||b.id!=='farmstead'&&({bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,cloth:0x304d89,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
+  const shop=b.awning||b.id!=='farmstead'&&({home:0x297569,bread:0xaa3d2d,cafe:0x286459,flower:0xc35262,cloth:0x304d89,shop:0xcb712e,fish:0x37688b,bee:0xcb792e,post:0x38766a,inn:0x933b24})[b.style||id]
   A.box(x,y,0,w,d,h,wall)
   A.box(x,y,.02,w+.11,d+.11,.52,0xb1a58f)
   for(let j=0;j<24;j++){
@@ -363,7 +363,7 @@ export function house(A,b){
     for(const i of [-1,1])A.box(x+i*w/2,f+1.68,0,.14,.15,2.23,iron)
   }
   if(id==='inn'||id==='home'||id==='lodge'){
-    const z=id==='home'?2.12:3.04
+    const z=3.04
     A.box(x+.26,f+.36,z,3.77,.79,.16,timber)
     for(let j=-5;j<=5;j++)A.box(x+.26+j*.34,f+.7,z,.075,.075,.81,timber)
     A.box(x+.26,f+.7,z+.8,3.77,.12,.092,timber)

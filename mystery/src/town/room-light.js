@@ -29,7 +29,7 @@ export function placeLights(a,room,level,home){
     home.shelf.forEach((item,i)=>{
       if(item==='lamp'){
         const [x,y,z]=shelfAt[i]
-        a.id=i<3?301:i===5?302:303
+        a.id=i<3?301:i===5?302:0
         add('reading',x,y,z+.98)
         a.id=0
       }
@@ -152,7 +152,7 @@ export class RoomLight{
     this.ready[i]=1
   }
   prepare(light,s){
-    this.dark=this.room.cottage?.dark||this.room.house.id==='farmstead'&&s.lamps.farmstead===false
+    this.dark=!this.floor&&this.room.cottage?.dark||this.room.house.id==='farmstead'&&s.lamps.farmstead===false
     this.night=light.night
     this.alpha=light.alpha/256
     if(this.key!==light.key){

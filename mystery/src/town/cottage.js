@@ -3,8 +3,8 @@ import {pot} from './scenery.js'
 
 export const fabric=[0xbb6650,0x548473,0xd6a15a,0x667da4,0xb97e94]
 export const swatches=['柿子','松针','蜂蜜','海蓝','蔷薇']
-export const surfaces=['左桌角','桌中央','右桌角','窗前左侧','窗前右侧','床边柜']
-export const shelfAt=[[-1.54,-.48,1.34],[0,-.48,1.34],[1.54,-.48,1.34],[5.14,-.64,1.12],[5.14,1.06,1.12],[-5.12,-3.14,1.02]]
+export const surfaces=['吧台左侧','吧台中间','吧台右侧','墙架左侧','墙架右侧','窗边柜']
+export const shelfAt=[[-1.65,-.11,1.34],[0,-.05,1.36],[1.65,-.11,1.34],[3.28,-3.97,1.46],[4.99,-3.97,1.46],[-5.12,-3.14,1.02]]
 export const tones={table:['木桌','榉木','胡桃木','白蜡木'],wall:['墙纸',...swatches],rug:['地毯',...swatches],curtains:['窗帘',...swatches],bedding:['床单',...swatches]}
 
 export function cottageWalls(a,c){
@@ -20,12 +20,26 @@ export function cottageWalls(a,c){
   a.box(0,-.49,1.02,4.48,1.46,.18,timber)
   a.box(0,-.49,1.18,4.74,1.64,.16,wood)
   a.box(0,-.5,1.34,1.03,1.67,.025,cream)
+  // The espresso machine sits on the staff side, clear of the three display spots.
+  const enamel=0x24685e,steel=0x4d4540
+  a.box(-.33,-.96,1.35,2.14,.71,.11,brass)
+  a.box(-.33,-1.18,1.42,2.07,.33,.93,enamel)
+  a.box(-.33,-.98,2.04,2.19,.8,.39,enamel)
+  a.box(-.33,-.98,2.43,2.25,.84,.07,brass)
+  for(const x of [-.86,.2]){
+    a.box(x,-.74,1.91,.31,.33,.16,steel)
+    a.round(x,-.73,1.47,.2,.25,cream,10,.23)
+    a.round(x,-.73,1.72,.17,.02,0x5e3827,9)
+    a.box(x,-.56,2.17,.34,.047,.12,brass)
+  }
+  a.round(1.16,-.89,1.34,.32,.51,steel,10)
+  a.round(1.16,-.89,1.85,.21,.57,0x965533,10,.42)
+  a.round(1.16,-.89,2.42,.44,.07,brass,10)
   a.id=302
   a.box(-5.12,-3.14,0,1.56,1.24,1.02,wood)
-  a.id=303
-  a.box(5.18,.24,0,1.65,2.82,.94,timber)
-  a.box(5.18,.24,.94,1.85,2.99,.18,wood)
   a.id=0
+  a.box(4.15,-4.18,1.32,3.45,1.14,.14,wood)
+  for(const x of [2.83,5.46])a.box(x,-4.49,.82,.14,.39,.51,timber)
   // The little picture is sampled from the actual print, not a stock landscape.
   a.box(0,-4.89,1.08,4.32,.22,2.74,timber)
   a.box(0,-4.73,1.23,4.02,.08,2.43,cream)
@@ -40,7 +54,7 @@ export function ornaments(a,c){
   c.shelf.forEach((kind,i)=>{
     if(!kind)return
     const [x,y,z]=shelfAt[i]
-    a.id=i<3?301:i===5?302:303
+    a.id=i<3?301:i===5?302:0
     switch(kind){
       case 'flower':pot(a,x,y,z,0xf291ac);break
       case 'herb':

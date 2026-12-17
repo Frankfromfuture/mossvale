@@ -51,7 +51,7 @@ export class FarmUI {
         this.btn(icon('snowball')+'杉林雪场',()=>this.jump(fields[7],false))+
         this.ride(site.seedbar,'买种子')+this.ride(site.trade,'逛集市')+
         this.ride(site.grove,'伐木')+this.ride(site.glen,'采菌')+this.ride(site.lode,'进矿洞')+
-        this.ride(objects[0],'去广场',false)+this.ride(byId.home,'河畔小屋',false))
+        this.ride(objects[0],'去广场',false)+this.ride(byId.home,'河畔民宿',false))
   }
   book(tab=0){
     const {ui}=this

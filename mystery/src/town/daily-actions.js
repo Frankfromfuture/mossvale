@@ -30,6 +30,8 @@ function activity(p,talking){
   if(talking||p.chatter)return 'talk'
   if(p.walking||p.path?.length||p.flight||p.lantern)return
   if(p.rest)return rest[p.rest.act]
+  if(p.activity==='barista')return 'pour'
+  if(p.activity==='espresso')return p.book.done.espresso?'drink':'watch'
   const event=p.performing||p.to?.event&&p.to.kind
   if(event)return ({band:'lute',teaTable:'drink',chess:'chess',sketch:'paint',bonfire:'warm',dance:'dance'})[event]
   if(!p.activity||p.phase==='home'||!p.to?.type&&!p.stroll&&!p.to?.kind)return

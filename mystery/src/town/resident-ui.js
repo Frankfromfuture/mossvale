@@ -360,6 +360,7 @@ export class ResidentUI{
       return {title:'来客资料',kind:'guest-card visitor-card',badge:'people',
         html:banner({name:p.name},p)+'<dl class="visitor-facts">'+
           field('消费能力','<span class="visitor-stars" aria-label="'+p.stars+' 星">'+starsOf(p)+'</span>')+
+          field('住处',byId[p.home].name+(p.room?' '+p.room+' 号房':p.home==='home'?' · 河景房':' · 二楼'))+
           field('停留时间',p.nights+' 晚 · '+until)+field('喜好',p.likes)+field('性别',p.gender)+field('年龄',p.age+' 岁')+'</dl>'+
           (p.book.left?'':'<div class="actions">'+ui.btn('去找'+escape(p.name),()=>ui.app.go(p),'strong')+'</div>')}
     })

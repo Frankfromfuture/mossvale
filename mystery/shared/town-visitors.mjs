@@ -1,5 +1,5 @@
 // Upper floors only. Street-level business remains open to everyone.
-export const guestHouses=['inn','lodge','almanac','print','chimes','sails','lens','kiln']
+export const guestHouses=['home','inn','lodge','almanac','print','chimes','sails','lens','kiln']
 // One booking per satellite per cycle. Hotel rooms here are preferences.
 // The front desk assigns a free key and holds it until the visitor leaves.
 const specialty={1:'lodge',6:'almanac',10:'kiln',15:'chimes',18:'sails',23:'lens',29:'print'}
@@ -47,6 +47,7 @@ export const starsOf=p=>'★'.repeat(p.stars)+'☆'.repeat(5-p.stars)
 
 // The server and the offline dialogue use the same finite set of impressions.
 const stops={
+  home:'河畔民宿的咖啡馆里飘着现磨咖啡的香味',
   bread:'面包房里飘着刚出炉的麦香',flower:'花铺的橱窗里摆着一排鲜花',kiln:'赤陶窑里透出暖光',
   lens:'照相馆里挂着晾晒的照片',books:'图书馆窗边很适合看书',boat:'船坞边停着一排小船',
   luthier:'琴行的木头琴箱很漂亮',studio:'画室里摆着河景写生',bluehour:'酒吧里有老唱片的声音',

@@ -85,7 +85,7 @@ const islands=[
 // Scheme, plan, window bay offset, five back-wall bays, counter display,
 // side furniture and the two low pieces beside the door. No random refurnishing.
 const addresses={
-  home:      ['chalet',  1, .05,'bwpwb','home','bed','ps'],
+  home:      ['chalet',  1, .05,'bwpwb','home','lounge','ps'],
   mill:      ['atelier', 5,-.55,'##wfg','mill','sacks','ct'],
   school:    ['chalet', -2, .26,'b###b','lessons','school','tp'],
   inn:       ['salon',  13,-.38,'bw##f','keys','lounge','sa'],

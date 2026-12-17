@@ -6,6 +6,7 @@ import {residents,dayVisitors} from '../../shared/town-residents.mjs'
 import {farmDay,shopPrice} from './farm.js'
 import {menus} from './dining.js'
 import {crowd,penalty,spreadAgenda,outing,afterMeal} from './crowding.js'
+import {coffeeStop} from './river-inn.js'
 import {stroll} from './stroll.js'
 
 const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0x80a850,0x614764]
@@ -35,7 +36,15 @@ export function checkIns(life){
     }
     if(book.left)continue
     // Hold the key until the guest actually leaves. Preserve it across reloads.
-    const suite=guest.home==='inn'
+    // Keep existing hotel keys. Each new booking may take the single river room.
+    if(guest.home==='inn'&&book.riverside==null){
+      book.riverside=!book.room&&!byId.home.removed&&s.minutes<departure&&
+        !life.visitors.some(p=>p.home==='home')&&
+        !Object.values(s.visits).some(b=>b.riverside&&!b.left&&b.until>s.minutes)
+      if(book.riverside)book.until=departure
+    }
+    const home=book.riverside?'home':guest.home
+    const suite=home==='inn'
     const free=key=>hotelKeys.includes(key)&&!life.visitors.some(p=>p.room===key)
     const room=suite?(free(book.room)?book.room:free(guest.room)?guest.room:hotelKeys.find(free)):null
     if(suite&&!room)continue
@@ -46,8 +55,8 @@ export function checkIns(life){
     const model=guest.age>=60?(guest.gender==='女'?2:9):models[i%models.length]
     const outfit=look(residents[model])
     // A fresh game can start partway through a stay.
-    const start=s.minutes-arrival>75?byId[guest.home].door:gate.outside
-    const p={...guest,i:i+28,room,bedroom,type:'visitor',book,arrival,departure,gate,
+    const start=s.minutes-arrival>75?byId[home].door:gate.outside
+    const p={...guest,home,i:i+28,room,bedroom,type:'visitor',book,arrival,departure,gate,
       style:{...outfit,hat:guest.age>=60?outfit.hat:i%3===0?'visor':null,hatColor:colors[(i+2)%colors.length],
         coat:i%2?'pack':'scarf',prop:guest.age>=60?'cane':'pack',trim:colors[(i+3)%colors.length]},color:colors[i%colors.length],...closest(start,true),
       level:0,rise:0,path:[],wait:0,walking:false,step:0,yaw:1}
@@ -109,6 +118,8 @@ export function visitPlan(s,p,wet,people){
     p.agenda={day,rows,wet,festival:s.festival}
   }
   spreadAgenda(p,people)
+  const coffee=coffeeStop(s,p)
+  if(coffee)return coffee
   const row=p.agenda.rows.findLast(a=>a.t<=t)
   if(!row.settled){
     if(!row.place){
@@ -148,7 +159,7 @@ export function tripFacts(life,p){
     inPark(x,y)||eastPark(x,y)?3:sand(x,y)?2:y< -37.4?4:bank(x,y)<4?1:Math.hypot(x,y)<8?5:0
   const busy=life.townsfolk.filter(q=>q!==p&&p.level===q.level&&dist(q,p)<6&&roomAt(q)===room).length>=3
   const stop=p.book.lastStop
-  return {scene,busy,stop,room:p.room,festival:!!life.s.festival,arrival:p.arrival,departure:p.departure,
+  return {scene,busy,stop,riverside:p.home==='home',room:p.room,festival:!!life.s.festival,arrival:p.arrival,departure:p.departure,
     paid:p.book.lastPurchase?.id===stop&&!!stop}
 }
 export function guestThought(life,p,sky){

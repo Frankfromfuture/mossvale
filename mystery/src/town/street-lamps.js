@@ -35,7 +35,6 @@ export function lampStrength(s,o,night){
   return fadeBetween(start,start+.19,night)
 }
 export const shuttersOpen=h=>h>=8&&h<20
-export const catNap=h=>h>=11.5&&h<15.5
 
 // A person on the way home has not reached the bedroom yet. Use the room
 // and floor they actually occupy, including custom routines and visitors.
@@ -47,7 +46,7 @@ export function occupants(life){
     if(p.phase==='home'&&(h>=22.08+hash(p.i,17)*1.72||h<5+hash(p.i,8)*.65))continue
     occupied[p.to.i+1]|=1<<p.level
   }
-  if(life.room&&(!life.room.cottage||!life.s.cottage?.dark))occupied[life.room.house.i+1]|=1<<life.hero.level
+  if(life.room&&(life.hero.level||!life.room.cottage||!life.s.cottage?.dark))occupied[life.room.house.i+1]|=1<<life.hero.level
   return occupied
 }
 
