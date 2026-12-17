@@ -9,9 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.10.12** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.13** · [完整更新记录](CHANGELOG.md)
 
-主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
+主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
+
+点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
 
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走到店内柜台。想买新衣服，可以在一楼点柜台、成衣架，或找温棠选「挑衣服」。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
@@ -37,7 +39,7 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，底部依次是我、地图、居民、生活、委托和设置。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
+左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，底部依次是我、地图、居民、生活、委托、农场和设置。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
@@ -211,9 +213,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.10.12** · [Full changelog](CHANGELOG.md)
+Current version **0.10.13** · [Full changelog](CHANGELOG.md)
 
-Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
+Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
+
+Tap 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
 
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Select it under 商店 on the map or choose 我 → 去服装店 to walk to the counter. Buy clothes on the ground floor by selecting the counter, the rail or 挑衣服 when talking to the tailor. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
@@ -239,7 +243,7 @@ Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top. The bottom row has six shortcuts for your profile, the map, residents, daily life, errands and settings. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
+The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top. The bottom row has seven shortcuts for your profile, the map, residents, daily life, errands, the farm ledger and settings. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 

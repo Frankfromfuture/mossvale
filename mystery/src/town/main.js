@@ -1,6 +1,6 @@
 import {guestHouses} from '../../shared/town-visitors.mjs'
 import {HouseUI} from './house-ui.js'
-import {playerScreen} from './player-ui.js'
+import {farmLedger,playerScreen} from './player-ui.js'
 import {playerBadge} from './hero-view.js'
 import {FarmUI} from './farm-ui.js'
 import {calendarName,capacity} from './farm.js'
@@ -414,7 +414,8 @@ function finishEntry(){
 }
 const acts={
   enterTown,
-  farm:()=>ui.app.farm.book(),slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
+  farm:()=>ui.app.farm.book(),farmLedger:()=>farmLedger(ui),
+  slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),

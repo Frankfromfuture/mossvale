@@ -70,6 +70,9 @@
   color:#4b6077;font-size:14px;overflow-wrap:anywhere
 }
 .my-totals>div{background:#ffebbb;border-color:#f2d192;color:#754317}
+.my-totals+.my-holdings{margin-top:8px}
+.farm-cargo{display:flex;flex-wrap:wrap;gap:4px 14px;background:#e4f1e2;color:#275438;border-radius:12px;padding:8px 12px;margin-top:8px;font-size:14px}
+.farm-cargo span{white-space:nowrap}
 :is(.my-totals,.my-holdings,.my-skills) .px{width:34px;height:34px}
 :is(.my-totals,.my-holdings) b{display:block;font-size:18px;color:var(--deep)}
 .my-projects{font-size:14px;line-height:1.6;margin:10px 0;color:#4b6077}
@@ -96,6 +99,7 @@
   .my-id{gap:5px}
   .my-totals>div{flex-direction:column;gap:4px;font-size:13px;text-align:center;padding:7px 2px}
   .my-holdings,.my-skills{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .my-holdings>div:last-child:nth-child(odd){grid-column:1/-1}
   .my-holdings>div{padding:8px;gap:6px;font-size:13px}
   .my-holdings b{font-size:16px}
   .my-profile .setting-tabs{margin-bottom:8px}

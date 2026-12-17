@@ -4,13 +4,15 @@ import {playerBadge,turntable,fittingMirror} from './hero-view.js'
 import {byId} from './world.js'
 import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
-import {capacity,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
+import {capacity,items,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
 
 const count=lines=>lines.reduce((sum,n)=>sum+n,0)
 const measure=(key,label,value)=>'<div>'+icon(key)+'<span>'+label+'<b>'+value+'</b></span></div>'
 function statement(s){
   const f=s.farm,plots=f.soil.filter((_,i)=>activeField(f,i)),planted=plots.filter(b=>b.key)
-  const due=count(Object.values(f.shipping).map(r=>r.amount))
+  const shipments=Object.entries(f.shipping)
+  const due=count(shipments.map(([,r])=>r.amount))
+  const cargo=shipments.map(([k,r])=>'<span>'+(Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
   const total=count(Object.values(f.album))
   const owned=Object.keys(projects).filter(k=>f.built[k])
   const goods=Object.entries(products).filter(([id])=>f.built[id]).map(([id,k])=>{
@@ -22,15 +24,27 @@ function statement(s){
       const n=level(f.xp[id])
       return '<div>'+icon(k)+label+'<strong>'+n+' 级</strong><meter min="0" max="5" value="'+n+'"></meter></div>'
     }).join('')
-  return '<div class="my-totals">'+measure('coin','随身铜币',s.wallet)+measure('ship','明早到账',due)+measure('book','农庄累计收入',f.income)+'</div>'+
-    '<h3>露珠农庄</h3><div class="my-holdings">'+
+  return '<h3>经营统计</h3><div class="my-totals">'+measure('coin','随身铜币',s.wallet)+measure('ship','明早到账',due+' 币')+measure('book','农庄累计收入',f.income+' 币')+'</div>'+
+    '<div class="my-holdings">'+measure('apple','累计收获',total+' 份')+measure('paper','完成订单',f.orders+' 单')+
+    measure('prize','参展',f.medals.length+' / 4 季')+'</div>'+
+    (cargo?'<div class="farm-cargo"><b>已装车</b>'+cargo+'</div>':'')+
+    '<h3>农场资产</h3><div class="my-holdings">'+
     measure('soil','已种 / 已开垦',planted.length+' / '+plots.length+' 块')+
     measure('wheat','成熟待收',planted.filter(harvestable).length+' 块')+
-    measure('house','农舍',(f.house?.levels||1)+' 层')+
-    measure('apple','累计收获',total+' 份')+measure('paper','完成订单',f.orders+' 单')+
-    measure('prize','参展',f.medals.length+' / 4 季')+goods+'</div>'+
-    '<p class="my-projects">'+(owned.length?'已建成或添置　'+owned.map(k=>projects[k][0]).join('、'):'扩建农庄后，这里会列出新设施和农具。')+'</p>'+
+    measure('house','农舍',(f.house?.levels||1)+' 层')+goods+'</div>'+
+    '<p class="my-projects">'+(owned.length?'已完成　'+owned.map(k=>projects[k][0]).join('、'):'还没有添置设施和农具。')+'</p>'+
     '<h3>生活技能</h3><div class="my-skills">'+skills+'</div>'
+}
+export function farmLedger(ui){
+  const {s,app}=ui
+  ui.push(()=>{
+    const {year,season,date}=dateOf(farmDay(s))
+    return {title:'农场账本',badge:'farm',kind:'my-profile farm-ledger',
+      html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
+        '<span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
+        statement(s)+'<div class="my-buttons">'+ui.btn('出货与订单',()=>app.farm.book(4))+
+        ui.btn('查看农事簿',()=>app.farm.book(),'primary')+'</div>'}
+  })
 }
 function field(key,label,choices,selected,offset=0){
   return '<label>'+label+'<select data-attr="'+key+'">'+choices.map((v,i)=>
