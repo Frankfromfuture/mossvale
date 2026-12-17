@@ -80,6 +80,7 @@ export const offers=day=>{
 export const calendarName=d=>dateOf(d).season+' '+dateOf(d).date+' 日'
 export function startFarm(s){
   if(s.farm){
+    s.farm.consignment??={}
     // v0.32 put its two greenhouse seedlings immediately after the first 12 plots.
     const {soil}=s.farm
     if(soil.length===halfBeds+2)s.farm.soil=[...soil.slice(0,halfBeds),...Array.from({length:halfBeds},()=>({})),...soil.slice(halfBeds)]
@@ -87,7 +88,7 @@ export function startFarm(s){
   }
   const {season}=dateOf(countDay(s.minutes)),first=suggested(season)[0]
   s.farm={energy:36,soil:[allotment('wheat',1),allotment(first.key,1),allotment('wheat',0,true),...Array.from({length:fieldCount+2-3},()=>({}))],
-    built:{},xp:{farm:0,mine:0,forest:0,care:0},gifts:{},stock:{},care:{},orders:0,album:{},shipping:{},crates:[],income:0,depth:0,medals:[],choice:'wheat'}
+    built:{},xp:{farm:0,mine:0,forest:0,care:0},gifts:{},stock:{},care:{},orders:0,album:{},shipping:{},consignment:{},crates:[],income:0,depth:0,medals:[],choice:'wheat'}
   for(const [k,n] of Object.entries({[first.seed]:3,seed:4,compost:2,hay:2}))s.bag[k]=(s.bag[k]||0)+n
 }
 export function rainOn(s){
@@ -95,8 +96,9 @@ export function rainOn(s){
 }
 function settle(life,d){
   const {s}=life,f=s.farm,{season}=dateOf(d)
-  const pay=Object.values(f.shipping).reduce((sum,r)=>sum+r.amount,0)
-  s.wallet+=pay;f.income+=pay;f.shipping={}
+  const pay=proceeds(f.shipping),sold=proceeds(f.consignment)
+  s.wallet+=pay+sold;f.income+=pay+sold
+  f.shipping={};f.consignment={}
   let lost=0,ready=0
   for(const [i,b] of f.soil.entries()){
     if(!b.key)continue
@@ -116,7 +118,7 @@ function settle(life,d){
   if(f.built.hive&&(d-f.built.hive)%2===0)put('hive',f.soil.some(b=>b.key==='crocus')?2:1)
   if(f.built.orchard&&(d-f.built.orchard)%2===0)put('orchard',season==='秋'?5:3)
   f.energy=capacity(f);delete f.mine
-  f.report=calendarName(d)+'，出货到账 '+pay+' 币，'+ready+' 块菜畦可收。'+(lost?lost+' 株过季苗收作了腐叶肥。':'')
+  f.report=calendarName(d)+'，'+(sold?'麦浪寄卖行结清 '+sold+' 币，':'')+(pay||!sold?'出货到账 '+pay+' 币，':'')+ready+' 块菜畦可收。'+(lost?lost+' 株过季苗收作了腐叶肥。':'')
   life.record(f.report)
 }
 // Every clock source, including time skips in other parts of town, crosses the same boundaries.
@@ -138,6 +140,9 @@ export function shopPrice(s,k){
 }
 const seedTypes=new Set(Object.values(crops).map(c=>c.seed))
 export const shippable=k=>Object.hasOwn(items,k)&&!seedTypes.has(k)&&!['water','paper','book','toy','star'].includes(k)
+// The handoff includes handmade goods (notably wooden boats) that the cart skips.
+export const consignable=k=>Object.hasOwn(items,k)&&!seedTypes.has(k)&&k!=='water'
+export const proceeds=ledger=>Object.values(ledger).reduce((sum,r)=>sum+r.amount,0)
 export function price(s,k){
   const d=farmDay(s),p=items[k][1]
   return Math.ceil(p*(offers(d).includes(k)?1.5:1)*(s.farm.gifts[2]?1.2:1))
@@ -201,6 +206,23 @@ export class Homestead{
   buy(k,n=1){
     const cost=shopPrice(this.s,k)*n
     return this.life.change({},{[k]:n},-cost)?ok(title(k)+' × '+n+' 收进背包，花了 '+cost+' 币。'):fail('铜币还差一点。')
+  }
+  consign(k,n){
+    const keeper=this.life.keepers.get('oven')
+    if(!keeper||!consignable(k)||!Number.isSafeInteger(n)||n<1||!this.life.change({[k]:n},{}))
+      return fail('请再核对一下背包里的货。')
+    const value=price(this.s,k)*n
+    const lot=this.f.consignment[k]??={n:0,amount:0}
+    lot.n+=n;lot.amount+=value
+    return ok(title(k)+' × '+n+' 已交给'+keeper.name+'，明早收 '+value+' 币。')
+  }
+  reclaim(k){
+    const ledger=this.f.consignment
+    if(!Object.hasOwn(ledger,k))return fail('这批货已经结清。')
+    const n=ledger[k].n
+    delete ledger[k]
+    this.life.add(k,n)
+    return ok('从寄卖行取回了'+title(k)+' × '+n+'。')
   }
   ship(k,n,instant=false){
     const {s,f,life}=this,value=price(s,k)*n

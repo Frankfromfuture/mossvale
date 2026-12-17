@@ -1,7 +1,7 @@
 // Everyone keeps a separate purse, cupboard and record of friendships.
 // The day planner is shared by the street, the profile and fast-forward.
 import {careers,interests,timeOffset} from '../../shared/town-special.mjs'
-import {residents,workLines} from '../../shared/town-residents.mjs'
+import {residents,workLines,originalCount} from '../../shared/town-residents.mjs'
 import {byId,rooms,gatherings,hash,mod,clamp,dist,roomAt} from './world.js'
 import {shopPrice,title,dateOf,farmDay,energy} from './farm.js'
 import {site} from './highland.js'
@@ -63,7 +63,7 @@ function diner(p,day,meal){
   return options[(p.i+day+meal)%options.length]
 }
 const dailyKey=(p,d)=>mod(p.i-(d-1)*5,24)
-const extra=p=>p.i>=residents.length
+const extra=p=>p.i>=originalCount
 // Partners leave together. The legacy resident joins the bonfire pair
 // (their indoor gathering on rainy days) instead of waiting in an empty group.
 function rendezvous(p,d,wet){
@@ -97,7 +97,9 @@ export function itinerary(s,p,wet){
   const rows=[],seed=day*100+p.i,{likes,outgoing}=habits(p)
   const stagger=(key,n)=>6*Math.floor(hash(seed,key)*n)
   const add=(t,kind,phase,place,task,atHome=false)=>rows.push({t,kind,phase,place,task,atHome})
-  const duty=t=>add(t,'work','work',byId[p.work],p.workTask||workLines[p.i])
+  const branch=p.work===residents[p.i]?.work&&p.branch
+  const duty=(t,second=false)=>second&&branch?add(t,'work','work',byId[branch[0]],branch[1]):
+    add(t,'work','work',byId[p.work],p.workTask||workLines[p.i])
   const free=t=>{
     const likes=p.profile?.likes
     if(!wet&&likes&&(!p.profile.details||p.profile.details.likes)&&['散步','闲逛'].includes(likes[(day-1)%likes.length]))
@@ -117,13 +119,13 @@ export function itinerary(s,p,wet){
   add(noon,'lunch','lunch',lunchHome?home:diner(p,day,0),lunchHome?'在家做午饭':'吃午饭',lunchHome)
   if(job.late){
     shop(meet.slot===2?906:noon+84)
-    duty(meet.slot===2?1002:906+lag)
+    duty(meet.slot===2?1002:906+lag,!!branch)
   }else{
-    if(meet.slot!==2){
+    if(meet.slot!==2||branch){
       if(p.i===residents.length)free(noon+84)
-      else duty(noon+84)
+      else duty(noon+84,true)
     }
-    shop(900+stagger(3,9))
+    shop(p.work==='oven'?984:900+stagger(3,9))
     if(meet.slot!==3)free(1008+lag)
   }
   // Allow for the detour around the farm and a chance conversation after

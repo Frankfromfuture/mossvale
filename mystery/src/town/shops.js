@@ -45,15 +45,17 @@ export class TownUI extends Panels{
     this.at(spot,()=>{
       const id=b.id,recipe=recipes[id]
       let html=''
-      let a=''
+      const keeper=life.keepers.get(id)
+      let a=keeper?this.go(keeper,'找'+keeper.name):''
       const slow=this.app.slow
       const farm=this.app.farm
+      if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
       if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('吃饭',()=>farm.snack())+this.btn('翻开农事簿',()=>farm.book())+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
-      if(id==='loom'||id==='oven'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
+      if(id==='loom'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
       if(id==='wood')a+=this.btn('给咖啡馆挑木桌',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
@@ -108,12 +110,27 @@ export class TownUI extends Panels{
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')});break
       }
       html+=meta(icon('coin')+' 随身铜币 '+s.wallet)+actions(a)
-      return {title:spot.name,detail:b.name,html}
+      return {title:spot.name,detail:b.name+(keeper?' · '+keeper.name+'照看':''),html}
     })
   }
   furniture(room,spot){
     const b=room.house,id=b.id
-    if(id==='home'&&(spot.i===0||spot.i===1))return this.riverInn()
+    if(!spot.level&&id==='home'&&(spot.i===0||spot.i===1))return this.riverInn()
+    if(id==='oven'&&[0,1].includes(spot.i))return this.app.farm.consignment()
+    if(['stock','ledger','display'].includes(spot.kind)){
+      const keeper=this.life.keepers.get(id)
+      const store=room.floors[spot.level].use||'店面'
+      const info=store==='资料室'?'桌上摊着登记簿，往年的卷宗按月份放在架上。':'货架上贴着手写的标签，桌上摆着今天的备货单。'
+      return this.at(spot,()=>({title:spot.name,detail:b.name+' · '+store,html:para(info)+
+        actions((keeper?this.btn('查看值班表',()=>this.profile(keeper)):'')+
+          this.go(room.fixtures[0],'去'+room.fixtures[0].name)+(keeper?this.go(keeper,'找'+keeper.name):''))}))
+    }
+    if(spot.kind==='sofa'){
+      const family=this.life.people.filter(p=>p.home===id)
+      return this.at(spot,()=>({title:'客厅沙发',detail:b.name,html:head('住在这里的街坊')+
+        family.map(p=>this.personRow(p,p.job,'去找',()=>this.app.go(p))).join('')+
+        actions(this.btn('坐一会儿',()=>{this.life.time(15);this.close()}))}))
+    }
     if(spot.kind==='suite'){
       this.at(spot,()=>{
         const guest=this.life.visitors.find(p=>p.room===spot.number)
@@ -130,7 +147,7 @@ export class TownUI extends Panels{
       this.at(spot,()=>{
         const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')
         const note=spot.kind==='kitchen'?'水槽旁是备菜的木案，铜锅搁在黑石灶上。':'菜做好了，就端到这张小桌上。'
-        return {title:spot.name,detail:b.name+' · 二楼住家',html:para(note)+cooks.map(p=>
+        return {title:spot.name,detail:b.name+' · 一楼',html:para(note)+cooks.map(p=>
           this.personRow(p,p.path.length?'正在赶往'+p.to.name:p.task,'查看',()=>this.profile(p))).join('')}
       })
       return
@@ -156,9 +173,9 @@ export class TownUI extends Panels{
       }
       return
     }
-    if(id==='cloth'){
+    if(id==='cloth'&&!room.occupied){
       if(spot.i===1)return openBoutique(this)
-      if(spot.i===0)return this.app.toast('想试衣服，点左边的成衣架。')
+      if(spot.i===0)return openBoutique(this)
     }
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0||b.menu&&spot.i===1){this.service(b,spot);return}

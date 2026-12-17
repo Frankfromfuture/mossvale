@@ -13,8 +13,8 @@ import {profile,residentDraft,careers} from '../shared/town-special.mjs'
 test('Full working day for residents, visitors and a legacy character, including mid-shift save',async t=>{
   const id='guest-'+'f'.repeat(24)
   const life=new Life({mode:0,minutes:270,special:{id,name:'程蓝',age:32,job:'医生',home:'松烟山舍',traits:['慢热'],clock:'随小镇作息',likes:['摄影']}})
-  assert.equal(life.people.length,25)
-  assert.equal(new Set(life.people.map(p=>p.home)).size,21)
+  assert.equal(life.people.length,26)
+  assert.equal(new Set(life.people.map(p=>p.home)).size,22)
   assert.ok(life.people.every(p=>!guestHouses.includes(p.home)))
   const before=life.visitors.map(p=>p.id)
   assert.ok(before.length&&before.length<dayVisitors.length)

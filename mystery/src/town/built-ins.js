@@ -282,7 +282,7 @@ export function builtIn(a,{address:id,scheme:p},cx,w){
     }
   }else{
     // Bakery baskets, copper pans, crocks and preserving jars.
-    const pans=id==='sugar'||id==='oven',loaves=id==='bread',jam=id==='jamhouse',milk=id==='dairy'
+    const pans=id==='sugar',loaves=id==='bread',jam=id==='jamhouse',milk=id==='dairy'
     for(let j=0;j<3;j++){
       const z=.32+1.12*j
       shelf(z)

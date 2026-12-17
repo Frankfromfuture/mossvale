@@ -53,7 +53,8 @@ export const careers={
   织工:['loom','织山纹披肩','wood','sash'],陶艺师:['kiln','给陶盘上釉','paint','bib'],
   牧场工:['dairy','给小羊添草料','sack','belt'],制种师:['nursery','分装菜种','flowers','bib'],
   矿工:['forge','分拣铜矿石','sack','belt','flat'],车夫:['station','运送行李','case','strap'],
-  裁缝:['cloth','裁剪蓝靛布','linen','sash'],糕点师:['oven','烤蜂蜜麦饼','loaf','bib','toque']
+  裁缝:['cloth','裁剪蓝靛布','linen','sash'],糕点师:['bread','烤蜂蜜麦饼','loaf','bib','toque'],
+  寄卖掌柜:['oven','过秤记账','purse','vest']
 }
 // A favourite hangout, reason for visiting, and a corresponding wish.
 export const interests={
@@ -71,7 +72,10 @@ export const homes={
   bread:'麦穗面包房',books:'旧河图书馆',station:'东门车站',clinic:'白桦诊所',flower:'铃兰花铺',
   cafe:'桥头咖啡馆',shop:'三桥杂货店',beacon:'白石灯塔',fish:'鲈鱼食堂',boat:'小舟船坞',
   mill:'风车磨坊',stars:'北山天文台',wood:'榉木工坊',hall:'钟楼市政厅',post:'青鸟邮局',
-  nursery:'青穗种行',go:'松下棋社',studio:'云影画室',cloth:'蓝靛服装店',ranger:'北岭护林站'
+  nursery:'青穗种行',go:'松下棋社',studio:'云影画室',cloth:'蓝靛服装店',ranger:'北岭护林站',
+  sugar:'枫糖作坊',fieldlab:'蕨叶标本所',jamhouse:'杏色果酱屋',forge:'溪铁铺',sawyer:'锯木场',seedhouse:'春芽花房',
+  ice:'海盐冰室',shellshop:'潮音贝铺',tea:'泉水茶寮',nets:'鱼篓工坊',dairy:'白绒牧社',loom:'风纹织坊',
+  herbal:'百草香铺',luthier:'山谷琴行'
 }
 export const residentHomes=Object.keys(homes).filter(id=>!guestHouses.includes(id))
 export const placesOfStay=Object.values(homes)
@@ -160,7 +164,7 @@ export function townPerson(info){
   const usualJob=base&&(!info.details.job||info.details.job===base.job)
   const usualVisit=base&&!info.details.likes
   const greeting=reserved&&info.greeting===base?.line?line:info.greeting||line
-  return {id:info.id,i:base?.i??24,type:'person',profile:info,name:info.name,job:info.details?.job||base?.job||info.job,
+  return {id:info.id,i:base?.i??residents.length,type:'person',profile:info,name:info.name,job:info.details?.job||base?.job||info.job,
     work:usualJob?base.work:work,workTask:usualJob?workLines[base.i]:task,
     visit:usualVisit?base.visit:visit,want,
     home:lodgings[placesOfStay.indexOf(info.home)],line:lead+greeting,

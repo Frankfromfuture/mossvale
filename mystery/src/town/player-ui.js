@@ -10,9 +10,9 @@ const count=lines=>lines.reduce((sum,n)=>sum+n,0)
 const measure=(key,label,value)=>'<div>'+icon(key)+'<span>'+label+'<b>'+value+'</b></span></div>'
 function statement(s){
   const f=s.farm,plots=f.soil.filter((_,i)=>activeField(f,i)),planted=plots.filter(b=>b.key)
-  const shipments=Object.entries(f.shipping)
+  const shipments=[...Object.entries(f.shipping),...Object.entries(f.consignment)]
   const due=count(shipments.map(([,r])=>r.amount))
-  const cargo=shipments.map(([k,r])=>'<span>'+(Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
+  const cargo=shipments.map(([k,r])=>'<span>'+(r===f.consignment[k]?'寄卖 · ':'装车 · ')+(Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
   const total=count(Object.values(f.album))
   const owned=Object.keys(projects).filter(k=>f.built[k])
   const goods=Object.entries(products).filter(([id])=>f.built[id]).map(([id,k])=>{
@@ -27,7 +27,7 @@ function statement(s){
   return '<h3>经营统计</h3><div class="my-totals">'+measure('coin','随身铜币',s.wallet)+measure('ship','明早到账',due+' 币')+measure('book','农庄累计收入',f.income+' 币')+'</div>'+
     '<div class="my-holdings">'+measure('apple','累计收获',total+' 份')+measure('paper','完成订单',f.orders+' 单')+
     measure('prize','参展',f.medals.length+' / 4 季')+'</div>'+
-    (cargo?'<div class="farm-cargo"><b>已装车</b>'+cargo+'</div>':'')+
+    (cargo?'<div class="farm-cargo"><b>待结算</b>'+cargo+'</div>':'')+
     '<h3>农场资产</h3><div class="my-holdings">'+
     measure('soil','已种 / 已开垦',planted.length+' / '+plots.length+' 块')+
     measure('wheat','成熟待收',planted.filter(harvestable).length+' 块')+

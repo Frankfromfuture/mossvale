@@ -1,4 +1,4 @@
-import {shopPrice,shippable,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
+import {shopPrice,shippable,consignable,proceeds,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,fieldCount,halfBeds,site} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
@@ -179,6 +179,24 @@ export class FarmUI {
       return this.screen(food?'野餐小铺':'四季种子摊',food?'bread':'seed',actions(this.ride(farmEntry,'回农庄',false)+this.ride(site.trade,'去卖货'))+(food?'':head('当季种子')+stock+head('农用杂货'))+goods.map(k=>buy(k,'背包里有 '+(this.s.bag[k]||0)+' 份')).join(''))
     })
   }
+  consignment(){
+    const {ui,s,f,game}=this,keeper=this.life.keepers.get('oven')
+    ui.push(()=>{
+      const stock=Object.entries(s.bag).filter(([k,n])=>n>0&&consignable(k))
+      const goods=stock.map(([k,n])=>{
+        const unit=price(s,k)
+        return '<div class="farmlot">'+icon(k)+'<span>'+title(k)+' × '+n+'<small>每份 '+unit+' 币</small></span>'+
+          this.act('交 1 份',()=>game.consign(k,1))+(n>1?this.act('全交 · '+n*unit+' 币',()=>game.consign(k,n)):'')+'</div>'
+      }).join('')
+      const left=Object.entries(f.consignment).map(([k,r])=>this.row(k,title(k)+' × '+r.n,
+        '明早收 '+r.amount+' 币','取回',()=>this.run(()=>game.reclaim(k)))).join('')
+      return this.screen(byId.oven.name,'coin',
+        ui.personRow(keeper,'今天加价收'+offers(game.d).map(title).join('、'),'交谈',()=>ui.app.go(keeper))+
+        meta('交货时定价，明早钱直接进钱包。午夜前都能取回。')+
+        (left?head('已交寄卖 · 共 '+proceeds(f.consignment)+' 币')+left:'')+
+        head('背包里的货')+(goods||meta('收下的庄稼、做好的点心和手作都可以带来。')))
+    })
+  }
   shipping(instant=false){
     const {f,game,s}=this,hot=offers(game.d)
     const stock=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0&&shippable(k))
@@ -193,6 +211,7 @@ export class FarmUI {
     }).join('')
     return meta('今日加价收 '+hot.map(title).join('、')+'。'+(instant?'在摊前卖，现付现结。':'装车后明早收款，发车前可以取回。'))+
       actions(instant?this.ride(site.seedbar,'去买种子')+this.ride(farmEntry,'回农庄',false):this.ride(site.trade,'集市现卖'))+
+      actions(this.btn('去麦浪寄卖行'+(proceeds(f.consignment)?' · 待收 '+proceeds(f.consignment)+' 币':''),()=>this.ui.app.go(byId.oven,true)))+
       head('街坊订单')+orders+head(instant?'交给摊主':'装车')+(sale||meta('收获作物、采矿或加工之后，来这里卖货。'))+
       (load?head('车上的货')+load:'')
   }

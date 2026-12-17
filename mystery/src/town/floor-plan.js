@@ -1,5 +1,6 @@
 import {relative,localAt} from './placement.js'
 import {suitePlan,terracePlan} from './hotel.js'
+import {guestHouses} from '../../shared/town-visitors.mjs'
 import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
@@ -32,9 +33,9 @@ export function floorPlan(b){
   const plan=furnishing(b,0),hand=plan.hand
   const note=count>1?{x:5.18*hand,y:0,w:2.1,d:4.32}:plan.desk
   const corners=[-1,1].map(sign=>({x:sign*5,y:3.76,w:1.82,d:1.52}))
-  // The floor above the public counter is the shared living area.
+  // The same two ground-floor footprints fit a kitchen or a shop's display cabinets.
   const kitchen=residentHomes.includes(b.id)?{
-    level:1,
+    level:0,
     counter:{x:-4.25*hand,y:3.85,w:3.5,d:1.5},
     table:corners.find(o=>o.x*hand>0)
   }:null
@@ -102,5 +103,33 @@ export function floorPlan(b){
     if(terrace&&level===count-1)stair(props.length,1)
     return {level,z,fixtures:props,decor,suites}
   })
-  return {house:b,fixtures:floors[0].fixtures,floors,terrace,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
+  const fixtures=floors[0].fixtures
+  const room={house:b,fixtures,floors,terrace,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
+  if(guestHouses.includes(b.id))return room
+  const stock=['books','school','post','hall','stars','station','fairhall'].includes(b.id)?'资料室':'仓库'
+  // Reuse the registered objects so a move preserves shifts, paths and layout edits.
+  room.setResidence=occupied=>{
+    if(room.occupied===occupied)return
+    room.occupied=occupied
+    room.kitchen=occupied?kitchen:null
+    if(kitchen){
+      const [main,wing,,,hob,table]=fixtures
+      Object.assign(main,occupied?{name:'客厅茶几',kind:'living'}:{name:label,kind:undefined})
+      Object.assign(wing,occupied?{name:'客厅沙发',kind:'sofa'}:{name:side,kind:undefined})
+      Object.assign(hob,occupied?{name:'厨房',kind:'kitchen'}:{name:'陈列柜',kind:'display'})
+      Object.assign(table,occupied?{name:'家用餐桌',kind:'table'}:{name:'备品柜',kind:'display'})
+      floors[0].decor=occupied?{...plan,display:'tea',feature:'sofa',wall:'bpwwg'}:plan
+      floors[0].use=occupied?'客厅和厨房':''
+    }
+    for(const f of floors){
+      f.art=null
+      if(!f.level)continue
+      const bedroom=occupied&&f.level===1
+      f.use=bedroom?'卧室':stock
+      f.decor.feature=bedroom?'bed':stock==='资料室'?'books':'pantry'
+      Object.assign(f.fixtures[0],bedroom?{name:'书桌',kind:'paper'}:{name:stock==='资料室'?'查阅桌':'理货台',kind:'ledger'})
+      Object.assign(f.fixtures[1],bedroom?{name:'卧床',kind:'bed'}:{name:stock==='资料室'?'资料架':'备货架',kind:'stock'})
+    }
+  }
+  return room
 }

@@ -74,9 +74,9 @@ test('转述不误扣好感，只有本轮的失礼信号能结束交谈',async 
   assert.equal(requests.length,2)
 })
 
-test('24 位居民采用各自的设定和游戏事实，固定使用 Flash 非思考模式',async t=>{
+test('25 位居民采用各自的设定和游戏事实，固定使用 Flash 非思考模式',async t=>{
   const {requests,send}=await setup(t)
-  assert.equal(cast.size,24)
+  assert.equal(cast.size,25)
   for(const p of residents){
     const npc=cast.get(p.id),r=await send(p.id,'下雨了，你最先会去看什么？')
     assert.deepEqual(r.reply,{id:p.id,line:'听见啦。'})
@@ -91,7 +91,7 @@ test('24 位居民采用各自的设定和游戏事实，固定使用 Flash 非�
       assert.ok(value&&messages[0].content.includes(value))
     assert.ok(!messages[0].content.includes('undefined'))
   }
-  assert.equal(new Set(requests.map(r=>r.messages[0].content)).size,24)
+  assert.equal(new Set(requests.map(r=>r.messages[0].content)).size,25)
 })
 
 test('对话按访客和人物隔离，失败不写入，未知人物和跨站请求不调用模型',async t=>{
@@ -108,7 +108,7 @@ test('对话按访客和人物隔离，失败不写入，未知人物和跨站�
   for(let i=0;i<6;i++)await send('p7','消息'+i,cookie)
   assert.equal(requests.at(-1).messages.length,14)
   const n=requests.length
-  assert.equal((await send('p24','未知')).status,400)
+  assert.equal((await send('p25','未知')).status,400)
   assert.equal((await send('p7','你好','','https://example.invalid')).status,403)
   assert.equal((await send('p7','字'.repeat(161))).status,400)
   assert.equal(requests.length,n)

@@ -100,7 +100,7 @@ const jobs={
   暂时休息:'sit',镇民:'files',磨坊主:'grain',旅店老板:'bed',观星人:'scope',钟楼管理员:'clock',养蜂人:'bee',花匠:'flower',
   图书管理员:'book',杂货店主:'crate',站长:'rail',守塔人:'lantern',厨师:'soup',浴场掌柜:'bath',船工:'boat',果农:'apple',
   滑手:'board',球场看守:'ball',调酒师:'cocktail',奶酪师:'cheese',披萨师:'pizza',烧烤师:'grill',织工:'yarn',
-  陶艺师:'pot',牧场工:'sheep',制种师:'seed',矿工:'ore',车夫:'case',裁缝:'scissors',糕点师:'cake'
+  陶艺师:'pot',牧场工:'sheep',制种师:'seed',矿工:'ore',车夫:'case',裁缝:'scissors',糕点师:'cake',寄卖掌柜:'cash'
 }
 const rest={
   sit:['sit','坐着歇脚'],nap:['sleep','小睡'],read:['book','看书'],tea:['tea','喝茶'],home:['tea','在民宿喝茶'],

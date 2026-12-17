@@ -164,7 +164,7 @@ function begin(life,p,q,at,sky,random){
   // Family exchanges already use the pair's own names, roles and history.
   const first=family?opening:opening[affinityTier(p.book.links?.[q.id])]
   const reply=family?answer:answer[affinityTier(q.book.links?.[p.id])]
-  if(family)options.push(['你们住哪儿？','我们一起住在'+byId[p.home].name+'楼上。'],
+  if(family)options.push(['你们住哪儿？','我们一起住在'+byId[p.home].name+'，一楼有间客厅。'],
     ['你们是一家人？','是呀，'+p.name+'是我'+q.kin.relation+'。'])
   const place=location(p),until=at+7+Math.floor(random()*6)
   for(const [who,other] of [[p,q],[q,p]]){

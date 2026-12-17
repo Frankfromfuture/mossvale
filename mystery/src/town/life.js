@@ -17,7 +17,7 @@ import {items,title,startFarm,advanceFarm} from './farm.js'
 import {farmEntry,resurvey,site,inFarm} from './highland.js'
 import {smallTalk,endChat} from './smalltalk.js'
 import {openBook,current,rollDay,payroll,attend,befriend} from './livelihood.js'
-import {weather,residents} from '../../shared/town-residents.mjs'
+import {weather,residents,originalCount} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
@@ -98,7 +98,7 @@ function programme(s){
   return t<630?0:t<810?1:t<1050?2:3
 }
 function meetingSeat(s,p,spot){
-  if(p.i===residents.length)return closest({x:spot.x,y:spot.y+1.8},true)
+  if(p.i>=originalCount)return closest({x:spot.x+(p.i-originalCount)*1.5,y:spot.y+1.8},true)
   return spot.event.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
 }
 export const farmMember=p=>p.home==='farmstead'||p.work==='farmstead'
@@ -183,12 +183,22 @@ export class Life {
       this.hero.level=saved.level;this.hero.rise=floor.z
     }
     this.locate()
-    // A legacy personal character keeps its id and position after the original
-    // 24 slots. Photos refer to slots; friendship and errands refer to ids.
+    // Older photos and letters stored the player's custom resident in slot 24.
     const savedEdits=s.edits||{},roster=[...residents]
     const legacy=s.special||Object.values(savedEdits).find(r=>specialId.test(r?.id))
     const extra=profile(legacy)
-    if(extra&&specialId.test(extra.id))roster.push(townPerson(extra))
+    if(extra&&specialId.test(extra.id)){
+      const old=s.customSlot??originalCount
+      if(old!==roster.length){
+        if(s.note?.who===old)s.note.who=roster.length
+        for(const pic of s.album){
+          pic.friends=pic.friends.map(i=>i===old?roster.length:i)
+          if(pic.mail?.who===old)pic.mail.who=roster.length
+        }
+      }
+      s.customSlot=roster.length
+      roster.push(townPerson(extra))
+    }
     s.farmGuests=roster.filter(p=>Array.isArray(s.farmGuests)&&s.farmGuests.includes(p.id)).map(p=>p.id)
     s.edits={}
     delete s.special
@@ -200,19 +210,23 @@ export class Life {
       if(info&&!names.has(info.name)){
         const look=overrides(raw.look)
         s.edits[base.id]={...info,look}
-        p={...townPerson(info),...appearance(info,look)}
+        p={...base,...townPerson(info),...appearance(info,look)}
       }
       names.add(p.name)
       p.kin=kinship(p.id)
       openBook(s,p)
-      const goal=plan(s,p)[2],target=goal.door||goal
+      const {place:goal,kind}=current(s,p,shelter(climate(s))),target=goal.door||goal
       const seated=goal.event&&meetingSeat(s,p,goal)
+      if(!goal.removed&&kind==='work'){
+        return {...p,...closest(rooms[goal.i].seats[0],!hasPass(s,p)),...blank(),wait:0,social:0,inside:true}
+      }
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1},!hasPass(s,p))),...blank(),wait:0,social:0,inside:false}
     })
     s.stars=this.people.filter(p=>Array.isArray(s.stars)&&s.stars.includes(p.id)).map(p=>p.id)
     this.townsfolk=[...this.people]
     this.assignHomes()
+    this.staffBuildings()
     checkIns(this)
     for(const p of this.townsfolk){
       const pos=p.book.position
@@ -276,6 +290,21 @@ export class Life {
       }
     }
   }
+  staffBuildings(){
+    // Keep the proprietor through a rename, a move or a temporary job. A
+    // household receives callers at home even when the family works elsewhere.
+    this.keepers=new Map()
+    const put=(id,p)=>{if(!this.keepers.has(id))this.keepers.set(id,p)}
+    for(const p of this.people){
+      const base=residents[p.i]
+      if(!base)continue
+      put(base.work,p)
+      if(base.branch)put(base.branch[0],p)
+    }
+    for(const p of this.people)put(p.home,p)
+    for(const p of this.people)if(residents[p.i])put(residents[p.i].home,p)
+    for(const room of rooms)room.setResidence?.(this.people.some(p=>p.home===room.house.id))
+  }
   setResident(info,custom){
     const p=this.people.find(q=>q.id===info.id)
     if(!p||this.people.some(q=>q!==p&&q.name===info.name))return false
@@ -287,6 +316,7 @@ export class Life {
     Object.assign(p,next,appearance(info,look),{agenda:null})
     p.book.job=p.job
     if(p.kin)this.moveHome(this.people.find(q=>q.id===p.kin.other),p.home)
+    this.staffBuildings()
     this.routeNPCs()
     return true
   }
@@ -434,7 +464,7 @@ export class Life {
     p.to=dest;p.wait=0
     const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
       (p.atHome||stage||p.task==='在家听雨')
-    p.targetLevel=enter&&p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
+    p.targetLevel=enter&&p.phase==='home'?p.bedroom:0
     p.berth=enter&&(p.activity==='sleep'||p.activity==='night')&&dest.id===p.home?bedFor(rooms[dest.i],p):null
     if(p.berth){
       p.destination=p.berth.approach
@@ -457,7 +487,8 @@ export class Life {
       const slots=rooms[dest.i].seats
       const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest&&q.targetLevel===p.targetLevel).map(q=>q.destination))
       const peer=p.activity==='meet'&&this.townsfolk.find(q=>q!==p&&q.to===dest&&q.activity==='meet'&&q.agenda?.meet.group===p.agenda.meet.group)
-      const free=slots.filter((v,i)=>!used.has(v)&&(dest!==byId.home||i>0))
+      const keeper=this.keepers.get(dest.id)
+      const free=slots.filter((v,i)=>!used.has(v)&&(i>0||!keeper||keeper===p&&dest!==byId.home))
       if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
       const kitchen=rooms[dest.i].kitchen
       if(kitchen&&p.targetLevel===kitchen.level){

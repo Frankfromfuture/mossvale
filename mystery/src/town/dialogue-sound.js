@@ -3,7 +3,7 @@
 const cast={
   p0:'m',p1:'f',p2:'f2',p3:'f',p4:'m',p5:'f',p6:'m',p7:'f',
   p8:'f',p9:'m2',p10:'f',p11:'m',p12:'f',p13:'m',p14:'m2',p15:'f',
-  p16:'m2',p17:'f',p18:'m',p19:'f1',p20:'m1',p21:'f',p22:'m',p23:'f'
+  p16:'m2',p17:'f',p18:'m',p19:'f1',p20:'m1',p21:'f',p22:'m',p23:'f',p24:'m'
 }
 // Fundamental, pulse interval, pulse length and strength of the odd harmonics.
 const registers={

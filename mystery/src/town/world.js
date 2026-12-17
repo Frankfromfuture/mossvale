@@ -11,7 +11,7 @@ import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {diningRooms} from './dining.js'
 import {farmPlan} from './farm-plan.js'
 import {floorPlan} from './floor-plan.js'
-import {residentHomes} from '../../shared/town-special.mjs'
+import {residents} from '../../shared/town-residents.mjs'
 // In metres. Positive X goes down-right, positive Y down-left.
 export const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -75,8 +75,8 @@ for(const site of [...neighbourhoods,...diningRooms]){
   const {w,x,y}=site,scale=w/13.5,d=10.84*scale
   houses.push({h:4,...site,scale,d,i:houses.length,type:'house',door:{x,y:y+d/2+1}})
 }
-// Mixed-use buildings need a full residential storey above the shop.
-for(const b of houses)if(residentHomes.includes(b.id)&&Math.round(b.h/2.7)<2)b.h=5.4
+// Keep the farm's purchased floors independent from town buildings.
+for(const b of houses)if(b.id!=='farmstead'&&Math.round(b.h/2.7)<2)b.h=5.4
 // Keep the street address in survey coordinates until the approaches are joined.
 const addresses=houses.map(b=>({x:b.x,y:b.y}))
 for(const b of houses){
@@ -577,6 +577,7 @@ for(const t of trees)for(const g of fields){
 }
 registerStreet(objects.filter(o=>o.kind!=='cat'),[...standards,...curbLights,...farmGate,...pathLights],trees,palms,sites,houses,rooms)
 registerRooms(rooms)
+for(const room of rooms)room.setResidence?.(residents.some(p=>p.home===room.house.id))
 let railIndex=0
 for(const [x,y,n,along] of rails){
   sceneryPiece('木栅栏',x+(along?0:(n-1)*.28),y+(along?(n-1)*.28:0),along?.16:n*.56,along?n*.56:.16,posts.slice(railIndex,railIndex+n))

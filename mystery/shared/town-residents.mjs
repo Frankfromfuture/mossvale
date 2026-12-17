@@ -9,6 +9,16 @@ export const items={
  star:['星图',6,'北山天文台'],jam:['苹果酱',9,'河畔民宿'],teaLeaf:['薄荷茶',7,'白桦诊所'],toy:['木船',10,'榉木工坊']
 }
 export const title=k=>items[k]?.[0]||k
+// The first 24 slots are also used by old photographs and invitations.
+export const originalCount=24
+const addresses=['sugar','ranger',null,'fieldlab','wood','jamhouse','forge','sawyer','seedhouse','bee','flower',null,null,'ice',null,'shellshop','tea',null,'nets','nursery',null,null,null,'go','dairy']
+// Some neighbors cover a second counter after lunch.
+const branches={
+  mill:['canteen','给饭铺送面粉'],inn:['lodge','接待山舍住客'],stars:['lens','冲洗星空照片'],
+  wood:['kiln','给陶窑添柴'],bread:['pizzeria','烤披萨'],post:['print','印明信片'],
+  clinic:['bath','调试水温'],cafe:['bluehour','调饮料'],books:['almanac','整理年鉴'],
+  shop:['fondue','备奶酪和配菜'],fish:['quaygrill','烤鱼'],cloth:['sails','缝帆边'],luthier:['chimes','给风铃调音']
+}
 export const residents=[
  ['石叔','磨坊主','mill','bread','bread','第一袋新麦磨出来，总要留一捧做酵头。','想尝尝阿梨今天烤的面包，能替我捎一个吗？',0x97603b],
  ['小陶','老师','school','books','book','今天教孩子们量影子。大家都挑了钟楼，没人肯量自己。','学校缺一本能读给一年级听的故事书。',0x377b74],
@@ -29,14 +39,15 @@ export const residents=[
  ['鱼伯','厨师','fish','boat','fish','小鱼先煎再下锅，汤就白了。','今天客人多，厨房还缺一条河鱼。',0x458e96],
  ['温棠','裁缝','cloth','flower','herb','袖口我多留了一指。你抬抬胳膊，看看合不合身？','我想给新裙子缝个薄荷香包，能帮我摘一把嫩叶吗？',0x36568b],
  ['阿汀','船工','boat','wood','toy','风从东边来时，贴着北岸划最省力。','妹妹过生日，想送她一条巴掌大的木船。',0x336067],
- ['果果','果农','shop','bee','jam','苹果转半圈再摘，明年枝头还会结果。','想尝尝今年头一锅苹果酱，家里有吗？',0xb8433a],
+ ['果果','果农','home','bee','jam','苹果转半圈再摘，明年枝头还会结果。','想尝尝今年头一锅苹果酱，家里有吗？',0xb8433a],
  ['冬仔','滑手','school','station','shell','半管边上那道白印是我练了两周才滑出来的。','打算拿贝壳给滑板做个挂件。',0x47733a],
- ['七月','画师','inn','books','tea','老桥一到傍晚就变成粉红色，你留意过吗？','再画十分钟就收笔，来杯咖啡刚刚好。',0xdd9c42],
- ['莫笛','乐手','hall','cafe','bread','码头那四口钟，敲得好能跟汽笛和声。','排练赶不上吃饭，给我留个面包吧。',0x8a3740],
- ['周圆','球场看守','station','school','apple','刮风时把球打低一点，过网就好。','跟孩子们跑了一下午，嘴里干得能冒火，来个苹果吧。',0x2d84a2]
+ ['七月','画师','studio','books','tea','老桥一到傍晚就变成粉红色，你留意过吗？','再画十分钟就收笔，来杯咖啡刚刚好。',0xdd9c42],
+ ['莫笛','乐手','luthier','cafe','bread','码头那四口钟，敲得好能跟汽笛和声。','排练赶不上吃饭，给我留个面包吧。',0x8a3740],
+ ['周圆','球场看守','fairhall','school','apple','刮风时把球打低一点，过网就好。','跟孩子们跑了一下午，嘴里干得能冒火，来个苹果吧。',0x2d84a2],
+ ['老麦','寄卖掌柜','oven','shop','tea','新收的庄稼、自己做的东西，交给我卖吧。明早钱就到你手里。','收摊后还得对账，能帮我带杯咖啡吗？',0x246957]
 ].map(([name,job,work,visit,want,line,request,color],i)=>({i,name,job,work,visit,want,line,request,color,type:'person',id:'p'+i,
-  home:kinship('p'+i)?.family.home??['mill','school',null,'stars','wood','bread','hall','post','clinic','bee','flower',null,null,'shop',null,'beacon','fish',null,'boat','nursery',null,null,null,'go'][i]}))
-export const workLines=['筛麦子','备课','换床单','擦镜片','修椅子','揉面','校钟','分信','整理药柜','照看蜂箱','剪花枝','煮咖啡','给书贴签','理货','查时刻表','擦灯罩','洗菜','裁剪蓝靛布','补船缝','挑果子','练滑板','画速写','排练','捡球']
+  home:kinship('p'+i)?.family.home??addresses[i],branch:branches[work]}))
+export const workLines=['筛麦子','备课','换床单','擦镜片','修椅子','揉面','校钟','分信','整理药柜','照看蜂箱','剪花枝','煮咖啡','给书贴签','理货','查时刻表','擦灯罩','洗菜','裁剪蓝靛布','补船缝','挑果子','练滑板','画速写','排练','整理活动场地','过秤记账']
 
 // Stored events use fixed vocabulary shared by the diary and the model prompt.
 export const pastimes={
@@ -82,6 +93,7 @@ export const voices={
   冬仔:voice('ISFP','外表满不在乎，其实特别在意一点点进步，摔倒时会先看看有没有人在笑。','在滑板底部画了一条小鱼。最喜欢傍晚最后一次顺顺当当的落地。','同龄人之间的口气，偶尔说“差一点儿”。兴奋时从刚才的一个具体动作讲起。'),
   七月:voice('INFP','爱走神，对色彩敏锐，给别人画像时很怕把人画得太严肃。','画满了一本同一座桥。雨后的河面常要在蓝里掺一点橙。','说话像挑颜色，停一下换个更准的词。会注意光落在哪里，少用抽象形容。'),
   莫笛:voice('ENTP','随性机灵，喜欢即兴，担心朋友听不懂自己写的曲子。','把汽笛、钟声和咖啡杯落桌的声音编过一段前奏。','有节拍感，偶尔哼两声，爱接对方话里的一个词开个善意的玩笑。'),
+  老麦:voice('ESTJ','仔细，做买卖喜欢把账当面算清。','你在麦浪寄卖行替人卖作物和手作，交货时定价，明早结账。','说话爽快，先问这回带来了什么。'),
   周圆:voice('ESFJ','开朗好胜，见有人落单就想把人拉进队里。比输球更怕队友泄气。','随身带着那只缝过两次的旧球。收场后常陪新手练最后十次传球。','像在场边鼓劲，先肯定一个小进步，再给一个具体建议。说起比赛很有劲。')
 }
 

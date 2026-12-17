@@ -100,5 +100,5 @@ export function openBoutique(ui,closet=false){
     }
     stock()
   }
-  ui.push(()=>({title:shopping?life.room.house.name:'我的衣橱',kind:'boutique',badge:'shirt',html,ready}))
+  ui.push(()=>({title:shopping?life.room.house.name+' · '+life.keepers.get('cloth').name:'我的衣橱',kind:'boutique',badge:'shirt',html,ready}))
 }

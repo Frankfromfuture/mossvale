@@ -40,7 +40,7 @@ export function makeRoom(room,level=0){
   const a=new Art(380,248,147,room.house.i+1041+level*83)
   a.captureFloor()
   const shell=turnArt(a,room.house),layer=placedArt(shell,room.floors[level].parts,room)
-  const bar=room.house.id==='bluehour',clinic=room.house.id==='clinic'
+  const bar=!level&&room.house.id==='bluehour',clinic=!level&&!room.occupied&&room.house.id==='clinic'
   if(clinic||bar)venueShell(shell,decor.scheme,bar)
   else interiorShell(shell,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites||room.floors[level].farm)
   if(home)cottageWalls(layer,home)

@@ -10,26 +10,26 @@ import {cast,rolePrompt} from '../server/town-cast.mjs'
 import {residentHomes,residentDraft,profile} from '../shared/town-special.mjs'
 import {makeRoom} from '../src/town/room.js'
 
-test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
-  for(const id of residentHomes){
+test('Downstairs kitchens, groceries and family dinners survive a save',()=>{
+  for(const id of residentHomes.filter(id=>rooms[byId[id].i].occupied)){
     const r=rooms[byId[id].i],k=r.kitchen,art=makeRoom(r,k.level)
-    assert.equal(k.level,1)
+    assert.equal(k.level,0)
     assert.ok(r.fixtures.some(o=>o.steps===1))
-    assert.ok(!r.fixtures.some(o=>['kitchen','table'].includes(o.kind)))
+    assert.ok(!r.floors[1].fixtures.some(o=>['kitchen','table'].includes(o.kind)))
     for(const kind of ['kitchen','table']){
       const spot=r.floors[k.level].fixtures.find(o=>o.kind===kind)
       assert.ok(art.tag.includes(301+spot.i),id+' '+kind)
     }
     for(const stop of [k.prep,k.cook,...k.chairs]){
-      const a=closest(r.landings[1]),b=closest(stop)
+      const a=closest(r.entry),b=closest(stop)
       assert.ok(roomAt(b)===r&&dist(stop,b)<.66&&route(a,b).length,id+' '+JSON.stringify(stop))
     }
   }
   let life=new Life({minutes:894,mode:0,speed:0,smallTalk:true})
-  assert.equal(new Set(life.people.map(p=>p.home)).size,20)
-  assert.equal(life.people.filter(p=>p.work===p.home).length,18)
+  assert.equal(new Set(life.people.map(p=>p.home)).size,21)
+  assert.equal(life.people.filter(p=>p.work===p.home).length,5)
   const moving=residentDraft(life.people[6])
-  moving.details.home='旧河图书馆'
+  moving.details.home='云影画室'
   assert.equal(life.setResident(profile(moving),{}),false)
   const phase=new Map(),paid=new Map(),complete=[]
   const dinners=new Set()
@@ -42,7 +42,7 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
       if(p.kin&&b.familyMeal&&!dinners.has(p.id)){
         const q=life.people.find(q=>q.id===p.kin.other)
         assert.equal(q.home,p.home)
-        assert.equal(p.level,1)
+        assert.equal(p.level,0)
         assert.equal(p.bedroom,1)
         assert.equal(q.level,p.level)
         assert.equal(roomAt(p)?.house,byId[p.home])
@@ -69,7 +69,7 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
       if(p.stage==='prep'||p.stage==='cook'){
         if(p.walking)continue
         assert.equal(roomAt(p)?.house.id,p.home)
-        assert.equal(p.level,1)
+        assert.equal(p.level,0)
         assert.ok(b.stock[e.key]>0)
         if(p.stage==='cook'){
           assert.equal(action(life,p)[0],'grill')
@@ -79,7 +79,7 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
       }
       if(p.stage==='serve'&&b.done.dinner&&steps.at(-1)==='cook'){
         assert.equal(roomAt(p)?.house.id,p.home)
-        assert.equal(p.level,1)
+        assert.equal(p.level,0)
         assert.ok(roomAt(p).kitchen.chairs.some(q=>dist(q,p)<.8),p.name+' · '+p.to.name+' · '+JSON.stringify(p.destination))
         assert.equal(b.history.filter(r=>r.what.startsWith('晚饭 · 自制')&&r.amount===0).length,1)
         assert.equal(b.history.filter(r=>r.what.startsWith('买了')).length,1)
@@ -103,11 +103,11 @@ test('Upstairs kitchens, groceries and family dinners survive a save',()=>{
   assert.deepEqual([...dinners].sort(),families.flatMap(f=>f.members).sort())
   const edit=residentDraft(life.people[21])
   edit.name='小月'
-  edit.details.home='云影画室'
+  edit.details.home='旧河图书馆'
   assert.ok(life.setResident(profile(edit),{}))
   life.savePositions()
   const saved=new Life(JSON.parse(JSON.stringify(life.s)))
-  assert.equal(saved.people[12].home,'studio')
+  assert.equal(saved.people[12].home,'books')
   assert.deepEqual(saved.s.hearts,{})
   for(const p of saved.people.filter(p=>p.kin)){
     const q=saved.people.find(q=>q.id===p.kin.other)

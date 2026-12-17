@@ -33,12 +33,12 @@ test('手写资料保留原话，日程和头像使用匹配的地点和造型',
 test('名册逐人编辑，搬家保留原来的造型和委托，多个标星随存档恢复',()=>{
   const old={hearts:{p7:6},favours:{p7:1},friends:{p7:{events:[{act:'gift'}]}},minutes:1400,mode:0}
   const l=new Life(old)
-  assert.equal(l.people.length,24)
+  assert.equal(l.people.length,25)
   const faces=l.people.map(face)
   for(const p of l.people){
     const d=residentDraft(p)
     assert.equal(d.details.home,homes[p.home])
-    if(p.i===7){d.details.home='云影画室';d.name='满满'}
+    if(p.i===7){d.details.home='旧河图书馆';d.name='满满'}
     const info=profile(d)
     assert.ok(info,p.name)
     assert.ok(l.setResident(info,{}))
@@ -49,7 +49,7 @@ test('名册逐人编辑，搬家保留原来的造型和委托，多个标星�
   const p=loaded.people[7]
   assert.deepEqual(loaded.s.stars,['p7','p21'])
   assert.deepEqual(loaded.people.map(face),faces)
-  assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','studio','post','apple'])
+  assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','books','post','apple'])
   assert.deepEqual(loaded.s.hearts,{p7:60})
   for(const k of ['friends','favours'])assert.deepEqual(loaded.s[k],old[k])
   assert.equal(profile({...p.profile,details:{...p.profile.details,home:'不存在的房间'}}),null)
@@ -63,16 +63,16 @@ test('旧档角色转入名册，原住民和转入角色的对话分别保存',
   assert.equal(l.s.special,undefined)
   const all=new Set(Array.from({length:96},(_,i)=>face(appearance(info,preset(i)))))
   assert.equal(all.size,96)
-  assert.equal(l.people.length,25)
-  assert.equal(plan(l.s,l.people[24])[2].id,'clinic')
+  assert.equal(l.people.length,26)
+  assert.equal(plan(l.s,l.people[25])[2].id,'clinic')
   assert.deepEqual(plan(l.s,l.people[7]),original)
   l.time(260)
-  assert.equal(l.people[24].to.id,'lens')
+  assert.equal(l.people[25].to.id,'lens')
   l.time(490)
   const again=new Life(JSON.parse(JSON.stringify(l.s)))
-  assert.equal(again.people[24].to.id,'lodge')
-  assert.equal(face(again.people[24]),face(l.people[24]))
-  assert.equal(again.people[24].level,1)
+  assert.equal(again.people[25].to.id,again.people[25].home)
+  assert.equal(face(again.people[25]),face(l.people[25]))
+  assert.equal(again.people[25].level,1)
   assert.match(voice,/哈哈/)
   assert.doesNotMatch(voice,/私密样本|明天去看海/)
   const sent=[]
@@ -107,14 +107,14 @@ test('旧档角色转入名册，原住民和转入角色的对话分别保存',
   assert.equal(await send(id,{...info,name:'<img>'}),400)
   assert.equal(await send(id,{...info,id:'p7'}),400)
   assert.equal(sent.length,4)
-  assert.equal(editDetails(again.people[24].profile).likes,'摄影、咖啡')
+  assert.equal(editDetails(again.people[25].profile).likes,'摄影、咖啡')
   assert.equal(await send(id,{...info,details}),200)
   assert.doesNotMatch(sent[4][0].content,/儿科护士|合租|暗恋|收集旧车票|undefined/)
   assert.match(sent[4][1].content,/儿科护士/)
   assert.match(sent[4][1].content,/收集旧车票/)
   assert.equal(await send(id,{...info,details:{...details,job:'甲'.repeat(3000)}}),413)
   assert.equal(sent.length,5)
-  assert.deepEqual(again.s.album,[{friends:[2,24],mail:{who:24}}])
+  assert.deepEqual(again.s.album,[{friends:[2,25],mail:{who:25}}])
   const edit=residentDraft(l.people[7])
   edit.details.home='雪线书屋'
   edit.reaction='紧张就去整理邮袋'

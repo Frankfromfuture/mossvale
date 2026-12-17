@@ -186,7 +186,9 @@ function address(){
     const btn=$('room-lamp'),text=dark?'开灯':'关灯'
     if(btn.textContent!==text)btn.textContent=text
   }
-  if(room===life.room&&storey===life.hero.level)return
+  const use=life.room?.floors[life.hero.level]?.use||''
+  if(room===life.room&&storey===life.hero.level&&(!room||$('storey').dataset.use===use))return
+  $('storey').dataset.use=use
   room=life.room;storey=life.hero.level
   $('indoors').hidden=!room
   if(room)$('indoors').querySelector('[data-icon]').innerHTML=buildingIcon(id)
@@ -195,7 +197,7 @@ function address(){
   $('room-lamp').hidden=id!=='farmstead'&&(id!=='home'||storey>0)
   const count=room?.floors.length||0
   $('storey').hidden=count<2
-  $('storey').textContent=life.terrace?'晾衣阳台':(storey+1)+' 层'+(id==='home'&&!storey?' · 咖啡馆':room?.kitchen?.level===storey?' · 住家':storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
+  $('storey').textContent=life.terrace?'晾衣阳台':(storey+1)+' 层'+(id==='home'&&!storey?' · 咖啡馆':use?' · '+use:storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
   const toTerrace=room?.terrace&&storey+1===count
   $('upstairs').textContent=toTerrace?'上阳台':'上楼'
   $('upstairs').hidden=storey+1>=count&&!toTerrace

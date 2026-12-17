@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.15.2** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.16.1** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -16,7 +16,7 @@
 
 在 1× 和 2× 下，室内和街道都按屏幕的实际像素绘制。沿桥走动或拖动画面时，桥栏和路沿的细线保持原来的粗细，屏幕边缘新露出的街景也和画面中央一样亮。看杉树小学黑板上的粉笔线和窗户上的细框，放大后线条依然匀整。阳光会沿着地板移动，炉火和霓虹也会照亮附近的家具。
 
-走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛服装店的蓝白雨篷下摆着两件样衣，柜台上有一架缝纫机。楼上是街坊的家，书桌上有人摊着画纸，有人放着刚采的叶子。
+走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛服装店的蓝白雨篷下摆着两件样衣，柜台上有一架缝纫机。学校楼上收着教案，车站楼上存放时刻表。
 
 在「游戏设置 → 测试模式」输入密码，点选建筑、家具或景观。点「移动」后再点新位置，每次旋转 90°。删除前需要确认，点「撤销」可退回上一步。布局保存在当前浏览器，刷新后重新上锁。
 
@@ -46,7 +46,11 @@
 
 点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。头像左上角的小红心和数字显示好感度。点头像查看日程，也可以编辑资料、标星或点「去找」。金色五角星会出现在头像右上角和村民头顶。旧存档里创建的人也在名册中。
 
-24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
+新游戏有 25 位村民，分住 21 户。石叔从枫糖作坊去磨坊筛麦，老麦从白绒牧社去麦浪寄卖行开门。每天有 20 人出门上班，另外 5 人在家工作。农庄外的 53 栋建筑各有人照看。打开地图能看到负责人，有些街坊会分时照看两处柜台。
+
+从农庄南门往东走，在麦浪寄卖行点柜台，或找老麦选「寄卖」。粮食、果蔬、点心、布匹和木船都能托他卖。可以交一份，也能把同一种货全交给他。交货时定价，结算前可取回，次日钱直接进钱包。出货车和集市现卖照常开放。
+
+居民选「编辑人物 → 日常」可以换工作或搬家。住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
 32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。其中 25 人住山雀旅店，另外 7 人分别住在松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑，每人独住一间。
 
@@ -58,9 +62,9 @@
 
 街坊和来客会错开饭点、买菜和出游的时间。想去同一家店的人越多，出门的时间就越分散。店里忙时，有人会换一家，吃完饭的客人也会早点让座。约好见面的朋友仍会一起出发，家人照常同桌吃晚饭。
 
-23 处住宅分布在图书馆、杂货店等建筑楼上，一楼照常营业。沿木梯上二楼，点厨房或餐桌就能看看谁在做饭。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
+住宅一楼是客厅和厨房，卧室在二楼。点沙发可以找这户人家，点厨房和餐桌可以看谁在忙晚饭。独立商铺把货物放在楼上，学校、图书馆和车站等地二楼设资料室。旅店和民宿保留客房。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
 
-老路和冬仔是父子，方婶和温棠是母女，乔木和莫笛是兄弟，苏页和七月是姐妹。四家人分别住在东门车站、暖泉浴场、桥头咖啡馆和旧河图书馆楼上。家人之间的交情是 100 分。改住处时，两人一起搬家。晚饭时，一家人会等对方上桌。点开居民资料可以找到家人，在对话里选「更多 → 聊家人」，能听到他们最近聊过的事。
+老路和冬仔是父子，方婶和温棠是母女，乔木和莫笛是兄弟，苏页和七月是姐妹。四家人分别住在风纹织坊、百草香铺、山谷琴行和云影画室。家人之间的交情是 100 分。改住处时，两人一起搬家。晚饭时，一家人会等对方上桌。点开居民资料可以找到家人，在对话里选「更多 → 聊家人」，能听到他们最近聊过的事。
 
 晚饭后，街坊和来客会按性格和喜好挑条路走走。沿街逛、去河边看灯、到公园歇脚，或去海滩吹风。路上碰见熟人，聊完接着走，到点各自回家。去蓝调小酒吧听唱片的人也会错开时间。
 
@@ -108,7 +112,7 @@
 
 镇上 54 栋建筑各有自己的陈设。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
-镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。北山的山雀旅店楼顶晾着三排衣物。从街上点晒台，主角会走进旅店，沿楼梯上到阳台。到了再点衣物收衣。点楼身或大门只进大堂。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 可以直接查看地图里的游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。村民头顶的行动气泡是白色的，游客的是淡蓝色。鼠标指向村民时，人物轮廓会亮起来，画面保持当前倍率。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。北山的山雀旅店楼顶晾着三排衣物。从街上点晒台，主角会走进旅店，沿楼梯上到阳台。到了再点衣物收衣。点楼身或大门只进大堂。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 可以直接查看地图里的游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。村民头顶的行动气泡是白色的，游客的是淡蓝色。鼠标指向村民时，人物轮廓会亮起来，画面保持当前倍率。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。25 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -126,7 +130,7 @@
 
 ## English
 
-Current version **0.15.2** · [Full changelog](../CHANGELOG.md)
+Current version **0.16.1** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -142,7 +146,7 @@ At 0.5×, characters and streets both appear half as large.
 
 At 1× and 2×, rooms and streets render directly to the screen’s pixel grid. Bridge rails and street edges keep their line widths as you walk or pan. Newly visible strips at the screen edges use the same daylight as the rest of the scene. Look for the fine chalk lines and window frames at the school. Sunlight moves across the floor, while firelight and neon play over nearby furniture.
 
-A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and two dress forms under the clothing shop’s awning and a sewing machine on the counter. Upstairs, residents leave sketches and fresh leaves on their desks.
+A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and two dress forms under the clothing shop’s awning and a sewing machine on the counter. Upstairs, the school keeps lesson plans and the station keeps timetables.
 
 Open Game settings → Test mode and enter the passcode. Select a building, furnishing or landscape item. Choose Move and tap a destination, rotate in 90° steps, or confirm deletion. Undo reverses the last edit. Your layout stays in this browser and editing locks again on reload.
 
@@ -170,9 +174,13 @@ Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driv
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
-Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. A small red heart and a number in the upper left of each resident’s portrait show your friendship level. Tap the portrait to view their schedule, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits and above residents. Characters from earlier saves appear in the same directory.
+Open 居民 or press N or P to edit any of the 25 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. A small red heart and a number in the upper left of each resident’s portrait show your friendship level. Tap the portrait to view their schedule, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits and above residents. Characters from earlier saves appear in the same directory.
 
-The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
+The 25 villagers live in 21 households. Twenty commute to work and five work from home. The map lists who looks after each of the 53 buildings outside the farm. Some villagers split their shifts between two counters.
+
+Head east from the south farm gate to 麦浪寄卖行. Tap the counter or choose 寄卖 when talking to 老麦. Hand over one item or the whole stack of a crop or handmade product. The price is locked in when you hand it over. You can take goods back before settlement. The proceeds go straight into your wallet the next day. The shipping cart and market stalls are still available.
+
+Choose 编辑人物 → 日常 to change jobs or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
 Four of the 32 visitors arrive each day through the east and west gates. Each visitor stays in a private room for one to three nights. Twenty-five stay at the hotel and seven stay at the mountain lodge and six other guest houses.
 
@@ -180,9 +188,9 @@ The green and gold HOTEL sign reaches the edge of the rooftop terrace. The hotel
 
 The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
 
-In all 23 residential buildings, business continues downstairs. Take the wooden stairs up one floor and tap the kitchen or dining table to see who’s cooking. Residents pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
+Homes have a living room and kitchen downstairs and a bedroom upstairs. Tap the sofa to find the family or the kitchen to see who’s cooking. Businesses use their upper floors for stock or records. Inns keep their guest rooms. Residents pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
 
-Lao Lu and his son Dongzai live above the station. Aunt Fang and her daughter Wentang live above the baths. Brothers Qiaomu and Modi share a home above the café, and sisters Suye and Qiyue live above the library. Each pair has a bond of 100. They move together and wait for each other at dinner. Open a resident’s profile to find their relative, or choose 更多 → 聊家人 in conversation to hear what they’ve been talking about.
+Lao Lu and his son Dongzai live at the weaving workshop. Aunt Fang and her daughter Wentang live at the herb shop. Brothers Qiaomu and Modi share a home at the music shop, and sisters Suye and Qiyue live at the art studio. Each pair has a bond of 100. They move together and wait for each other at dinner. Open a resident’s profile to find their relative, or choose 更多 → 聊家人 in conversation to hear what they’ve been talking about.
 
 Residents and visitors stagger meals, errands and outings. The more people plan to visit the same place, the further apart they set out. When a restaurant gets busy, some diners choose another spot and others finish up earlier. Friends keep their appointments and families still share dinner. Residents and visitors choose walks through the streets and parks, along the river or down on the beach. Their interests and personalities shape the route. They stop to rest, pick up the walk after a chat and head home at bedtime.
 
@@ -229,7 +237,7 @@ Look for the FONDUE sign one block south of the school. Try cheese fondue there,
 
 Each of the 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 
-The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Three lines of washing sway on the inn’s rooftop in the north. Tap the terrace from the street to walk through the lobby and climb the stairs. Once upstairs, tap the laundry to collect it. Tap the front door to stop in the lobby. Look for apples peeking through the leaves. Tap the canopy to catch them in a basket. You can also tap the fishing rod, the moored boat or the quay bells to play. Look for the bunting and wickets on the eastern beach of Coconut Bay to play cricket. The shell shop has moved to the old pitch behind the mill. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. On the roof you carry the washing to the basket. On the tennis court, tap to toss the ball and tap again to aim. On the ramp, pump on the way down to clear the lip on the next climb. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the map with all 12 minigames listed. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Residents have white activity bubbles and visitors have pale blue ones. Hovering highlights a resident’s silhouette and keeps the current zoom level. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Three lines of washing sway on the inn’s rooftop in the north. Tap the terrace from the street to walk through the lobby and climb the stairs. Once upstairs, tap the laundry to collect it. Tap the front door to stop in the lobby. Look for apples peeking through the leaves. Tap the canopy to catch them in a basket. You can also tap the fishing rod, the moored boat or the quay bells to play. Look for the bunting and wickets on the eastern beach of Coconut Bay to play cricket. The shell shop has moved to the old pitch behind the mill. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. On the roof you carry the washing to the basket. On the tennis court, tap to toss the ball and tap again to aim. On the ramp, pump on the way down to clear the lip on the next climb. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the map with all 12 minigames listed. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Residents have white activity bubbles and visitors have pale blue ones. Hovering highlights a resident’s silhouette and keeps the current zoom level. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 25 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

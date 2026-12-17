@@ -338,7 +338,7 @@ export class ResidentUI{
       const b=p.book,relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
       const [code,,moving]=action(life,p)
       return {title:'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta(terms(p))+meta('住处　'+byId[p.home].name+' '+(p.bedroom+1)+' 层　·　'+actionIcon(code,moving)+escape(where(life,p)))+
+        html:banner(d,p,bond)+meta(terms(p)+(p.branch?' · 兼管'+byId[p.branch[0]].name:''))+meta('住处　'+byId[p.home].name+(p.home===p.work?' · 在家工作':' · 二楼卧室')+'　·　'+actionIcon(code,moving)+escape(where(life,p)))+
         (relative?'<div class="grid">'+ui.row(escape(relative.name),p.kin.relation+' · 同住','交情 '+b.links[relative.id],()=>this.open(relative),face(relative))+'</div>':'')+
         '<div class="actions resident-profile-tools">'+this.star(p)+
           ui.btn(icon('pencil')+'<span>编辑<span class="extra">人物</span></span>',()=>this.edit(p))+

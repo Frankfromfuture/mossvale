@@ -27,6 +27,7 @@ const profiles={
   冬仔:{height:.86,build:.96,lean:.23,stride:1.12,stance:.33,skin:0xce8651,hair:0x332529,cut:'crop',hat:'back',hatColor:0xe36d33,coat:'hood',trim:0x92be52,prop:'board',shoes:0xffeac8},
   七月:{height:.99,build:.85,lean:.09,stride:.94,stance:.2,skin:0xe8a679,hair:0x4b3028,cut:'bob',hat:'beret',hatColor:0x993947,coat:'sash',trim:0x31686e,prop:'paint'},
   莫笛:{height:1.06,build:.9,lean:.03,stride:1.07,stance:.23,skin:0xb17451,hair:0x30232b,cut:'curls',specs:true,coat:'scarf',trim:0xf6bb55,prop:'lute'},
+  老麦:{height:1.04,build:1.16,lean:.06,stride:.95,stance:.23,skin:0xe8a973,hair:0x543524,cut:'part',specs:true,beard:'moustache',hat:'flat',hatColor:0xb27834,coat:'vest',trim:0xffd785,prop:'purse'},
   周圆:{height:1.11,build:1.16,lean:.12,stride:1.24,stance:.28,skin:0xe09660,hair:0x3b2724,cut:'pony',hat:'band',hatColor:0xffefd1,coat:'sport',trim:0xffdf67,prop:'ball',shoes:0xf3eee0}
 }
 const traveller={height:1,build:1,lean:.035,stride:1,stance:.21,skin:0xffbe80,hair:0x502b22,cut:'crop',hat:'visor',hatColor:0xffbd25,coat:'pack',trim:0x347773,prop:'pack',shoes:0xffefd3}

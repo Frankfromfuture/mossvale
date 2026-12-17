@@ -140,7 +140,7 @@ const places={
   farmstead:front(gable(red,oak)+shrub,itemDrawing('wheat')),forge:front(shed(slate,'#ad6547'),flames),
   sawyer:front(shed(pine),handSaw),fieldlab:cargo(arcade(pine,cream,at(12,0,.45,printed)),'morel'),
   canteen:front(shed(wood),bowl),nursery:cargo(shop(green),'seed'),dairy:front(shed(red,paper),sheep),
-  loom:cargo(shed(slate,oak),'cloth'),oven:cargo(kiln,'pie',.57),
+  loom:cargo(shed(slate,oak),'cloth'),oven:front(shop(green,oak),basket),
   fairhall:arcade(teal,cream,pillars+flag+box(11,11,22,8,red,1)+line(gold,'M15 15H29',2)),
   bluehour:tavern,fondue:cargo(gable(wine,paper),'alpinePot'),
   pizzeria:cargo(shop(red,paper),'basilPie'),quaygrill:cargo(shop(blue,ice),'lemonTrout')

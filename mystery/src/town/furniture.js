@@ -530,6 +530,16 @@ function localSeating(m,p,id){
 
 function wing(m,p,id){
   if(id==='bed')return bedding(m,p)
+  if(id==='sofa'){
+    m.box(0,0,.14,4.25,1.73,.58,p.wood)
+    m.box(0,-.72,.65,4.18,.43,1.18,p.trim)
+    for(const s of [-1,1]){
+      m.box(s*.9,.17,.71,1.74,1.32,.28,p.cloth)
+      m.box(s*1.97,0,.61,.38,1.84,.7,p.trim)
+      m.box(s*1.24,-.31,1,.87,.39,.65,s>0?p.accent:cream)
+    }
+    return
+  }
   if(['stove','oven','range'].includes(id))return range(m,p,id)
   if(id==='lens'){
     for(const d of [-1,1]){
@@ -918,9 +928,10 @@ export function furnish(a,room,level,beddingColor){
     }
   }
   a.id=302
-  if(!level&&room.house.id==='cloth')clothesRail(fitted(a,side),p)
-  else if(room.house.id==='clinic')examBed(fitted(a,side))
-  else if(room.house.id==='bluehour')velvetBooth(fitted(a,side))
+  if(feature==='sofa')wing(fitted(a,side),p,feature)
+  else if(!level&&room.house.id==='cloth')clothesRail(fitted(a,side),p)
+  else if(!level&&room.house.id==='clinic')examBed(fitted(a,side))
+  else if(!level&&room.house.id==='bluehour')velvetBooth(fitted(a,side))
   else{
     const unit=fitted(a,side)
     if(level||!localSeating(unit,p,room.house.id==='home'?'cafe':room.house.id))wing(unit,beddingColor?{...p,cloth:beddingColor}:p,feature)
@@ -937,6 +948,12 @@ export function furnish(a,room,level,beddingColor){
   if(room.kitchen?.level===level){
     kitchenette(a,room.kitchen,p,decor.hand)
     a.id=0
+  }else if(!level&&room.fixtures[4]?.kind==='display'){
+    for(const item of room.fixtures.slice(4)){
+      a.id=301+item.i
+      const x=item.i===4?-4.25*decor.hand:5*decor.hand
+      corner(a,{x,y:3.76},item.i===4?'c':'b',p)
+    }
   }else room.corners.forEach((spot,i)=>{a.id=320+i;corner(a,spot,corners[i],p)})
   room.niches.forEach(({x,y},i)=>{
     a.id=323+i
