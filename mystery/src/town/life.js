@@ -6,7 +6,7 @@ import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {loadHouse} from './farm-house.js'
 import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
-import {cat,settleCat,roam} from './farm-cat.js'
+import {settleCats,saveCats,roam} from './farm-cat.js'
 import {shift,workCounter,guestService} from './river-inn.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {bedFor,tuckIn,rise} from './bedtime.js'
@@ -110,7 +110,7 @@ export function plan(s,p){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
-    settleCat(s)
+    settleCats(s)
     s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
     this.conversations=[]
     const priorFarm=!!s.farm||s.interior?.id==='farmstead'
@@ -227,7 +227,7 @@ export class Life {
     }
   }
   savePositions(){
-    this.s.farmCat={x:cat.x,y:cat.y}
+    saveCats(this.s)
     for(const p of this.townsfolk){
       const q=p.flight?.start||p
       p.book.position={x:q.x,y:q.y,level:p.flight?.from??p.level}
@@ -481,7 +481,8 @@ export class Life {
     this.target=dest
     let goal=dest.landing||(dest.type==='acre'&&dest.door)||dest
     if(dest.type==='house')goal=rooms[dest.i].entry
-    if(dest===cat){
+    if(dest.kind==='cat'){
+      const cat=dest
       cat.path=[];cat.wait=22;cat.walking=false
       const approach=[[-.5,-.5],[.5,-.5],[-.5,.5],[.5,.5]].map(([x,y])=>closest({x:cat.x+x,y:cat.y+y}))
         .filter(q=>dist(q,cat)<.94&&!roomAt(q)).sort((a,b)=>dist(this.hero,a)-dist(this.hero,b))

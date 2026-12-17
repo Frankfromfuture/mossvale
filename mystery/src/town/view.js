@@ -29,7 +29,7 @@ import {washing,roof} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {outdoorTags,relative,attached} from './placement.js'
-import {cat} from './farm-cat.js'
+import {cats} from './farm-cat.js'
 import {StreetLamps,riversideLamps,lampStrength,shuttersOpen} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
@@ -609,8 +609,10 @@ export class View{
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
     }
     this.playTargets.length=0
-    if(!this.room&&!this.game&&Math.abs(cat.x-this.cx)<55&&Math.abs(cat.y-this.cy)<55)
-      this.playTargets.push({g:cat,...this.project(cat.x,cat.y,cat.nap?.26:.48),r:6*k})
+    if(!this.room&&!this.game)for(const cat of cats){
+      if(Math.abs(cat.x-this.cx)<55&&Math.abs(cat.y-this.cy)<55)
+        this.playTargets.push({g:cat,...this.project(cat.x,cat.y,cat.nap?.26:.48),r:(cat.calico?7:6)*k})
+    }
     for(const g of playSpots){
       if(g.roof||this.game?.game===g)continue
       const {sx,sy}=this.project(g.x,g.y)
@@ -727,8 +729,12 @@ export class View{
     // front of a moored boat must not become a shortcut through the wall.
     for(const t of this.playTargets){
       const reach=Math.max(t.r,(touch?8:4)*DENSITY)
-      if((sx-t.sx)**2+(sy-t.sy)**2<=reach**2&&bakedZ[j]<t.d+reach/S)return t.g
+      const d2=(sx-t.sx)**2+(sy-t.sy)**2
+      if(d2>reach**2||bakedZ[j]>=t.d+reach/S)continue
+      if(t.g.kind!=='cat')return t.g
+      if(d2<best){best=d2;near=t.g}
     }
+    if(near)return near
     if(raw>=TREE&&id>100&&objects[id-101]?.kind==='apple')return playSites.get(objects[id-101])
     // A tree or decorative railing can cover the entire handle of a small
     // prop. A selectable foreground object always gets the first pick.

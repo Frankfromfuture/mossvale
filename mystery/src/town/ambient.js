@@ -9,7 +9,7 @@ import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
 
-import {cat} from './farm-cat.js'
+import {cats} from './farm-cat.js'
 const shadeTrees=trees.filter(o=>o.kind!=='cypress')
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -393,23 +393,7 @@ export class Ambient{
     const wind=gust(t,sky)
     if(s.kiteUntil>s.minutes&&!shelter(sky))this.kite(beat,wind)
     this.footprints(t,life,sky)
-    if(!cat.nap&&this.near(cat.x,cat.y,.44))walkingCat(view,t)
-    if(cat.nap&&this.near(cat.x,cat.y,0)){
-      const x=(cat.x-view.cx)*this.k,y=(cat.y-view.cy)*this.k,k=this.k
-      const fur=color(0xde853d),paws=color(0xffd79b)
-      E.castShadow(x,y,.2*k,.5*k)
-      E.sphere(x-.12*k,y,.23*k,.36*k,fur)
-      E.sphere(x+.21*k,y+.15*k,.27*k,.24*k,fur)
-      E.sphere(x+.21*k,y+.31*k,.19*k,.14*k,paws)
-      for(const a of [-1,1]){
-        E.sphere(x+(.21+a*.13)*k,y+.13*k,.46*k,.082*k,fur)
-        E.box(x+(.16+a*.1)*k,y+.36*k,.31*k,x+(.25+a*.1)*k,y+.39*k,.34*k,color(0x563832))
-      }
-      for(let j=0;j<11;j++){
-        const a=j*.25
-        E.sphere(x-(.09+.4*cos(a))*k,y+.36*sin(a)*k,.15*k,.097*k,j>8?paws:fur)
-      }
-    }
+    for(const cat of cats)if(this.near(cat.x,cat.y,.44))drawCat(view,t,cat)
   }
   // Translucent particles are composited after edge shading. All positions are
   // world coordinates and use the same depth test as geometry.
@@ -491,29 +475,52 @@ export class Ambient{
   }
 }
 
-// Local +X runs from the tail to the nose. Opposite paws share a stride.
-function walkingCat(view,t){
-  const k=view.scale,c=Math.cos(cat.yaw),s=Math.sin(cat.yaw)
+// The back, face and tail keep the same markings when the cat curls up.
+const snow=color(0xfff8e9),silver=color(0xdce5ef),smoke=color(0x91a0b9),slate=color(0x55647d)
+const marmalade=color(0xef8931),charcoal=color(0x38343e),catEye=color(0x20222d),nose=color(0xe68787)
+function drawCat(view,t,cat){
+  const k=view.scale,c=cos(cat.yaw),s=sin(cat.yaw),round=cat.calico,nap=cat.nap
   const x=(cat.x-view.cx)*k,y=(cat.y-view.cy)*k
   const ball=(u,v,z,r,col)=>E.sphere(x+(c*u-s*v)*k,y+(s*u+c*v)*k,z*k,r*k,col)
-  const fur=color(0xf49a46),ginger=color(0xc9652c),white=color(0xffe5b7),ink=color(0x442826)
-  const step=cat.step*7,walk=cat.walking?1:0,bob=.022*Math.sin(t*3)+walk*.028*Math.sin(2*step)
-  E.castShadow(x,y,.21*k,.52*k)
-  ball(-.14,0,.39+bob,.304,ginger)
-  ball(.12,0,.4+bob,.295,fur)
-  ball(.39,0,.62+bob,.289,fur)
-  for(const d of [-1,1]){
-    ball(.34,d*.174,.803+bob,.119,ginger)
-    ball(.33,d*.195,.907+bob,.065,ginger)
-    ball(.617,d*.136,.663+bob,.048,ink)
-    ball(.607,d*.073,.54+bob,.095,white)
-    for(const leg of [-1,1]){
-      const u=leg*.211,v=d*.139,phase=d*leg*walk
-      ball(u,v,.24+bob,.113,fur)
-      ball(u+.038+.103*phase*Math.sin(step),v,.113+.098*Math.max(0,phase*Math.cos(step)),.106,white)
+  const fur=round?snow:silver,back=round?charcoal:smoke,patch=round?marmalade:smoke
+  const step=cat.step*7,walking=cat.walking&&!nap
+  const bob=walking?.032*sin(2*step):.014*sin(t*2.7+cat.i)
+  const radius=round?.37:.25
+  E.castShadow(x,y,.21*k,round?.62*k:.48*k)
+  if(nap){
+    const r=radius+.07
+    ball(-.13,0,r-.055+bob,r,fur)
+    ball(-.19,-.08,r*1.58+bob,r*.65,back)
+    ball(-.24,.17,r*1.31+bob,r*.53,patch)
+    for(let i=0;i<=10;i++){
+      const a=i*.26
+      ball(-.07-(r+.038)*cos(a),(r+.022)*sin(a),.123,.098,
+        i>8?(round?snow:slate):round&&i>3?marmalade:back)
     }
+  }else{
+    ball(-.16,0,.41+bob,radius,fur)
+    ball(.13,0,.43+bob,radius*.92,fur)
+    // Silver shading follows the spine. The calico has two unequal saddles.
+    ball(-.22,-.045,.41+radius*.42+bob,radius*.73,back)
+    ball(.13,round?.102:0,.45+radius*.43+bob,radius*.64,patch)
+    for(const d of [-1,1])for(const leg of [-1,1]){
+      const u=leg*.211,v=d*(round?.164:.116),phase=walking?d*leg:0
+      ball(u,v,.241+bob,round?.129:.096,round&&leg<0&&d>0?patch:fur)
+      ball(u+.038+.103*phase*sin(step),v,.106+.098*Math.max(0,phase*cos(step)),.099,snow)
+    }
+    for(let i=0;i<9;i++)
+      ball(-.36-.28*sin(i*.27),.14*sin(t*2.1+i*.2),.39+.076*i,round?.093:.074,
+        round?(i<4?charcoal:i<7?marmalade:snow):(i<6?smoke:slate))
   }
-  ball(.704,0,.582+bob,.04,ink)
-  for(let i=0;i<9;i++)
-    ball(-.33-.263*Math.sin(i*.27),.141*Math.sin(t*2.1+i*.2),.39+.074*i,.084,i>6?white:i%3?ginger:fur)
+  const u=nap?.245:.39,v=nap?.083:0,z=(nap?.285:round?.59:.635)+bob,r=round?.312:.276
+  ball(u,v,z,r,fur)
+  for(const d of [-1,1]){
+    const ear=d<0?back:patch
+    ball(u-.028,v+d*r*.5,z+r*.52,r*.54,ear)
+    ball(u-.064,v+d*r*.67,z+r*.94,r*.27,ear)
+    ball(u+r*.79,v+d*r*.5,z+r*.17,nap?.034:.052,catEye)
+    if(nap)ball(u+r*.76,v+d*r*.63,z+r*.17,.033,catEye)
+    ball(u+r*.77,v+d*.07,z-.07,.095,snow)
+  }
+  ball(u+r*1.09,v,z-.027,.041,nose)
 }

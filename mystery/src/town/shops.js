@@ -306,8 +306,9 @@ export class TownUI extends Panels{
           break
         }
         case 'cat':
-          description='阿团在田边伸了个懒腰，蹭了蹭你的裤腿。'
-          a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return '阿团钻进花丛，又叼着一枝花跑回来。'})
+          description=o.nap?o.name+'把鼻尖藏进尾巴里，睡得正香。':o.calico?
+            '元宝翻了个身，露出圆滚滚的白肚皮。':'福宝轻巧地绕了你一圈，用银灰色的尾巴尖扫过你的脚踝。'
+          a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return o.name+'钻进花丛，叼着一枝花跑回来。'})
           a+=this.deal('喂一条鱼',{fish:1},{shell:2});break
         case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame();break
         case 'bell':nearGame();break
@@ -315,7 +316,7 @@ export class TownUI extends Panels{
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
         case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
       }
-      return {title:o.name,badge:placeArt(o),html:para(description)+actions(a)}
+      return {title:o.breed?o.name+' · '+o.breed:o.name,badge:placeArt(o),html:para(description)+actions(a)}
     })
   }
   send(o){

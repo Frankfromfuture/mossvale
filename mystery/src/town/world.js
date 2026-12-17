@@ -266,7 +266,7 @@ const fixtures=[
  ['plot','河畔菜圃',9.5,23,.92],['plot','风车菜圃',-24,-17,.9],['plot','学校菜圃',-1,-23,.9],
  ['stall','果蔬摊',-4.7,1.6,.85],['stall','河鲜摊',5.2,1.1,.84],
  ['stop','北山站牌',1,-19,.4],['stop','南岸站牌',-4,26,.42],['stop','广场站牌',2.8,3,.4],
- ['bell','码头铜钟',24,7,.53],['cat','橘猫阿团',-5.64,2.51,.37],
+ ['bell','码头铜钟',24,7,.53],['cat','福宝',-5.64,2.51,.37,'银渐层'],
  ['rack','木料堆',-30,-5.5,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
  ['bench','灯塔长椅',-17.45,24,.61],['pump','手压水泵',9.8,25.5,.41],
  ['bin','回收箱',-12,3.95,.4],['box','河畔邮筒',.8,26.95,.43],
@@ -285,16 +285,18 @@ fixtures.push(['park','榉树公园',-38.75,5.43,.32],['duck','睡莲池',-44.06
   ['lamp','草坪路灯',-43.08,2.16,.18],['lamp','公园门灯',-37.68,4.08,.18],
   ['bench','东堤长椅',38.25,22.9,.65],['wild','山坡野花',-19.5,-35,.55])
 const eastIndex=fixtures.length
-fixtures.push(...additions)
+fixtures.push(...additions,['cat','元宝',-5.5,-77.5,.45,'三花猫'])
 // Keep public landings with their piers, lamps and activity markers.
 const northQuay=new Set([3,12,13,22,26,35,36,38,39,42,46,47,55,121,122])
 const southQuay=new Set([5,33,34,37,40,41,43,60,75,156,163])
-export const objects=fixtures.map(([kind,name,x,y,r],i)=>{
+export const objects=fixtures.map(([kind,name,x,y,r,breed],i)=>{
   const q=i>=parkIndex||kind==='spring'?{x,y}:districtPoint(x,y)
   const pt=verge(i,survey(q.x,q.y))
   if(northQuay.has(i))pt.y=Math.max(9.12,northBank(pt.x)-(kind==='lamp'||kind==='apple'?1.17:.79))
   if(southQuay.has(i))pt.y=southBank(pt.x)+(kind==='ferry'?.81:1.18)
-  return {kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
+  const obj={kind,name,...pt,r,id:'o'+i,i,type:'object',fruit:kind==='stall'&&name.includes('果')}
+  if(kind==='cat')Object.assign(obj,{breed,calico:breed==='三花猫'})
+  return obj
 })
 export const parkGate=objects[parkIndex],windPark=objects[eastIndex]
 export const gatherings=events.map(event=>{

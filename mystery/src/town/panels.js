@@ -187,10 +187,10 @@ export class Panels{
       // One row per destination, with all of its search terms.
       const groups={
         建筑:buildings,
-        街边:objects.filter(o=>!transport(o)),
+        街边:objects.filter(o=>!transport(o)&&o.kind!=='cat'),
         交通:[...junctions,...objects.filter(transport)],
         聚会:[parkGate,windPark,...gatherings,koi],
-        北坡:[farmStop,...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
+        北坡:[farmStop,...objects.filter(o=>o.kind==='cat'),...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
         集市:[...market,byId.fairhall],
         餐饮:buildings.filter(o=>buildingType.get(o.id)==='餐饮'),
         游乐场:games
@@ -204,7 +204,8 @@ export class Panels{
       }
       for(const stop of stops.values()){
         const o=stop.place
-        if(o===farmStop)stop.tags.unshift('农牧')
+        if(o===farmStop||o.kind==='cat')stop.tags.unshift('农牧')
+        if(o.kind==='cat')stop.tags.push('猫')
         if(stop.tags.includes('建筑'))stop.building=buildingType.get(o.id)
         if(stop.tags.includes('聚会')||['duck','kite','picnic'].includes(o.kind))stop.tags.unshift('公园')
         if(['beach','shells','castle','parasol'].includes(o.kind))stop.tags.unshift('沙滩')
@@ -212,6 +213,7 @@ export class Panels{
       const sorted=[...stops.values()].sort((a,b)=>a.distance-b.distance)
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const detail=(o,group)=>{
+        if(o.kind==='cat')return '露珠农庄 · '+o.breed+(o.nap?' · 睡觉中':'')
         if(o===byId.cloth)return district(o)+' · 一楼裁缝柜台'
         if(o.type==='game')return o.district||o.fixture.name
         if(o.kind==='beach')return '沿潮线捡贝壳，去沙滩打球'
