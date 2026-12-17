@@ -22,7 +22,7 @@ import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
-import {syncFarmhouse,canStand,floorPoint,roomAt,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
+import {syncFarmhouse,canStand,floorPoint,roomAt,byId,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -224,9 +224,12 @@ function go(b,direct=false,invitation){
   clearHover()
   if(ui.open||ui.anchor)ui.close()
   requestOnArrival=null
-  // A street tap joins the activity in place. The directory still gives
-  // walking directions, including a route from inside another building.
-  if(b.roof==='inn'&&room?.terrace&&!life.terrace)b=room.floors.at(-1).fixtures.find(o=>o.steps===1)
+  // Route to the last flight, even if the player panned across town to tap
+  // the terrace. Only a tap made up on the terrace starts collecting laundry.
+  if(b.roof==='inn'&&!life.terrace){
+    b=rooms[byId.inn.i].floors.at(-1).fixtures.find(o=>o.steps===1)
+    view.follow=true
+  }
   if(b.type==='game'&&(b.roof||direct&&!room&&!life.hero.flight))return play(b,direct)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
