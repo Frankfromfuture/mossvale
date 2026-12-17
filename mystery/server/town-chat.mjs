@@ -1,3 +1,4 @@
+import {newsroom} from './town-news.mjs'
 import {createHash,randomBytes} from 'node:crypto'
 import dns from 'node:dns'
 import {request as httpsRequest} from 'node:https'
@@ -116,6 +117,7 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
 
 export function createTownChat({provider,production=false,request}){
   const sessions=new Map()
+  const headlines=newsroom(provider,townModel,request)
   const ttl=2*60*60*1000
   function drop(session){
     clearTimeout(session.expiry)
@@ -144,6 +146,11 @@ export function createTownChat({provider,production=false,request}){
     if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return send(415)
     if(Number(req.headers['content-length'])>maxRequestBytes)return send(413)
     const input=await body(req).catch(()=>null)
+    if(input?.apiAction==='headlines'){
+      if(req.headers.authorization||Object.keys(input).length!==1)return send(400)
+      const edition=await headlines()
+      return edition?send(200,edition):send(503,{error:'headlines_unavailable'})
+    }
     const key=req.headers.cookie?.match(/(?:^|;\s*)mv_talk=([a-f0-9]{32})(?:;|$)/)?.[1]
     let session=sessions.get(key)
     const now=Date.now()

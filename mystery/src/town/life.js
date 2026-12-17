@@ -1,8 +1,10 @@
 import {kinship} from '../../shared/town-family.mjs'
 import {profile,specialId,townPerson,homes,residentHomes} from '../../shared/town-special.mjs'
+import {playerProfile,traveller} from './player.js'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
-import {oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
+import {loadHouse} from './farm-house.js'
+import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {station} from './household.js'
 import {nextStop} from './stroll.js'
@@ -102,7 +104,11 @@ export class Life {
     this.s={...fresh(),...data};const s=this.s
     s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
     this.conversations=[]
+    const priorFarm=!!s.farm||s.interior?.id==='farmstead'
     startFarm(s)
+    s.farm.house=loadHouse(s.farm.house,priorFarm)
+    syncFarmhouse(s.farm.house)
+    if(s.interior?.id==='farmstead'&&s.interior.level>=s.farm.house.levels)s.interior.level=0
     s.accounts={...data?.accounts}
     s.visits={...data?.visits}
     this.visitors=[]
@@ -153,7 +159,8 @@ export class Life {
     s.townPlan=9
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
-    this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),color:0xed4c29,i:25}
+    s.player=playerProfile(s.player)
+    this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),...traveller(s.player),i:25}
     if(room&&roomAt(this.hero)===room&&Number.isInteger(saved.level)&&room.floors[saved.level]){
       this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z
     }

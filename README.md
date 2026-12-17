@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.7.51** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.8.18** · [完整更新记录](CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -85,17 +85,21 @@
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
+新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以花 80、180、360 枚铜币依次加盖二楼、三楼和四楼。旧农庄保留二楼。家具铺有 14 款家具和摆件。点格子试摆，每次可旋转 90°，确认购买后才扣钱。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
+
+点电视收看 MOSSVALE 电视台的十条头条新闻。DeepSeek 联网搜索近期报道，Flash 挑选国内外要闻。点标题可读原文，时间按北京时间显示。
+
 露珠农庄往北扩了一倍。从农舍往山里走，穿过屋后田就到山脚田。两片田一共能种 24 块，草棚每天可以取两捆干草。出西门就是杉林雪场。新玩家从田边出发，老玩家点「农庄」或按 F，再点「回农庄」。收下第一茬麦子，选一包种子播进空地，浇透水。把收成装上出货车，在农舍睡一晚，第二天早上就能拿到钱。想找木料、菌子和矿石，往西去萤石谷。买种子、卖收成或接订单，去农庄东边的风谷集。按 M 打开地图，点「集市」就能选摊位。攒够材料，可以开新垄，养鸡和羊，建蜂箱、果园、酿造台和玻璃暖房。每季 12 天，初十来会馆参加展会。
 
 白桦诊所的灰色雨棚下是药房入口。进门能看到白瓷地砖、玻璃药柜和带护栏的诊床。
 
 钟楼广场喷泉北边是蓝调小酒吧。顺着玫红色的 BAR 招牌进门，酒架上的灯带和霓虹酒杯交替亮起。吧台镶着黄铜，靠墙是丝绒卡座。霓虹灯也会映在吧台、瓶身和走近的人身上。
 
-白天，窗格的影子慢慢扫过木地板，碰到书架就断开了。入夜后，餐厅的吊灯照着桌面，旅店每张床头都留了一盏阅读灯。走进露珠农舍或河畔小屋，点房名旁的「关灯」就能看月光。农舍的柴炉还亮着，点「开灯」能恢复照明。
+白天，窗格的影子慢慢扫过木地板，碰到书架就断开了。入夜后，餐厅的吊灯照着桌面，旅店每张床头都留了一盏阅读灯。走进露珠农舍或河畔小屋，点房名旁的「关灯」就能看月光。点「开灯」能恢复照明。
 
 雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，选「餐饮」就能带路。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
 
-全镇 54 栋建筑的 88 个楼层各有不同的布置。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
+镇上 54 栋建筑各有自己的陈设。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
 镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点晒台收衣，点楼身或大门进旅店。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
@@ -199,7 +203,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.7.51** · [Full changelog](CHANGELOG.md)
+Current version **0.8.18** · [Full changelog](CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -270,17 +274,21 @@ Riverside Avenue follows the north bank. Stone bridges lead out of town through 
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
+A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins in order. Existing farms keep the second floor. The shop sells 14 furnishings and decorations. Try a piece on the grid and rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
+
+Tap the TV for ten headlines on MOSSVALE TV. DeepSeek Web Search finds recent coverage and Flash selects major stories from China and around the world. Each headline links to its source. Times are shown in Beijing time.
+
 Dewdrop Farm has doubled in area. Walk north past the original fields to reach the new foothill plots. The two fields have room for 24 beds in all. Pick up two bundles of hay a day from the loft or take the west gate to the snow court. New players start beside the wheat. In an existing save, press F or open 农庄, then choose 回农庄. Harvest your first crop, sow the empty bed and water it. Load the cart and sleep at the farmhouse to collect your earnings in the morning. Head west for timber, mushrooms and ore. To buy seeds, sell produce or fill orders, visit the market just east of the farm. Press M and select 集市 to find the stalls. Expand your fields, raise hens and sheep, tend bees, plant an orchard and build a processing bench and a glasshouse. Each season lasts twelve days, with a fair on the tenth.
 
 A grey canopy marks the entrance to Birch Clinic. Inside, white tiles lead to a glass-fronted dispensary and an examination bed with side rails.
 
 Follow the pink BAR sign just north of the fountain in Clock Tower Square. Inside, neon lights pulse across the bottle shelves and a cocktail glass glows above the brass-trimmed bar. Velvet booths line the wall. Neon spills across bottles, the counter and anyone passing by.
 
-By day, light from the windowpanes moves across the floor and breaks against bookshelves. After dark, pendants light the restaurant tables and each hotel bed has a reading lamp. In the farmhouse or riverside cottage, tap 关灯 beside the room name to see the moonlight. The farmhouse stove keeps glowing. Tap 开灯 to turn the lamps back on.
+By day, light from the windowpanes moves across the floor and breaks against bookshelves. After dark, pendants light the restaurant tables and each hotel bed has a reading lamp. In the farmhouse or riverside cottage, tap 关灯 beside the room name to see the moonlight. Tap 开灯 to turn the lamps back on.
 
 Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M and choose 餐饮 for directions. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
 
-Each of the 88 floors across 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
+Each of the 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 
 The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the terrace to collect the laundry or the front door to enter the inn. Look for apples peeking through the leaves. Tap the canopy to catch them in a basket. You can also tap the fishing rod, the moored boat or the quay bells to play. Look for the bunting and wickets on the eastern beach of Coconut Bay to play cricket. The shell shop has moved to the old pitch behind the mill. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. On the roof you carry the washing to the basket. On the tennis court, tap to toss the ball and tap again to aim. On the ramp, pump on the way down to clear the lip on the next climb. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 

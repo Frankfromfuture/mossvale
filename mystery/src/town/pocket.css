@@ -546,3 +546,67 @@ body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle)
   #layout-tools button{padding:0 clamp(6px,2.25vw,11px)}
   .setting-tabs button{font-size:14px;padding-inline:2px;white-space:nowrap}
 }
+
+/* Farmhouse worktable. Keep the plan north-up even if the house turns. */
+#indoors #house-plan{color:#fff;background:#075bc7}
+#indoors:has(#house-plan:not([hidden])){gap:5px}
+@media(max-width:635px){
+  #indoors:has(#house-plan:not([hidden])) :is(#address,[data-icon]){display:none}
+  #indoors:has(#house-plan:not([hidden])) button{padding-inline:5px;font-size:13px}
+  #indoors:has(#house-plan:not([hidden])){gap:4px;max-width:calc(100vw - 8px)}
+}
+.house-plan .body{padding-top:1px}
+.house-plan header,.house-plan header span,.plan-tools,.house-studio{display:flex;align-items:center}
+.house-plan header{justify-content:space-between;gap:5px;flex-wrap:wrap}
+.house-plan header span{gap:4px}
+.house-plan .px{width:23px;height:23px}
+.house-plan header .actions{margin:5px 0 9px}
+.house-studio{
+  justify-content:center;gap:10px;padding:10px;border:1px solid #c39869;
+  background:repeating-linear-gradient(#eed5a5 0 20px,#e7c693 20px 21px);border-radius:16px;
+  box-shadow:inset 0 3px 4px #76503131
+}
+.house-studio>canvas{width:52%;height:auto;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #62311c44)}
+.floor-grid{
+  width:46%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr);
+  aspect-ratio:8/6;gap:2px;padding:3px;border-radius:8px;background:#886344
+}
+.floor-grid button{
+  display:grid;place-items:center;background:#fff4d9;border-radius:3px;
+  position:relative;min-width:0;min-height:0;padding:0;color:#805b3c;border:none;
+  line-height:1;font-size:15px;opacity:1;box-shadow:inset 0 -2px #78462322
+}
+.floor-grid canvas{width:100%;height:100%;image-rendering:pixelated}
+.floor-grid button i{position:absolute;font:900 13px/1 sans-serif;right:1px;bottom:1px;color:#113f6c;background:#ffffffce;border-radius:50%}
+.floor-grid .reserved{background:#deb480;color:#7b4c30;font-size:13px}
+.floor-grid .furnished{background:#ffdb81}
+.floor-grid .selected{background:#97e6b0;outline:1px solid #1c7253}
+.floor-grid .invalid{background:#ffaf93;outline:1px solid #b62a20}
+.floor-grid button:enabled:hover{box-shadow:inset 0 0 0 2px #075bc7}
+.plan-tools{margin-top:7px;justify-content:center;flex-wrap:wrap;gap:0 10px}
+.house-plan .meta{text-align:center;font-size:14px;line-height:1.5;padding:3px 0;margin:4px 0 0}
+.house-shop .row>canvas{width:52px;height:49px;image-rendering:pixelated}
+@media(max-width:680px){
+  .house-studio{flex-direction:column;padding:6px;gap:4px}
+  .house-studio>canvas{width:auto;height:min(22dvh,49vw)}
+  .floor-grid{width:min(100%,340px)}
+  .house-plan .body{padding:0 10px 10px}
+  .house-plan :is(.plan-tools,header) .actions button{font-size:14px;padding-inline:7px}
+}
+.telecast .body{padding:6px 13px 16px}
+.station-id{
+  display:flex;align-items:baseline;gap:7px;padding:12px 14px;color:#fff;font-size:16px;
+  background:repeating-linear-gradient(0deg,#152f5800 0 2px,#ffffff0b 2px 3px),linear-gradient(115deg,#0c2557,#125a9d);
+  border-radius:12px 12px 0 0;border-bottom:4px solid #e7ad4c
+}
+.station-id b{font:900 italic 21px/1.3 sans-serif;letter-spacing:.5px}
+.station-id span{margin-left:auto;color:#ffdc86;font-size:14px}
+.broadcast{padding:10px 13px;background:#fffefa;border-radius:0 0 12px 12px;border:1px solid #d6deec}
+.broadcast p{margin:0;color:#506583;font-size:13px}
+.broadcast ol{list-style:none;padding:0;margin:4px 0}
+.broadcast li+li{border-top:1px solid #d4deeb}
+.broadcast li a{display:grid;grid-template-columns:30px 1fr;gap:4px;text-decoration:none;color:#112447;padding:11px 0;line-height:1.5;overflow-wrap:anywhere}
+.broadcast li a:hover b{text-decoration:underline}
+.broadcast li span{grid-row:span 2;font:800 18px/1.4 var(--ui);color:var(--blue)}
+.broadcast li:first-child :is(b,span){color:#b13c23;font-size:18px}
+.broadcast li small{color:#4d637a;font-size:13px}

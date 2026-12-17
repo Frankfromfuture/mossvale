@@ -1,4 +1,4 @@
-import {shopPrice,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
+import {shopPrice,shippable,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,fieldCount,halfBeds,site} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
@@ -81,7 +81,7 @@ export class FarmUI {
     const all=f.built.can?this.act('浇遍全田',()=>game.tend(0,'all'),true,!dry):''
     const switcher=actions(this.btn('屋后田',()=>select(false),north?'':'strong')+
       this.btn('山脚田',()=>select(true),north?'strong':'')+this.ride(north?upperEntry:farmEntry,'去田边',false))
-    return para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn('睡到明早',()=>this.sleep(),'strong'))+
+    return para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
       this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。点击场景中的田地，也能就地劳作。')
   }
   bed(i,walked=false){
@@ -159,7 +159,8 @@ export class FarmUI {
   build(){
     const {f}=this
     const ids=Object.keys(projects).sort((a,b)=>!!f.built[a]-!!f.built[b])
-    return meta('林场有木料，矿洞有石料和铜矿。铜锭在厨房的工坊里熔炼。')+
+    return this.row('house','农舍 · '+f.house.levels+' 层','加盖楼层、添置家具和摆件','布置',()=>this.ui.app.house.open())+
+      meta('林场有木料，矿洞有石料和铜矿。铜锭在厨房的工坊里熔炼。')+
       ids.map(id=>this.row(pict[id],projects[id][0],projects[id][3],f.built[id]?'建成':projects[id][1]+' 币',()=>this.project(id))).join('')
   }
   project(id){
@@ -180,7 +181,7 @@ export class FarmUI {
   }
   shipping(instant=false){
     const {f,game,s}=this,hot=offers(game.d)
-    const stock=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0&&!Object.values(crops).some(c=>c.seed===k)&&!['water','paper','book','toy','star'].includes(k))
+    const stock=Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0&&shippable(k))
     const orders=[0,1].map(i=>{
       const {customer,k,n,value,done}=game.order(i)
       return this.row(k,escapetext(customer.name)+'要'+title(k)+' × '+n,'备好 '+(s.bag[k]||0)+' 份 · 好感 +2',done?'已交':value+' 币',()=>{if(!done)this.run(()=>game.deliver(i))})

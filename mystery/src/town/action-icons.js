@@ -21,7 +21,9 @@ const icons={
   walk:art(gold,'M4 3H10L11 9L17 12Q19 13 17 17H3L2 12L4 10Z','M3 14H17M4 6H10M8 9H11M10 11H14',path('M4 3H10V6H4Z',red)),
   run:art(red,'M5 6L8 9L11 6L14 11L18 13V16H5L2 13Z','M3 13L7 14H17M10 9L12 8M11 11L14 10M2 3H8M2 6H3'),
   stairs:art(wood,'M2 13H7V8H12V3H18V17H2Z','M3 9L9 3M5 3H9V7M7 13H18M12 8H18'),
-  sleep:art(violet,'M12 2A8 8 0 1 0 18 13A8 8 0 0 1 12 2Z','M14 3H18L14 8H18M3 5H6L3 8H6'),
+  sleep:art(gold,'M10 2A8.1 8.1 0 1 0 18 12Q11 15 8.4 9Q7 5 10 2Z','M3.8 10Q4.9 11.8 6.4 10',
+    '<path d="M6 14Q9 17 13 15" stroke="#fff3a3" stroke-width="1.7"/>'+
+    '<path d="M12 2.6H17.5L12 9H17.5" stroke="#39295c" stroke-width="2.1" fill="none"/>'),
   home:art(ivory,'M2 9L10 2L18 9H16V17H4V9Z','M8 17V11H12V17',path('M2 9L10 2L18 9H15L10 5L5 9Z',red)),
   sit:art(wood,'M3 3H17V10H3ZM2 12H18V15H2Z','M3 6H17M5 10V12M15 10V12M4 15V18M16 15V18'),
   shop:art(gold,'M2 8H18L16 17H4Z','M2 10H18M6 8L9 3M14 8L11 3M7 12V15M10 12V15M13 12V15',dot(6,7,2,red)),
@@ -148,7 +150,8 @@ function purpose(life,p,to){
   if(to.type==='visitor')return 'shop'
   if(to.type==='game')return 'ball'
   if(to.steps)return 'stairs'
-  if(to.kind==='bed')return 'bed'
+  if(to.kind==='bed')return 'sleep'
+  if(to.kind==='meal')return 'meal'
   if(to.type==='furniture'&&to.i===2)return 'book'
   return events[to.kind]?.[0]||destinations[to.house?.id||to.kind||to.id]||'flag'
 }

@@ -1,4 +1,6 @@
 import {guestHouses} from '../../shared/town-visitors.mjs'
+import {HouseUI} from './house-ui.js'
+import {playerScreen,playerBadge} from './player-ui.js'
 import {FarmUI} from './farm-ui.js'
 import {calendarName,capacity} from './farm.js'
 import {sites} from './highland.js'
@@ -18,7 +20,7 @@ import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
-import {dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
+import {syncFarmhouse,canStand,floorPoint,roomAt,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade} from './arcade.js'
 import {$} from './panels.js'
@@ -41,6 +43,7 @@ try{
   if(save&&Number.isFinite(save.minutes)&&save.hero&&Number.isFinite(save.hero.x)&&Number.isFinite(save.hero.y))loaded=save
 }catch{}
 const life=new Life(loaded),s=life.s
+playerBadge(life.hero)
 const previous=lastView(s)
 let view,room=null,storey=-1,mini=null,clockKey='',lastFrame=0,lastSave=0,elapsed=previous?.time??0
 const keys=new Set(),pointers=new Map()
@@ -199,6 +202,7 @@ function address(){
   room=life.room;storey=life.hero.level
   $('indoors').hidden=!room
   $('address').textContent=room?.house.name||''
+  $('house-plan').hidden=id!=='farmstead'
   $('room-lamp').hidden=id!=='farmstead'&&id!=='home'
   const count=room?.floors.length||0
   $('storey').hidden=count<2
@@ -350,6 +354,24 @@ const editor=ui.app.editor=new LayoutEditor(ui,()=>view,()=>{
 })
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
+ui.app.house=new HouseUI(ui,async(house,raised)=>{
+  const changed=syncFarmhouse(house)
+  view.prepared=view.prepared.filter(f=>!f.farm)
+  view.cache=null;view.destination.source=null;view.picked=null
+  for(const p of [life.hero,...life.townsfolk]){
+    if(roomAt(p)!==changed||p.flight)continue
+    if(!canStand(p,p.level))Object.assign(p,floorPoint(p,p.level))
+    if(p===life.hero){p.path=[];p.walking=false;life.target=null}
+  }
+  life.locate()
+  if(life.room===changed){storey=-1;address()}
+  if(raised){
+    view.replaceScene(await townArt())
+    ui.atlas=null
+  }
+  cameraMoved=true
+  view.draw(life,elapsed,0,mini)
+})
 const version=$('town-version')
 function showTitle(resume,pan){
   editor.lock()
@@ -410,9 +432,9 @@ const acts={
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
-  roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
+  housePlan:()=>ui.app.house.open(),roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
-  help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
+  me:()=>playerScreen(ui),help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
   speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
   settings:()=>slow.settings(),apiSettings:()=>slow.settings({initialTab:'game-api'})
@@ -645,7 +667,7 @@ canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open||editor.busy){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open||editor.busy||ui.app.house.busy){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now

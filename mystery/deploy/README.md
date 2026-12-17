@@ -1,5 +1,9 @@
 # 青苔镇 Mossvale 云端发布
 
+## 0.8.18 农舍电视的发布文件
+
+此版本新增 `server/town-news.mjs`，下一次发布小镇时与 `server/town-chat.mjs` 一起放入对话容器的 `chat/server/` 目录并加入校验清单。电视沿用 `/api/town-chat`，服务端读取原有 DeepSeek 配置。收看请求只带 `{"apiAction":"headlines"}`，网页和服务端一起更新。
+
 ## 2026-12-17 像素小镇 · 0.7.51
 
 [青苔镇](https://www.iambrizo.com/mossvale/) 从 0.7.48 更新到 0.7.51。街坊和游客说话时会发出复古短音，主角头顶添了金色四角星，村民和游客会错峰出行。

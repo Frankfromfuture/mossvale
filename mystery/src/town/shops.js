@@ -1,3 +1,4 @@
+import {television} from './television.js'
 import {capacity} from './farm.js'
 import {remember} from './company.js'
 import {icon,placeArt} from './sprites.js'
@@ -45,7 +46,7 @@ export class TownUI extends Panels{
       const slow=this.app.slow
       const farm=this.app.farm
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
-      if(id==='farmstead')a+=this.btn('翻开农事簿',()=>farm.book())+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
+      if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('吃饭',()=>farm.snack())+this.btn('翻开农事簿',()=>farm.book())+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
@@ -132,8 +133,14 @@ export class TownUI extends Panels{
       })
       return
     }
-    if(id==='farmstead'&&spot.kind==='bed'){this.app.farm.sleep();return}
-    if(id==='farmstead'&&!spot.level&&spot.i===1){this.app.farm.book(2);return}
+    if(id==='farmstead'&&spot.piece){
+      const {index}=spot.piece
+      if(spot.kind==='tv')return television(this,index)
+      if(spot.kind==='bed')return this.app.farm.sleep()
+      if(spot.kind==='meal')return this.service(b,spot)
+      this.app.house.open(index)
+      return
+    }
     if(spot.level){
       const label=b.name+' · '+(spot.level+1)+' 层'
       if(spot.kind==='bed'){

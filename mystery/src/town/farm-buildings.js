@@ -12,9 +12,9 @@ const bloom=(a,x,y,z,j)=>{
   a.tuft(x-.035,y+.055,z+.115,.113,[0xf24a41,cream,0xf59798,0xffbb3f][j%4],.36)
 }
 export function gallery(a,b){
-  const {x,y,w,d,h}=b,z=h/2,f=y+d/2
+  const {x,y,w,d,h}=b,z=2.8,f=y+d/2
   const wood=0x723e2f
-  a.box(x,f+.46,z-.13,w-.36,1.04,.23,wood)
+  if(h>z)a.box(x,f+.46,z-.13,w-.36,1.04,.23,wood)
   for(const s of [-1,1]){
     a.box(x+s*(w/2-.35),f+.81,.02,.19,.19,h-.18,wood)
     a.box(x+s*(w/2-.35),f+.81,0,.39,.39,.42,stone)
@@ -22,15 +22,17 @@ export function gallery(a,b){
     a.lampGlass(x+s*1.08,f+.21,1.8,.2,.29,.48,0xffc965)
     for(const j of [1.75,2.27])a.box(x+s*1.08,f+.21,j,.33,.38,.085,iron)
   }
-  for(let j=-11;j<=11;j++){
-    a.box(x+j*.33,f+.94,z,.14,.115,.8,timber)
-    a.box(x+j*.33,f+.94,z+.26,.21,.14,.28,wood)
-  }
-  a.box(x,f+.94,z+.78,w-.39,.16,.1,0xc68a59)
-  for(const j of [-1,0,1]){
-    a.box(x+j*2.34,f+1.08,z+.48,1.66,.35,.29,red)
-    a.box(x+j*2.34,f+1.08,z+.72,1.78,.41,.065,0xf2cb93)
-    for(let n=0;n<10;n++)bloom(a,x+j*2.34-.74+n*.17,f+1.18,z+.86+a.r()*.14,n)
+  if(h>z){
+    for(let j=-11;j<=11;j++){
+      a.box(x+j*.33,f+.94,z,.14,.115,.8,timber)
+      a.box(x+j*.33,f+.94,z+.26,.21,.14,.28,wood)
+    }
+    a.box(x,f+.94,z+.78,w-.39,.16,.1,0xc68a59)
+    for(const j of [-1,0,1]){
+      a.box(x+j*2.34,f+1.08,z+.48,1.66,.35,.29,red)
+      a.box(x+j*2.34,f+1.08,z+.72,1.78,.41,.065,0xf2cb93)
+      for(let n=0;n<10;n++)bloom(a,x+j*2.34-.74+n*.17,f+1.18,z+.86+a.r()*.14,n)
+    }
   }
   for(let n=-5;n<=5;n++)a.box(x+n*.77,f+.3,h-.31,.14,.89,.16,wood)
   a.box(x,f+.62,h-.34,w+.31,.14,.13,wood)

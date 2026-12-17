@@ -14,7 +14,7 @@ function staircase(a,room,level){
   for(const spot of room.floors[level].fixtures){
     if(!spot.steps)continue
     a.id=301+spot.i
-    const x=room.local(spot).x,w=paired?.97:1.97,up=spot.steps>0
+    const x=room.local(spot).x,w=(paired||room.floors[level].farm&&room.floors.length>2)?.97:1.97,up=spot.steps>0
     const rail=x+hand*w*.48
     const rise=up?room.pitch/room.house.scale:0
     a.box(x,0,.04,w+.14,4.36,.08,deep)
@@ -41,7 +41,7 @@ export function makeRoom(room,level=0){
   const shell=turnArt(a,room.house),layer=placedArt(shell,room.floors[level].parts,room)
   const bar=room.house.id==='bluehour',clinic=room.house.id==='clinic'
   if(clinic||bar)venueShell(shell,decor.scheme,bar)
-  else interiorShell(shell,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites)
+  else interiorShell(shell,decor,home&&{rug:fabric[home.rug],wall:fabric[home.wall]},!!room.floors[level].suites||room.floors[level].farm)
   if(home)cottageWalls(layer,home)
   furnish(layer,room,level,home&&fabric[home.bedding])
   if(home)ornaments(layer,home)

@@ -154,6 +154,7 @@ export function registerStreet(objects,posts,trees,palms,sites,houses,rooms){
 export function registerRooms(rooms){
   for(const room of rooms)for(const floor of room.floors){
     const {level,decor,fixtures,suites}=floor,b=room.house
+    if(floor.farm)continue
     const groups=floor.parts=new Map()
     function extra(tag,name,rect){
       const size=b.scale
@@ -208,9 +209,12 @@ export function placedArt(art,parts,room){
   if(!transforms.size)return art
   return transformArt(art,()=>transforms.get(art.id)??transforms.get(art.crowns?.[art.id-0x8000]?.tag))
 }
-export function turnArt(art,o){
-  if(!o.turn)return art
-  const op={turn:o.turn,point:([x,y,z])=>[...rotate(x,y,o.turn),z]}
+export function turnArt(art,o,cx=0,cy=0){
+  if(!o.turn&&!cx&&!cy)return art
+  const op={turn:o.turn,point:([x,y,z])=>{
+    const [u,v]=rotate(x,y,o.turn)
+    return [u+cx,v+cy,z]
+  }}
   return transformArt(art,()=>op)
 }
 export function attached(o,x,y){

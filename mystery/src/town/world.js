@@ -9,6 +9,7 @@ import {half,blockX,blockY,survey,parkShift,roadBounds} from './survey.js'
 import {sites,posts,rails,farmGate,pathLights,upperRoads,farmBounds,inFarm,snowfield,market} from './highland.js'
 import {neighbourhoods,extensions,events,additions} from './districts.js'
 import {diningRooms} from './dining.js'
+import {farmPlan} from './farm-plan.js'
 import {floorPlan} from './floor-plan.js'
 import {residentHomes} from '../../shared/town-special.mjs'
 // In metres. Positive X goes down-right, positive Y down-left.
@@ -95,7 +96,7 @@ export function oldFrontage(p,waterOnly=false){
   }
   return p
 }
-export const rooms=houses.map(floorPlan)
+export const rooms=houses.map(b=>b.id==='farmstead'?farmPlan(b):floorPlan(b))
 export function roomAt(p){
   return rooms.find(({house:b})=>!b.removed&&inside(b,p.x,p.y))
 }
@@ -597,7 +598,21 @@ function roomSpace(room,level,u,v){
   for(const o of f.parts.values())if(blocks(o,x,y,.28*room.house.scale))return 0
   return 1
 }
+// The owned floor is separate from the test editor's layout overrides.
+export function syncFarmhouse(house){
+  const b=byId.farmstead,room=rooms[b.i]
+  Object.assign(room,farmPlan(b,house))
+  const {fixed}=descriptor(b)
+  fixed.clear()
+  for(const p of [room.entry,...room.landings,...room.seats,...room.floors.flatMap(f=>f.fixtures.flatMap(o=>[o,o.door,o.landing]))]){
+    if(p&&p!==b.door)fixed.set(p,room.local(p))
+  }
+  for(const f of room.floors)if(f.level)f.grid=walkingGrid(7,5,f.clear)
+  refreshGrid()
+  return room
+}
 function refreshFloor(room,floor){
+  if(floor.farm)return
   floor.edited=floorChanged(floor)
   floor.grid=floor.level&&floor.edited?walkingGrid(7,5,(x,y)=>roomSpace(room,floor.level,x,y)):null
 }

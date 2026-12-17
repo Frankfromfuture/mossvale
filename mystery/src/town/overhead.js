@@ -146,6 +146,7 @@ export class Overhead{
     }
     if(!this.ui.anchor&&view.room&&!scene.hero.flight){
       for(const o of view.plane.fixtures){
+        if(o.piece&&o.piece.index>2&&view.pointed!==o)continue
         if((o.kind==='kitchen'||o.kind==='table')&&view.pointed!==o&&
           scene.townsfolk.some(p=>p.stage&&p.to===o.house&&dist(p,o)<2))continue
         add(o,o.kind==='suite'?'key':'prop',o.name)

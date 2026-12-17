@@ -772,6 +772,7 @@ export class View{
     if(id>=ridgeTag)return sites[id-ridgeTag]
     if(id>=gateTag)return townGates[id-gateTag]
     if(id>=401)return games[id-401]
+    if(this.plane?.farm&&this.air.inside[j]&&id>=301&&id<350)return this.plane.fixtures[id-301]
     if(id>=330&&id<350)return this.plane?.fixtures[id%10]
     if(id>=301&&id<320)return this.plane?.fixtures[id-301]
     if(id>=320)id=0

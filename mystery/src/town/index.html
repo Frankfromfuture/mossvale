@@ -39,7 +39,7 @@
 </section>
 <div id="heads"></div>
 <section id="speech" hidden aria-live="polite"></section>
-<div id="indoors" class="wood" hidden><span data-icon="house"></span><b id="address"></b><span id="storey" hidden></span><button id="room-lamp" data-act="roomLamp" hidden>关灯</button><button id="upstairs" data-act="upstairs" hidden>上楼</button><button id="downstairs" data-act="downstairs" hidden>下楼</button><button data-act="outside">出门</button></div>
+<div id="indoors" class="wood" hidden><span data-icon="house"></span><b id="address"></b><span id="storey" hidden></span><button id="house-plan" data-act="housePlan" hidden>布置</button><button id="room-lamp" data-act="roomLamp" hidden>关灯</button><button id="upstairs" data-act="upstairs" hidden>上楼</button><button id="downstairs" data-act="downstairs" hidden>下楼</button><button data-act="outside">出门</button></div>
 <div class="town" id="town-hud" hidden>
   <div class="hud-clock">
     <button id="sky" data-act="weather" aria-label="天气与时间">
@@ -64,6 +64,7 @@
   </div>
   <nav class="shortcuts" aria-label="小镇快捷入口">
     <div>
+      <button data-act="me" title="我的资料与农庄资产"><span class="my-sticker" id="my-face"></span><b>我</b></button>
       <button data-act="map"><span data-sticker="map"></span><b>地图</b></button>
       <button data-act="people"><span data-sticker="people"></span><b>居民</b></button>
       <button data-act="slow"><span data-sticker="tea"></span><b>生活</b><i id="maildot" hidden></i></button>

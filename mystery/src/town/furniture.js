@@ -1,3 +1,4 @@
+import {turnArt} from './placement.js'
 import {dispensary,examBed,velvetBooth} from './venue-decor.js'
 import {tube} from './venue-light.js'
 import {dividers} from './hotel.js'
@@ -737,7 +738,123 @@ function guestWing(a,{suites,decor,level}){
     a.box(door,y,.13,1.77,.29,.06,edging)
   }
 }
+// Local origin at the centre of the unrotated footprint. turnArt transforms
+// the geometry, bulbs and click targets with the same quarter turn.
+export function farmFurniture(art,floor){
+  const p=floor.decor.scheme,{wood,trim,cloth,accent}=p
+  for(const spot of floor.fixtures){
+    if(!spot.piece)continue
+    const {piece,kind}=spot
+    const a=turnArt(art,piece,piece.box.x,piece.box.y)
+    a.id=301+spot.i
+    const m=fitted(a,{x:0,y:0,w:2.86,d:1.39})
+    const chair=(y,d)=>{
+      for(const i of [-1,1])for(const j of [-1,1])a.box(.44*i,y+.28*j,.03,.11,.11,.68,wood)
+      a.box(0,y,.63,1.14,.74,.14,0xc48746)
+      for(const x of [-.44,0,.44])a.box(x,y+d*.31,.75,.1,.1,.71,wood)
+      a.box(0,y+d*.31,1.39,1.12,.13,.15,accent)
+    }
+    switch(kind){
+      case 'bed':
+        bedding(m,p)
+        break
+      case 'meal':
+        chair(1.06,1);chair(-1.06,-1)
+        base(m,p,'table');setTable(m,p,false)
+        bloom(m,0,-.45,1.35,cloth)
+        break
+      case 'tv':
+        // Veneered CRT, twin aerial, tuning dials and a tiny mountain test card.
+        for(const d of [-1,1]){
+          a.box(d,0,.03,.19,.86,.62,wood)
+          a.line([0,0,2.24],[d*.65,.04,2.95],iron,2)
+          a.round(d*.65,.04,2.94,.065,.09,brass)
+        }
+        a.box(0,0,.55,2.91,1.39,.22,wood)
+        a.box(0,0,.76,2.64,1.16,1.58,0x9f5530)
+        a.box(0,0,2.32,2.69,1.22,.08,0xe59b57)
+        a.box(-.23,.59,.88,1.96,.09,1.34,deep)
+        a.box(-.23,.65,1.01,1.72,.06,1.09,0x5fbee4)
+        a.box(-.23,.692,1.01,1.72,.035,.22,0x315581)
+        a.tri([-.98,.72,1.24],[-.38,.72,1.9],[.25,.72,1.24],cream)
+        a.tri([-.38,.73,1.24],[.11,.73,1.67],[.6,.73,1.24],trim)
+        for(const z of [1.15,1.29,1.43])a.box(.99,.6,z,.35,.07,.065,deep)
+        for(const z of [1.77,2.04])a.box(.98,.63,z,.22,.15,.18,brass)
+        a.box(.98,.64,.98,.13,.11,.09,0xd4ff83)
+        break
+      case 'desk':writingDesk(m,p,'letters');break
+      case 'chair':chair(0,-1);break
+      case 'sofa':
+        a.box(0,0,.17,2.85,1.31,.59,trim)
+        a.box(0,-.5,.64,2.83,.35,1.04,0x528571)
+        for(const d of [-1,1]){
+          a.box(d*.59,.14,.74,1.14,.96,.24,0x83ac81)
+          a.box(d*1.29,0,.65,.27,1.32,.61,trim)
+          a.box(d*.8,-.21,1,.56,.29,.49,d<0?accent:ceramic)
+        }
+        break
+      case 'books':
+        a.box(0,-.23,0,2.83,.87,2.95,wood)
+        for(let j=0;j<4;j++){
+          a.box(0,0,.12+j*.69,2.87,.96,.09,0xd28f59)
+          for(let i=-5;i<6;i++)a.box(i*.232,.25,.21+j*.69,.205,.4,.31+(i+j+8)%3*.1,[cream,blue,cloth,accent,green][(i+j+5)%5])
+        }
+        break
+      case 'chest':
+        base(m,p,'counter')
+        for(let i=0;i<3;i++){
+          a.box(0,.66,.17+.32*i,2.69,.09,.28,0xa65939)
+          for(const x of [-.68,.68])a.box(x,.71,.29+.32*i,.26,.09,.066,brass)
+        }
+        jar(m,-1.43,0,1.32,blue)
+        break
+      case 'lamp':
+        a.round(0,0,0,.44,.14,iron)
+        a.round(0,0,.12,.07,1.93,brass)
+        a.round(0,0,1.93,.64,.8,0xffc052,10,.36)
+        a.round(0,0,1.93,.65,.11,cream)
+        a.round(0,0,2.73,.33,.08,brass)
+        a.bulbs.push({kind:'standing',at:[0,0,2.34]})
+        break
+      case 'flowers':case 'palm':{
+        const tall=kind==='palm',h=tall?1.16:.68
+        a.round(0,0,.06,.34,h,0xb95f41,9,.5)
+        a.round(0,0,h,.56,.16,tall?cream:accent)
+        for(let i=0;i<7;i++){
+          const u=Math.cos(2.7*i)*.41,v=Math.sin(2.7*i)*.41,z=h+.37+(i%3)*(tall?.41:.16)
+          a.line([0,0,h],[u,v,z],green,2)
+          a.tuft(u,v,z,.32,i%2?0x74a545:green,.2,tall?1.6:.68)
+          if(!tall)a.tuft(u,v,z+.18,.18,i%2?ceramic:accent,.11)
+        }
+        break
+      }
+      case 'rug':
+        a.box(0,0,.067,2.89,2.83,.039,cloth)
+        a.box(0,0,.108,2.63,2.58,.015,cream)
+        a.box(0,0,.124,2.41,2.37,.015,trim)
+        for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++)a.round(i*.74,j*.74,.14,.29,.015,i===j?accent:cream,4)
+        break
+      case 'globe':
+        a.round(0,0,0,.43,.14,wood)
+        a.round(0,0,.12,.11,.71,brass)
+        for(let i=-4;i<=4;i++)a.round(0,0,1.39+.137*i,.63*Math.sqrt(1-i*i/22),.145,i===0?brass:blue)
+        a.tuft(.28,.46,1.64,.25,0x9bc573,.16)
+        a.tuft(-.32,.44,1.21,.18,0x9bc573,.18)
+        break
+      case 'screen':
+        for(const d of [-1,0,1]){
+          a.box(d*.94,0,.04,.92,.19,2.93,wood)
+          a.box(d*.94,0,.33,.77,.21,2.48,0xf3d192)
+          for(const z of [.64,1.29,1.94,2.59])a.box(d*.94,0,z,.79,.23,.046,trim)
+          if(d)a.box(d*.94,0,0,.18,1.06,.19,wood)
+        }
+    }
+  }
+  art.id=0
+}
+
 export function furnish(a,room,level,beddingColor){
+  if(room.floors[level].farm)return farmFurniture(a,room.floors[level])
   if(room.floors[level].suites)return guestWing(a,room.floors[level])
   const {decor}=room.floors[level],{main,side,scheme:p,feature,display,corners}=decor
   a.id=301
