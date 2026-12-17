@@ -176,9 +176,9 @@ export class Panels{
     if(!guests.length)return o.event.activity+' · 暂时没人'
     return guests.map(p=>p.name).join('、')+(guests.some(p=>p.path.length)?'在路上':'在'+o.event.activity)
   }
-  parks(){this.map('公园')}
-  games(){this.map('游乐场')}
-  map(initial=''){
+  parks(){this.map({query:'聚会'})}
+  games(){this.map({category:'游乐场'})}
+  map(initial={}){
     this.push(()=>{
       const transport=o=>o.kind==='stop'||o.kind==='ferry'
       const buildings=houses.filter(o=>!o.removed)
@@ -203,9 +203,8 @@ export class Panels{
       for(const stop of stops.values()){
         const o=stop.place
         if(stop.tags.includes('建筑'))stop.building=buildingType.get(o.id)
-        if(stop.tags.includes('聚会')||['duck','kite','picnic'].includes(o.kind))stop.outing='公园'
-        if(['beach','shells','castle','parasol'].includes(o.kind))stop.outing='沙滩'
-        if(o.type==='game')stop.outing='游乐场'
+        if(stop.tags.includes('聚会')||['duck','kite','picnic'].includes(o.kind))stop.tags.unshift('公园')
+        if(['beach','shells','castle','parasol'].includes(o.kind))stop.tags.unshift('沙滩')
       }
       const sorted=[...stops.values()].sort((a,b)=>a.distance-b.distance)
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
@@ -234,14 +233,16 @@ export class Panels{
       const art=this.app.art()
       if(!this.atlas||this.atlasCount!==art.additions.size){this.atlas=new Atlas(art);this.atlasCount=art.additions.size}
       const views=this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+this.btn('看晒台',()=>{this.close();this.app.seeTerrace()})
-      const filters=actions([['','全部'],['park','公园'],['beach','沙滩'],['games','游乐场']].map(([art,label])=>
-        '<button type="button" data-outing="'+(art?label:'')+'">'+(art?'<span data-sticker="'+art+'"></span>':'')+label+'</button>').join(''))
-      const tools='<div class="map-search"><input type="search" placeholder="搜地点或类别" aria-label="搜索地点或类别" autocomplete="off">'+
-        '<select aria-label="建筑分类"><option value="">建筑分类</option><option value="建筑">全部建筑</option>'+
-        Object.keys(buildingGroups).map(t=>'<option>'+t+'</option>').join('')+'</select></div>'
+      const categories=['','建筑',...Object.keys(buildingGroups),'游乐场']
+      const filters='<div class="actions map-filters" role="group" aria-label="地点分类">'+categories.map(type=>{
+        const label=type==='建筑'?'全部建筑':type||'全部'
+        const sticker=type==='游乐场'?'<span data-sticker="games"></span>':''
+        return '<button type="button" data-category="'+type+'">'+sticker+label+'</button>'
+      }).join('')+'</div>'
+      const search='<input type="search" placeholder="搜地点或类别" aria-label="搜索地点或类别" autocomplete="off">'
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted,views)+
-          '<div class="directory">'+filters+tools+'<div class="stops">'+rows+'<p hidden>没找到这个地点</p></div></div></div>',
+        html:filters+'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted,views)+
+          '<div class="directory">'+search+'<div class="stops">'+rows+'<p hidden>没找到这个地点</p></div></div></div>',
         ready:root=>this.atlas.link(root,sorted,initial)}
     })
   }
@@ -421,12 +422,12 @@ export class Panels{
       head('街坊闲聊')+para('两人聊天时，点任一人头顶的三个点，就能听他们聊什么。点「加入聊天」，走到他们身边再选一句话接上。在「生活 → 街坊闲聊」里可以翻看话题、开关自动闲聊，或随机挑一对碰面的街坊聊聊。点「居民」选一个人，进「闲聊」就能读到他最近的对话。')+
       head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。从农庄南门往东走就到风谷集，可以买种子、卖收成。每季 12 天，初十有花车。')+inTown(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       inTown(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
-      head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点「公园」「沙滩」或「游乐场」选地点。点「建筑分类」按用途找房子，点「全部」恢复所有地点。按 G 直接看地图里的游乐场，Esc 返回。')+
+      head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在村民身上或头顶气泡上，村民会停下来，画面上方显示姓名和好感度。游客的气泡是淡蓝色的。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点上方的分类按钮找建筑或小游戏，点「全部」恢复所有地点。按 G 直接看地图里的游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
-      head('东门风铃公园')+para('在地图里点「公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
+      head('东门风铃公园')+para('在地图里搜「风铃公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
-      head('沿着南堤逛逛')+para('在地图里点「沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
+      head('沿着南堤逛逛')+para('在地图里搜「椰湾沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角的播放图标暂停小镇，暂停时可以拖动和缩放地图、查看菜单。点双竖线恢复一倍速。从主菜单继续游戏，镜头回到主角身边就会自动播放。点时钟调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。')+
       para('进度、照片、街坊回忆和比赛成绩都自动保存在这台设备的浏览器里。换设备或浏览器会有一份独立存档。')+
       meta('Mossvale · '+$('town-version').firstElementChild.textContent+'　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+

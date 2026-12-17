@@ -63,19 +63,17 @@ export class Atlas{
       '<div class="map-caption"><span class="destination">黄箭头是你的位置</span>'+views+'</div>'+
       '<div class="atlas-legend">'+legend+'</div></div>'
   }
-  link(root,stops,initial){
+  link(root,stops,{category='',query=''}){
     const picture=root.querySelector('.terrain'),pin=picture.querySelector('.pin')
     const rows=Array.from(root.querySelectorAll('.stops .row')),caption=root.querySelector('.destination')
     const points=stops.map(s=>point(this.art,s.place))
     const search=root.querySelector('.directory input'),list=root.querySelector('.stops')
-    const select=root.querySelector('.directory select'),filters=root.querySelectorAll('[data-outing]')
+    const filters=root.querySelectorAll('.map-filters button')
     const markers=picture.querySelectorAll('[data-stop]')
     const entries=rows.map(row=>row.closest('.venue')||row)
     const labels=rows.map(row=>row.querySelector('b').textContent)
-    const terms=rows.map((row,i)=>[...stops[i].tags,stops[i].outing,labels[i],row.querySelector('small')?.textContent].join(' ').toLowerCase())
-    let last=-1,category=''
-    // Keep the park gates and beach entrance ahead of their activities.
-    const entrances=stops.flatMap(({place},i)=>place.kind==='park'||place.kind==='beach'?[i]:[])
+    const terms=rows.map((row,i)=>[...stops[i].tags,labels[i],row.querySelector('small')?.textContent].join(' ').toLowerCase())
+    let last=-1
     const focus=i=>{
       if(i===last)return
       if(last>=0)rows[last].classList.remove('target')
@@ -88,10 +86,10 @@ export class Atlas{
     }
     const update=()=>{
       const q=search.value.trim().toLowerCase()
-      filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.outing===category)))
+      filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===category)))
       entries.forEach((entry,i)=>{
         const stop=stops[i]
-        const match=!category||stop.outing===category||stop.building===category||category==='建筑'&&stop.tags.includes('建筑')
+        const match=!category||stop.building===category||stop.tags.includes(category)
         entry.hidden=!match||!terms[i].includes(q)
       })
       markers.forEach(dot=>{
@@ -99,25 +97,19 @@ export class Atlas{
         dot.classList.toggle('dim',!!category&&!active)
         dot.classList.toggle('match',!!active)
       })
-      const first=entrances.find(i=>category&&!entries[i].hidden)??entries.findIndex(entry=>!entry.hidden)
+      const first=entries.findIndex(entry=>!entry.hidden)
       list.querySelector('p').hidden=first>=0
       list.scrollTop=0
       focus(q||category?first:-1)
     }
     search.oninput=update
-    const choose=value=>{
-      if(category==='公园'||category==='沙滩')list.prepend(...entries)
-      category=value
-      search.value=''
-      if(category==='公园'||category==='沙滩')list.prepend(...entrances.filter(i=>stops[i].outing===category).map(i=>entries[i]))
-      update()
-    }
     filters.forEach(button=>button.onclick=()=>{
-      select.value=''
-      choose(button.dataset.outing)
+      category=button.dataset.category
+      search.value=''
+      update()
     })
-    select.onchange=()=>choose(select.value)
-    choose(initial)
+    search.value=query
+    update()
     rows.forEach((row,i)=>{
       row.onpointerenter=()=>focus(i)
       row.onfocus=()=>focus(i)

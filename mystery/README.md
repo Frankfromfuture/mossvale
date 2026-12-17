@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.10.8** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.10.9** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。把鼠标停在村民身上，脚边会显示名字和一颗小红心，红心旁的数字是好感度，移开鼠标就会收起。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -78,9 +78,9 @@
 
 点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。离线版也可以聊近况、做买卖和结伴。
 
-从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。在地图里点「公园」，可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
+从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。在地图里搜「公园」，可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。橙线是滨河大道，绿线是北坡路。点「公园」「沙滩」或「游乐场」查看去处。打开「建筑分类」，可以按餐饮、商店、住宅旅宿、工坊、农牧、文化休闲和公共服务查找地点。选中的地点会在原图上亮起，点「全部」恢复完整列表。点图上的西口或东口就能走到门前。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。橙线是滨河大道，绿线是北坡路。地图顶部有「全部建筑」和「游乐场」按钮，也可以直接点餐饮、商店、住宅旅宿、工坊、农牧、文化休闲或公共服务。选中的地点会在原图上亮起，点「全部」恢复完整列表。点图上的西口或东口就能走到门前。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
@@ -96,7 +96,7 @@
 
 白天，窗格的影子慢慢扫过木地板，碰到书架就断开了。入夜后，餐厅的吊灯照着桌面，旅店每张床头都留了一盏阅读灯。走进露珠农舍或河畔小屋，点房名旁的「关灯」就能看月光。点「开灯」能恢复照明。
 
-雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，搜「餐饮」，点店名就能走过去。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
+雪绒花奶酪锅在杉树小学正南方，门口挂着 FONDUE 招牌。这家店、东街的松果窑烤披萨、南岸的白帆海鲜烧烤各有两道招牌菜。按 M 打开地图，点「餐饮」，再点店名就能走过去。点吧台或餐台下单，食物会放进背包。找山雀旅店时，认准街角那块墨绿金边的 HOTEL 竖牌。
 
 镇上 54 栋建筑各有自己的陈设。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
@@ -118,7 +118,7 @@
 
 ## English
 
-Current version **0.10.8** · [Full changelog](../CHANGELOG.md)
+Current version **0.10.9** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager to see their name and a small heart with their friendship score at their feet. Move the pointer away to hide the label. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
@@ -191,9 +191,9 @@ Each character buys one item per day. Visitors offer one extra coin per star for
 
 Choose 问心愿 to hear a resident’s request before you agree. Preset topics, trades and outings work offline.
 
-Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 on the map to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
+Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Search for 公园 on the map to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. Pick 公园 for parks, 沙滩 for the beach or 游乐场 for minigames. Under 建筑分类, choose dining, shops, homes and lodging, workshops, farming, arts and leisure, or public services. Matching locations light up on the same map. Select 全部 to restore the full list. Riverside Avenue is orange and North Slope Road is green. Tap a spot to walk there, or search by name or category and pick a destination from the list.
+Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. The buttons at the top show all buildings (全部建筑), minigames (游乐场) or one of seven categories covering dining, shops, homes and lodging, workshops, farming, arts and leisure, and public services. Matching locations light up on the same map. Select 全部 to restore the full list. Riverside Avenue is orange and North Slope Road is green. Tap a spot to walk there, or search by name or category and pick a destination from the list.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
@@ -209,7 +209,7 @@ Follow the pink BAR sign just north of the fountain in Clock Tower Square. Insid
 
 By day, light from the windowpanes moves across the floor and breaks against bookshelves. After dark, pendants light the restaurant tables and each hotel bed has a reading lamp. In the farmhouse or riverside cottage, tap 关灯 beside the room name to see the moonlight. Tap 开灯 to turn the lamps back on.
 
-Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M, search for 餐饮 and select a restaurant to walk there. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
+Look for the FONDUE sign one block south of the school. Try cheese fondue there, wood-fired pizza in the east or grilled seafood on the south bank. Press M, tap 餐饮 and select a restaurant to walk there. Tap a counter to order. Each venue has two specialities, and your order goes into your bag. The inn has a vintage green and gold HOTEL sign.
 
 Each of the 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 

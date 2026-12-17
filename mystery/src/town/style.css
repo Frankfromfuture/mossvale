@@ -199,14 +199,18 @@ small,.meta{color:var(--muted);font-size:14px}
 .cartography .body{display:flex;flex-direction:column}
 .gazette{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(320px,1fr);align-items:center;gap:20px;min-height:0}
 .directory{display:flex;flex-direction:column;min-height:0;height:min(58dvh,440px);gap:10px}
-.directory .actions:first-child{flex:none;align-items:center;flex-wrap:nowrap;margin:0}
-.cartography .directory .actions button{flex:1 0 auto;white-space:nowrap;min-height:40px;padding:3px 5px}
-.directory [data-sticker]{width:25px}
-.map-search{display:flex;gap:8px;flex:none}
-.map-search :is(input,select){min-width:0;padding:8px 10px;height:42px;background:#fffefa;color:var(--deep);font:inherit;user-select:text;border:1px solid #b9c9dd;border-radius:11px}
-.map-search input{flex:1}
-.map-search select{cursor:pointer;color:var(--blue)}
-.map-search select:has(option:checked:not([value=""])){background:#e1eeff;border-color:var(--blue)}
+.cartography .actions.map-filters{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:10px 6px;flex:none;margin:0 0 15px}
+.cartography .actions.map-filters button{white-space:nowrap;min-width:0;min-height:40px;padding:3px 2px}
+.map-filters [data-sticker]{width:23px}
+.directory input{flex:none;width:100%;min-width:0;padding:8px 10px;height:42px;background:#fffefa;color:var(--deep);font:inherit;user-select:text;border:1px solid #b9c9dd;border-radius:11px}
+@media(max-width:940px){
+  .cartography .actions.map-filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(max-width:455px){
+  .cartography .actions.map-filters{grid-template-columns:.72fr repeat(4,minmax(0,1fr));column-gap:5px}
+  .cartography .actions.map-filters button{font-size:clamp(12px,3.8vw,14px);padding-inline:0}
+  .map-filters [data-sticker]{display:none}
+}
 .atlas{min-width:0}
 .terrain{position:relative;line-height:0}
 .terrain img{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:14px 14px 0 0}
@@ -306,7 +310,7 @@ small,.meta{color:var(--muted);font-size:14px}
   .gazette{display:flex;flex-direction:column;align-items:stretch}
   .atlas{align-self:center;width:min(100%,420px);flex:none}
   .destination{font-size:14px}
-  .directory{height:43dvh;min-height:169px}
+  .directory{height:43dvh;min-height:120px}
   .stops{padding-right:2px}
   .dialog:not(.residents) .grid{grid-template-columns:1fr}
   .grid .row{position:relative;align-items:flex-start;gap:6px;padding:7px}
