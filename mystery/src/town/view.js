@@ -29,7 +29,7 @@ import {washing,roof} from './laundry.js'
 import {TownBirds} from './birds.js'
 import {GardenWind,Ambient,lampReflection} from './ambient.js'
 import {outdoorTags,relative,attached} from './placement.js'
-import {cats} from './farm-cat.js'
+import {cats,catSize} from './farm-cat.js'
 import {StreetLamps,riversideLamps,lampStrength,shuttersOpen} from './street-lamps.js'
 import {X,Y,Z,TREE,blendPixel,SURFACE_STEP,streetTexture} from './raster.js'
 import {Daylight,fadeBetween} from './daylight.js'
@@ -611,7 +611,7 @@ export class View{
     this.playTargets.length=0
     if(!this.room&&!this.game)for(const cat of cats){
       if(Math.abs(cat.x-this.cx)<55&&Math.abs(cat.y-this.cy)<55)
-        this.playTargets.push({g:cat,...this.project(cat.x,cat.y,cat.nap?.26:.48),r:(cat.calico?7:6)*k})
+        this.playTargets.push({g:cat,...this.project(cat.x,cat.y,catSize*(cat.nap?.26:.48)),r:(cat.calico?7:6)*k})
     }
     for(const g of playSpots){
       if(g.roof||this.game?.game===g)continue

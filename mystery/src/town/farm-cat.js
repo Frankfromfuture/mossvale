@@ -1,6 +1,7 @@
 import {canWalk,closest,dist,mod,objects,roomAt,route} from './world.js'
 import {inFarm,farmEntry} from './highland.js'
 
+export const catSize=.78
 export const cats=objects.filter(o=>o.kind==='cat')
 const haunts=[[-5,-78],[-11,-81],[-4,-84],[2,-81],[5,-78],[2,-72],[-2,-67],[-7,-68],[8,-70],[-12,-75]]
 const safe=p=>inFarm(p.x,p.y)&&canWalk(p.x,p.y)&&!roomAt(p)

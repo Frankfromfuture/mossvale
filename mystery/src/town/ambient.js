@@ -9,7 +9,8 @@ import {gust} from './weather.js'
 import {DENSITY} from './frame.js'
 import {TREE,blendPixel} from './raster.js'
 
-import {cats} from './farm-cat.js'
+import {cats,catSize} from './farm-cat.js'
+import {tailor} from './tailor.js'
 const shadeTrees=trees.filter(o=>o.kind!=='cypress')
 const blossom=trees.filter(t=>t.kind==='blossom')
 const kiteRack=objects.find(o=>o.kind==='kite')
@@ -475,52 +476,72 @@ export class Ambient{
   }
 }
 
-// The back, face and tail keep the same markings when the cat curls up.
-const snow=color(0xfff8e9),silver=color(0xdce5ef),smoke=color(0x91a0b9),slate=color(0x55647d)
-const marmalade=color(0xef8931),charcoal=color(0x38343e),catEye=color(0x20222d),nose=color(0xe68787)
+// Contour bands wrap the coat around the body, including the far side.
+const ivory=0xfffaed,silver=0xdde6ee,smoke=0x9daebf,slate=0x586a80
+const ginger=0xee8a31,coal=0x373139,iris=0x192529,blush=0xe88885
+const saddle=(front,side)=>front<-.36?coal:side>.16&&front>.02?ginger:ivory
+const cap=(front,side)=>front>.75?ivory:side<0?coal:ginger
+const silverCap=front=>front>.56?silver:smoke
+const innerEar=front=>front>.48?blush:null
 function drawCat(view,t,cat){
-  const k=view.scale,c=cos(cat.yaw),s=sin(cat.yaw),round=cat.calico,nap=cat.nap
-  const x=(cat.x-view.cx)*k,y=(cat.y-view.cy)*k
-  const ball=(u,v,z,r,col)=>E.sphere(x+(c*u-s*v)*k,y+(s*u+c*v)*k,z*k,r*k,col)
-  const fur=round?snow:silver,back=round?charcoal:smoke,patch=round?marmalade:smoke
-  const step=cat.step*7,walking=cat.walking&&!nap
-  const bob=walking?.032*sin(2*step):.014*sin(t*2.7+cat.i)
-  const radius=round?.37:.25
-  E.castShadow(x,y,.21*k,round?.62*k:.48*k)
+  const k=view.scale*catSize,c=cos(cat.yaw),s=sin(cat.yaw),round=cat.calico,nap=cat.nap
+  const x=(cat.x-view.cx)*view.scale,y=(cat.y-view.cy)*view.scale
+  const form=tailor(x,y,0,k,1,c,s)
+  const dot=(u,v,z,r,paint)=>E.sphere(x+(c*u-s*v)*k,y+(s*u+c*v)*k,z*k,r*k,color(paint),'solid')
+  const coat=round?ivory:silver,back=round?saddle:smoke,head=round?cap:silverCap
+  const phase=cat.step*8.3,walk=cat.walking&&!nap,beat=t*2.3+cat.i
+  const lift=walk?.022*sin(2*phase):.012*sin(beat)
+  E.castShadow(x,y,.17*k,(round?.55:.46)*k)
   if(nap){
-    const r=radius+.07
-    ball(-.13,0,r-.055+bob,r,fur)
-    ball(-.19,-.08,r*1.58+bob,r*.65,back)
-    ball(-.24,.17,r*1.31+bob,r*.53,patch)
-    for(let i=0;i<=10;i++){
-      const a=i*.26
-      ball(-.07-(r+.038)*cos(a),(r+.022)*sin(a),.123,.098,
-        i>8?(round?snow:slate):round&&i>3?marmalade:back)
+    // The nose tucks behind the tail, with both front paws together.
+    const w=round?.39:.32
+    form(-.084,0,lift,[[.03,.27,w*.72],[.16,.43,w,coat],[.34,.39,w*.95,round?saddle:silver],
+      [round?.49:.44,.29,w*.72,back,-.04],[round?.57:.51,0,0,back,-.06]])
+    dot(.27,.21,.092,.09,ivory)
+    for(let i=0;i<=12;i++){
+      const a=i*.223
+      dot(-.076-.44*cos(a),w*sin(a),.098+.025*sin(a),.092-i*.003,
+        round?(i<5?coal:i<10?ginger:ivory):i<9?smoke:slate)
     }
   }else{
-    ball(-.16,0,.41+bob,radius,fur)
-    ball(.13,0,.43+bob,radius*.92,fur)
-    // Silver shading follows the spine. The calico has two unequal saddles.
-    ball(-.22,-.045,.41+radius*.42+bob,radius*.73,back)
-    ball(.13,round?.102:0,.45+radius*.43+bob,radius*.64,patch)
-    for(const d of [-1,1])for(const leg of [-1,1]){
-      const u=leg*.211,v=d*(round?.164:.116),phase=walking?d*leg:0
-      ball(u,v,.241+bob,round?.129:.096,round&&leg<0&&d>0?patch:fur)
-      ball(u+.038+.103*phase*sin(step),v,.106+.098*Math.max(0,phase*cos(step)),.099,snow)
+    const w=round?.312:.218
+    form(-.03,0,lift,[[round?.135:.23,.26,w*.52],[.31,.41,w*.94,ivory],
+      [.445,.466,w,coat],[.563,.425,w*.87,round?saddle:silver],
+      [round?.69:.634,.32,w*.56,back,-.048],[round?.738:.68,0,0,back,-.082]])
+    // Shoulder and haunch lead the lower leg. The planted paw stays flat.
+    for(const side of [-1,1])for(const leg of [-1,1]){
+      const p=phase+(side<0?PI:0)+(leg<0?PI*.76:0)
+      const reach=walk?.127*sin(p):0,rise=walk?.11*Math.max(0,cos(p)):0
+      const u=leg*.251,v=side*w*.62,r=round?.111:.091
+      dot(u+reach*.28,v,.322+lift,r*1.29,round&&leg<0&&side<0?coal:coat)
+      dot(u-leg*.03+reach*.61,v,.188+rise*.62,r,coat)
+      dot(u+.035+reach,v,.079+rise,r*.87,ivory)
     }
-    for(let i=0;i<9;i++)
-      ball(-.36-.28*sin(i*.27),.14*sin(t*2.1+i*.2),.39+.076*i,round?.093:.074,
-        round?(i<4?charcoal:i<7?marmalade:snow):(i<6?smoke:slate))
+    // A flexible upright tail curls forward at the tip and counterbalances the hips.
+    const sweep=.18*sin(walk?phase:beat*.64)
+    for(let i=0;i<=11;i++){
+      const q=i/11
+      dot(-.402-.266*sin(2.93*q),sweep*q+.145*q*q,.46+.52*q+.105*sin(PI*q)+lift,
+        (round?.087:.073)-.03*q,round?(i<4?coal:i<9?ginger:ivory):i<8?smoke:slate)
+    }
   }
-  const u=nap?.245:.39,v=nap?.083:0,z=(nap?.285:round?.59:.635)+bob,r=round?.312:.276
-  ball(u,v,z,r,fur)
+
+  const u=nap?.238:.403,v=nap?.08:0,z=(nap?.28:round?.586:.624)+lift
+  const w=round?.283:.253
+  form(u,v,z,[[-.201,.077,w*.4,null,.064],[-.125,.181,w*.84,ivory,.027],
+    [-.026,.231,w,coat],[.093,.213,w*.93,head],[.183,.147,w*.73,head,-.024],
+    [.212,0,0,head,-.044]])
+  const closed=nap||(beat%10)<.24
   for(const d of [-1,1]){
-    const ear=d<0?back:patch
-    ball(u-.028,v+d*r*.5,z+r*.52,r*.54,ear)
-    ball(u-.064,v+d*r*.67,z+r*.94,r*.27,ear)
-    ball(u+r*.79,v+d*r*.5,z+r*.17,nap?.034:.052,catEye)
-    if(nap)ball(u+r*.76,v+d*r*.63,z+r*.17,.033,catEye)
-    ball(u+r*.77,v+d*.07,z-.07,.095,snow)
+    // Wide bases and a tapered tip keep the ears legible at street zoom.
+    const ear=round?(d<0?coal:ginger):slate
+    const h=nap?.282:.353
+    form(u-.046,v+d*w*.6,z,[[.084,.109,.117],[.162,.088,.099,ear,0,d*.012],
+      [h,0,0,ear,-.051,d*.076]])
+    if(k>1.08)form(u+.043,v+d*w*.6,z,[[.145,.017,.062],[h-.054,0,0,innerEar,-.098,d*.061]])
+    dot(u+.201,v+d*w*.49,z+.022,closed?.026:.046,iris)
+    if(closed)dot(u+.183,v+d*w*.65,z+.026,.025,iris)
+    dot(u+.215,v+d*.057,z-.059,.076,ivory)
   }
-  ball(u+r*1.09,v,z-.027,.041,nose)
+  dot(u+.284,v,z-.043,.036,blush)
 }
