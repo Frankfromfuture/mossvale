@@ -53,7 +53,7 @@ export const careers={
   织工:['loom','织山纹披肩','wood','sash'],陶艺师:['kiln','给陶盘上釉','paint','bib'],
   牧场工:['dairy','给小羊添草料','sack','belt'],制种师:['nursery','分装菜种','flowers','bib'],
   矿工:['forge','分拣铜矿石','sack','belt','flat'],车夫:['station','运送行李','case','strap'],
-  裁缝:['cloth','裁剪蓝靛布','wood','sash'],糕点师:['oven','烤蜂蜜麦饼','loaf','bib','toque']
+  裁缝:['cloth','裁剪蓝靛布','linen','sash'],糕点师:['oven','烤蜂蜜麦饼','loaf','bib','toque']
 }
 // A favourite hangout, reason for visiting, and a corresponding wish.
 export const interests={
@@ -71,7 +71,7 @@ export const homes={
   bread:'麦穗面包房',books:'旧河图书馆',station:'东门车站',clinic:'白桦诊所',flower:'铃兰花铺',
   cafe:'桥头咖啡馆',shop:'三桥杂货店',beacon:'白石灯塔',fish:'鲈鱼食堂',boat:'小舟船坞',
   mill:'风车磨坊',stars:'北山天文台',wood:'榉木工坊',hall:'钟楼市政厅',post:'青鸟邮局',
-  nursery:'青穗种行',go:'松下棋社',studio:'云影画室',cloth:'蓝靛染坊',ranger:'北岭护林站'
+  nursery:'青穗种行',go:'松下棋社',studio:'云影画室',cloth:'蓝靛服装店',ranger:'北岭护林站'
 }
 export const residentHomes=Object.keys(homes).filter(id=>!guestHouses.includes(id))
 export const placesOfStay=Object.values(homes)
@@ -124,6 +124,8 @@ export function editDetails(p){
   if(p?.details)return {...p.details}
   return Object.fromEntries(Object.keys(detailLimits).map(k=>[k,Array.isArray(p?.[k])?p[k].join('、'):p?.[k]||'']))
 }
+// Older character sheets store the display name of the residence, not its lot ID.
+const residence=name=>name==='蓝靛染坊'?homes.cloth:name
 export function profile(raw){
   if(!raw||typeof raw.id!=='string'||!validName(raw.name))return null
   const resident=original(raw.id)
@@ -137,6 +139,7 @@ export function profile(raw){
   if(!resident&&typeof raw.errand==='string'&&Object.hasOwn(items,raw.errand))base.errand=raw.errand
   if(raw.details&&typeof raw.details==='object'&&!Array.isArray(raw.details)){
     const details=Object.fromEntries(Object.entries(detailLimits).map(([k,n])=>[k,clean(raw.details[k],n)]))
+    details.home=residence(details.home)
     if(resident&&!placesOfStay.includes(details.home))return null
     return {...base,details,...interpret(details)}
   }
@@ -144,7 +147,7 @@ export function profile(raw){
   const likes=choose(raw.likes,interests),traitsList=choose(raw.traits,traits)
   if(!likes.length||!traitsList.length)return null
   return {...base,tie:pick(raw.tie,Object.keys(ties)),job:pick(raw.job,Object.keys(careers)),traits:traitsList,
-    likes,clock:pick(raw.clock,clocks),home:pick(raw.home,placesOfStay)}
+    likes,clock:pick(raw.clock,clocks),home:pick(residence(raw.home),placesOfStay)}
 }
 export function townPerson(info){
   const base=original(info.id)

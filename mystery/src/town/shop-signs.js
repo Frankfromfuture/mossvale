@@ -110,10 +110,28 @@ function restaurant(A,b,y){
   mark.forEach((line,j)=>[...line].forEach((k,i)=>{if(k!=='.')dot(6+i,6+j,colours[k])}))
 }
 
+// Paired dress forms sit on the window ledges, clear of the centre door.
+function dressWindow(A,x,y,coat,skirt){
+  A.box(x,y,.57,1.93,.6,.13,0x634433)
+  A.round(x,y,.7,.29,.06,brass,8)
+  A.round(x,y,.76,.052,1.24,brass,8)
+  A.round(x,y,1,.51,.44,coat,10,.27)
+  A.round(x,y,1.44,.27,.38,skirt,10,.39)
+  A.round(x,y,1.82,.39,.12,skirt,10,.14)
+  A.round(x,y,1.94,.14,.13,cream,8)
+  A.round(x,y,1.41,.29,.08,brass,10)
+  for(const k of [-1,1]){
+    A.box(x+k*.41,y,1.58,.2,.32,.26,skirt)
+    A.line([x+k*.18,y+.19,1.94],[x,y+.4,1.73],cream,2)
+  }
+  for(let j=0;j<2;j++)A.box(x,y+.36,1.52+j*.12,.055,.06,.055,brass)
+}
 export function shopSign(A,b){
   if(b.id==='inn')return hotel(A,b)
   if(b.id==='cloth'){
     const x=b.x+b.w*.36,f=b.y+b.d/2
+    dressWindow(A,b.x-b.w*.29,f+.38,0x274575,0x527dae)
+    dressWindow(A,b.x+b.w*.29,f+.38,0xb43742,0xdf7153)
     A.box(x,f+.68,4.57,.13,1.45,.13,iron)
     A.line([x,f+.1,4.99],[x,f+1.17,4.57],brass,2)
     A.box(x,f+1.34,4.15,.1,.1,.45,brass)

@@ -278,15 +278,29 @@ function serviceDesk(m,p,id){
     }
     for(const x of [-2,2])m.box(x,-.71,1.2,.11,.13,.98,p.trim)
     m.box(0,-.66,2.17,4.36,.77,.13,cream)
-  }else if(id==='dye'){
-    for(const i of [-1,0,1]){
-      const x=i*1.39
-      m.round(x,0,.06,.58,1.01,p.wood,.68)
-      for(const z of [.24,.94])m.round(x,0,z,.67,.083,iron)
-      m.round(x,0,1.08,.58,.04,[0x202556,0x334488,0x4088b8][i+1])
-      m.line(x,0,1.13,x+.18,-.23,1.98,tint(p.wood,1.7),3)
-      m.box(x,.66,.3,.54,.11,.88,i===0?cream:p.accent)
+  }else if(id==='tailor'){
+    base(m,p,'counter')
+    // A cast-iron sewing machine with a brass wheel and a length of indigo under the foot.
+    m.box(-.45,0,z,2.06,.94,.12,deep)
+    m.box(-1,.27,z+.12,.86,1.42,.04,p.cloth)
+    m.box(-1,1,z-.55,.86,.06,.71,p.cloth)
+    m.box(-1,1.04,z-.48,.86,.025,.058,cream)
+    m.box(.17,0,z+.12,.51,.62,.86,iron)
+    m.box(-.49,0,z+.83,1.78,.59,.36,deep)
+    m.box(-.49,.31,z+.92,1.56,.03,.05,brass)
+    m.box(-1.09,0,z+.56,.4,.49,.33,iron)
+    m.line(-1.09,0,z+.17,-1.09,0,z+.61,brass,2)
+    m.box(-1.09,0,z+.16,.1,.32,.05,cream)
+    for(let k=0;k<12;k++){
+      const t=k*Math.PI/6,r=.39
+      m.line(.51,r*Math.cos(t),z+.9+r*Math.sin(t),.51,r*Math.cos(t+Math.PI/6),z+.9+r*Math.sin(t+Math.PI/6),brass,3)
+      if(k%3===0)m.line(.51,0,z+.9,.51,r*Math.cos(t),z+.9+r*Math.sin(t),iron,2)
     }
+    for(const [x,y,h,c] of [[-.26,0,1.19,0xc74437],[1.2,-.49,0,cream],[1.76,-.49,0,p.trim]]){
+      m.round(x,y,z+h,.18,.42,c)
+      for(const end of [0,.4])m.round(x,y,z+h+end,.23,.054,brass)
+    }
+    for(let j=0;j<3;j++)m.box(1.43,.4,z+j*.15,1.22,.82,.14,[p.cloth,cream,0xb74435][j])
   }else if(id==='planes'){
     base(m,p,'open')
     for(let j=-1;j<=1;j++)m.box(0,j*.58,z,4.26,.53,.13,tint(p.wood,1.62+j*.19))

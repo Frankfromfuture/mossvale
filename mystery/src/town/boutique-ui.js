@@ -1,4 +1,4 @@
-import {bands,garments,tryOn,wear} from './boutique.js'
+import {bands,garments,tryOn,wear,inBoutique} from './boutique.js'
 import {wardrobe,dyes} from './player.js'
 import {garmentIcon,swatch} from './garment-art.js'
 import {turntable,fittingMirror,playerBadge} from './hero-view.js'
@@ -17,11 +17,14 @@ const rack=garments.filter(g=>g.price).sort((a,b)=>a.price-b.price)
 
 export function openBoutique(ui,closet=false){
   const {life,s,app}=ui
+  const shopping=!closet&&inBoutique(life)
+  closet=!shopping
   const owned=g=>Object.hasOwn(s.closet,g.key)
   const view={turn:0}
   let group='coat',band=0,chosen,color
-  const html='<div class="boutique-head"><div class="setting-tabs">'+tabs('mode',{buy:'服装店',own:'我的衣橱'})+
-    '</div><span class="shop-cash">'+icon('coin')+'<b></b></span></div>'+
+  const header=shopping?'<div class="setting-tabs">'+tabs('mode',{buy:'试衣间',own:'我的衣橱'})+
+    '</div><span class="shop-cash">'+icon('coin')+'<b></b></span>':'已拥有 '+garments.filter(g=>!g.remove&&owned(g)).length+' 件衣物'
+  const html='<div class="boutique-head">'+header+'</div>'+
     '<div class="boutique-floor"><div class="boutique-mirror">'+turntable+
       '<div class="fitting-label"><small></small><strong></strong><label><i></i>衣色<select aria-label="衣色">'+palette+'</select></label></div></div>'+
     '<div class="boutique-shelf"><div class="rack-tools"><div>'+tabs('rail',groups)+'</div>'+
@@ -43,7 +46,7 @@ export function openBoutique(ui,closet=false){
       const price=chosen&&!owned(chosen)?chosen.price:0
       const missing=price-s.wallet
       pressed('product',chosen?.key)
-      find('.shop-cash b').textContent=s.wallet+' 铜币'
+      if(shopping)find('.shop-cash b').textContent=s.wallet+' 铜币'
       find('.fitting-label small').textContent=chosen?(chosen.band?bands[chosen.band]+' · ':'')+
         (active?current(chosen):owned(chosen)?'已拥有':'试穿中'):'当前穿搭'
       find('.fitting-label strong').textContent=chosen?.name||'暂无款式'
@@ -97,5 +100,5 @@ export function openBoutique(ui,closet=false){
     }
     stock()
   }
-  ui.push(()=>({title:'蓝靛服装店',kind:'boutique',badge:'shirt',html,ready}))
+  ui.push(()=>({title:shopping?life.room.house.name:'我的衣橱',kind:'boutique',badge:'shirt',html,ready}))
 }

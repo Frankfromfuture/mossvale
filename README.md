@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.10.7** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.8** · [完整更新记录](CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。把鼠标停在村民身上，脚边会显示名字和一颗小红心，红心旁的数字是好感度，移开鼠标就会收起。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
-蓝靛服装店开在染坊一楼。点地图里的「蓝靛服装店」走到衣架前，也可以从「我」直接进店。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
+北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走到店内柜台。想买新衣服，可以在一楼点柜台、成衣架，或找温棠选「挑衣服」。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
 点钱包或按 B 打开背包。62 种物品各有一张插图，种袋上印着成熟的作物。点星号放进「常用」，也可以按名字搜索，按数量或货值排序。装车前选好件数，明早收到的铜币会显示在按钮上。
 
@@ -21,7 +21,7 @@
 
 在 1× 和 2× 下，室内和街道都按屏幕的实际像素绘制。沿桥走动或拖动画面时，桥栏和路沿的细线保持原来的粗细，屏幕边缘新露出的街景也和画面中央一样亮。看杉树小学黑板上的粉笔线和窗户上的细框，放大后线条依然匀整。阳光会沿着地板移动，炉火和霓虹也会照亮附近的家具。
 
-走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛染坊门口能看到三口深浅不同的染缸。楼上是街坊的家，书桌上有人摊着画纸，有人放着刚采的叶子。
+走进杉树小学，讲台后面的绿黑板上画着三角形和圆。去北山天文台看星图，地板上镶着一枚罗盘。东门车站的售票窗旁有发车时刻表，蓝靛服装店的蓝白雨篷下摆着两件样衣，柜台上有一架缝纫机。楼上是街坊的家，书桌上有人摊着画纸，有人放着刚采的叶子。
 
 在「游戏设置 → 测试模式」输入密码，点选建筑、家具或景观。点「移动」后再点新位置，每次旋转 90°。删除前需要确认，点「撤销」可退回上一步。布局保存在当前浏览器，刷新后重新上锁。
 
@@ -211,11 +211,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.10.7** · [Full changelog](CHANGELOG.md)
+Current version **0.10.8** · [Full changelog](CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager to see their name and a small heart with their friendship score at their feet. Move the pointer away to hide the label. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
-Select 蓝靛服装店 on the map to walk to the clothes rail on the ground floor of the dye works, or open the shop from 我. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
+Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Select it under 商店 on the map or choose 我 → 去服装店 to walk to the counter. Buy clothes on the ground floor by selecting the counter, the rail or 挑衣服 when talking to the tailor. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
 Click the purse or press B to open your backpack. Each of the 62 items has its own illustration. Seed packets show the crop they grow. Star your favourites, search by name or sort by quantity or shipment value. Choose how many to ship to see what you’ll earn the next morning.
 
@@ -223,7 +223,7 @@ At 0.5×, characters and streets both appear half as large.
 
 At 1× and 2×, rooms and streets render directly to the screen’s pixel grid. Bridge rails and street edges keep their line widths as you walk or pan. Newly visible strips at the screen edges use the same daylight as the rest of the scene. Look for the fine chalk lines and window frames at the school. Sunlight moves across the floor, while firelight and neon play over nearby furniture.
 
-A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and three vats of indigo at the dye works. Upstairs, residents leave sketches and fresh leaves on their desks.
+A triangle and a circle mark the school chalkboard. Up at the observatory, a compass rose sits below the star chart. Look for the departures board above the station ticket window and two dress forms under the clothing shop’s awning and a sewing machine on the counter. Upstairs, residents leave sketches and fresh leaves on their desks.
 
 Open Game settings → Test mode and enter the passcode. Select a building, furnishing or landscape item. Choose Move and tap a destination, rotate in 90° steps, or confirm deletion. Undo reverses the last edit. Your layout stays in this browser and editing locks again on reload.
 

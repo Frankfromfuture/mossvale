@@ -1,6 +1,7 @@
 import {validName} from '../../shared/town-special.mjs'
 import {defaultPlayerName,playerProfile,traveller} from './player.js'
 import {playerBadge,turntable,fittingMirror} from './hero-view.js'
+import {byId} from './world.js'
 import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
 import {capacity,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
@@ -63,7 +64,7 @@ export function playerScreen(ui){
       field('age','年龄',Array.from({length:110},(_,i)=>i+1+' 岁'),draft.age,1)+'</div>'+
       '<div hidden data-name-error role="alert">名字写 1 到 12 个字，可用汉字、字母或数字。</div>'+
       '<div class="my-wardrobe">'+ui.btn(icon('shirt')+'我的衣橱',()=>openBoutique(ui,true))+
-      ui.btn(icon('bag')+'服装店',()=>openBoutique(ui))+'</div></div></div>'+
+      ui.btn(icon('map')+'去服装店',()=>ui.app.go(byId.cloth,true))+'</div></div></div>'+
       '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary')+'</div>'
   }
   function ready(root){

@@ -7,7 +7,7 @@ const places={
   mill:'风车磨坊',school:'杉树小学',inn:'山雀旅店',stars:'北山天文台',wood:'榉木工坊',
   bread:'麦穗面包房',hall:'钟楼市政厅',post:'青鸟邮局',clinic:'白桦诊所',bee:'蜂蜜小院',
   flower:'铃兰花铺',cafe:'桥头咖啡馆',books:'旧河图书馆',shop:'三桥杂货店',station:'东门车站',
-  beacon:'白石灯塔',fish:'鲈鱼食堂',bath:'暖泉浴场',boat:'小舟船坞',home:'河畔小屋'
+  beacon:'白石灯塔',fish:'鲈鱼食堂',bath:'暖泉浴场',boat:'小舟船坞',home:'河畔小屋',cloth:homes.cloth
 }
 export const cast=new Map(residents.map(p=>[p.id,{...p,...voices[p.name],workplace:places[p.work],visitPlace:places[p.visit]}]))
 const visitors=new Map(dayVisitors.map(p=>[p.id,p]))
@@ -43,7 +43,7 @@ const motives={
   夏青:'窗边的铃兰该浇了',乔木:'想给冰咖啡试一种新甜味',
   苏页:'孩子们最近总来问怎样找到北斗',钱多:'想拿本地麦粒做个样，下回进货好比较大小',
   老路:'昨天喊站名喊哑了嗓子，想润润喉',南星:'换班后想捧着一碗热汤暖身子',
-  鱼伯:'食堂客人多，厨房还缺一条主料',温棠:'打算试一池带清凉香气的新浴汤',
+  鱼伯:'食堂客人多，厨房还缺一条主料',温棠:'想给新裙子缝个带清凉香气的香包',
   阿汀:'妹妹快过生日，想送她一条手掌大的小船',果果:'想尝尝今年头一锅果酱的酸甜',
   冬仔:'想自己做个小挂件挂到滑板上',七月:'画到收笔时想歇十分钟喝一杯',
   莫笛:'排练容易错过饭点，想留点能随身带的吃食',周圆:'陪孩子们打球出了汗，想吃点脆甜的解渴'

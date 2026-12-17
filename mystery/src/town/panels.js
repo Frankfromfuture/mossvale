@@ -1,10 +1,12 @@
+import {openBoutique} from './boutique-ui.js'
+import {inBoutique} from './boutique.js'
 import {openBag} from './backpack.js'
 import {guestThought} from './caravans.js'
 import {menus} from './dining.js'
 import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
-import {byId,objects,houses,rooms,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
+import {byId,objects,houses,roomAt,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
 import {remember,greeting} from './company.js'
@@ -27,9 +29,9 @@ const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',s
 const provider=k=>objects.find(o=>o.kind===source[k])||byId[source[k]]||byId[Object.keys(goodsAt).find(a=>goodsAt[a].includes(k))]||byId[Object.keys(recipes).find(a=>recipes[a][1]===k)]
 const buildingGroups={
   餐饮:['cafe','fish','tea','bread','ice','oven','canteen',...Object.keys(menus)],
-  商店:['flower','shop','herbal','sails','shellshop'],
+  商店:['flower','shop','cloth','herbal','sails','shellshop'],
   住宅旅宿:['home','inn','lodge','farmstead'],
-  工坊:['mill','wood','sugar','print','cloth','kiln','nets','jamhouse','forge','sawyer','loom'],
+  工坊:['mill','wood','sugar','print','kiln','nets','jamhouse','forge','sawyer','loom'],
   农牧:['bee','seedhouse','nursery','dairy','fieldlab'],
   文化休闲:['stars','books','bath','chimes','studio','go','lens','almanac','luthier'],
   公共服务:['school','hall','post','clinic','station','beacon','boat','ranger','fairhall']
@@ -179,11 +181,10 @@ export class Panels{
   map(initial=''){
     this.push(()=>{
       const transport=o=>o.kind==='stop'||o.kind==='ferry'
-      const boutique=rooms[byId.cloth.i].fixtures[1]
       const buildings=houses.filter(o=>!o.removed)
       // One stop per destination. Keep all its search terms, but draw the most specific symbol.
       const groups={
-        建筑:[...buildings,boutique],
+        建筑:buildings,
         街边:objects.filter(o=>!transport(o)),
         交通:[...junctions,...objects.filter(transport)],
         聚会:[parkGate,windPark,...gatherings,koi],
@@ -201,7 +202,7 @@ export class Panels{
       }
       for(const stop of stops.values()){
         const o=stop.place
-        if(stop.tags.includes('建筑'))stop.building=o===boutique?'商店':buildingType.get(o.id)
+        if(stop.tags.includes('建筑'))stop.building=buildingType.get(o.id)
         if(stop.tags.includes('聚会')||['duck','kite','picnic'].includes(o.kind))stop.outing='公园'
         if(['beach','shells','castle','parasol'].includes(o.kind))stop.outing='沙滩'
         if(o.type==='game')stop.outing='游乐场'
@@ -209,7 +210,7 @@ export class Panels{
       const sorted=[...stops.values()].sort((a,b)=>a.distance-b.distance)
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const detail=(o,group)=>{
-        if(o===boutique)return '蓝靛染坊 · 一楼'
+        if(o===byId.cloth)return district(o)+' · 一楼裁缝柜台'
         if(o.type==='game')return o.district||o.fixture.name
         if(o.kind==='beach')return '沿潮线捡贝壳，去沙滩打球'
         if(o.type==='junction')return o.street
@@ -223,10 +224,10 @@ export class Panels{
       }
       const rows=sorted.map(({place:o,tags,distance,building})=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const picture=o===boutique?'shirt':o.type==='game'?gameArt[o.i]:placeArt(o)
+        const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
         const sub=(building?building+' · ':'')+detail(o,tags.at(-1))
         const best=o.type==='game'?this.s.records[o.id]:null
-        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o),icon(picture))
+        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o,o===byId.cloth),icon(picture))
         if(o.type!=='game'||!o.district)return row
         return '<div class="venue">'+row+'<a href="https://pixelplays.games/'+o.id+'/" target="_blank" rel="noopener noreferrer" aria-label="'+o.name+'原作，打开 Pixel Plays">原作 ↗</a></div>'
       }).join('')
@@ -387,7 +388,9 @@ export class Panels{
       if(page==='more')return (p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
-      return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
+      const tailor=p.work==='cloth'&&inBoutique(life)&&p.level===0&&roomAt(p)===life.room
+      return (tailor?button(icon('shirt')+'挑衣服',()=>openBoutique(this),'strong'):'')+
+        button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
         button(actionIcon('cash')+'销售',sell,'talk-main')+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main')+
         button('送礼',offerGift)+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }

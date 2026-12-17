@@ -108,7 +108,7 @@ const addresses={
   lodge:     ['chalet', -9, .55,'wf##b','keys','bed','as'],
   sugar:     ['pastry',  4,-.76,'dwf##','syrup','range','cp'],
   print:     ['atelier',-3,-.06,'r###b','prints','blocks','tc'],
-  cloth:     ['garden',  5, .52,'###ws','dye','cloth','bp'],
+  cloth:     ['garden',  5, .52,'###ws','tailor','cloth','bp'],
   kiln:      ['atelier',-7,-.74,'swf##','clay','oven','sc'],
   herbal:    ['garden', 15,-.26,'o###s','herbs','herbs','pt'],
   chimes:    ['salon',   9, .13,'##wtb','chimes','bells','ab'],

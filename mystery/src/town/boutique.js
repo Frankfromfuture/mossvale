@@ -39,12 +39,13 @@ export function tryOn(player,item,color){
   if(item.slot==='coat')outfit.color=validColor(color)?color:item.color
   return {...player,outfit}
 }
+export const inBoutique=life=>life.room?.house.id==='cloth'&&life.hero.level===0
 export function wear(life,key,color){
   const {s}=life,item=products.get(key)
   if(!item)return
   const price=Object.hasOwn(s.closet,key)?0:item.price
   const next=tryOn(s.player,item,color)
-  if(price&&!life.change({},{},-price))return
+  if(price&&(!inBoutique(life)||!life.change({},{},-price)))return
   s.closet[key]=item.slot==='coat'?next.outfit.color:true
   s.player=next
   Object.assign(life.hero,traveller(next))

@@ -54,8 +54,6 @@ export class TownUI extends Panels{
       if(id==='loom'||id==='oven'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
       if(id==='home')a+=this.btn('布置小屋',()=>slow.decorate(),'strong')+this.btn('请朋友做客',()=>slow.choose('home'))+this.btn('煮杯茶',()=>slow.start('tea'))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
-      if(id==='cloth')a+=this.btn(icon('shirt')+'逛服装店',()=>openBoutique(this),'strong')+
-        this.btn('歇一会儿',()=>{life.time(30);this.close();this.app.toast('歇到了 '+clock(s.minutes))})
       if(id==='wood')a+=this.btn('给小屋挑张桌子',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
       if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'))
@@ -103,7 +101,7 @@ export class TownUI extends Panels{
         case 'boat':a+=this.travel(b,ferry);break
         case 'hall':a+=this.btn('看委托',()=>this.jobs(),'strong')+this.btn('查看预报',()=>this.weather());break
         case 'post':a+=this.once('mail','整理投递袋',()=>{life.add('paper');life.time(20);s.wallet+=4;return '信件分好了。'+life.people[7].name+'送你一张明信片和 4 枚铜币。'});break
-        case 'bath':a+=this.once('bath','泡一会儿温泉',()=>{life.time(60);life.add('teaLeaf');return '泡完温泉，温棠递来一杯薄荷茶。'});break
+        case 'bath':a+=this.once('bath','泡一会儿温泉',()=>{life.time(60);life.add('teaLeaf');return '泡完温泉，窗边的茶壶里还温着薄荷茶。'});break
         case 'cafe':a+=this.once('cafe','在吧台帮工',()=>{s.wallet+=6;life.time(45);return '洗好一摞咖啡杯，挣了 6 枚铜币。'});break
         case 'beacon':
           a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')})
@@ -157,7 +155,7 @@ export class TownUI extends Panels{
       }
       return
     }
-    if(id==='cloth'&&spot.i===1)return openBoutique(this)
+    if(id==='cloth'&&(spot.i===0||spot.i===1))return openBoutique(this)
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0||b.menu&&spot.i===1){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])
