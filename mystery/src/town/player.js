@@ -7,6 +7,7 @@ import {mix} from './raster.js'
 export const dyes=[...colors,0xed4c29]
 export const footwear=[0xffefd3,0x303249,0xac542f,0x2a8b80,0xde4655,0xf6b735]
 export const wardrobe={...options,coat:[...options.coat,'旅行装'],color:[...options.color,'朱红'],shoes:['鞋履','米白布鞋','墨蓝布鞋','栗色皮鞋','松石球鞋','莓红皮鞋','金穗礼鞋']}
+export const defaultPlayerName='Frankie'
 const defaults={cut:0,hair:1,skin:1,hat:1,specs:0,beard:0,mood:0,build:1,coat:11,color:12,shoes:0}
 export function playerProfile(raw){
   const outfit={...defaults}
@@ -14,7 +15,11 @@ export function playerProfile(raw){
     const i=raw?.outfit?.[key]
     if(Number.isInteger(i)&&i>=0&&i<wardrobe[key].length-1)outfit[key]=i
   }
-  return {name:validName(raw?.name)?raw.name.trim():'旅人',gender:raw?.gender==='女'?'女':'男',
+  // Older saves wrote the placeholder as a name. An explicit rename wins, even to 旅人.
+  const nameSet=raw?.nameSet===true
+  const saved=validName(raw?.name)?raw.name.trim():''
+  const name=saved&&(saved!=='旅人'||nameSet)?saved:defaultPlayerName
+  return {name,nameSet,gender:raw?.gender==='女'?'女':'男',
     age:Number.isInteger(raw?.age)&&raw.age>=1&&raw.age<=110?raw.age:22,outfit}
 }
 export function traveller({name,age,gender,outfit:a}){

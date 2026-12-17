@@ -1,5 +1,5 @@
 import {validName} from '../../shared/town-special.mjs'
-import {playerProfile,traveller} from './player.js'
+import {defaultPlayerName,playerProfile,traveller} from './player.js'
 import {playerBadge,turntable,fittingMirror} from './hero-view.js'
 import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
@@ -50,7 +50,7 @@ export function playerScreen(ui){
       ui.layer.querySelector('#my-name').focus()
       return
     }
-    s.player=playerProfile({...draft,outfit:s.player.outfit})
+    s.player=playerProfile({...draft,nameSet:true,outfit:s.player.outfit})
     Object.assign(life.hero,traveller(s.player))
     playerBadge(life.hero)
     ui.close();app.render()
@@ -71,7 +71,7 @@ export function playerScreen(ui){
     draft.outfit=s.player.outfit
     const name=root.querySelector('#my-name')
     const show=fittingMirror(root,view)
-    const caption=()=>{root.querySelector('#my-display').textContent=draft.name.trim()||'旅人'}
+    const caption=()=>{root.querySelector('#my-display').textContent=draft.name.trim()||defaultPlayerName}
     const update=()=>show(draft)
     name.value=draft.name
     name.oninput=()=>{

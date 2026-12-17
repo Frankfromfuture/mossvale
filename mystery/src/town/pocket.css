@@ -27,6 +27,13 @@
 #indoors.wood,#camera-bar.wood{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
 #hover,#toast{font-size:14px}
+#hover.resident-ground{
+  display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:2px 4px;
+  background:none;box-shadow:none;clip-path:none;color:#fffdf1;font:700 13px/1.25 var(--ui);
+  -webkit-text-stroke:3px #211c2c;paint-order:stroke fill;text-shadow:0 2px 2px #17142599
+}
+#hover.resident-ground small{display:flex;align-items:center;gap:3px;font-size:12px;color:#ffecb3}
+#hover.resident-ground .px{width:14px;height:14px;filter:drop-shadow(0 1px 1px #1e162a)}
 
 /* Leave the streets draggable between controls. Only the buttons intercept taps. */
 #town-hud{

@@ -1,8 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.10.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.10.5** · [完整版本记录](../CHANGELOG.md)
 
-点「我」改名字、性别和年龄。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
+主角默认叫 Frankie。点「我」可以改名字、性别和年龄。把鼠标停在村民身上，脚边会显示名字和一颗小红心，红心旁的数字是好感度，移开鼠标就会收起。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
 蓝靛服装店开在染坊一楼。点地图里的「蓝靛服装店」走到衣架前，也可以从「我」直接进店。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
@@ -118,9 +118,9 @@
 
 ## English
 
-Current version **0.10.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.10.5** · [Full changelog](../CHANGELOG.md)
 
-Open 我 to edit your name, gender and age. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
+Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager to see their name and a small heart with their friendship score at their feet. Move the pointer away to hide the label. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
 Select 蓝靛服装店 on the map to walk to the clothes rail on the ground floor of the dye works, or open the shop from 我. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 

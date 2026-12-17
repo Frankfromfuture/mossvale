@@ -118,7 +118,9 @@ function showHover(hit){
   view.pointed=hit?.type?hit:null
   const label=$('hover')
   label.hidden=!view.pointed
-  if(view.pointed)label.textContent=hit.name+(hit.type==='person'&&hit.job?' · '+hit.job:'')
+  const resident=hit?.type==='person'
+  label.classList.toggle('resident-ground',resident)
+  if(view.pointed&&!resident)label.textContent=hit.name
 }
 function preview(person,pos){
   if(person&&person===view.preview?.person)return
