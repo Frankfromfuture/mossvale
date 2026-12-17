@@ -61,7 +61,7 @@ export class Atlas{
     return '<div class="atlas"><div class="terrain" role="group" aria-label="青苔镇鸟瞰图，白圈标出建筑，橙线是滨河大道，绿线是北坡路">'+
       '<img src="'+this.image+'" draggable="false" alt="">'+
       '<svg aria-hidden="true" viewBox="0 0 408 236" stroke-linecap="round">'+markers(this.art,stops)+this.guide+'</svg>'+
-      stars.map(p=>'<span class="resident-pin" title="'+p.name+'" style="'+coords(point(this.art,p))+'">'+icon('star')+'</span>').join('')+
+      stars.map(p=>'<span class="resident-pin" title="'+p.name+'" style="'+coords(point(this.art,p))+'">'+icon('residentStar')+'</span>').join('')+
       sign+'<span class="you" title="当前位置" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
       '<span class="pin" hidden>'+icon('pin')+'</span></div></div>'
   }

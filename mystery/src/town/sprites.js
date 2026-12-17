@@ -111,6 +111,8 @@ const symbols={meal:'pie',suite:'bed',
   spring:'water',box:'paper',bench:'wood',well:'water',hydrant:'fire',bin:'leaf',pier:'fish',plot:'wheat',stall:'apple',stop:'pin',gate:'pin',bell:'lamp',rack:'wood',wild:'flower',pump:'water',ferry:'toy',shells:'shell',castle:'house',parasol:'beach',duck:'park',picnic:'bread',kite:'games'
 }
 export const placeArt=b=>b.kind==='board'?'jobs':symbols[b.kind||b.id]||b.kind||b.id
+// The inventory key "star" is a folded star chart, not a resident marker.
+tile.residentStar=tile.star
 export const icon=key=>itemArt[key]||svg(tile[key]||tile.house)
 export const weatherIcon=(i,night=false)=>i===0&&night?'moon':skyTypes[i]||'sun'
 

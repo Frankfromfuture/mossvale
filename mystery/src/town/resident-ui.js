@@ -174,7 +174,7 @@ export class ResidentUI{
       ui.show(stored?'':'存储已满，本次标星仅在当前页面保留。')
       ui.layer.querySelector('.body').scrollTop=scroll
       ui.layer.querySelector('[data-star="'+p.id+'"]')?.focus({preventScroll:true})
-    })+' data-star="'+p.id+'">'+icon('star')+'</button>'
+    })+' data-star="'+p.id+'">'+icon('residentStar')+'</button>'
   }
   listen(conversation,joined=false){
     const {ui,life}=this,{p,q,options}=conversation
@@ -249,7 +249,7 @@ export class ResidentUI{
         }
         return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+
           '" title="'+escape(p.name+' · '+subtitle+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
-          '<span class="portrait-window">'+windowArt+face(p)+(star?icon('star'):'')+'</span>'+
+          '<span class="portrait-window">'+windowArt+face(p)+(star?icon('residentStar'):'')+'</span>'+
           '<span class="portrait-name">'+escape(p.name)+'</span><small class="resident-job">'+escape(subtitle)+'</small></button>'
       }).join('')+'</div>'
     }
@@ -411,7 +411,7 @@ export class ResidentUI{
       }
       if(tab===3)connectReader(root,sample,d)
     }
-    ui.push(()=>({title:'编辑人物',badge:'star',kind:'guest-editor',ready,
+    ui.push(()=>({title:'编辑人物',badge:'residentStar',kind:'guest-editor',ready,
       html:banner(d,display())+'<div class="guest-tabs">'+names.map((name,i)=>ui.btn(name,()=>go(i),tab===i?'chosen':'')).join('')+'</div>'+
         '<div class="guest-questions">'+[()=>identity(d),()=>daily(d,existing.kin,life.availableHomes(existing).map(id=>homes[id])),wardrobe,()=>voicePage(d,sample)][tab]()+'</div>'+
         '<div class="guest-warning" role="alert" hidden></div><div class="actions guest-steps">'+
