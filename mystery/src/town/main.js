@@ -238,9 +238,8 @@ function go(b,direct=false,invitation){
   // catches up. A fresh drag can still take over the camera at any point.
   view.followAt=direct&&b.type&&!view.follow?(b.door||b):null
   if(b.type&&!view.followAt)view.follow=true
-  // A street tap takes the walker through the door to the first service
-  // point. Map directions still stop at the entrance.
-  const first=direct&&b.type==='house'?rooms[b.i].fixtures[0]:null
+  // Stop inside the boutique so the player can choose the rack in the room.
+  const first=direct&&b.type==='house'&&b!==byId.cloth?rooms[b.i].fixtures[0]:null
   life.visit(first?.removed?rooms[b.i].entry:first||b)
   if(invitation)requestOnArrival={person:b,invitation}
   if(b.type&&!b.steps&&life.hero.path.length>8)toast('前往 '+b.name)

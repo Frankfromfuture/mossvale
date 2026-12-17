@@ -156,7 +156,10 @@ export class TownUI extends Panels{
       }
       return
     }
-    if(id==='cloth'&&(spot.i===0||spot.i===1))return openBoutique(this)
+    if(id==='cloth'){
+      if(spot.i===1)return openBoutique(this)
+      if(spot.i===0)return this.app.toast('想试衣服，点左边的成衣架。')
+    }
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0||b.menu&&spot.i===1){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])

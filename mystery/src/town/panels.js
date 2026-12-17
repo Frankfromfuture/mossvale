@@ -1,12 +1,10 @@
-import {openBoutique} from './boutique-ui.js'
-import {inBoutique} from './boutique.js'
 import {openBag} from './backpack.js'
 import {guestThought} from './caravans.js'
 import {menus} from './dining.js'
 import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
-import {byId,objects,houses,roomAt,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
+import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
 import {remember,greeting} from './company.js'
@@ -214,7 +212,7 @@ export class Panels{
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
       const detail=(o,group)=>{
         if(o.kind==='cat')return '露珠农庄 · '+o.breed+(o.nap?' · 睡觉中':'')
-        if(o===byId.cloth)return district(o)+' · 一楼裁缝柜台'
+        if(o===byId.cloth)return district(o)+' · 一楼成衣架'
         if(o.type==='game')return o.district||o.fixture.name
         if(o.kind==='beach')return '沿潮线捡贝壳，去沙滩打球'
         if(o.type==='junction')return o.street
@@ -231,7 +229,7 @@ export class Panels{
         const picture=o.type==='house'?buildingIcon(o.id):icon(o.type==='game'?gameArt[o.i]:placeArt(o))
         const sub=(building?building+' · ':'')+detail(o,tags.at(-1))
         const best=o.type==='game'?this.s.records[o.id]:null
-        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o,o===byId.cloth),picture)
+        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o),picture)
         if(o.type!=='game'||!o.district)return row
         return '<div class="venue">'+row+'<a href="https://pixelplays.games/'+o.id+'/" target="_blank" rel="noopener noreferrer" aria-label="'+o.name+'原作，打开 Pixel Plays">原作 ↗</a></div>'
       }).join('')
@@ -393,9 +391,7 @@ export class Panels{
       if(page==='more')return (p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去民宿喝茶',()=>invite({act:'home',goal:byId.home}))+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
-      const tailor=p.work==='cloth'&&inBoutique(life)&&p.level===0&&roomAt(p)===life.room
-      return (tailor?button(icon('shirt')+'挑衣服',()=>openBoutique(this),'strong'):'')+
-        button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
+      return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
         button(actionIcon('cash')+'销售',sell,'talk-main')+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main')+
         button('送礼',offerGift)+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }

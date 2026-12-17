@@ -7,7 +7,10 @@ const type={
   F:[31,16,16,30,16,16,16],G:[14,17,16,23,17,17,14],H:[17,17,17,31,17,17,17],
   I:[31,4,4,4,4,4,31],L:[16,16,16,16,16,16,31],N:[17,25,25,21,19,19,17],
   O:[14,17,17,17,17,17,14],P:[30,17,17,30,16,16,16],R:[30,17,17,30,20,18,17],
-  T:[31,4,4,4,4,4,4],U:[17,17,17,17,17,17,14],Z:[31,1,2,4,8,16,31]
+  T:[31,4,4,4,4,4,4],U:[17,17,17,17,17,17,14],Z:[31,1,2,4,8,16,31],
+  b:[16,16,30,17,17,17,30],o:[0,0,14,17,17,17,14],u:[0,0,17,17,17,19,13],
+  t:[0,8,30,8,8,8,6],i:[8,0,24,8,8,8,28],q:[0,0,15,17,17,17,15,1,1],
+  e:[0,0,14,17,31,16,14]
 }
 function letter(dot,x,y,ch,c){
   type[ch].forEach((bits,j)=>{
@@ -129,15 +132,16 @@ function dressWindow(A,x,y,coat,skirt){
 export function shopSign(A,b){
   if(b.id==='inn')return hotel(A,b)
   if(b.id==='cloth'){
-    const x=b.x+b.w*.36,f=b.y+b.d/2
+    const f=b.y+b.d/2
     dressWindow(A,b.x-b.w*.29,f+.38,0x274575,0x527dae)
     dressWindow(A,b.x+b.w*.29,f+.38,0xb43742,0xdf7153)
-    A.box(x,f+.68,4.57,.13,1.45,.13,iron)
-    A.line([x,f+.1,4.99],[x,f+1.17,4.57],brass,2)
-    A.box(x,f+1.34,4.15,.1,.1,.45,brass)
-    const stamp=plaque(A,x,f+1.34,3.51,29,27,0x265175,true)
-    const shirt=['  ###   ###  ',' ### ### ### ','#############','#############','## ####### ##','   #######   ','   #######   ','   #######   ','   #######   ']
-    shirt.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='#')stamp(i+8,j+9,j===7?0xe69542:cream,12)}))
+    const dot=plaque(A,b.x,f+.55,4.18,100,29,0x234773)
+    let x=6
+    for(const ch of 'boutique'){
+      letter(dot,x+1,6,ch,0x12273e)
+      letter(dot,x,5,ch,0xffefc5)
+      x+=ch==='i'?8:ch==='t'?10:12
+    }
     return
   }
   if(!b.menu)return
