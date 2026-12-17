@@ -68,7 +68,7 @@ export function station(p,people){
   // A person still crossing town must not displace a cook from the hob.
   const others=people.filter(q=>q!==p&&q.to===to&&q.destination&&q.targetLevel===k.level)
   const free=a=>dist(closest(a),closest(k.cook))>.6&&!others.some(q=>dist(closest(q.destination),closest(a))<.7)
-  if(stage==='serve')return k.chairs.find(free)||k.chairs.find(a=>!others.some(q=>q.destination===a))||k.chairs[0]
+  if(stage==='serve'||p.activity==='early')return k.chairs.find(free)||k.chairs.find(a=>!others.some(q=>q.destination===a))||k.chairs[0]
   return [k.prep,...room.seats].filter(free).sort((a,b)=>dist(a,k.prep)-dist(b,k.prep))[0]||k.prep
 }
 

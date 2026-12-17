@@ -11,6 +11,7 @@ import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from
 import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
 import {sandCourt} from './venues.js'
+import {bedPose} from './bedtime.js'
 import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
 import {gameMotion} from './motion.js'
@@ -617,6 +618,7 @@ export class View{
       // A nearby resident already visible in the street keeps their place.
       if(squads[g.id]?.some(i=>{
         const p=life.people[i]
+        if(p.bed||p.berth)return true
         if(!this.visible(p))return false
         const {sx,sy}=this.project(p.x,p.y,this.height(p))
         return inFrame(sx,sy)
@@ -645,8 +647,9 @@ export class View{
       const seat=p.rest?.seat,pool=p.rest?.act==='bath'&&this.room?.house.id==='bath'
       const side=p.rest?.guest?1:-1
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
-      const origin=atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p
-      const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(pool?.07:this.height(origin))*k
+      const bed=p.bed?bedPose(p,ACTOR_SCALE):null
+      const origin=bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
+      const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(bed?bed.rise:pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
       if(['nap','picnic'].includes(p.rest?.act)){
@@ -655,13 +658,13 @@ export class View{
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
-      const furniture=this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
+      const furniture=!bed&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
       if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const trackHero=p===life.hero&&!foreground
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
-      const head=drawActor(p,x,y,z,sz,time,life.speaker===p,rain,dt,ACTOR_SCALE)
+      const head=drawActor(p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain,dt,ACTOR_SCALE,null,bed)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
@@ -678,7 +681,7 @@ export class View{
             if(zb[i-1]===bakedZ[i-1]||zb[i-W]===bakedZ[i-W])pix[i]=blendPixel(pix[i],color,68)
           }
       }
-      this.heads.set(p,{...head,foot,sz})
+      this.heads.set(p,{...head,foot:head.feet??foot,sz})
     }
   }
   indicate(item){
@@ -718,7 +721,8 @@ export class View{
     // Pick the visible body along its projected axis, even for a stoop or a tall hat.
     for(const [p,{sx:x,sy:y,foot,sz}] of this.heads){
       if(p===life.hero)continue
-      const t=clamp((sy-y)/(foot.sy-y),.14,.88)
+      const vx=foot.sx-x,vy=foot.sy-y
+      const t=clamp(((sx-x)*vx+(sy-y)*vy)/Math.max(.001,vx*vx+vy*vy),.14,.88)
       const d=Math.hypot(E.lerp(x,foot.sx,t)-sx,E.lerp(y,foot.sy,t)-sy)
       if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }

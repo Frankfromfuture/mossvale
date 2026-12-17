@@ -1,0 +1,197 @@
+import {plannedIcon} from './action-icons.js'
+import {smooth} from './motion.js'
+
+const {sin,cos,PI,max}=Math
+const gold=0xffce42,cream=0xffedc8,wood=0xb0713d,ink=0x322840
+const work={
+  grain:'sift',teach:'write',bed:'fold',scope:'polish',hammer:'hammer',loaf:'knead',
+  clock:'repair',letter:'sort',health:'sort',bee:'gather',flower:'flowers',coffee:'pour',
+  book:'read',crate:'stack',rail:'read',lantern:'polish',soup:'cook',scissors:'sew',
+  boat:'hammer',apple:'gather',board:'skate',paint:'paint',music:'lute',ball:'catch',
+  camera:'camera',write:'write',pizza:'knead',cake:'knead',grill:'cook',cocktail:'pour',
+  ore:'hammer',seed:'gather',sheep:'gather',pot:'knead',yarn:'sew',cash:'pay',run:'run'
+}
+const interests={
+  book:'read',coffee:'drink',tea:'drink',chess:'chess',radio:'listen',music:'listen',
+  paint:'paint',camera:'camera',scope:'scope',lantern:'lamp',flag:'flag',ball:'catch',
+  shop:'pick',meal:'eat',soup:'drink',pizza:'eat',cheese:'eat',grill:'eat',cake:'eat',
+  flower:'flowers',seed:'gather',run:'run',bath:'bathe',fire:'warm',dance:'dance',
+  fish:'watch',waves:'watch',boat:'watch',sit:'stretch',friends:'talk'
+}
+const props={
+  drink:'cup',eat:'loaf',read:'book',pick:'basket',pay:'purse',cook:'spoon',
+  prep:'produce',paint:'paint',lute:'lute',flowers:'flowers',lamp:'lamp',
+  flag:'flag',fold:'linen',stack:'stack',sort:'letter',scope:'scope',store:'basket'
+}
+const games={'tie-break':'racket',frescobol:'racket',cricket:'bat','mini-ramp':'skate',
+  'snowball-fight':'throw',balote:'throw','stari-most':'dive',laundry:'fold'}
+const rest={read:'read',paint:'paint',picnic:'eat',tea:'drink',coffee:'drink',home:'drink',bath:'bathe'}
+function activity(p,talking){
+  if(talking||p.chatter)return 'talk'
+  if(p.walking||p.path?.length||p.flight||p.lantern)return
+  if(p.rest)return rest[p.rest.act]
+  const event=p.performing||p.to?.event&&p.to.kind
+  if(event)return ({band:'lute',teaTable:'drink',chess:'chess',sketch:'paint',bonfire:'warm',dance:'dance'})[event]
+  if(!p.activity||p.phase==='home'||!p.to?.type&&!p.stroll&&!p.to?.kind)return
+  if(p.stage==='rest'||p.stage==='empty')return 'stretch'
+  if(p.stage&&p.stage!=='serve')return p.stage
+  if(['early','lunch','dinner'].includes(p.activity)){
+    if(!p.mealProp&&p.book?.done?.[p.activity]&&p.type!=='visitor')return 'stretch'
+    return p.mealProp==='cup'||p.to?.id==='fish'?'drink':'eat'
+  }
+  if(p.to?.type==='game')return games[p.to.id]||'catch'
+  if(p.stroll)return p.phase==='fair'?'lamp':'watch'
+  if(p.activity==='meet'&&!p.social)return 'watch'
+  const icon=plannedIcon(p,p.activity,p.to,p.task)
+  if(p.activity==='work')return work[icon]||'write'
+  if(p.to?.id==='bluehour')return 'listen'
+  return interests[icon]||(p.social?'talk':'watch')
+}
+
+// All joints use the simulation's animation clock. Partners alternate on
+// one beat, while independent gestures keep each resident's own cadence.
+export function activityPose(p,time,talking){
+  const kind=activity(p,talking)
+  if(!kind)return null
+  const i=p.i||0,t=time*(.94+(i%5)*.036)+i*1.73
+  const pair=p.chatter?p.chatter.started:p.x<(p.to?.x??0)
+  const beat=sin(4.3*t),wave=.5+.5*beat,slow=.5-.5*cos(t*2.05)
+  const lift=smooth(Math.max(0,(slow-.17)/.83))
+  const a={kind,item:props[kind],t,beat,wave,slow,lift,dip:0,lean:0,nod:0,sway:0}
+  switch(kind){
+    case 'talk':
+      a.speak=talking||((time%3.6<1.8)===pair)
+      a.nod=a.speak?.028*beat:.098*max(0,sin(5.1*t))**2
+      a.lean=a.speak?.055*wave:.062
+      a.mouth=a.speak&&sin(14*t)>0
+      break
+    case 'eat':case 'drink':
+      a.nod=lift*(kind==='eat'?.055:-.045)+.024*max(0,sin(11*t))
+      a.mouth=kind==='eat'&&lift>.7&&sin(11*t)>0
+      a.lean=.06*(1-lift)
+      break
+    case 'chess':
+      a.turn=max(0,sin(time*1.94+(pair?0:PI)))**2
+      a.lean=.08+.26*a.turn;a.nod=.057
+      break
+    case 'dance':case 'skate':
+      a.dance=sin(t*5);a.dip=.17*wave;a.sway=.16*a.dance
+      break
+    case 'lute':case 'listen':
+      a.sway=.115*sin(t*3.3);a.nod=.068*wave
+      break
+    case 'hammer':case 'repair':case 'knead':case 'prep':case 'sift':
+      a.lean=.08+.15*wave;a.dip=.105*wave
+      break
+    case 'store':case 'pick':case 'stack':case 'gather':
+      a.lean=.31*lift;a.dip=.28*lift
+      break
+    case 'bat':case 'racket':case 'throw':case 'catch':case 'run':case 'dive':
+      a.lean=.13*wave;a.dip=.22*slow;a.sway=.115*beat
+      break
+    case 'read':case 'sew':case 'sort':case 'write':
+      a.nod=.068+.035*beat;a.lean=.06*slow
+      break
+    default:a.lean=.066*wave;a.sway=.049*cos(2*t)
+  }
+  return a
+}
+
+export function activityHands(a,{right:r,left:l,chest,sh,reach,dot,line}){
+  const {kind,t,beat:b,wave:w,slow:u,lift:v}=a
+  const put=(hand,f,s,h)=>{hand[0]=chest+f;hand[1]=s;hand[2]=sh+h}
+  const rod=(p,x,y,z,radius,col)=>line(p,[p[0]+x,p[1]+y,p[2]+z],radius,col)
+  switch(kind){
+    case 'talk':
+      if(a.speak){
+        put(l,.46+.22*w,reach+.11+.17*b,-.17+.4*w)
+        put(r,.36+.17*u,-reach-.1,-.56+.29*u)
+      }else put(r,.25+.12*u,-.23,-.53+.61*v)
+      break
+    case 'eat':
+      put(r,.59-.19*v,-.26,-.52+.66*v)
+      put(l,.56-.16*v,.28,-.39+.67*v)
+      break
+    case 'drink':
+      put(r,.57-.16*v,-.13,-.48+.61*v)
+      put(l,.51-.18*v,.16,-.58+.62*v)
+      break
+    case 'pick':case 'store':case 'gather':{
+      put(r,.25,-reach-.13,-.73+.24*v)
+      put(l,.29+.47*v,.07+.23*v,-.28-.32*v)
+      const [x,y,z]=l
+      dot(x,y,z,.147,kind==='gather'?0xe94a33:0xf1a23a)
+      dot(x,y,z+.145,.069,0x659238)
+      break
+    }
+    case 'pay':
+      put(r,.4,-.16,-.41+.06*b)
+      put(l,.42+.46*w,-.04+.29*w,-.37+.25*w)
+      dot(l[0]+.08,l[1],l[2]+.066,.108,gold)
+      break
+    case 'read':case 'write':case 'sew':
+      put(l,.57,.24,-.29+.04*b)
+      put(r,.55,-.21+.3*v,-.33+.22*v)
+      if(kind!=='read'){
+        rod(l,0,-.46,0,.081,kind==='sew'?0x69a9bd:cream)
+        rod(r,.05,0,.31,.039,kind==='sew'?cream:wood)
+      }
+      break
+    case 'chess':
+      put(l,.31,.27,-.55)
+      put(r,.32+.58*a.turn,-.26+.21*a.turn,-.13-.51*a.turn)
+      dot(r[0]+.024,r[1],r[2]-.102,.105,cream)
+      break
+    case 'warm':case 'bathe':case 'stretch':case 'dive':
+      for(const side of [-1,1]){
+        const high=kind==='stretch'||kind==='dive'
+        put(side<0?r:l,high?.19:.59+.12*b,side*(.32+.27*u),high?-.53+1.38*v:-.44+.31*u)
+      }
+      break
+    case 'knead':case 'sift':case 'fold':case 'stack':
+      for(const side of [-1,1])put(side<0?r:l,.41+.26*w,side*(.25+.08*b),-.28-.36*w)
+      if(kind==='knead'||kind==='sift')rod(r,0,l[1]-r[1],0,.149,kind==='sift'?0xdfa753:cream)
+      break
+    case 'hammer':case 'repair':
+      put(r,.49,-.26,.23-.64*w);put(l,.59,.24,-.54)
+      rod(r,.08+.26*w,0,.38-.55*w,.05,wood)
+      line([r[0]+.08+.26*w,-.43,r[2]+.38-.55*w],[r[0]+.08+.26*w,-.09,r[2]+.38-.55*w],.101,ink)
+      break
+    case 'camera':case 'polish':case 'scope':
+      put(r,.46,-.17,-.51+.82*v);put(l,.53,.21,-.46+.71*v)
+      if(kind!=='scope'){
+        rod(r,0,.36,0,.132,kind==='camera'?ink:gold)
+        dot(r[0]+.133,r[1]+.18,r[2],.11,0x83d3ec)
+      }
+      break
+    case 'pour':
+      put(l,.54,.23,-.52);put(r,.53,-.18,-.23+.44*v)
+      rod(l,0,0,.17,.146,cream);rod(r,.02,.14,.06,.166,wood)
+      if(v>.18)line([r[0],.003,r[2]],[l[0],l[1],l[2]+.13],.031,0x764026)
+      break
+    case 'listen':case 'skate':case 'dance':case 'run':
+      for(const side of [-1,1]){
+        const high=kind==='dance',wide=kind==='skate'
+        put(side<0?r:l,wide?.16:.38+side*.18*b,side*(wide?1.09:reach+.18),
+          (high||wide ? .04 : -.41)+side*(high?.52:.27)*b)
+      }
+      break
+    case 'watch':case 'lamp':case 'flag':
+      put(r,.37,-.33,-.71+.96*v)
+      break
+    case 'catch':case 'throw':case 'racket':case 'bat':{
+      const paddle=kind==='racket'||kind==='bat'
+      put(r,.43+.24*w,-.39-.13*b,-.46+.49*w)
+      put(l,.32,.46,-.27+.17*b)
+      if(paddle)rod(r,.47,-.13,.43,.102,wood)
+      if(kind==='racket')dot(r[0]+.47,r[1]-.13,r[2]+.43,.21,cream)
+      const flight=(t%1.44)/1.44,arc=4*flight*(1-flight)
+      dot(r[0]+(paddle?.57:0)+.26*arc,r[1],r[2]+(paddle?.57:.19)+arc*1.06,
+        paddle?.113:.192,kind==='throw'?cream:0xf58937)
+      break
+    }
+    case 'sort':case 'flowers':
+      put(l,.51,.28,-.46);put(r,.59,-.26+.23*u,-.45+.32*w)
+      break
+  }
+}

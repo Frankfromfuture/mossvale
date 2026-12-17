@@ -1,3 +1,4 @@
+import {rise} from './bedtime.js'
 import {tripFacts} from './caravans.js'
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
@@ -123,6 +124,7 @@ export function partner(life,p,act){
   life.company={person:p,act,retarget:0,joined:false}
   if(life.invite===p.id)life.invite=null
   p.outing=null;p.social=0;p.inside=false;p.friend=''
+  p.berth=null
   p.to=p.goal={name:'你身边'};p.phase='walk';p.task='和你一起散步'
 }
 export function rest(life,act,seat){
@@ -138,6 +140,7 @@ export function together(life,dt){
   const p=c.person,h=life.hero,following=c.act==='walk'||c.act==='lantern'
   if(p===life.hovered){p.walking=false;return}
   if(p===life.speaker||p===life.target||h.flight)return
+  if(p.bed&&!rise(p,dt*1.6))return
   if(c.act==='lantern')p.lantern=true
   c.retarget-=dt
   if(!c.goal||c.level!==h.level||c.retarget<=0&&dist(c.origin,h)>.78){

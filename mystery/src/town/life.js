@@ -7,6 +7,7 @@ import {remember,letters,together,releaseFriend} from './company.js'
 import {loadHouse} from './farm-house.js'
 import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
+import {bedFor,tuckIn,rise} from './bedtime.js'
 import {station} from './household.js'
 import {nextStop} from './stroll.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
@@ -206,10 +207,13 @@ export class Life {
     }
     this.routeNPCs(true)
     for(const p of this.people)if(p.to?.event&&!p.path.length)this.join(p)
-    for(const p of this.townsfolk)if(p.phase==='home'&&!p.book.position){
-      Object.assign(p,floorPoint(p.destination,p.bedroom,!hasPass(s,p)))
+    for(const p of this.townsfolk)if(p.phase==='home'){
+      const at=floorPoint(p.destination,p.bedroom,!hasPass(s,p))
+      if(p.book.position&&(p.level!==p.bedroom||dist(p,at)>.28))continue
+      Object.assign(p,at)
       p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
       p.path=[];p.inside=true;p.walking=false
+      tuckIn(p,3.2)
     }
   }
   savePositions(){
@@ -389,6 +393,11 @@ export class Life {
       const {phase,task,place:goal,kind,atHome,cheap,stage,walk:stroll}=spot?{phase:'play',task:spot.event.activity,place:spot,kind:'outing'}:
         p.type==='visitor'?visitPlan(this.s,p,wet,this.townsfolk):current(this.s,p,wet,this.townsfolk)
       if(!reset&&p.phase===phase&&p.task===task&&p.goal===goal&&p.activity===kind)continue
+      // Midnight changes the ledger, but the sleeper keeps the same pillow.
+      if(!reset&&phase==='home'&&kind==='night'&&p.phase===phase&&p.to===goal&&p.berth){
+        p.activity=kind;p.task=task
+        continue
+      }
       if(!reset&&stage==='pay'&&p.stage==='pick'&&p.to===goal&&p.activity===kind){
         p.stage=stage;p.task=task;continue
       }
@@ -409,14 +418,17 @@ export class Life {
     const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
       (p.atHome||stage||p.task==='在家听雨')
     p.targetLevel=enter&&p.phase==='home'?p.bedroom:home?rooms[dest.i].kitchen.level:0
-    if(p.room&&p.phase==='home'&&dest.id==='inn'){
+    p.berth=enter&&(p.activity==='sleep'||p.activity==='night')&&dest.id===p.home?bedFor(rooms[dest.i],p):null
+    if(p.berth){
+      p.destination=p.berth.approach
+    }else if(p.room&&p.phase==='home'&&dest.id==='inn'){
       const suite=rooms[dest.i].floors[p.bedroom].suites.find(o=>o.number===p.room)
       p.destination=suite.door
     }else if(p.stroll){
       p.to=p.destination=nextStop(this,p,true)
     }else if(p.activity==='departure'){
       p.destination=dest
-    }else if(stage&&stage!=='empty'&&stage!=='rest'){
+    }else if((stage&&stage!=='empty'&&stage!=='rest')||(home&&p.activity==='early')){
       p.destination=station(p,this.townsfolk)
     }else if(dest.event){
       p.destination=p.outing?dest.event.seats[p.outing.index]:meetingSeat(this.s,p,dest)
@@ -500,14 +512,14 @@ export class Life {
   advancePeople(minutes){
     this.routeNPCs()
     smallTalk(this,climate(this.s))
-    const sim=minutes/1.6
     for(const p of this.townsfolk){
       if(p.chatter||p===this.company?.person)continue
       if(this.target===p||this.speaker===p||this.hovered===p){p.walking=false;continue}
-      let present=minutes
+      let present=p.berth?minutes:rise(p,minutes)
+      if(!present)continue
       if(p.path.length){
         const pace=p.pace
-        present=walk(p,sim*pace)/pace*1.6
+        present=walk(p,present/1.6*pace)/pace*1.6
         if(p.path.length)continue
       }
       p.walking=false
@@ -519,6 +531,13 @@ export class Life {
         continue
       }
       p.inside=!!roomAt(p)
+      if(p.berth&&p.inside)tuckIn(p,present)
+      if(p.inside&&p.to?.type==='house'&&!p.stage&&!p.social){
+        const floor=rooms[p.to.i].floors[p.level]
+        const face=p.activity==='early'?floor.fixtures.find(o=>o.kind==='table'):
+          ['work','lunch','dinner','sight'].includes(p.activity)?floor.fixtures[0]:null
+        if(face&&!face.removed)p.yaw=Math.atan2(face.y-p.y,face.x-p.x)
+      }
       if(p.type==='visitor')guestArrival(this,p)
       else attend(this,p,present)
       // Consume only the time left after arrival. Conversations pause both
