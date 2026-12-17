@@ -12,7 +12,7 @@ const node=(name,style,text='')=>{
   return el
 }
 
-export function attachTalk(box,p,life,app,onTopic,savedLines){
+export function attachTalk(box,p,life,app,onTopic,savedLines,closeTalk){
   const words=box.querySelector('.words'),greeting=words.querySelector('p')
   const history=node('div','talk-lines'),status=node('div','talk-notice')
   history.setAttribute('role','log')
@@ -122,6 +122,10 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
   }
   // Scripted offers and free speech share the balloon. Only the selected
   // button supplies a game action. Closing this conversation cancels it.
+  function updateHeart(){
+    const heart=box.querySelector('.caption em')
+    if(heart)heart.lastChild.textContent=String(life.s.hearts[p.id]||0)
+  }
   function answer(reply,text,line,after,depart=false){
     if(!life.s.speed)return later(0,()=>answer(reply,text,line,after,depart))
     reply.className='town-answer'
@@ -135,8 +139,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
         last.set(p.id,{text,line,at:Date.now()})
         const note=after?.()
         if(closed)return
-        const heart=box.querySelector('.caption em')
-        if(heart)heart.lastChild.textContent=String(life.s.hearts[p.id]||0)
+        updateHeart()
         if(note){status.textContent=note;status.hidden=false}
         app.save();app.refresh()
       })
@@ -159,7 +162,9 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     const controller=request=new AbortController()
     const timeout=setTimeout(()=>controller.abort(),25000)
     const {s}=life
-    const state={...chatFacts(life,p),minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
+    const prev=last.get(p.id)
+    const prior=!topic&&prev&&Date.now()-prev.at<7200000?prev.text+prev.line:''
+    const state={...chatFacts(life,p,text,prior),minute:Math.floor(s.minutes%1440),sky:climate(s),phase:p.phase||'walk',hearts:s.hearts[p.id]||0,favour:s.favours[p.id]||0}
     if(p.type==='visitor')state.bought=life.today('sale-'+p.id)
     const old=[...history.childNodes],reply=begin(text)
     if(!topic){input.value='';app.beep(508,.045)}
@@ -174,6 +179,18 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
       if(request!==controller)return
       if(data.id!==p.id||typeof data.line!=='string'||!data.line.trim())throw Error('empty')
       if(!topic)drafts.delete(p.id)
+      if(!topic&&data.endReason==='rude'){
+        const lost=s.hearts[p.id]>0
+        if(lost)life.bond(p,-1)
+        forgetTalk(p.id)
+        updateHeart()
+        app.save()
+        return answer(reply,text,data.line,()=>{
+          forgetTalk(p.id)
+          closeTalk()
+          app.toast(p.name+'结束了交谈'+(lost?'，好感 −1':''))
+        },true)
+      }
       answer(reply,text,data.line,after)
     }catch(error){
       if(request!==controller)return

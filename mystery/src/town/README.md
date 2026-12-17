@@ -122,7 +122,9 @@
 
 点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。在线自由交谈默认使用 DeepSeek Flash，离线版也可以聊近况、做买卖和结伴。
 
-点击「发送」时，浏览器提交最多 160 个字符。点「问心愿」和「聊天」时只提交话题，分别为 `wish` 和 `news`。来客聊天还会带上本次行程的停留时间、周围环境、到访地点和购买状态。三种问法都会把人物编号、时刻、天气、活动、好感与心愿进度发给同站的 `api/town-chat`。服务按玩家和人物分别保留最近 6 轮对话。连续 2 小时没有发言或服务重启后清空。聊天原文留在会话里。存档另记共同活动、地点、天气和日期，聊天时只带上这位街坊最近的五件事，照片保留在浏览器里。默认回复由 [DeepSeek Flash](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 生成，[思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 关闭。
+问街坊要去哪儿，他会分清自己还在路上，还是已经到了。提起从前送过的礼物，接着问「在哪儿？」，街坊会沿用刚才那件事。回答最多两句，共 40 字。直接辱骂、羞辱或恶意驱赶时，对方说完便结束交谈。好感减 1 点，最低为 0，这轮不领聊天奖励。
+
+点击「发送」时，浏览器提交最多 160 个字符。点「问心愿」和「聊天」时只提交话题，分别为 `wish` 和 `news`。来客聊天还会带上本次行程的停留时间、周围环境、到访地点和购买状态。三种问法都会把人物编号、时刻、天气、活动、好感与心愿进度发给同站的 `api/town-chat`。服务按玩家和人物分别保留最近 6 轮对话。连续 2 小时没有发言或服务重启后清空。聊天原文留在会话里。每位街坊各记最近 12 件共同经历。浏览器按本轮问题和上一轮对话挑出最多 5 件，相关程度相同时先选最近的。照片留在浏览器里。默认回复由 [DeepSeek Flash](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/) 生成，[思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 关闭。
 
 本地用 `npm start` 启动，沿用已有服务端模型配置或环境变量 `DEEPSEEK_API_KEY`。默认密钥和人物设定留在服务端。浏览器和服务端共用 `shared/town-residents.mjs` 中的职业和心愿资料。每个人的性格、经历与说话方式写在 `server/town-cast.mjs`。
 
@@ -132,7 +134,7 @@
 
 网页版的对话默认使用小镇提供的 DeepSeek Flash。想接入自己的 [OpenAI 兼容接口](https://developers.openai.com/api/reference/resources/chat/subresources/completions/methods/create)，打开「游戏设置 → API 接入」，填写 Base URL、模型名和 API Key，点「启用个人 API」。第一次对话时才调用模型。自由发言、「聊天」和「问心愿」共用这项设置。
 
-Base URL 使用公网 HTTPS 地址，保留服务商给出的路径前缀。例如填写 `https://api.example.com/v1`，小镇就会请求 `https://api.example.com/v1/chat/completions`。填完整的对话地址也可以。角色资料和对话会发往该地址。
+Base URL 使用公网 HTTPS 地址，保留服务商给出的路径前缀。例如填写 `https://api.example.com/v1`，小镇就会请求 `https://api.example.com/v1/chat/completions`。填完整的对话地址也可以。角色资料、主角在游戏里的名字、体力和动作、见面地点、街坊手头的事和去向、相关的共同经历和对话会发往该地址。
 
 个人密钥随启用请求提交一次，保存在对话服务的会话内存里。浏览器标签页只记录 Base URL、模型名和接入编号。点「恢复默认 API」、会话闲置两小时或服务重启后，服务器会清除个人密钥。默认接口和个人接口分别记录对话上下文。个人接口报错时保留输入，玩家可修改设置或恢复默认。
 

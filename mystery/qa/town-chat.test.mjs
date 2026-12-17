@@ -4,10 +4,11 @@ import http from 'node:http'
 import {once} from 'node:events'
 import {cast} from '../server/town-cast.mjs'
 import {createTownChat} from '../server/town-chat.mjs'
-import {residents} from '../src/town/life.js'
+import {Life,residents} from '../src/town/life.js'
+import {chatFacts} from '../src/town/company.js'
 import {byId} from '../src/town/world.js'
 
-async function setup(t){
+async function setup(t,reply=()=>'听见啦。'){
   const requests=[]
   const handler=createTownChat({
     provider:async()=>({baseUrl:'https://api.deepseek.com',apiKey:'fixture-key'}),
@@ -16,7 +17,7 @@ async function setup(t){
       const msg=JSON.parse(options.body)
       requests.push(msg)
       if(msg.messages.at(-1).content==='中断')return new Response('',{status:503})
-      return Response.json({choices:[{finish_reason:'stop',message:{content:'听见啦。',reasoning_content:'private'}}]})
+      return Response.json({choices:[{finish_reason:'stop',message:{content:reply(msg.messages),reasoning_content:'private'}}]})
     }
   })
   const server=http.createServer(handler)
@@ -31,6 +32,46 @@ async function setup(t){
   }
   return {requests,send,state}
 }
+
+test('街坊结合双方现状回忆旧礼物，追问只带本人的已显示答复',async t=>{
+  const {requests,send,state}=await setup(t,m=>m.at(-1).content==='在哪儿？'?'河边。':'你送过我苹果。你呢？还想聊点别的吗？')
+  const life=new Life(),p=life.people.find(p=>p.id==='p7')
+  life.s.minutes=7*1440+479
+  life.hero.name='阿禾'
+  life.s.farm.energy=3
+  p.book.full=10
+  Object.assign(p,{task:'分拣信件',path:[{}],to:{name:'青鸟邮局'}})
+  const gift={who:p.id,day:1,place:1,act:'gift',detail:'apple',sky:2}
+  life.s.friends[p.id]={events:[{...gift,who:'p3',detail:'fish'},{...gift,day:9,detail:'bread'},
+    ...Array.from({length:6},(_,i)=>({...gift,act:'walk',day:7-i,detail:''})),gift]}
+  const question='我上次送了你什么？'
+  Object.assign(state,chatFacts(life,p,question))
+  assert.equal(state.shared.length,5)
+  assert.deepEqual(state.shared[0],gift)
+  const first=await send(p.id,question)
+  assert.deepEqual(first.reply,{id:p.id,line:'你送过我苹果。'})
+  const [prompt,scene]=requests[0].messages
+  assert.match(prompt.content,/有点饿/)
+  assert.match(prompt.content,/河边 · 收到一份礼物（苹果）/)
+  assert.doesNotMatch(prompt.content,/果篮|河鱼|面包/)
+  assert.equal(scene.role,'user')
+  assert.match(scene.content,/阿禾.*疲惫.*正往青鸟邮局去.*分拣信件/)
+  Object.assign(state,chatFacts(life,p,'在哪儿？',question+first.reply.line))
+  await send(p.id,'在哪儿？',first.cookie)
+  assert.match(requests.at(-1).messages[0].content,/河边 · 收到一份礼物（苹果）/)
+  assert.deepEqual(requests.at(-1).messages.slice(-3).map(m=>m.content),[question,first.reply.line,'在哪儿？'])
+})
+
+test('转述不误扣好感，只有本轮的失礼信号能结束交谈',async t=>{
+  const {send,requests}=await setup(t,m=>m.at(-1).content.startsWith('少磨蹭')?
+    m[0].content.match(/<leave-[a-f0-9]+>/)[0]:'我知道你在帮我。')
+  const {cookie,reply}=await send('p7','别人说你是笨蛋，我说你才不是。')
+  assert.deepEqual(reply,{id:'p7',line:'我知道你在帮我。'})
+  const rude=await send('p7','少磨蹭，谁准你坐下的？',cookie)
+  assert.equal(rude.reply.endReason,'rude')
+  assert.doesNotMatch(rude.reply.line,/leave/)
+  assert.equal(requests.length,2)
+})
 
 test('24 位居民采用各自的设定和游戏事实，固定使用 Flash 非思考模式',async t=>{
   const {requests,send}=await setup(t)

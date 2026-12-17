@@ -1,8 +1,10 @@
 import {tripFacts} from './caravans.js'
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
+import {capacity,items} from './farm.js'
+import {inFarm} from './highland.js'
 import {endChat} from './smalltalk.js'
-import {residents,pastimes,corners,keepsakes} from '../../shared/town-residents.mjs'
+import {residents,pastimes,corners,keepsakes,memoryText} from '../../shared/town-residents.mjs'
 
 export function corner(life){
   const {x,y}=life.hero,b=life.room?.house.id
@@ -39,15 +41,39 @@ export function greeting(life,p){
   }
   return p.profile?p.line:nick
 }
-export function chatFacts(life,p){
-  const {s,company:c}=life
-  if(p.type==='visitor')return {day:day(s),routine:p.activity,trip:tripFacts(life,p),
-    shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined}
+// Search this pair's album before limiting the context. Ties stay newest first.
+const recallWords={
+  sit:/坐坐|长椅|并肩/,tea:/喝茶/,coffee:/咖啡/,read:/看书|读书/,nap:/看云|午睡/,
+  paint:/写生|画画/,bath:/泡汤|温泉/,picnic:/野餐/,walk:/散步/,lantern:/提灯|河灯/,
+  fish:/钓鱼|垂钓/,boat:/坐船|划船/,skip:/水漂/,home:/做客|我家/,photo:/拍照|合照|照片/,
+  mail:/明信片|寄给/,party:/聚会|小聚/,wish:/心愿|帮.*忙/,gift:/礼物|送(过|了|给|的|你|我)/
+}
+function recall(s,p,text,prior){
+  const history=memories(s,p).filter(m=>m?.who===p.id&&m.day<=day(s)&&memoryText(m))
+  const targetDay=text.includes('昨天')?day(s)-1:text.includes('前天')?day(s)-2:0
+  const matches=(m,q)=>(recallWords[m.act]?.test(q)?2:0)+(q.includes(corners[m.place])?1:0)+
+    (m.act==='gift'&&Object.hasOwn(items,m.detail)&&q.includes(items[m.detail][0])?3:0)
+  const score=m=>(matches(m,text)+(m.day===targetDay?4:0))*10+matches(m,prior)
+  return history.sort((a,b)=>score(b)-score(a)).slice(0,5)
+}
+export function chatFacts(life,p,text='',prior=''){
+  const {s,company:c,hero:h}=life
+  const place=corner(life),together=c?.person===p&&c.joined?c.act:undefined
+  const shared=recall(s,p,text,prior)
+  const enRoute=!together&&!!p.path?.length
+  const gift=shared.find(m=>m.act==='gift'&&Object.hasOwn(items,m.detail))
+  const common={day:day(s),routine:p.activity,shared,together,scene:{
+    player:h.name,place:life.room?.house.name||(inFarm(h.x,h.y)?'露珠农庄':corners[place]),
+    stamina:Math.round(s.farm.energy*100/capacity(s.farm)),rest:h.rest?.act,lantern:!!h.lantern,
+    task:together?undefined:p.task,enRoute,destination:enRoute?p.to?.name:undefined,
+    gift:gift?items[gift.detail][0]:undefined
+  }}
+  if(p.type==='visitor')return {...common,trip:tripFacts(life,p)}
   const relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
   const family=relative?{id:relative.id,name:relative.name,home:p.home,mealDay:p.book.familyMeal?.day,
     talkDay:p.book.familyTalk?.day,topic:p.book.familyTalk?.index}:undefined
-  return {day:day(s),family,routine:p.activity,paid:!!p.book?.done.pay,hungry:p.book?.full<25,shared:memories(s,p).slice(0,5),together:c?.person===p&&c.joined?c.act:undefined,
-    ...(corner(life)===6?{here:'home',decor:homeDetail(s)}:{})}
+  return {...common,family,paid:!!p.book?.done.pay,hungry:p.book?.full<25,
+    ...(place===6?{here:'home',decor:homeDetail(s)}:{})}
 }
 
 export const invitations=[

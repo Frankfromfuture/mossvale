@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.10.2** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.3** · [完整更新记录](CHANGELOG.md)
 
 点「我」改名字、性别和年龄。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -42,6 +42,8 @@
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
 街坊和来客打招呼、接话时，会响起一串短短的“嘟嘟”声。孩子的声音清脆，长者的节奏舒缓。编辑人物的年龄和性别，音色也会跟着变。点台词可直接读完，短音随即停下。声音大小跟着「音效」滑杆走。
+
+问小满上回送了她什么，再问「在哪儿？」，她会接着说起收礼的地方。街坊会看两人当时在哪儿、在忙什么，挑相关的共同经历简短回答。冲对方骂人或恶意赶人，对方会结束交谈，好感减 1 点，最低为 0。
 
 在线对话默认使用青苔镇提供的 DeepSeek Flash。点主菜单右下角的「AI 模拟经营小镇」可直接打开「游戏设置 → API 接入」。要接入自己的 OpenAI 兼容接口，填写公网 HTTPS 地址（Base URL）、模型名和 API Key，点「启用个人 API」。点「恢复默认 API」即可清除个人密钥，继续使用小镇的接口。
 
@@ -209,7 +211,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.10.2** · [Full changelog](CHANGELOG.md)
+Current version **0.10.3** · [Full changelog](CHANGELOG.md)
 
 Open 我 to edit your name, gender and age. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
@@ -242,6 +244,8 @@ The play icon beside the clock means time is moving at normal speed. Tap it to f
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
 Residents and visitors greet you with short, retro game tones. Younger voices chirp quickly and older voices take their time. Editing a character’s age or gender changes the sound. Tapping the line reveals the full reply and stops the tones. Use the sound effects slider to adjust their volume.
+
+Ask Xiaoman what you gave her, then ask “Where?” and she can recall the place. Residents draw on what both of you are doing and the moments you shared. Replies stay short. Insulting someone or telling them to get lost ends the conversation and costs one friendship point, down to zero.
 
 Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driven Township Experience at the bottom right of the main menu to open 游戏设置 → API 接入. To connect an OpenAI-compatible service, enter the public HTTPS Base URL, model ID and API key, then click 启用个人 API. Click 恢复默认 API to clear your key and return to the town’s account.
 

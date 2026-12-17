@@ -49,9 +49,11 @@ export const pastimes={
 export const corners=['街角','河边','椰湾沙滩','榉树公园','风铃公园','北山','河畔小屋','桥头咖啡馆','旧河图书馆','暖泉浴场','窗边','广场']
 export const keepsakes={lamp:'暖灯',herb:'薄荷盆栽',flower:'花瓶',shell:'贝壳风铃',toy:'木船',book:'故事书',apple:'果篮',star:'星图',tea:'茶壶',photo:'墙上的照片'}
 export function memoryText(m){
-  if(!m||!Object.hasOwn(pastimes,m.act)||!Number.isInteger(m.place)||!corners[m.place]||
+  if(!m||typeof m.act!=='string'||!Object.hasOwn(pastimes,m.act)||!Number.isInteger(m.place)||!corners[m.place]||
     !Number.isInteger(m.sky)||!weather[m.sky]||!Number.isInteger(m.day)||m.day<1||m.day>999999)return ''
-  const detail=Object.hasOwn(keepsakes,m.detail)?keepsakes[m.detail]:''
+  // Gifts use inventory IDs. The same ID can name a different piece of furniture.
+  const detail=typeof m.detail!=='string'?'':m.act==='gift'?(Object.hasOwn(items,m.detail)?title(m.detail):''):
+    Object.hasOwn(keepsakes,m.detail)?keepsakes[m.detail]:''
   return '第 '+m.day+' 天 · '+weather[m.sky]+' · '+corners[m.place]+' · '+pastimes[m.act]+(detail?'（'+detail+'）':'')
 }
 

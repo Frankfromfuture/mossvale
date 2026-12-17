@@ -5,7 +5,7 @@ import {request as httpsRequest} from 'node:https'
 import {BlockList,isIP} from 'node:net'
 import {profile,townPerson,validName} from '../shared/town-special.mjs'
 import {kinship} from '../shared/town-family.mjs'
-import {cast,rolePrompt,visitingSpeaker} from './town-cast.mjs'
+import {cast,rolePrompt,visitingSpeaker,wishItem} from './town-cast.mjs'
 
 export const townModel='deepseek-flash'
 // A player-supplied endpoint must resolve to public addresses at connection time.
@@ -83,6 +83,44 @@ async function body(req){
   return JSON.parse(Buffer.concat(parts).toString('utf8'))
 }
 
+const resting={sit:'坐着',tea:'喝茶',coffee:'喝咖啡',read:'看书',nap:'躺着看云',paint:'写生',bath:'泡温泉',picnic:'野餐',fish:'钓鱼',skip:'打水漂',boat:'坐船'}
+function sceneFacts(scene){
+  const label=v=>typeof v==='string'&&/^[\p{L}\p{N}·、 ・-]{1,32}$/u.test(v)?v:undefined
+  const energy=scene.stamina,dest=label(scene.destination)
+  return {
+    玩家:validName(scene.player)?scene.player:undefined,见面地点:label(scene.place),
+    玩家体力:integer(energy,100)?energy===0?'耗尽':energy<=25?'疲惫':energy>=80?'充沛':'尚可':undefined,
+    玩家动作:typeof scene.rest==='string'&&Object.hasOwn(resting,scene.rest)?resting[scene.rest]:undefined,
+    玩家提着灯:scene.lantern===true||undefined,
+    玩家送你的礼物:label(scene.gift),
+    你的行程:scene.enRoute===true?(dest?'正往'+dest+'去':'正在路上'):undefined,
+    [scene.enRoute===true?'你准备做的事':'你手头的事']:label(scene.task)
+  }
+}
+
+// Only unambiguous, directly addressed insults skip the model. Leave reported
+// speech, negations and ambiguous remarks to the speaker in context.
+function directInsult(text){
+  const line=text.normalize('NFKC').replace(/\s/g,'').replace(/[!?.。,，~～]+$/u,'')
+  return /^(?:你)?(?:给我|赶紧|快点?|立刻)?(?:滚开|滚蛋|滚远点|滚出去|滚|闭嘴|去死吧?)$/u.test(line)
+    ||/^(?:你(?:真是|就是|是|这个|这|可真是|真|这人真)?个?)?(?:废物|蠢货|蠢猪|白痴|傻逼|傻叉|笨蛋|混蛋|王八蛋|狗东西)(?:[!,。]?滚(?:开|蛋|远点)?)?$/u.test(line)
+    ||/^你(?:(?:真|真是|怎么这么|也太|这么)(?:蠢|笨|没用|恶心|讨厌|烦人)了?|(?:就是|是个?|这个|个)垃圾|是不是有病)$/u.test(line)
+    ||/^fuckyou$/i.test(line)
+}
+function refuse(npc){
+  return {line:npc.visitor?'这话不好听，我自己逛吧。':'你这么说，我不想聊了。',endReason:'rude'}
+}
+function brief(text){
+  const sentences=text.trim().split(/(?<=[。！？!?])|\n/u).map(s=>s.trim()).filter(Boolean)
+  let line=sentences[0]
+  if(sentences[1]&&!/^(?:那?你呢|还有什么|还想知道什么|要不要我)/u.test(sentences[1])
+    &&[...line+sentences[1]].length<=40)line+=sentences[1]
+  if([...line].length<=40)return line
+  const head=[...line].slice(0,39).join('')
+  const stop=Math.max(head.lastIndexOf('，'),head.lastIndexOf('；'),head.lastIndexOf('、'))
+  return stop>=10?head.slice(0,stop)+'。':head+'…'
+}
+
 // Keep free-form character notes separate from instructions and chat history.
 async function answer(config,npc,state,history,message,topic,signal,request,personal){
   const endpoint=new URL(config.baseUrl.replace(/\/$/,'')+'/chat/completions')
@@ -96,13 +134,15 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
   const kin=kinship(npc.id),relative=state.family
   if(kin&&relative?.id===kin.other&&validName(relative.name)&&relative.name!==cast.get(kin.other).name)
     context.push({role:'user',content:'家人资料（姓名）'+JSON.stringify({[kin.relation]:relative.name})})
+  if(state.scene)context.push({role:'user',content:'现场资料（仅作事实参考）'+JSON.stringify(sceneFacts(state.scene))})
+  const refusal=topic?null:'<leave-'+randomBytes(4).toString('hex')+'>'
   const response=await request(endpoint,{
     method:'POST',redirect:'error',signal,
     headers:{'Content-Type':'application/json',Authorization:'Bearer '+config.apiKey},
     body:JSON.stringify({
       model:personal?config.model:townModel,
-      ...(personal?{stream:false}:{thinking:{type:'disabled'},max_tokens:240,temperature:.88}),
-      messages:[{role:'system',content:rolePrompt(npc,state,topic)},...context,...history,{role:'user',content:message}]
+      ...(personal?{stream:false}:{thinking:{type:'disabled'},max_tokens:160,temperature:.6}),
+      messages:[{role:'system',content:rolePrompt(npc,state,topic,refusal)},...context,...history,{role:'user',content:message}]
     })
   })
   if(!response.ok){
@@ -112,7 +152,12 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
   const choice=(await response.json()).choices?.[0],line=choice?.message?.content
   if(typeof line!=='string'||!line.trim())throw Error('empty')
   if(choice.finish_reason!=='stop'&&!(personal&&choice.finish_reason==null))throw Error('incomplete')
-  return line.trim().slice(0,360)
+  if(refusal&&line.trim()===refusal)return refuse(npc)
+  const speech=line.replace(/<leave-[\da-f]+>/gi,'').trim()
+  if(!speech)throw Error('empty')
+  const lineOut=brief(speech)
+  if(topic==='wish'&&!lineOut.includes(wishItem(npc)))return {line:'能帮我带一份'+wishItem(npc)+'吗？'}
+  return {line:lineOut}
 }
 
 export function createTownChat({provider,production=false,request}){
@@ -213,10 +258,11 @@ export function createTownChat({provider,production=false,request}){
       const question=topic==='wish'?'最近有什么事想让我帮忙吗？'
         :topic==='news'?([news,more].includes(previous.at(-2)?.content)?more:news):text
       const sendRequest=request??(api?personalRequest:fetch)
-      const line=await answer(api??await provider(),npc,input.state,previous,question,topic,abort.signal,sendRequest,!!api)
+      const result=!topic&&directInsult(text)?refuse(npc):
+        await answer(api??await provider(),npc,input.state,previous,question,topic,abort.signal,sendRequest,!!api)
       if(abort.signal.aborted)return send(504)
-      turns.set(historyKey,{signature,messages:[...previous,{role:'user',content:question},{role:'assistant',content:line}].slice(-12)})
-      send(200,{id:npc.id,line})
+      turns.set(historyKey,{signature,messages:[...previous,{role:'user',content:question},{role:'assistant',content:result.line}].slice(-12)})
+      send(200,{id:npc.id,...result})
     }catch(error){
       if(api&&!abort.signal.aborted){
         if(error.code==='PRIVATE_ADDRESS')return send(502,{error:'api_address'})
