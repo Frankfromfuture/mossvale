@@ -1,6 +1,8 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.14.8** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.15.1** · [完整版本记录](../CHANGELOG.md)
+
+[下载安卓版 APK](https://github.com/Frankfromfuture/mossvale/releases/download/v0.15.1/Mossvale-0.15.1.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -124,7 +126,9 @@
 
 ## English
 
-Current version **0.14.8** · [Full changelog](../CHANGELOG.md)
+Current version **0.15.1** · [Full changelog](../CHANGELOG.md)
+
+[Download the Android APK](https://github.com/Frankfromfuture/mossvale/releases/download/v0.15.1/Mossvale-0.15.1.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
