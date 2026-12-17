@@ -425,11 +425,12 @@ body[data-mode=quiet] #c{cursor:none!important}
 @media(hover:hover){.moments button:hover,.print:hover{background-color:#ffda84}}
 @media(max-width:760px){.moments{gap:5px}.moments button{font-size:14px}.moments :is(.px,.action-art){width:33px;height:33px}.print small{font-size:12px}.prints{gap:6px}}
 
-/* Leave the portraits in their familiar order, including after starring. */
+/* Each roster group starts on its own row, even when the first row is short. */
 .dialog.town-roster{width:min(100%,672px);max-height:min(91dvh,800px)}
 .dialog.town-roster.five-across{width:min(100%,568px)}
 .town-roster .body{padding:20px 22px 18px}
 .resident-list{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(10px,1.9dvh,18px) 14px}
+.resident-list + .resident-list{margin-top:14px;padding-top:14px;border-top:1px solid #79462d40}
 .resident-entry{
   --sky:#a6d7d3;--hill:#71ac86;min-width:0;flex-direction:column;gap:5px;
   color:#583128;text-shadow:0 1px #fff7d8;font-size:16px;line-height:1.3

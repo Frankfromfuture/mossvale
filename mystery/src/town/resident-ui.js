@@ -237,24 +237,47 @@ export class ResidentUI{
   }
   list(){
     const {ui,life}=this
-    let last,scroll=0,visiting=false
-    ui.push(()=>({
-      title:'人物名册',big:true,badge:'people',kind:'town-roster'+(!visiting&&life.people.length===25?' five-across':''),
-      html:'<div class="guest-tabs roster-tabs">'+[life.people,life.visitors].map((list,i)=>
-        ui.btn((i?'来客':'居民')+' · '+list.length,()=>{last=null;visiting=!!i;ui.show()},!!i===visiting?'chosen':'')).join('')+
-        '</div><div class="resident-list">'+(visiting?life.visitors:life.people).map(p=>{
+    let last,visiting=false
+    const bond=p=>life.s.hearts[p.id]||0
+    const group=(people,label)=>{
+      if(!people.length)return ''
+      return '<div class="resident-list" role="group" aria-label="'+label+'">'+people.map(p=>{
         const star=life.starred(p),subtitle=visiting?starsOf(p):p.job
-        const open=()=>{last=p.id;scroll=ui.layer.querySelector('.body').scrollTop;this.open(p)}
+        const open=()=>{
+          last={p,star,scroll:ui.layer.querySelector('.body').scrollTop}
+          this.open(p)
+        }
         return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+
           '" title="'+escape(p.name+' · '+subtitle+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
           '<span class="portrait-window">'+windowArt+face(p)+(star?icon('star'):'')+'</span>'+
           '<span class="portrait-name">'+escape(p.name)+'</span><small class="resident-job">'+escape(subtitle)+'</small></button>'
-      }).join('')+'</div>',
+      }).join('')+'</div>'
+    }
+    const portraits=()=>{
+      if(visiting)return group(life.visitors,'来客')
+      const starred=[],others=[]
+      for(const p of life.people){
+        if(life.starred(p))starred.push(p)
+        else others.push(p)
+      }
+      // Sort only the display copy. Ties keep the original roster order.
+      others.sort((a,b)=>bond(b)-bond(a))
+      return group(starred,'已标星的居民')+group(others,'居民，按好感度从高到低排列')
+    }
+    ui.push(()=>({
+      title:'人物名册',big:true,badge:'people',kind:'town-roster'+(!visiting&&life.people.length===25?' five-across':''),
+      html:'<div class="guest-tabs roster-tabs">'+[life.people,life.visitors].map((list,i)=>
+        ui.btn((i?'来客':'居民')+' · '+list.length,()=>{last=null;visiting=!!i;ui.show()},!!i===visiting?'chosen':'')).join('')+
+        '</div>'+portraits(),
       ready:root=>{
         if(!last)return
-        root.querySelector('.body').scrollTop=scroll
-        const portrait=root.querySelector('[data-resident="'+last+'"]')
-        queueMicrotask(()=>portrait?.focus({preventScroll:true}))
+        const portrait=root.querySelector('[data-resident="'+last.p.id+'"]')
+        const pinned=!last.star&&life.starred(last.p)
+        root.querySelector('.body').scrollTop=pinned?0:last.scroll
+        queueMicrotask(()=>{
+          portrait?.focus({preventScroll:true})
+          portrait?.scrollIntoView({block:'nearest'})
+        })
       }
     }))
   }

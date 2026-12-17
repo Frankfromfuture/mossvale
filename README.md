@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.10.3** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.4** · [完整更新记录](CHANGELOG.md)
 
 点「我」改名字、性别和年龄。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -49,7 +49,7 @@
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
-点「居民」或按 N、P 打开名册。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
+点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。星标会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
 24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
@@ -211,7 +211,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.10.3** · [Full changelog](CHANGELOG.md)
+Current version **0.10.4** · [Full changelog](CHANGELOG.md)
 
 Open 我 to edit your name, gender and age. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
@@ -251,7 +251,7 @@ Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driv
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
-Open 居民 or press N or P to edit any of the 24 residents. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
+Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
 The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
