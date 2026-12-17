@@ -50,7 +50,8 @@ test('名册逐人编辑，搬家保留原来的造型和委托，多个标星�
   assert.deepEqual(loaded.s.stars,['p7','p21'])
   assert.deepEqual(loaded.people.map(face),faces)
   assert.deepEqual([p.name,p.to.id,p.work,p.want],['满满','studio','post','apple'])
-  for(const k of ['friends','hearts','favours'])assert.deepEqual(loaded.s[k],old[k])
+  assert.deepEqual(loaded.s.hearts,{p7:60})
+  for(const k of ['friends','favours'])assert.deepEqual(loaded.s[k],old[k])
   assert.equal(profile({...p.profile,details:{...p.profile.details,home:'不存在的房间'}}),null)
 })
 test('旧档角色转入名册，原住民和转入角色的对话分别保存',async t=>{

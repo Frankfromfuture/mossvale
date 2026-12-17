@@ -1,5 +1,9 @@
 # 青苔镇 Mossvale 云端发布
 
+## 青苔镇亲密度对话的发布文件
+
+下一次发布小镇时，将 `shared/town-affinity.mjs` 加入对话容器的 `chat/shared/` 和校验清单。先更新对话服务再切换网页，服务端会按 0–100 分接收好感度。浏览器首次读入旧档时将原有分数乘以 10。
+
 ## 0.8.18 农舍电视的发布文件
 
 此版本新增 `server/town-news.mjs`，下一次发布小镇时与 `server/town-chat.mjs` 一起放入对话容器的 `chat/server/` 目录并加入校验清单。电视沿用 `/api/town-chat`，服务端读取原有 DeepSeek 配置。收看请求只带 `{"apiAction":"headlines"}`，网页和服务端一起更新。

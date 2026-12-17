@@ -1,3 +1,4 @@
+import {affinityTier,askForItem} from '../../shared/town-affinity.mjs'
 import {openBag} from './backpack.js'
 import {guestThought} from './caravans.js'
 import {menus} from './dining.js'
@@ -37,14 +38,22 @@ const buildingGroups={
   公共服务:['school','hall','post','clinic','station','beacon','boat','ranger','fairhall']
 }
 const buildingType=new Map(Object.entries(buildingGroups).flatMap(([type,ids])=>ids.map(id=>[id,type])))
+// Player's question followed by the four replies, from acquaintance to confidant.
 const invitations={
-  sit:['坐下来歇一会儿？','好，给我留个位置。'],tea:['一起喝杯茶吗？','好啊，我就坐你旁边。先让我闻闻茶香。'],
-  home:['来河畔民宿喝茶吧？','好呀，咱们坐窗边吧。'],walk:['陪我散散步吧？','好，你带路，我跟着你。'],
-  lantern:['一起提灯走走？','好啊，去河边看灯影。'],read:['去图书馆看书吗？','好，我正想找本新书。'],
-  coffee:['去桥头喝杯咖啡？','好，咱们去坐窗边。'],nap:['去沙滩晒太阳吧？','走吧，我想听着海浪打个盹。'],
-  picnic:['一起去野餐吗？','好呀，我来找棵树荫大的。'],paint:['一起去画山景？','好，我想先画山顶那片云。'],
-  bath:['去泡温泉吗？','好，正好暖暖身子。'],fish:['一起去钓鱼？','走吧，我知道哪儿的鱼多。'],
-  skip:['去河边打水漂吧？','好，咱们比比谁扔得远。'],boat:['一起去坐船吗？','好啊，我来划第一程。']
+  sit:['坐下来歇一会儿？','好，谢谢。','好，给我留个位置。','来，挤一挤，坐我旁边。','正想跟你安静坐会儿呢。'],
+  tea:['一起喝杯茶吗？','好，谢谢邀请。','好呀，我喜欢淡一点的。','来，我给咱俩倒茶。你慢慢说。','好。茶慢慢喝，心里那点事也慢慢说。'],
+  home:['来河畔民宿喝茶吧？','好，打扰了。','好呀，咱们坐窗边吧。','好，靠窗那把椅子归我了！','好，找个清静的角落，咱俩说点心里话。'],
+  walk:['陪我散散步吧？','可以，你带路吧。','好啊，我也想透透气。','走！今天你挑路，我陪你。','嗯，我陪你。想走多慢都行。'],
+  lantern:['一起提灯走走？','好，路上小心。','好啊，去河边看灯影。','走，咱们比比谁的灯影长。','来，灯给我提。你挨着我慢慢走。'],
+  read:['去图书馆看书吗？','好，馆里见。','好，我正想找本新书。','行，你替我挑一本，我也替你挑。','好啊，跟你各看各的书也自在。'],
+  coffee:['去桥头喝杯咖啡？','好，麻烦带路。','好，咱们去坐窗边。','走，找张桌子好好聊聊。','好啊，有些话只想说给你听。'],
+  nap:['去沙滩晒太阳吧？','好，去坐一会儿。','走吧，我想听着海浪打个盹。','我睡着了记得叫我啊。','好，有你在我才敢放心打个盹。'],
+  picnic:['一起去野餐吗？','好，辛苦你准备了。','好呀，我来找棵树荫大的。','走，咱俩挑个能躺着看云的地方。','好，今天什么都先放一放，陪你看云。'],
+  paint:['一起去画山景？','好，我试试。','好，我想先画山顶那片云。','好啊，画完换着看，不许笑我。','好。山里清静，正想跟你说说心里话。'],
+  bath:['去泡温泉吗？','好，谢谢邀请。','好，正好暖暖身子。','走吧，泡完咱俩都松快松快。','好。说真的，最近我也有些累。'],
+  fish:['一起去钓鱼？','好，我带路吧。','走吧，我知道哪儿的鱼多。','来比一场？输了可别怪鱼。','走吧，有你陪着，空手回来也高兴。'],
+  skip:['去河边打水漂吧？','好，去试试。','好，咱们比比谁扔得远。','好啊，可别想让我让着你。','走，我把最趁手的石子留给你。'],
+  boat:['一起去坐船吗？','好，请先上船。','好啊，我来划第一程。','上船！累了就换我划。','嗯，你靠着歇会儿，桨交给我。']
 }
 export class Panels{
   constructor(life,app){
@@ -271,9 +280,9 @@ export class Panels{
   bag(){openBag(this)}
   talk(p,invitation){
     const {s,life,app}=this,w=p.want,guest=p.type==='visitor',cold=p.profile?.tie==='仇人'
-    const hello=greeting(life,p)
+    const tone=(...lines)=>lines[affinityTier(s.hearts[p.id])]
     const welcome=s.favours[p.id]===2?'那天多亏你送来的'+title(w)+'。今天去哪儿逛了？':p.line
-    const line=hello.endsWith('，')?hello+welcome:hello||welcome
+    const line=greeting(life,p,welcome)
     const button=this.btn.bind(this)
     let page='hello',giftPage=0,offers=[]
     // Swap only the choices. The history, keyboard and draft stay with the speaker.
@@ -296,8 +305,8 @@ export class Panels{
     const back=()=>button('返回',()=>menu('hello'))
     const visit=place=>button('去'+place.name,()=>leave('去'+place.name+'怎么走？','我指给你看，沿这条路走就到了。',()=>app.go(place)))
     const invite=({act,goal})=>{
-      const [ask,answer]=invitations[act]||['陪我出去走走吗？','好呀，你带路。']
-      leave(ask,cold?'就一会儿。走吧。':answer,()=>goal?app.slow.trip(act,p,goal):app.slow.start(act,p))
+      const [ask,...answers]=invitations[act]||invitations.walk
+      leave(ask,cold?tone('就一会儿。走吧。','行，路上说。','走吧。有话直说就好。','也好，跟你我不用绕弯子。'):tone(...answers),()=>goal?app.slow.trip(act,p,goal):app.slow.start(act,p))
     }
     const familyChat=()=>{
       const relative=life.people.find(q=>q.id===p.kin.other)
@@ -311,12 +320,16 @@ export class Panels{
       const recent=p.book.chats?.[0]
       const news=recent?'刚才和'+recent.name+'聊起了'+recent.topic+'。'+(recent.started?recent.first:recent.reply):
         guest?guestThought(life,p,climate(s)):'我今天还想去一趟'+byId[p.visit].name+'，你也去看看吧。'
-      this.dialogue.ask('news',page==='news'?p.line:news,page==='news')
+      const detail=page==='news'?p.line:news
+      const line=cold?tone('还过得去。','我过得还行。'+detail,detail,'跟你说实话吧。'+detail):
+        tone(detail,'最近还挺顺心的。'+detail,detail+'回头咱俩一起去转转？',detail+'能跟你聊聊这些，我就挺高兴的。')
+      this.dialogue.ask('news',line,page==='news')
     }
     const sell=()=>{
       const quote=app.farm.quote(p)
       offers=quote.offers||[]
-      say('我带了些东西，你想买点什么？',quote.line,offers.length?'sale':'hello')
+      const line=offers.length&&!cold?tone('','来得巧！','正想找你买呢。','你的东西我信得过。')+quote.line:quote.line
+      say('我带了些东西，你想买点什么？',line,offers.length?'sale':'hello')
     }
     const sale=offer=>{
       const {k,cost}=offer
@@ -325,13 +338,13 @@ export class Panels{
       if(!current.offers?.some(o=>o.k===k&&o.cost===cost&&o.day===offer.day)){
         say(question,'等一等，咱们再核对一下价钱和东西吧。');return
       }
-      say(question,'成交！这 '+cost+' 枚铜币给你。','hello',()=>app.farm.sellOne(p,offer))
+      say(question,tone('好的，请收好。','正好用得上！','成交！可算让我买着了。','你带来的，我放心。')+'给你 '+cost+' 枚铜币。','hello',()=>app.farm.sellOne(p,offer))
     }
     const wish=()=>{
       if(!s.favours[p.id]){
-        if(page!=='wish')return button('问心愿',()=>this.dialogue.ask('wish',p.request))
+        if(page!=='wish')return button('问心愿',()=>this.dialogue.ask('wish',cold?p.request:askForItem(s.hearts[p.id],title(w),p.request)))
         return button(icon(w)+'答应帮忙 · '+title(w),()=>say('好，我帮你找'+title(w)+'。',
-          cold?'行，那就拜托你了。':'多谢！我常去'+byId[p.work].name+'，到时候来找我就好。','hello',()=>{
+          cold?'行，那就拜托你了。':tone('多谢帮忙。','谢啦，顺路就好。','就知道你肯帮忙！','有你这句话，我心里踏实多了。')+'到时候来'+byId[p.work].name+'找我就好。','hello',()=>{
             s.favours[p.id]=1
             life.record('接下'+p.name+'的心愿，找'+title(w)+'。')
             return '心愿已记下'
@@ -340,15 +353,16 @@ export class Panels{
       if(s.favours[p.id]===1){
         if(!s.bag[w])return button('找'+title(w),()=>say(title(w)+'在哪儿能找到？','去'+items[w][2]+'找找看吧。','need'))
         return button(icon(w)+'交给对方 · '+title(w),()=>say('你要的'+title(w)+'，我带来了。',
-          cold?'东西收到了。咱们的事以后再说。':'对，就是这个！我正等着呢。下回去广场，记得叫我。','hello',()=>{
-            if(life.deliver(p))return '铜币 +12　好感 +3'+(jobsDone(s)===6?'　河灯会已开放':'')
+          cold?'东西收到了。咱们的事以后再说。':tone('收到了，谢谢你。','就是这个，辛苦你跑一趟。','真有你的！下回去广场记得叫我。','我随口提的事，你还真放在心上了。谢谢你。'),'hello',()=>{
+            const gain=Math.min(3,100-(s.hearts[p.id]||0))
+            if(life.deliver(p))return '铜币 +12'+(gain?'　好感 +'+gain:'　好感已满')+(jobsDone(s)===6?'　河灯会已开放':'')
             return '背包里没有'+title(w)+'了。'
           }),'strong')
       }
       return button('约去广场',()=>{
         const question='一起去广场吗？'
         if(shelter(climate(s)))return say(question,'咱们等天晴了再去吧。')
-        leave(question,'好，就在喷泉旁边碰头。',()=>{
+        leave(question,tone('好，喷泉旁见。','好，就在喷泉旁边碰头。','走，看看谁先到喷泉。','嗯，我在喷泉边等你，慢慢来。'),()=>{
           life.stand(true);life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
           app.go(objects[0])
         })
@@ -360,14 +374,16 @@ export class Panels{
       const question='我想送你点东西。'
       if(life.today('gift'+p.id))return say(question,'今天已经收过你的礼物啦，留着下次吧。')
       if(!gifts().length)return say(question,'你空着手来陪我说说话，我也很高兴。')
-      say(question,cold?'是什么？':'是给我的吗？让我猜猜。','gift')
+      say(question,cold?'是什么？':tone('谢谢，太客气了。','是给我的吗？让我猜猜。','让我猜猜，有没有猜中的奖励？','你来我就高兴了，还带什么东西呀。'),'gift')
     }
-    const give=k=>say('这份'+title(k)+'送给你。',cold?'我收下了。别多想。':k===w?'我最喜欢'+title(k)+'了，你怎么知道的？':'谢谢！这份'+title(k)+'我收下啦。','hello',()=>{
+    const give=k=>say('这份'+title(k)+'送给你。',cold?'我收下了。别多想。':k===w?
+      tone('谢谢，我很喜欢'+title(k)+'。','哎，我最喜欢'+title(k)+'了，你怎么知道的？','你可真会挑！一下就挑中我最爱的'+title(k)+'。','连我爱'+title(k)+'这样的事你都记在心里。真好。'):
+      tone('谢谢，这份'+title(k)+'我收下了。','谢谢！这份'+title(k)+'我收下啦。','好啊，送我的可不许反悔。','今天最让我高兴的，是你惦记着我。'),'hello',()=>{
       if(!s.bag[k]||!life.once('gift'+p.id))return
-      const birthday=!guest&&(day(s)-1)%48===p.i*2,affection=(k===w?3:1)+(birthday?2:0)
+      const birthday=!guest&&(day(s)-1)%48===p.i*2,affection=Math.min(birthday||k===w?3:1,100-(s.hearts[p.id]||0))
       life.add(k,-1);life.bond(p,affection)
       remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
-      return (birthday?'生日礼物　':'')+'好感 +'+affection
+      return (birthday?'生日礼物　':'')+(affection?'好感 +'+affection:'好感已满')
     })
     const farm=()=>{
       const pass=s.farmGuests.includes(p.id)

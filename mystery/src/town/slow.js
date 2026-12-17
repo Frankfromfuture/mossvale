@@ -161,7 +161,7 @@ export class SlowLife{
       this.trip(act,p,goal,true)
       ui.app.save()
     }
-    return '<div class="life-sms"><div>'+ui.portrait(p)+para(esc(invitationText(p,n.plan)))+'</div>'+
+    return '<div class="life-sms"><div>'+ui.portrait(p)+para(esc(invitationText(p,n.plan,n.tier)))+'</div>'+
       actions(ui.btn('赴约',meet,'strong')+ui.btn('改天吧',()=>{delete s.note;ui.app.save();ui.show()})+gift)+'</div>'
   }
   menu(){

@@ -23,7 +23,7 @@ export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
 const stops=objects.filter(o=>!inFarm(o.x,o.y)&&['stall','pier','spring','bench','apple','board','wild','park','duck','picnic','kite'].includes(o.kind))
-export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:farmEntry.x,y:farmEntry.y},hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
+export const fresh=()=>({minutes:8*60+24,mode:-1,wallet:28,bag:{seed:2,apple:2,bread:1},hero:{x:farmEntry.x,y:farmEntry.y},heartScale:100,hearts:{},favours:{},used:{},plots:{},records:{},log:[],lamps:{},festival:false,friends:{},cottage:{shelf:['lamp','','','','',''],rug:0,bedding:1,wall:2,curtains:0,table:0},album:[],speed:1,sound:true})
 const blank=()=>({path:[],yaw:1,walking:false,step:0,level:0,rise:0})
 // A flight is part of the walking route. Re-routing on a step first finishes
 // the current flight, so the walker always rejoins the grid at a landing.
@@ -110,6 +110,11 @@ export function plan(s,p){
 export class Life {
   constructor(data){
     this.s={...fresh(),...data};const s=this.s
+    // Old saves used ten hearts. Convert only player bonds, never household links.
+    const scale=data?.heartScale===100||Object.values(s.hearts||{}).some(n=>n>10)?1:10
+    s.heartScale=100
+    s.hearts=Object.fromEntries(Object.entries(s.hearts||{}).map(([id,n])=>
+      [id,clamp(Math.round(Number(n)||0)*scale,0,100)]))
     settleCats(s)
     s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
     this.conversations=[]
@@ -309,7 +314,7 @@ export class Life {
   }
   today(k){return this.s.used[k]===day(this.s)}
   once(k){if(this.today(k))return false;this.s.used[k]=day(this.s);return true}
-  bond(p,n){const h=this.s.hearts;h[p.id]=Math.min(10,(h[p.id]||0)+n)}
+  bond(p,n){const h=this.s.hearts;h[p.id]=clamp((h[p.id]||0)+n,0,100)}
   deliver(p){
     if(this.s.favours[p.id]!==1||!this.change({[p.want]:1},{},12))return false
     remember(this,p,'wish');this.s.favours[p.id]=2;this.bond(p,3)

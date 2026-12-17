@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.14.5** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.14.6** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -64,7 +64,9 @@
 
 在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从空置住宅中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
 
-按 L 或点「生活」查看村民发来的短信。点「赴约」，两人见面后好感度加 1，最高 10 点。选「改天吧」就收起这条短信。下方六个按钮可以回家、去广场、去最近的公园、去海边、去服装店或去酒吧。
+好感度每次增加 1～3 分。0～30 分时，街坊说话客气简短。31～60 分会聊起自己的喜好，61～80 分愿意开玩笑、主动约你出门，81～100 分会说心里话。街坊彼此聊天时看两人的交情。旧存档的好感度会自动换算，原来的 7 分就是现在的 70 分。
+
+按 L 或点「生活」查看村民发来的短信。点「赴约」，两人见面后好感度加 1，最高 100 点。选「改天吧」就收起这条短信。下方六个按钮可以回家、去广场、去最近的公园、去海边、去服装店或去酒吧。
 
 按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
 
@@ -122,7 +124,7 @@
 
 ## English
 
-Current version **0.14.5** · [Full changelog](../CHANGELOG.md)
+Current version **0.14.6** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
@@ -182,7 +184,9 @@ Residents and visitors stagger meals, errands and outings. The more people plan 
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from vacant homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 
-Press L or tap 生活 to read invitations from neighbors. Choose 赴约 to meet up. You gain one friendship point when you meet, up to 10. Choose 改天吧 to dismiss the text. The six shortcuts lead home, to the square, the nearest park, the beach, the clothing shop and the bar.
+Friendship grows by 1–3 points at a time. Neighbors keep things brief and polite at 0–30, share personal tastes at 31–60, joke and suggest outings at 61–80, and confide in you at 81–100. When two neighbors chat, their own friendship shapes the conversation. An old score of 7 converts to 70 on the new scale.
+
+Press L or tap 生活 to read invitations from neighbors. Choose 赴约 to meet up. You gain one friendship point when you meet, up to 100. Choose 改天吧 to dismiss the text. The six shortcuts lead home, to the square, the nearest park, the beach, the clothing shop and the bar.
 
 Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
 

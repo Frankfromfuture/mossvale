@@ -1,3 +1,4 @@
+import {affinityTier,askForItem} from '../shared/town-affinity.mjs'
 import {newsroom} from './town-news.mjs'
 import {createHash,randomBytes} from 'node:crypto'
 import dns from 'node:dns'
@@ -70,7 +71,7 @@ const maxRequestBytes=8192
 const phases=new Set(['home','early','fair','rain','play','lunch','work','visit','dinner','walk'])
 const integer=(n,max)=>Number.isInteger(n)&&n>=0&&n<=max
 function valid(state){
-  return state&&integer(state.minute,1439)&&integer(state.sky,5)&&integer(state.hearts,10)
+  return state&&integer(state.minute,1439)&&integer(state.sky,5)&&integer(state.hearts,100)
     &&integer(state.favour,2)&&phases.has(state.phase)
 }
 async function body(req){
@@ -107,8 +108,10 @@ function directInsult(text){
     ||/^你(?:(?:真|真是|怎么这么|也太|这么)(?:蠢|笨|没用|恶心|讨厌|烦人)了?|(?:就是|是个?|这个|个)垃圾|是不是有病)$/u.test(line)
     ||/^fuckyou$/i.test(line)
 }
-function refuse(npc){
-  return {line:npc.visitor?'这话不好听，我自己逛吧。':'你这么说，我不想聊了。',endReason:'rude'}
+function refuse(npc,points){
+  const line=[npc.visitor?'这话不好听，我自己逛吧。':'你这么说，我不想聊了。',
+    '这话有点过了。咱们改天聊吧。','再熟也别这么说我。今天先到这儿吧。','听你这么说，我真挺难受的。让我一个人待会儿。'][affinityTier(points)]
+  return {line,endReason:'rude'}
 }
 function brief(text){
   const sentences=text.trim().split(/(?<=[。！？!?])|\n/u).map(s=>s.trim()).filter(Boolean)
@@ -152,11 +155,11 @@ async function answer(config,npc,state,history,message,topic,signal,request,pers
   const choice=(await response.json()).choices?.[0],line=choice?.message?.content
   if(typeof line!=='string'||!line.trim())throw Error('empty')
   if(choice.finish_reason!=='stop'&&!(personal&&choice.finish_reason==null))throw Error('incomplete')
-  if(refusal&&line.trim()===refusal)return refuse(npc)
+  if(refusal&&line.trim()===refusal)return refuse(npc,state.hearts)
   const speech=line.replace(/<leave-[\da-f]+>/gi,'').trim()
   if(!speech)throw Error('empty')
   const lineOut=brief(speech)
-  if(topic==='wish'&&!lineOut.includes(wishItem(npc)))return {line:'能帮我带一份'+wishItem(npc)+'吗？'}
+  if(topic==='wish'&&!lineOut.includes(wishItem(npc)))return {line:askForItem(state.hearts,wishItem(npc))}
   return {line:lineOut}
 }
 
@@ -258,7 +261,7 @@ export function createTownChat({provider,production=false,request}){
       const question=topic==='wish'?'最近有什么事想让我帮忙吗？'
         :topic==='news'?([news,more].includes(previous.at(-2)?.content)?more:news):text
       const sendRequest=request??(api?personalRequest:fetch)
-      const result=!topic&&directInsult(text)?refuse(npc):
+      const result=!topic&&directInsult(text)?refuse(npc,input.state.hearts):
         await answer(api??await provider(),npc,input.state,previous,question,topic,abort.signal,sendRequest,!!api)
       if(abort.signal.aborted)return send(504)
       turns.set(historyKey,{signature,messages:[...previous,{role:'user',content:question},{role:'assistant',content:result.line}].slice(-12)})

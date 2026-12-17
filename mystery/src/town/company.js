@@ -1,3 +1,4 @@
+import {affinityTier} from '../../shared/town-affinity.mjs'
 import {rise} from './bedtime.js'
 import {tripFacts} from './caravans.js'
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
@@ -28,20 +29,30 @@ export function remember(life,p,act,detail='',sms=false){
     if(!book.present)book.present=d+1
   }
 }
-export function greeting(life,p){
-  const {s}=life,book=s.friends[p.id],m=book?.events[0]
-  if(p.profile?.tie==='仇人')return m?'上次的事我还记得。这回又找我做什么？':p.line
-  const nick=p.profile?(p.line.startsWith(p.profile.call+'，')?p.profile.call+'，':''):s.hearts[p.id]>=4?['老朋友','搭档','小邻居','知己'][p.i%4]+'，':''
+export function greeting(life,p,welcome=p.line){
+  const {s}=life,m=memories(s,p)[0],tier=affinityTier(s.hearts[p.id])
+  const pick=(...lines)=>lines[tier]
+  const call=p.profile?.call,lead=call&&p.line.startsWith(call+'，')?call+'，':''
+  if(p.profile?.tie==='仇人')return pick(m?'上次的事我还记得。这回又找我做什么？':p.line,
+    '有事就说，我听着。','你倒是敢来。坐吧，咱们好好说。','有些话我只肯跟你挑明。你先说吧。')
   if(life.company?.person===p&&life.company.joined&&corner(life)===6){
     const detail=homeDetail(s)
-    return nick+(detail==='photo'?'刚进门就看见墙上那张照片了。是你拍的吧？':detail?'店里这件'+keepsakes[detail]+'摆得正合适。':'从这扇窗正好能看见河。')
+    const view=detail==='photo'?'进门就看见墙上那张照片了。':detail?'这件'+keepsakes[detail]+'摆得正合适。':'从这扇窗正好能看见河。'
+    return lead+view+pick('谢谢招待。','我挺喜欢这里。','来，挨着我坐。','跟你这么坐着，心里就踏实了。')
   }
   if(m){
-    const then=day(s)-m.day>=3?'好几天没见啦。':''
-    const line={mail:'你寄来的那张明信片，我收在抽屉里了。',gift:'你上回送我的礼物，我一直记着呢。',wish:'多亏你上回帮忙。',home:'我还记得河畔民宿那扇窗。',photo:'那张合照洗出来了吗？',party:'上回在'+corners[m.place]+'碰见你，真巧。'}[m.act]
-    return nick+then+(line||'上次咱们在'+corners[m.place]+pastimes[m.act]+'。今天想去哪儿？')
+    const place=corners[m.place]
+    const line={mail:'你寄的明信片我收到了。',gift:'上回的礼物，谢谢啦。',wish:'多亏你上回帮忙。',
+      home:'我还记得河畔民宿那扇窗。',photo:'那张合照洗出来了吗？',party:'上回在'+place+'碰见你，真巧。'}[m.act]
+    const recall=line||'上次我们在'+place+pastimes[m.act]+'。'
+    return lead+pick(recall,recall+'今天过得怎么样？',
+      (day(s)-m.day>=3?'可算见到你了！':'来得正好！')+recall+'今天一起去哪儿？',
+      recall+'今天换我陪你。想聊什么都行。')
   }
-  return p.profile?p.line:nick
+  if(p.profile?.greeting)return p.line
+  return pick(welcome,'又碰上啦。'+welcome,
+    lead+['正想找你呢，陪我聊两句？','来，跟我说说今天有什么趣事。','忙完啦？一起出去透口气吧。'][p.i%3],
+    lead+['你来了，我就能松口气了。','在我这儿不用撑着。今天过得好不好？','今天就想跟你待会儿，安安静静的也好。'][p.i%3])
 }
 // Search this pair's album before limiting the context. Ties stay newest first.
 const recallWords={
@@ -79,14 +90,15 @@ export function chatFacts(life,p,text='',prior=''){
 }
 
 export const invitations=[
-  ['coffee','我想去桥头咖啡馆，给你留个靠窗的位子？',byId.cafe],
-  ['paint','北山的云散了，带上画板一起去写生吧。',objects.find(o=>o.kind==='sketch')],
-  ['picnic','我带了面包，来榉树公园野餐吗？',objects.find(o=>o.kind==='picnic')],
-  ['sit','我想去河边吹吹风，你也来吗？',objects.find(o=>o.kind==='bench')],
-  ['home','今天有空吗？一起去河畔民宿喝杯茶吧。',byId.home]
+  ['coffee',['方便去桥头咖啡馆坐会儿吗？','我想去桥头咖啡馆，给你留个靠窗的位子？','桥头咖啡馆见？咱俩抢个靠窗的座。','想找个懂我的人说说话。桥头咖啡馆，等你。'],byId.cafe],
+  ['paint',['有空去北山写生吗？','北山的云散了，带上画板一起去写生吧。','快带上画板！咱俩去北山追那片云。','心里有点乱，陪我去北山画会儿画吧。'],objects.find(o=>o.kind==='sketch')],
+  ['picnic',['榉树公园有片草地适合野餐，一起去吗？','我带了面包，来榉树公园野餐吗？','榉树公园野餐去！我带面包，你挑地方。','想跟你躲半天清静。面包带好了，榉树公园见。'],objects.find(o=>o.kind==='picnic')],
+  ['sit',['方便到河边小坐一会儿吗？','我想去河边吹吹风，你也来吗？','走啊，去河边吹吹风，聊聊你最近的事。','想和你去河边坐会儿，什么都不说也好。'],objects.find(o=>o.kind==='bench')],
+  ['home',['方便到河畔民宿喝杯茶吗？','今天有空吗？一起去河畔民宿喝杯茶吧。','河畔民宿喝茶去？咱俩好好聊聊。','有件事只想跟你说。来河畔民宿陪我喝杯茶吧。'],byId.home]
 ]
-export function invitationText(p,plan){
-  return '收到 '+p.name+' 的短信：'+(p.profile?.tie==='仇人'?'到河边说两句？':invitations[plan][1])
+export function invitationText(p,plan,tier=0){
+  const lines=p.profile?.tie==='仇人'?['到河边说两句？','河边见吧，我想听你说。','河边碰头，这次咱们把话说开。','去河边吧。有些话我只敢当面跟你说。']:invitations[plan][1]
+  return '收到 '+p.name+' 的短信：'+lines[tier]
 }
 export function letters(life){
   const {s}=life,d=day(s)
@@ -100,8 +112,8 @@ export function letters(life){
   const visit=life.room?.house===byId.home&&!!memories(s,p).length
   const plan=p.profile?.tie==='仇人'?3:visit?4:book.asked?(book.plan+1)%5:({七月:1,乔木:0,小满:3,南星:3,果果:2,咖啡:0,画画:1,花草:2,散步:3})[(p.profile?.details?.likes?p.profile.likes[0]:residents[p.i]?.name)||p.name]??p.i%4
   s.lastNote=book.asked=d;book.plan=plan
-  s.note={who:p.i,plan,day:d,gift:present?['flower','shell','book','teaLeaf','apple'][p.i%5]:null}
-  life.notice=invitationText(p,plan)
+  s.note={who:p.i,plan,tier:affinityTier(s.hearts[p.id]),day:d,gift:present?['flower','shell','book','teaLeaf','apple'][p.i%5]:null}
+  life.notice=invitationText(p,plan,s.note.tier)
 }
 export function releaseFriend(life){
   const c=life.company
@@ -174,5 +186,7 @@ export function together(life,dt){
   const before=life.s.hearts[p.id]||0
   remember(life,p,c.act,detail,c.sms)
   c.bonus=c.sms&&life.s.hearts[p.id]>before
-  c.murmur=(p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.i===15?'听，船靠岸了。':'我来啦。')
+  const arrived=c.act==='walk'?['走吧，你带路。','走吧，我跟着你。','来，今天想往哪儿走？','慢慢走，我一直陪着你。']:
+    ['你好，我到了。',p.i===15?'听，船靠岸了。':'我来啦。','来啦！咱们开始吧。','见到你，心里就安静了。']
+  c.murmur=p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):arrived[affinityTier(before)]
 }

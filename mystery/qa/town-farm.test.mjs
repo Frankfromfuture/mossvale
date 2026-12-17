@@ -93,6 +93,6 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   assert.deepEqual(reload.s.farm.soil,next.f.soil)
   console.log(paths.length,'destinations,',trail.length,'steps to snow,',beds.length,'plots')
   const legacy=new Life({hero:{x:0,y:2},minutes:13000,mapScale:1.3,bag:{book:2},wallet:100,hearts:{p4:6},plots:{o3:{watered:400}},log:[]})
-  assert.equal(legacy.s.bag.book,2);assert.equal(legacy.s.wallet,100);assert.equal(legacy.s.hearts.p4,6)
+  assert.equal(legacy.s.bag.book,2);assert.equal(legacy.s.wallet,100);assert.equal(legacy.s.hearts.p4,60)
   assert.equal(legacy.hero.y,2);assert.equal(legacy.s.plots.o3.watered,400)
 })

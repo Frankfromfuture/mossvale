@@ -5,8 +5,9 @@ import {once} from 'node:events'
 import {cast} from '../server/town-cast.mjs'
 import {createTownChat} from '../server/town-chat.mjs'
 import {Life,residents} from '../src/town/life.js'
-import {chatFacts} from '../src/town/company.js'
-import {byId} from '../src/town/world.js'
+import {smallTalk,speakUp} from '../src/town/smalltalk.js'
+import {greeting,chatFacts} from '../src/town/company.js'
+import {byId,closest} from '../src/town/world.js'
 
 async function setup(t,reply=()=>'听见啦。'){
   const requests=[]
@@ -139,4 +140,57 @@ test('问心愿和聊近况沿用同一位街坊的上下文，保留物品与�
   assert.equal((await send('p7',{topic:'news',text:'草稿'},cookie)).status,400)
   assert.equal((await send('p7',{topic:'other'},cookie)).status,400)
   assert.equal(requests.length,n)
+})
+
+test('亲密度在下一句按当前分数选档，心愿回退保留物品和人物口吻',async t=>{
+  const {send,requests,state}=await setup(t)
+  const replies=new Set()
+  let session=''
+  for(const [label,lo,hi] of [['初识',0,30],['熟人',31,60],['好友',61,80],['知心',81,100]]){
+    const pair=[]
+    for(const hearts of [lo,hi]){
+      const {status,reply,cookie}=await send('p7',{topic:'wish',state:{...state,hearts,favour:0}},session)
+      session=cookie
+      assert.equal(status,200)
+      const {messages}=requests.at(-1)
+      assert.ok(messages[0].content.includes('口吻）是'+label+'。'))
+      assert.ok(messages[0].content.includes(cast.get('p7').speech))
+      assert.equal(messages.at(-1).content,'最近有什么事想让我帮忙吗？')
+      assert.match(reply.line,/苹果/)
+      replies.add(reply.line);pair.push(reply.line)
+    }
+    assert.equal(pair[0],pair[1])
+  }
+  assert.equal(replies.size,4)
+  assert.equal((await send('p7',{text:'你好',state:{...state,hearts:101}})).status,400)
+})
+
+test('亲密度旧档换算一次，聊天按一分累积，原有记忆保留',()=>{
+  const game=new Life({minutes:540,mode:0,hearts:{p7:6,p3:10,p4:0},friends:{p7:{events:[{act:'photo',day:1,place:1}]}}})
+  const p=game.people[7]
+  assert.deepEqual(game.s.hearts,{p7:60,p3:100,p4:0})
+  const before=greeting(game,p)
+  game.bond(p,1);game.bond(game.people[3],3);game.bond(game.people[4],-1);game.bond(game.people[1],2)
+  const again=new Life(JSON.parse(JSON.stringify(game.s)))
+  assert.deepEqual(again.s.hearts,{p7:61,p3:100,p4:0,p1:2})
+  const after=greeting(again,again.people[7])
+  assert.match(before,/合照/);assert.match(after,/合照/);assert.notEqual(before,after)
+})
+
+test('亲密度按街坊彼此的关系选话，玩家加入后按接话人的分数回应',()=>{
+  const life=new Life({minutes:601,mode:0,heartScale:100,hearts:{p0:0,p1:88}})
+  const [p,q]=life.people
+  life.townsfolk=[p,q]
+  for(const who of [p,q])Object.assign(who,{kin:null,...closest({x:0,y:8}),level:0,activity:'leisure',stage:null,path:[],rest:null,flight:null})
+  p.book.links[q.id]=81
+  q.book.links[p.id]=30
+  smallTalk(life,0,()=>0)
+  assert.equal(p.chatter.topic,'石桥下的鱼')
+  assert.match(p.chatter.first,/陪我等/)
+  assert.equal(q.chatter.reply,'有，下午在桥墩背面。')
+  speakUp(life,life.conversations[0],1)
+  const saved=p.book.chats[0]
+  assert.equal(saved.response.by,q.name)
+  assert.ok(saved.response.answer.includes(life.s.player.name))
+  assert.equal(q.book.chats[0].response.answer,saved.response.answer)
 })
