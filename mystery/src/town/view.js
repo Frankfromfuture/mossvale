@@ -279,13 +279,6 @@ export class View{
     this.cy=clamp(this.cy-p.y/this.scale,-122,55)
     this.follow=false;this.followAt=null
   }
-  seeTerrace(){
-    const g=games[2]
-    // Aim between the deck and the front door, leaving the walker in place.
-    this.follow=false;this.lookingAtRoof=true
-    const lift=(roof.z*.56+.9)*Z/(2*Y)
-    this.cx=g.x-lift;this.cy=g.y-lift
-  }
   focus(p){
     this.follow=true
     this.cx=p.x-1.5;this.cy=p.y-1.5

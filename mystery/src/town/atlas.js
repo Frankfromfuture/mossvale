@@ -1,7 +1,7 @@
 import {junctions} from './avenues.js'
 import {icon} from './sprites.js'
 
-const colors={建筑:'#2363c5',街边:'#fff4cd',交通:'#692eae',聚会:'#d03382',北坡:'#008661',集市:'#f3ad0e',餐饮:'#db3a21',游乐场:'#0c344b'}
+const colors={街边:'#fff4cd',交通:'#692eae',聚会:'#d03382',北坡:'#008661',集市:'#f3ad0e',游乐场:'#0c344b'}
 
 // The guide uses the same projected streets as the game. Render a small,
 // unlit copy only when the map is first opened. No second animation loop.
@@ -40,9 +40,11 @@ function markers(a,stops){
   for(const [i,{place,tags}] of stops.entries()){
     if(place.type==='junction')continue
     const [x,y]=point(a,place),group=tags.at(-1)
-    const dot='<circle data-stop="'+i+'" cx="'+x+'%" cy="'+y+'%" fill="'+colors[group]+'"'
-    if(group==='街边')street+=dot+' r="1.1" stroke="#4a3827" stroke-width=".55"/>'
-    else places+=dot+' r="2.2" stroke="#fffaf0" stroke-width=".9"/>'
+    const dot='<circle data-stop="'+i+'" cx="'+x+'%" cy="'+y+'%" '
+    // A restaurant or hillside shop also has a district tag. All roofs share one symbol.
+    if(place.type==='house')places+=dot+'class="building-dot" r="1.8" fill="none" stroke="white" stroke-width="1.1"/>'
+    else if(group==='街边')street+=dot+'fill="'+colors[group]+'" r="1.1" stroke="#4a3827" stroke-width=".55"/>'
+    else places+=dot+'fill="'+colors[group]+'" r="2.2" stroke="#fffaf0" stroke-width=".9"/>'
   }
   return street+places
 }
@@ -52,37 +54,35 @@ export class Atlas{
     this.image=miniature(a)
     this.guide=roadGuide(a)
   }
-  draw(hero,stars,stops,views){
-    const legend=Object.entries(colors).map(([name,color])=>'<span style="--dot:'+color+'">'+name+'</span>').join('')
-    return '<div class="atlas"><div class="terrain" role="img" aria-label="青苔镇鸟瞰图，黄箭头是你的位置，橙线是滨河大道，绿线是北坡路">'+
+  draw(hero,stars,stops){
+    const farm=stops.findIndex(s=>s.place.id==='farm')
+    const sign='<button type="button" class="farm-pin" data-farm="'+farm+'" aria-label="前往露珠农庄" style="'+
+      coords(point(this.art,stops[farm].place))+'">'+icon('farm')+'农场</button>'
+    return '<div class="atlas"><div class="terrain" role="group" aria-label="青苔镇鸟瞰图，白圈标出建筑，橙线是滨河大道，绿线是北坡路">'+
       '<img src="'+this.image+'" draggable="false" alt="">'+
       '<svg aria-hidden="true" viewBox="0 0 408 236" stroke-linecap="round">'+markers(this.art,stops)+this.guide+'</svg>'+
       stars.map(p=>'<span class="resident-pin" title="'+p.name+'" style="'+coords(point(this.art,p))+'">'+icon('star')+'</span>').join('')+
-      '<span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
-      '<span class="pin" hidden>'+icon('pin')+'</span></div>'+
-      '<div class="map-caption"><span class="destination">黄箭头是你的位置</span>'+views+'</div>'+
-      '<div class="atlas-legend">'+legend+'</div></div>'
+      sign+'<span class="you" title="当前位置" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
+      '<span class="pin" hidden>'+icon('pin')+'</span></div></div>'
   }
   link(root,stops,{category='',query=''}){
     const picture=root.querySelector('.terrain'),pin=picture.querySelector('.pin')
-    const rows=Array.from(root.querySelectorAll('.stops .row')),caption=root.querySelector('.destination')
-    const points=stops.map(s=>point(this.art,s.place))
+    const rows=Array.from(root.querySelectorAll('.stops .row')),farm=picture.querySelector('.farm-pin')
+    const farmIndex=Number(farm.dataset.farm),points=stops.map(s=>point(this.art,s.place))
     const search=root.querySelector('.directory input'),list=root.querySelector('.stops')
     const filters=root.querySelectorAll('.map-filters button')
     const markers=picture.querySelectorAll('[data-stop]')
     const entries=rows.map(row=>row.closest('.venue')||row)
-    const labels=rows.map(row=>row.querySelector('b').textContent)
-    const terms=rows.map((row,i)=>[...stops[i].tags,labels[i],row.querySelector('small')?.textContent].join(' ').toLowerCase())
+    const terms=rows.map((row,i)=>[...stops[i].tags,row.querySelector('b').textContent,row.querySelector('small')?.textContent].join(' ').toLowerCase())
     let last=-1
     const focus=i=>{
       if(i===last)return
       if(last>=0)rows[last].classList.remove('target')
       last=i
-      pin.hidden=i<0
-      if(i<0){caption.textContent='黄箭头是你的位置';return}
+      pin.hidden=i<0||i===farmIndex
+      if(i<0)return
       pin.style.cssText=coords(points[i])
       rows[i].classList.add('target')
-      caption.textContent='前往 '+labels[i]
     }
     const update=()=>{
       const q=search.value.trim().toLowerCase()
@@ -114,7 +114,9 @@ export class Atlas{
       row.onpointerenter=()=>focus(i)
       row.onfocus=()=>focus(i)
     })
+    farm.onfocus=()=>focus(farmIndex)
     const nearest=e=>{
+      if(farm.contains(e.target))return farmIndex
       const box=picture.getBoundingClientRect()
       const x=e.clientX-box.left,y=e.clientY-box.top
       let best=Math.min(18,box.width*.045),id=-1

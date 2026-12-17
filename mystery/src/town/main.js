@@ -169,11 +169,6 @@ function focus(){
   clearHover();view.focus(life.hero)
   cameraMoved=!s.speed
 }
-function seeTerrace(){
-  clearHover();view.seeTerrace()
-  zoom('normal')
-  toast('北山 · 山雀旅店　点屋顶收衣')
-}
 function toggleRoomLamp(){
   if(room?.house.id==='farmstead')s.lamps.farmstead=s.lamps.farmstead===false
   else if(room?.cottage){
@@ -329,7 +324,7 @@ function play(g,direct=false){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)

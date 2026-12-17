@@ -27,6 +27,7 @@ const recipes={home:[{apple:2},'jam','熬果酱'],mill:[{wheat:1},'flour','磨�
 const venues={inn:'laundry',school:'cricket',station:'tie-break',bath:'frescobol',boat:'slalom',beacon:'stari-most',bee:'orchard',fish:'angle',hall:'chime',wood:'mini-ramp',flower:'balote',stars:'snowball-fight'}
 const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}
 const provider=k=>objects.find(o=>o.kind===source[k])||byId[source[k]]||byId[Object.keys(goodsAt).find(a=>goodsAt[a].includes(k))]||byId[Object.keys(recipes).find(a=>recipes[a][1]===k)]
+const farmStop={...farmEntry,type:'junction',street:'农场 · 田边入口'}
 const buildingGroups={
   餐饮:['cafe','fish','tea','bread','ice','oven','canteen',...Object.keys(menus)],
   商店:['flower','shop','cloth','herbal','sails','shellshop'],
@@ -188,7 +189,7 @@ export class Panels{
         街边:objects.filter(o=>!transport(o)),
         交通:[...junctions,...objects.filter(transport)],
         聚会:[parkGate,windPark,...gatherings,koi],
-        北坡:[...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
+        北坡:[farmStop,...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
         集市:[...market,byId.fairhall],
         餐饮:buildings.filter(o=>buildingType.get(o.id)==='餐饮'),
         游乐场:games
@@ -202,6 +203,7 @@ export class Panels{
       }
       for(const stop of stops.values()){
         const o=stop.place
+        if(o===farmStop)stop.tags.unshift('农牧')
         if(stop.tags.includes('建筑'))stop.building=buildingType.get(o.id)
         if(stop.tags.includes('聚会')||['duck','kite','picnic'].includes(o.kind))stop.tags.unshift('公园')
         if(['beach','shells','castle','parasol'].includes(o.kind))stop.tags.unshift('沙滩')
@@ -232,7 +234,6 @@ export class Panels{
       }).join('')
       const art=this.app.art()
       if(!this.atlas||this.atlasCount!==art.additions.size){this.atlas=new Atlas(art);this.atlasCount=art.additions.size}
-      const views=this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+this.btn('看晒台',()=>{this.close();this.app.seeTerrace()})
       const categories=['','建筑',...Object.keys(buildingGroups),'游乐场']
       const filters='<div class="actions map-filters" role="group" aria-label="地点分类">'+categories.map(type=>{
         const label=type==='建筑'?'全部建筑':type||'全部'
@@ -241,7 +242,7 @@ export class Panels{
       }).join('')+'</div>'
       const search='<input type="search" placeholder="搜地点或类别" aria-label="搜索地点或类别" autocomplete="off">'
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:filters+'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted,views)+
+        html:filters+'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted)+
           '<div class="directory">'+search+'<div class="stops">'+rows+'<p hidden>没找到这个地点</p></div></div></div>',
         ready:root=>this.atlas.link(root,sorted,initial)}
     })
@@ -370,7 +371,7 @@ export class Panels{
     const farm=()=>{
       const pass=s.farmGuests.includes(p.id)
       return button('一起去农庄',()=>leave('去我农庄转转？','好啊，带我去看看田里种了什么。',()=>{
-        app.slow.start('walk',p);app.go({...farmEntry,type:'junction'})
+        app.slow.start('walk',p);app.go(farmStop)
       }),'strong')+(farmMember(p)?'':button(pass?'取消常客':'设为常客',()=>say(
         pass?'以后来农庄前先跟我约一声吧。':'以后想来农庄，随时都能来。',
         pass?'好，我等你的邀请。':'那太好啦，谢谢你！','farm',()=>
@@ -422,7 +423,7 @@ export class Panels{
       head('街坊闲聊')+para('两人聊天时，点任一人头顶的三个点，就能听他们聊什么。点「加入聊天」，走到他们身边再选一句话接上。在「生活 → 街坊闲聊」里可以翻看话题、开关自动闲聊，或随机挑一对碰面的街坊聊聊。点「居民」选一个人，进「闲聊」就能读到他最近的对话。')+
       head('北坡的农庄')+para('按 F 或点「农庄」看田地。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。从农庄南门往东走就到风谷集，可以买种子、卖收成。每季 12 天，初十有花车。')+inTown(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('在镇上住下来')+para('点「生活」找人散步、布置小屋或拍照。按 L 打开生活，C 取景。发呆时点一下画面就能回来。')+head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       inTown(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
-      head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在村民身上或头顶气泡上，村民会停下来，画面上方显示姓名和好感度。游客的气泡是淡蓝色的。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点上方的分类按钮找建筑或小游戏，点「全部」恢复所有地点。按 G 直接看地图里的游乐场，Esc 返回。')+
+      head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在村民身上或头顶气泡上，村民会停下来，画面上方显示姓名和好感度。游客的气泡是淡蓝色的。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点「农场」去露珠农庄。白色小圆圈标出建筑，点上方的分类按钮找建筑或小游戏。按 G 直接看地图里的游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('在地图里搜「风铃公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+
