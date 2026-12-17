@@ -1,6 +1,8 @@
 import {roomNumber,roomsPerFloor} from '../../shared/town-visitors.mjs'
 // The guest floors share a corridor and stairwell. All dimensions below are
 // in local room coordinates, also used by furniture and pedestrian routing.
+const quilts=[[0x4a7d80,0x993e52,0x456552,0xb06c31],[0x3a5686,0x7679a5,0x276575,0x488e9a],[0x86475b,0x813040,0xa55630,0xad8544]]
+export const guestQuilt=(level,index)=>quilts[level-1][(index+level-1)%4]
 const width=4.5
 export const cabins=Array.from({length:roomsPerFloor},(_,i)=>{
   const x=-6.45+(i%2)*width,dir=i<2?-1:1

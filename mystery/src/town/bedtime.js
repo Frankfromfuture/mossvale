@@ -1,3 +1,4 @@
+import {guestQuilt} from './hotel.js'
 import {attached} from './placement.js'
 import {look} from './wardrobe.js'
 import {smooth} from './motion.js'
@@ -24,9 +25,10 @@ export function bedFor(room,p){
   const tail=at(1,0)
   const yaw=Math.atan2(tail.y-bed.y,tail.x-bed.x)
   const outward=Math.atan2(approach.y-edge.y,approach.x-edge.x)
-  const unit=room.house.scale
+  const unit=room.house.scale,scheme=floor.decor.scheme
+  const cloth=suite?guestQuilt(p.bedroom,suite.cabin.index):scheme.cloth
   return {approach,edge,pillow,yaw,outward,width:width*unit,length:length*unit,
-    mattress:1.11*unit,shared:!!lane}
+    mattress:1.11*unit,shared:!!lane,cloth,edging:suite?0xd4ab64:scheme.accent}
 }
 
 // Only the legal bedside position is saved. The body can move onto the
@@ -59,7 +61,12 @@ export function bedPose(p,scale){
   const y=mix(mix(p.y,edge.y,sit),pillow.y+Math.sin(yaw)*offset,swing)
   const pelvis=mix(pivot*scale,mattress+(.16+.095*recline)*size,sit)
   const pitch=-Math.PI*.5*recline+.16*Math.sin(Math.PI*sit)
-  return {x,y,rise:p.rise+pelvis-pivot*size,size,yaw:angle,sit,swing,recline,
+  // The foot stays tucked in. The top edge only rises after both feet
+  // have turned onto the mattress. Reversing the pose uncovers the legs.
+  const cover=ramp(t,.71,.99)
+  return {x,y,rise:p.rise+pelvis-pivot*size,size,yaw:angle,sit,swing,recline,cover,
+    halfWidth:width*(shared?.242:.477)/size,footEnd:length*.764/size-1.4*height,
+    surface:pivot-(.16+.095*recline),cloth:p.bed.cloth,edging:p.bed.edging,
     tilt:{c:Math.cos(pitch),s:Math.sin(pitch),pivot}}
 }
 

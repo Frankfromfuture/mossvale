@@ -35,11 +35,11 @@ export function tailor(x,y,z,k,height,fx,fy,lying=false,tilt=null){
     let a=ring,b=next
     for(let j=0;j<sections.length;j++){
       const row=sections[j],rf=row[1],rs=row[2],paint=row[3]
-      const cz=(h+row[0])*height*k,cf=f+(row[4]||0),cs=s+(row[5]||0)
+      const roll=(row[6]||0)*k,cz=(h+row[0])*height*k,cf=f+(row[4]||0),cs=s+(row[5]||0)
       for(let n=0;n<=count;n+=stride){
         const front=cf+rf*angles[n][0],L=cs+rs*angles[n][1]
         const F=tilt?front*tilt.c+(cz/k-tilt.pivot)*tilt.s:lying?1.45-cz/k:front
-        const H=tilt?tilt.pivot*k+(cz-tilt.pivot*k)*tilt.c-front*k*tilt.s:lying?(front+.44)*k:cz
+        const H=tilt?tilt.pivot*k+(cz-tilt.pivot*k)*tilt.c-front*k*tilt.s:lying?(front+.44)*k:cz+angles[n][1]*roll
         const along=(v*F+u*L)*k
         const i=n*3
         b[i]=o.sx+(u*F-v*L)*k*S
@@ -66,5 +66,48 @@ export function tailor(x,y,z,k,height,fx,fy,lying=false,tilt=null){
       }
       const swap=a;a=b;b=swap
     }
+  }
+}
+
+// A broad quilt with a turned cotton edge, raised knees and a tucked foot.
+// The width follows the mattress. Two sleepers have independent halves.
+// Reuse the garment scan buffers and the same depth test as the face.
+const drape=[
+  [-1,0],[-.91,.51],[-.71,.85],[-.38,.98],[-.08,1],[.18,.97],[.55,.93],[.81,.78],[.94,.42],[1,0]
+]
+// Along the bed, height above the mattress, material and shade adjustment.
+const folds=[
+  [0,-.04,0,0],[.017,.59,1,-1],[.047,.678,1,0],[.091,.66,1,0],
+  [.105,.594,2,0],[.115,.57,0,-1],[.25,.597,0,0],[.46,.506,0,0],
+  [.59,.539,0,0],[.725,.46,0,-1],[.76,.50,2,0],[.831,.564,0,0],
+  [.865,.56,2,0],[.958,.405,0,-1],[1,-.09,0,-1]
+]
+export function drawQuilt(x,y,z,k,fx,fy,height,bed,breath){
+  const {surface,halfWidth,cover,footEnd,cloth,edging}=bed
+  const o=project(x,y,z+surface*k)
+  const u=(fx-fy)*Math.SQRT1_2,v=(fx+fy)*Math.SQRT1_2
+  const span=(footEnd+.84*height)*cover
+  const fill=rampOf(color(cloth)),hem=rampOf(color(0xffeed2)),band=rampOf(color(edging))
+  let a=ring,b=next
+  for(let j=0;j<folds.length;j++){
+    const [along,rise,material,shade]=folds[j]
+    const ramp=material===1?hem:material===2?band:fill
+    const crown=(rise+(j<7?.019*breath:0))*Math.min(1,cover*4)
+    for(let n=0;n<drape.length;n++){
+      const [side,round]=drape[n],i=n*3
+      const f=(footEnd-(1-along)*span-.054*side*side*cover*(1-along))*k
+      const l=side*halfWidth*k,h=(round*crown-(1-round)*.075)*k
+      const d=v*f+u*l
+      b[i]=o.sx+(u*f-v*l)*S
+      b[i+1]=o.sy+(d*SIN-h*COS)*S
+      b[i+2]=o.d+d*COS+h*SIN
+      if(j&&n){
+        const light=n===1||n===9?1:n===2||n===8?2:n===3||n===5?4:3
+        const paint=ramp[Math.max(1,light+shade)]
+        triangle(a,i-3,b,i-3,b,i,paint)
+        triangle(a,i-3,b,i,a,i,paint)
+      }
+    }
+    const swap=a;a=b;b=swap
   }
 }

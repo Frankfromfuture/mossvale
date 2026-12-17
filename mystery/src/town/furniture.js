@@ -1,7 +1,7 @@
 import {turnArt} from './placement.js'
 import {dispensary,examBed,velvetBooth} from './venue-decor.js'
 import {tube} from './venue-light.js'
-import {dividers} from './hotel.js'
+import {dividers,guestQuilt} from './hotel.js'
 import {cream,brass,iron,stone,deep,tint} from './raster.js'
 
 // Model along the long axis, then fit to the very same rectangle used by
@@ -703,7 +703,6 @@ function kitchenette(a,{counter,table,tag},p,hand){
 // Each bed and its cabinet share the room number used by the desk.
 function guestWing(a,{suites,decor,level}){
   const p=decor.scheme
-  const quilts=[[0x4a7d80,0x993e52,0x456552,0xb06c31],[0x3a5686,0x7679a5,0x276575,0x488e9a],[0x86475b,0x813040,0xa55630,0xad8544]][level-1]
   const edging=0xd4ab64
   a.id=0
   for(const [i,color] of [p.wood,edging,0x733341].entries())
@@ -718,7 +717,7 @@ function guestWing(a,{suites,decor,level}){
   }
   for(const suite of suites){
     const {dir,x,door,index,bed,cabinet}=suite.cabin
-    const color=quilts[(index+level-1)%4],y=dir*1.04
+    const color=guestQuilt(level,index),y=dir*1.04
     a.id=301+suite.i
     a.box(x+2.25,3.02*dir,.04,4.29,3.79,.073,tint(p.floor,index%2?1.2:.96))
     a.box(door,dir*2.72,.12,1.44,2.05,.04,edging)

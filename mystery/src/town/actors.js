@@ -1,7 +1,7 @@
 import * as E from './vendor/engine.js'
 import {color,skateboard} from './court.js'
 import {look} from './wardrobe.js'
-import {tailor} from './tailor.js'
+import {tailor,drawQuilt} from './tailor.js'
 import {bedLeg} from './bedtime.js'
 import {activityPose,activityHands} from './daily-actions.js'
 import {motion,footfall,smooth} from './motion.js'
@@ -15,6 +15,7 @@ const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
 // skeleton casts shadows. Small seams and props use the same depth buffer.
 export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null){
   const m=sport?.motion??motion(p,dt,talking,E.STILL)
+  const covered=bed?.cover===1
   const outfit=look(p)
   const style=bed?{...outfit,hat:null,specs:false,prop:null}:outfit
   const pose=sport||bed||rain?null:activityPose(p,time,talking)
@@ -31,7 +32,19 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     return [x+(fx*forward-fy*s)*k,y+(fy*forward+fx*s)*k,z+rise*k]
   }
   const dot=(f,s,h,r,c)=>E.sphere(...P(f,s,h),r*k,color(c),'solid')
-  const bone=(a,b,r,t,c)=>E.dynamicAdd(P(...a),P(...b),r*k,t*k,()=>color(c))
+  // Taper the limbs around the joints. Short bones only need one
+  // sample per screen pixel, with the same two endpoints for shadows.
+  function bone(a,b,r,end,c,fullness=0){
+    const from=P(...a),to=P(...b),paint=color(c)
+    const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2]
+    const spacing=max(1.04/E.S,Math.min(r,end)*k*.68)
+    const n=Math.ceil(Math.hypot(dx,dy,dz)/spacing)||1
+    for(let i=0;i<=n;i++){
+      const u=i/n,radius=r+(end-r)*u+4*u*(1-u)*fullness
+      E.sphere(from[0]+dx*u,from[1]+dy*u,from[2]+dz*u,radius*k,paint,'solid')
+    }
+    E.pendingShadows.push(from,r*k,to,end*k)
+  }
   // A single band of small overlapping samples is enough for a buckle or strap.
   function line(a,b,r,c,end=r){
     const df=b[0]-a[0],ds=b[1]-a[1],dh=b[2]-a[2]
@@ -49,16 +62,36 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const beat=sin(t*4),idle=(1-walk)*(1-chat)*(1-play)
   const pause=idle*max(0,cos(t*1.36))**3
   const skate=!sport&&!pose&&prop==='board',breath=sin((bed?1.6:2.2)*t)*(1-walk)
-  const shift=sin(cycle)*(.052-.022*run)*walk
-  const sway=shift+.019*breath+.13*dance+(pose?.sway||0)
+  // The pelvis settles over one leg. The shoulders counterbalance it,
+  // independently of the hand targets on instruments and sports gear.
+  const relaxed=bed||sport||act?0:idle
+  const weight=relaxed*(.62*sin(.86*t)+.32)
+  const shift=sin(cycle)*(.061-.022*run)*walk+.076*weight
+  const roll=.043*step-.038*weight
+  const sway=shift*.66+.021*breath+.13*dance+(pose?.sway||0)
   const crouch=pose?pose.dip:sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
-  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip,back=seated?0:skate?-.11:0
+  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip-.035*relaxed,back=seated?0:skate?-.11:-.054*relaxed
   const lean=bed ? .027*breath*bed.recline : pose||sport ? style.lean*.5+(pose||sport).lean :
-    style.lean+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
+    style.lean+.041*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const nod=pose?.nod||0
   const jaw=chest+.045+sin(lean)*.33+nod,head=sh+.46+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
+  const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025
+  // Once tucked in, the quilt replaces the covered limbs and clothing.
+  // The projected end of the bed still belongs to the sleeper for picking.
+  if(covered){
+    const h=bed.tilt.pivot*k
+    bone([0,-shoulder*.86,sh-.074],[0,shoulder*.86,sh-.074],.13,.13,shirt)
+    bone([chest,sway,sh],[jaw,sway,head-.146],.109,.124,skin)
+    const top=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:true})
+    const skull=P(jaw,sway,head)
+    E.pendingShadows.push(skull,.29*k,skull,.29*k)
+    drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
+    const mark=E.project(...P(jaw,sway,head+top))
+    mark.feet=E.project(x+fx*1.1*height*k,y+fy*1.1*height*k,z+h)
+    return mark
+  }
   const pants=coat==='bib'||coat==='belt'||coat==='vest'?0x483634:navy
   let feet
   for(const side of [-1,1]){
@@ -100,18 +133,17 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     const df=f-back,dh=hip-foot[2],span=Math.hypot(df,dh)
     const bend=Math.sqrt(max(.006,.58**2-.25*span*span))/span
     const knee=[back+df*.5+dh*bend,(s+side*stance+shift)*.5,hip-dh*.5+df*bend]
-    bone(foot,knee,.1,.127,coat==='sport'?skin:pants)
-    bone(knee,[back,.16*w*side+shift,hip],.13,.156*w,pants)
-    bone(foot,[f+.18,s*1.06,.105+toe],.108,.112,style.shoes||ink)
+    bone(foot,knee,.084,.116,coat==='sport'?skin:pants,.022)
+    bone(knee,[back+side*twist*.45,.162*w*side+shift,hip],.121,.161*w,pants,.019)
+    bone(foot,[f+.204,s*1.11,.089+toe],.111,.093,style.shoes||ink,.01)
     if(fine){
-      dot(f,s,.23+heel,.104,style.shoes?shirt:leather)
-      line([f-.018,s,.053+heel],[f+.202,s*1.06,.039+toe],.066,style.shoes?0xc29d79:ink,.074)
+      dot(f,s,.217+heel,.095,style.shoes?shirt:leather)
+      line([f-.018,s,.053+heel],[f+.217,s*1.11,.041+toe],.059,style.shoes?0xc29d79:ink,.074)
     }
   }
   if(pose?.kind==='skate')skateboard((f,s,h)=>[f,s,h+.02],line)
   const wide=coat==='skirt'||coat==='sash',long=coat==='long'
   const low=wide?hip-.31:long?hip-.17:hip-.012
-  const shoulder=.335*w,twist=step*(.042+.036*run)
   const fab=style.fabric,neck=coat==='sport'||coat==='sailor'?trim:shirt
   const apron=coat==='bib',suit=coat==='vest',belt=coat==='belt'||coat==='sash'
   const skirt=wide||long,bottom=skirt?.438:apron?.354:.329
@@ -123,15 +155,17 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   }
   // The hem swings about the hips, while the shoulder seam moves with the
   // chest. Leave the arm sockets clear, even on the broadest coat.
+  const hem=wide?trim:apron||long?bodyColor:shirt-((shirt&0xf8f8f8)>>3)
+  const waist=back+sin(lean)*.22-.03
   const torso=[
-    [low,.268*w,bottom*w,null,back,sway*.32],
-    [low+.065,.27*w,bottom*w,wide?trim:bodyColor,back,sway*.32],
-    [hip+.13,.235*w,.318*w,bodyColor,back+sin(lean)*.14,shift*.62],
-    [hip+.227,.23*w,.31*w,belt?(wide?trim:leather):bodyColor,back+sin(lean)*.22,shift*.65],
-    [sh-.29,.252*w,.339*w,bodyColor,chest-sin(lean)*.24,sway],
-    [sh-.084,.22*w,.382*w,suit?((front)=>front>.85?shirt:front>-.36?trim:shirt):shirt,chest,sway],
-    [sh+.035,.166*w,.262*w,shirt,chest,sway],
-    [sh+.08,.138,.15,neck,chest,sway]
+    [low,.25*w,bottom*w,null,back,shift,-roll],
+    [low+.064,.272*w,bottom*w,hem,back,shift,-roll],
+    [hip+.121,.249*w,.31*w,bodyColor,back+sin(lean)*.12,shift*.91,-roll],
+    [hip+.274,.215*w,.278*w,belt?(wide?trim:leather):bodyColor,waist,shift*.8,-roll*.42],
+    [sh-.306,.261*w,.339*w,bodyColor,chest-sin(lean)*.25+.009,sway,roll*.48],
+    [sh-.112,.234*w,.371*w,suit?((front)=>front>.85?shirt:front>-.36?trim:shirt):shirt,chest,sway,roll],
+    [sh+.014,.182*w,.258*w,shirt,chest-.02,sway,roll],
+    [sh+.081,.133,.145,neck,chest+.006,sway,roll]
   ]
   if(coat==='sailor'){
     torso.splice(4,0,[hip+.318,.24*w,.324*w,cream,back+sin(lean)*.32,sway*.5],
@@ -140,8 +174,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   }
   shape(0,0,0,torso)
   E.pendingShadows.push(P(back,0,hip),.31*w*k,P(chest,sway,sh),.32*w*k)
-  bone([chest+twist,sway-shoulder*.83,sh-.079],[chest-twist,sway+shoulder*.83,sh-.079],.144,.144,shirt)
-  bone([chest,sway,sh+.005],[jaw,sway,head-.146],.125,.126,skin)
+  bone([chest+twist,sway-shoulder*.84,sh-.1-roll],[chest-twist,sway+shoulder*.84,sh-.1+roll],.127,.127,shirt)
+  bone([chest,sway,sh+.005],[jaw,sway,head-.146],.107,.119,skin)
   if(apron){
     // Two straps continue across the shoulders to the low back tie.
     for(const side of [-1,1]){
@@ -187,15 +221,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     for(let j=1;j<=3;j++)dot(chest+(back-chest)*j*.176+.245*w,sway*.65,sh-.169*j,.032,prop==='case'?trim:gold)
     if(prop==='case'||prop==='flag')line([chest+.237*w,sway+.105,sh-.212],[chest+.213*w,sway+.226,sh-.212],.038,prop==='flag'?gold:trim)
   }
-  const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,closed:bed?.recline>.77,mouth:pose?.mouth})
+  const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:bed?.recline>.77||(!sport&&time>0&&(time+p.i*.87)%4.76<.115),mouth:pose?.mouth})
   const skull=P(jaw,sway,head)
   E.pendingShadows.push(skull,.29*k,skull,.29*k)
 
   // The left arm is free to gesture unless both hands support the prop.
   const reach=.4*w,body=chest+.44*w,lift=.08*step,handle=sh-.55
   const swing=side=>{
-    const swingBy=.115+run*.21-side*step*(.5+.22*run)
-    return [chest+sin(swingBy)*.86,sway+side*(reach+.035),sh-cos(swingBy)*(.89-run*.168)]
+    const swingBy=.133+run*.21-side*step*(.5+.22*run)+side*weight*.073+.017*breath
+    return [chest+sin(swingBy)*.86,sway+side*(reach+.017),sh+side*roll-cos(swingBy)*(.874-run*.168)]
   }
   let right=swing(-1),left=swing(1)
   const carrying=(p.stage==='store'||p.stage==='prep')&&p.book.errand?.paid&&p.walking
@@ -248,11 +282,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     right=[.48,-.27,hip+.36];left=[.48,.27,hip+.36]
     if(act==='skip')right=[.43+.35*sin(t*3),-.46,hip+.55+.42*cos(t*3)]
   }
-  if(bed){
-    const fold=bed.recline
+  if(bed||lying){
     for(const side of [-1,1]){
       const hand=side<0?right:left
-      gesture(hand,.05+.33*fold,side*(.43-.28*fold),hip+.08+.25*fold,1)
+      gesture(hand,chest,sway+side*(shoulder+.036),sh-.967,1)
     }
   }else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line})
   if(act==='fish'){
@@ -280,10 +313,18 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   if(rain)right=[chest+.25,-reach,sh-.38]
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'
   function arm(side,hand){
-    const base=[chest-side*twist,sway+side*shoulder,sh-.05]
+    const base=[chest-side*twist,sway+side*shoulder,sh-.079+side*roll]
+    if(bed||lying){
+      // Keep the elbow on the shoulder-to-wrist line, including sit-up.
+      const mid=[chest,sway+side*(shoulder+.018),sh-.523]
+      bone(base,mid,.13*w,.104,shirt)
+      bone(mid,hand,.104,.073,sleeve?skin:shirt)
+      dot(...hand,.094,skin)
+      return
+    }
     const df=hand[0]-base[0],dh=hand[2]-base[2],span=Math.hypot(df,dh)
     const bend=Math.sqrt(max(.005,.449**2-.25*span*span))/max(.22,span)
-    let elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.079,base[2]+dh*.5-df*bend]
+    let elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.061,base[2]+dh*.5-df*bend]
     if(sport?.weight&&(side<0?sport.right:sport.left)){
       // Bend the elbow down and outward on the circle between shoulder
       // and wrist, including when both hands share a moving handle.
@@ -293,8 +334,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const radius=Math.sqrt(max(0,.46**2-d2*.25))/max(.001,Math.hypot(u,v,h))
       gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,sport.weight)
     }
-    bone(base,elbow,.139*w,.113,shirt)
-    bone(elbow,hand,.101,.078,sleeve?skin:shirt)
+    bone(base,elbow,.132*w,.103,shirt,.014)
+    bone(elbow,hand,.097,.068,sleeve?skin:shirt,.016)
     if(sport?.band){
       const point=u=>base.map((v,j)=>v+(elbow[j]-v)*u)
       bone(point(.42),point(.58),.144*w,.138*w,sport.band)
@@ -305,9 +346,11 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const edge=elbow.map((v,j)=>v+(hand[j]-v)*(u+.137))
       line(cuff,edge,sleeve?.118:.095,coat==='sport'||coat==='sailor'?trim:fab,sleeve?.109:.091)
     }
-    dot(...hand,.113,skin)
+    dot(...hand,.102,skin)
+    if(k>=2)dot(hand[0]+.058,hand[1]-side*.071,hand[2]+.041,.048,skin)
   }
   arm(-1,right);arm(1,left)
+  if(bed?.cover)drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
   if(sport)return P(...right)
   if(item)carry(item,right,left,{dot,line,fine,idle,step,beat,t,pause,chat,trim})
 
@@ -324,7 +367,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   return top
 }
 
-function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth}){
+function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth,k}){
   const {cut,hair,locks,glint,beard,skin,specs,hat,hatColor:c,trim}=style
   const r=.273+(style.build-1)*.063
   const band=hat==='band'||hat==='wrap',covered=hat&&!band
@@ -332,8 +375,8 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth}){
   // Cheek, brow and jaw have different widths. Hair wraps around the ear
   // and stops at the temples, with room underneath a close-fitting cap.
   shape(f,s,h,[
-    [-.291,.136,r*.57,null,.05],[-.236,.205,r*.82,skin,.041],
-    [-.081,.27,r,skin,.018],[.092,.28,r,skin],[.214,.231,r*.84,skin],
+    [-.289,.12,r*.49,null,.066],[-.217,.211,r*.795,skin,.041],
+    [-.068,.274,r*1.015,skin,.014],[.092,.28,r,skin],[.214,.231,r*.84,skin],
     [.293,0,0,skin,-.025]])
   const back=front=>front<.38?locks:null
   shape(f,s,h,[
@@ -395,11 +438,15 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth}){
         line([f+.25,eye,h+.048],[f+.041,s+side*r,h+.027],.022,ink)
       }
       if(closed)line([f+.274,eye-.058,h+.012],[f+.272,eye+.058,h+.012],.021,ink)
-      else dot(f+(specs?.35:.263),eye,h+.016,.036,ink)
+      else{
+        const eyeFront=f+(specs?.35:.263)
+        dot(eyeFront,eye,h+.016,.041,ink)
+        if(k>=2.15)dot(eyeFront+.032,eye-.013,h+.036,.014,cream)
+      }
       if(!specs&&!covered)line([f+.272,s+side*.072,h+.091],[f+.219,s+side*.174,h+.104],.021,locks)
     }
     if(specs)line([f+.315,s-.056,h+.031],[f+.315,s+.056,h+.031],.019,ink)
-    dot(f+.283,s,h-.052,.05,skin)
+    dot(f+.281,s,h-.053,.044,skin)
     if(mouth)dot(f+.267,s,h-.136,.047,0x793839)
     else if(!beard)line([f+.268,s-.046,h-.143],[f+.267,s+.045,h-.144],.021,0x934e40)
   }
