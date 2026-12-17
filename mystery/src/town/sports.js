@@ -65,6 +65,7 @@ function throwBall(a,t,s,blue){
   if(aim||s.phase==='swing'&&s.swing.c===c)a.ball(hand,.244,c,true)
 }
 export const bowls={
+  contest:{roles:['对手'],goal:'先拿到 5 分',won:s=>s.score>s.rival},
   warmup(a){
     a.ball([0,-3.12,lane.z+.16],.16,white,true)
   },

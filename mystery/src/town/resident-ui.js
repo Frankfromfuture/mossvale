@@ -162,6 +162,12 @@ const windowArt='<svg class="portrait-view" viewBox="0 0 32 34" shape-rendering=
   '<path fill="var(--hill)" d="M2 21H5V19H8V20H11V24H20V22H25V20H28V19H30V30H2Z"/>'+
   '<path fill="#fff1ae" d="M2 30H30V31H2Z"/><path fill="#cd8148" d="M1 32H31V33H1Z"/></svg>'
 
+function portrait(p,score,star=false){
+  const heart=score===null?'':'<span class="portrait-bond" aria-hidden="true">'+icon('heart')+score+'</span>'
+  return '<span class="portrait-window">'+windowArt+face(p)+heart+(star?icon('residentStar'):'')+'</span>'+
+    '<span class="portrait-name">'+escape(p.name)+'</span>'
+}
+
 export class ResidentUI{
   constructor(ui){this.ui=ui;this.life=ui.life}
   star(p){
@@ -235,6 +241,46 @@ export class ResidentUI{
         meta('从碰面的街坊中挑两位聊几句。每个人的资料里会留下最近 12 次闲聊。')+chatRows(entries)}
     })
   }
+  pickPlayers(game,{roles,goal},previous,start){
+    const {ui,life}=this,people=life.people
+    const draw=()=>{
+      const pool=people.slice()
+      return roles.map(()=>pool.splice(Math.floor(Math.random()*pool.length),1)[0])
+    }
+    // Keep edits local until kickoff, including when reopening a finished match.
+    let picks=previous?.slice()||draw(),active=0
+    const select=p=>{
+      const from=picks.indexOf(p)
+      if(from>=0)picks[from]=picks[active]
+      picks[active]=p
+      active=(active+1)%roles.length
+      refresh()
+    }
+    const refresh=()=>{
+      ui.layer.querySelectorAll('.match-slots button').forEach((button,i)=>{
+        button.setAttribute('aria-pressed',i===active)
+        button.querySelector('b').textContent=picks[i].name
+      })
+      ui.layer.querySelectorAll('.resident-entry').forEach((button,i)=>{
+        const slot=picks.indexOf(people[i])
+        button.setAttribute('aria-pressed',slot>=0)
+        button.querySelector('.match-role').textContent=roles[slot]||''
+      })
+    }
+    ui.push(()=>({
+      title:game.name+' · 选人',kind:'town-roster match-picker',badge:'games',ready:refresh,
+      html:'<div class="match-goal">'+goal+'，参赛村民好感度 +1</div>'+
+        '<div class="match-slots" role="group" aria-label="参赛位置">'+roles.map((role,i)=>
+          ui.btn('<span>'+role+'</span><b></b>',()=>{active=i;refresh()})).join('')+'</div>'+
+        '<div class="match-tip">'+(roles.length>1?'点位置，再点头像换人':'点头像换人')+'</div>'+
+        '<div class="resident-list">'+people.map(p=>
+          '<button class="resident-entry"'+ui.bind(()=>select(p))+' title="'+escape(p.name)+'">'+
+            portrait(p,life.s.hearts[p.id]||0)+'<span class="match-role"></span></button>'
+        ).join('')+'</div>'+
+        '<div class="actions">'+ui.btn('随机选人',()=>{picks=draw();active=0;refresh()})+
+          ui.btn('开赛',()=>start(picks),'strong')+'</div>'
+    }))
+  }
   list(){
     const {ui,life}=this
     let last,visiting=false
@@ -244,15 +290,13 @@ export class ResidentUI{
       return '<div class="resident-list" role="group" aria-label="'+label+'">'+people.map(p=>{
         const star=life.starred(p),subtitle=visiting?starsOf(p):p.job
         const score=visiting?null:bond(p)
-        const heart=score===null?'':'<span class="portrait-bond" aria-hidden="true">'+icon('heart')+score+'</span>'
         const open=()=>{
           last={p,star,scroll:ui.layer.querySelector('.body').scrollTop}
           this.open(p)
         }
         return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+(score===null?'':'，好感度 '+score)+
           '" title="'+escape(p.name+' · '+subtitle+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
-          '<span class="portrait-window">'+windowArt+face(p)+heart+(star?icon('residentStar'):'')+'</span>'+
-          '<span class="portrait-name">'+escape(p.name)+'</span><small class="resident-job">'+escape(subtitle)+'</small></button>'
+          portrait(p,score,star)+'<small class="resident-job">'+escape(subtitle)+'</small></button>'
       }).join('')+'</div>'
     }
     const portraits=()=>{

@@ -38,6 +38,7 @@ function rallyBall(s){
   p[2]=t<bounce?lerp(f.from[2],floor,r)+1.62*4*r*(1-r):lerp(floor,f.to[2],u)+.37*u*(1-u)
   return p
 }
+const beachGoal=5
 function newServe(s){
   s.pendingHit=null;s.t=0;s.phase='serve';s.flight=null;s.player=0;s.bot=0;s.aim=0;s.combo=0;s.streak=0;s.lastTap=-5;s.serveAim=null
   s.hint=s.sand?'轻点发球 · 来球时轻点回击，长按扣杀，双击挑高':'轻点抛球 · 再点选落点，松手自动发球'
@@ -48,7 +49,7 @@ function result(s,won){
   if(s.sand){
     s.lost++
     s.pause('球落沙了 · 这轮连击 '+s.combo+' 次',.94,()=>{
-      if(s.lost>=3)s.complete('三轮结束 · 最长连击 '+s.longest)
+      if(s.lost>=3)s.complete((s.rule.contest.won(s)?'配合成功':'三轮结束')+' · 最长连击 '+s.longest)
       else newServe(s)
     })
   }else{
@@ -155,6 +156,9 @@ function makeRally(sand){
   const width=sand?sandCourt.player:clayLines.base-.57
   const surface=sand?sandCourt.z:clayLines.z
   return {
+    contest:sand
+      ?{roles:['搭档'],goal:'三轮中有一轮连续回球 '+beachGoal+' 次',won:s=>s.longest>=beachGoal}
+      :{roles:['对手'],goal:'抢七取胜，至少领先 2 分',won:s=>s.score>s.botPoints},
     footwork:true,
     followX(s,limit){
       const left=Math.min(0,limit-s.width-s.player),right=Math.max(0,s.width-s.bot-limit)
@@ -192,7 +196,7 @@ function makeRally(sand){
     },
     step(s,dt){
       const wind=weatherWind(s)
-      s.status=sand?s.score+' 分 · '+(s.lost+1)+'/3　'+(wind>0?'↙':'↗')+Math.round(Math.abs(wind)*12)+'km/h':s.score+' ∶ '+s.botPoints+' · 抢七'
+      s.status=sand?s.score+' 分 · 第 '+(s.lost+1)+' 轮 · 最长 '+s.longest+'/'+beachGoal+'　'+(wind>0?'↙':'↗')+Math.round(Math.abs(wind)*12)+'km/h':s.score+' ∶ '+s.botPoints+' · 抢七'
       if(s.phase==='toss'&&s.t>=tossTime){
         const bot=servesFromRight(s)
         if(!bot)s.lastHit=s.age
@@ -270,6 +274,7 @@ function pitcher(a,shirt,arm,weight=0,run=0){
   return a.actor([4.56+run,-.62,pitch.z],Math.PI,{slot:1,band:shirt,arm,right:release,weight,lean:.1+.18*weight})
 }
 export const cricket={
+  contest:{roles:['投球手','外野手 1','外野手 2','外野手 3'],goal:'五轮内达到目标分数',won:s=>s.score>=s.target},
   footwork:true,
   init(s){
     s.phase='choose';s.out=0;s.aim=0;s.fielders=[-1.4,0,1.55];s.target=32+Math.floor(s.rand()*11)
@@ -375,6 +380,7 @@ function aim(s,p){
 }
 const teams=()=>[body(-3.46,1.69,0),body(-4.18,-1.42,0),body(3.85,-1.41,1),body(3.36,1.66,1)]
 export const snow={
+  contest:{roles:['队友','对手 1','对手 2'],goal:'60 秒内红队得分更高',won:s=>s.score>s.enemy},
   footwork:true,
   followX(s,limit){
     const {x,y}=s.players[0]

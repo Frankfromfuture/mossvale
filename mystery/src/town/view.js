@@ -97,12 +97,6 @@ function courtOccluders(art,match){
   }
   return match.occluders
 }
-// Only a player-started match uses the opponent roster. Casual players
-// walk in and out as ordinary residents, with their own world positions.
-const matchSquads={
-  balote:[0], 'tie-break':[23], frescobol:[18],
-  cricket:[15,1,12,21], 'snowball-fight':[10,7,20]
-}
 export class View{
   constructor(art){
     this.art=art
@@ -593,7 +587,7 @@ export class View{
     const moving=match?.rule.footwork
     const sz=ACTOR_SCALE*this.scale
     return new Court(this,g,E,(slot,at,x,y,z,pose)=>{
-      const p=slot?life.people[matchSquads[g.id][slot-1]]:life.hero
+      const p=slot?match.participants[slot-1]:life.hero
       this.onCourt.add(p)
       pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
       const first=E.pendingShadows.length

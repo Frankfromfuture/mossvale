@@ -29,17 +29,20 @@ const formats={
   slalom:[boat,0,0,.21],
   chime:[bells,...bells.focus]
 }
+export const contestFor=game=>formats[game.id][0].contest
+
 // Street warmups share the real court coordinates and never start a round.
 export function warmup(court,time){
   formats[court.g.id][0].warmup?.(court,time)
 }
 const prizes={angle:['fish',1],orchard:['apple',4],slalom:['shell',4],chime:['paper',1]}
 export class Arcade{
-  constructor(game,life,beep,seed=Math.random()*1e7|0){
+  constructor(game,life,beep,seed=Math.random()*1e7|0,participants=[]){
     this.game=game;this.id=game.id;this.life=life;this.beep=beep
     const [rule,x=0,y=0,z]=formats[this.id]
     const venue=venues[this.id]
     this.rule=rule
+    this.participants=participants
     this.bounds=venue&&venueFrame(venue)
     this.focus=[x,y,this.bounds?.z??z]
     this.grid=this.id==='snowball-fight'?winter:standard
@@ -128,6 +131,17 @@ export class Arcade{
       }else amount=0
     }
     if(amount){s.wallet+=amount;awards.push('铜币 +'+amount)}
+    if(this.rule.contest?.won(this)){
+      const gained=[],full=[]
+      for(const p of this.participants){
+        const before=s.hearts[p.id]||0
+        life.bond(p,1)
+        if(s.hearts[p.id]>before)gained.push(p.name)
+        else full.push(p.name)
+      }
+      if(gained.length)awards.push(gained.join('、')+' 好感度 +1')
+      if(full.length)awards.push(full.join('、')+' 好感度已满')
+    }
     this.status=this.score+' 分 · 最佳 '+high
     this.note=[summary||'本局结束',...awards].join('　')
     life.record(this.game.name+' · '+this.score+' 分，'+this.note)

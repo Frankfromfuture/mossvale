@@ -24,7 +24,7 @@ import {canvasXY} from './frame.js'
 import {Life,day,clock,weather,climate} from './life.js'
 import {syncFarmhouse,canStand,floorPoint,roomAt,byId,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
-import {Arcade} from './arcade.js'
+import {Arcade,contestFor} from './arcade.js'
 import {$} from './panels.js'
 
 // Both builds embed the complete typeface, including glyphs for custom names.
@@ -318,9 +318,14 @@ function matchUI(){
   $('again').hidden=!mini.over
   if(mini.over&&!mini.saved){save();mini.saved=true}
 }
-function play(g,direct=false){
+function play(g,direct=false,participants){
   if(!s.speed)return toast('点双竖线继续，再开始比赛。')
   if(ui.open||ui.anchor)ui.close()
+  const contest=contestFor(g)
+  if(contest&&!participants){
+    const previous=mini?.game===g?mini.participants:null
+    return ui.app.residents.pickPlayers(g,contest,previous,picks=>play(g,direct,picks))
+  }
   life.stand(true)
   release()
   if(!life.hero.flight)life.hero.path=[]
@@ -330,7 +335,7 @@ function play(g,direct=false){
     captureView(s,view,elapsed)
   }
   const resume=g.roof&&!mini&&view.laundry instanceof Arcade&&!view.laundry.over
-  mini=resume?view.laundry:new Arcade(g,life,beep)
+  mini=resume?view.laundry:new Arcade(g,life,beep,undefined,participants)
   if(g.roof){
     view.laundry=mini
     if(life.terrace){
