@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.10.13** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.10.14** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -42,7 +42,7 @@
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
-点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。点头像查看日程和好感，也可以编辑资料、标星或点「去找」。金色五角星会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
+点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。头像左上角的小红心和数字显示好感度。点头像查看日程，也可以编辑资料、标星或点「去找」。金色五角星会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
 
 24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
@@ -120,7 +120,7 @@
 
 ## English
 
-Current version **0.10.13** · [Full changelog](../CHANGELOG.md)
+Current version **0.10.14** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
@@ -162,7 +162,7 @@ Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driv
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
-Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. Tap a portrait to see the resident’s schedule and friendship level, edit their profile, star them or choose 去找 to meet up. Gold five-pointed stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
+Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. A small red heart and a number in the upper left of each resident’s portrait show your friendship level. Tap the portrait to view their schedule, edit their profile, star them or choose 去找 to meet up. Gold five-pointed stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
 
 The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 

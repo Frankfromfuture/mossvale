@@ -238,18 +238,20 @@ export class ResidentUI{
   list(){
     const {ui,life}=this
     let last,visiting=false
-    const bond=p=>life.s.hearts[p.id]||0
+    const bond=p=>Number(life.s.hearts[p.id])||0
     const group=(people,label)=>{
       if(!people.length)return ''
       return '<div class="resident-list" role="group" aria-label="'+label+'">'+people.map(p=>{
         const star=life.starred(p),subtitle=visiting?starsOf(p):p.job
+        const score=visiting?null:bond(p)
+        const heart=score===null?'':'<span class="portrait-bond" aria-hidden="true">'+icon('heart')+score+'</span>'
         const open=()=>{
           last={p,star,scroll:ui.layer.querySelector('.body').scrollTop}
           this.open(p)
         }
-        return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+
+        return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+(score===null?'':'，好感度 '+score)+
           '" title="'+escape(p.name+' · '+subtitle+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
-          '<span class="portrait-window">'+windowArt+face(p)+(star?icon('residentStar'):'')+'</span>'+
+          '<span class="portrait-window">'+windowArt+face(p)+heart+(star?icon('residentStar'):'')+'</span>'+
           '<span class="portrait-name">'+escape(p.name)+'</span><small class="resident-job">'+escape(subtitle)+'</small></button>'
       }).join('')+'</div>'
     }
