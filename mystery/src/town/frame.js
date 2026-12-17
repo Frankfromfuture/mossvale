@@ -82,6 +82,16 @@ export function present(frame=image,detail=null,cover=null,origin=null){
   if(cover)ctx.drawImage(cover.canvas,cover.left*pixel+shiftX,cover.top*pixel+shiftY,
     cover.canvas.width*pixel,cover.canvas.height*pixel)
 }
+// Use the same rounded room destination as present(), in CSS pixels.
+export function roomScreenRect(cache){
+  const r=canvas.getBoundingClientRect(),pixel=output?.pixel??1
+  const {grid,plane}=cache
+  const layer=cache.detail??{left:grid.left-cache.x,top:grid.top-cache.y,unit:grid.unit,
+    canvas:{width:plane.art.w,height:plane.art.h}}
+  const [x,y,w,h]=roomRect(layer,pixel,pixel,cache)
+  const sx=r.width/canvas.width,sy=r.height/canvas.height
+  return [r.left+x*sx,r.top+y*sy,w*sx,h*sy]
+}
 export function inFrame(sx,sy){return sx>=0&&sx<W&&sy>=0&&sy<H}
 export function canvasXY(ev){
   const r=canvas.getBoundingClientRect()

@@ -1,5 +1,5 @@
 import {canvas,W,H,S,COS,OX} from './vendor/engine.js'
-import {canvasXY} from './frame.js'
+import {canvasXY,roomScreenRect} from './frame.js'
 import {stock,columns,rows,unit,floorNames,prices,reserved,occupies,rearrange} from './farm-house.js'
 import {farmPlan} from './farm-plan.js'
 import {byId} from './world.js'
@@ -168,6 +168,25 @@ export class HouseUI{
     Object.assign(p,{x,y})
     this.render(false,true)
   }
+  // Paint only the exposed paving. Use a mask, not a hit-test clip, so a
+  // press on a tall object can still select its entire visible silhouette.
+  floorMask(){
+    const v=this.view(),{w,h,tag,z}=v.plane.art
+    const [left,top,width,height]=roomScreenRect(v.cache)
+    const exposed=i=>!tag[i]&&z[i]>=0&&z[i]<=.04
+    let path=''
+    for(let y=0;y<h;y++){
+      const row=y*w
+      for(let x=0;x<w;){
+        if(!exposed(row+x)){x++;continue}
+        const start=x++
+        while(x<w&&exposed(row+x))x++
+        path+='M'+start+' '+y+'H'+x+'v1H'+start+'Z'
+      }
+    }
+    return '<mask id="visible-floor" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">'+
+      '<path fill="white" shape-rendering="crispEdges" transform="translate('+left+' '+top+') scale('+width/w+' '+height/h+')" d="'+path+'"/></mask>'
+  }
   paintGrid(){
     const polys=[]
     for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
@@ -178,7 +197,7 @@ export class HouseUI{
       const points=[this.screen(x,y),this.screen(x+1,y),this.screen(x+1,y+1),this.screen(x,y+1)]
       polys.push('<polygon data-cell="'+x+','+y+'" class="'+tone+'" points="'+points.join(' ')+'"/>')
     }
-    this.grid.innerHTML=polys.join('')
+    this.grid.innerHTML=this.floorMask()+'<g mask="url(#visible-floor)">'+polys.join('')+'</g>'
   }
   catalogue(reset){
     const list=this.dock.querySelector('.pieces'),scroll=reset?0:list.scrollLeft

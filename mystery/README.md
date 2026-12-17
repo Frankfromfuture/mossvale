@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.9.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.9.5** · [完整版本记录](../CHANGELOG.md)
 
 点「我」改名字、性别和年龄，换发型、试衣服，转身看看背面。点「保存修改」，街上的主角和菜单头像就会一起换装。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -114,7 +114,7 @@
 
 ## English
 
-Current version **0.9.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.9.5** · [Full changelog](../CHANGELOG.md)
 
 Open 我 to edit your name, gender and age, try on clothes and turn around for a back view. Saving updates your character and menu portrait together. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
