@@ -14,15 +14,16 @@ export function corner(life){
 }
 export const homeDetail=s=>s.cottage.frame?'photo':s.cottage.shelf.find(Boolean)||''
 export const memories=(s,p)=>s.friends[p.id]?.events||[]
-export function remember(life,p,act,detail=''){
+export function remember(life,p,act,detail='',sms=false){
   const {s}=life,d=day(s)
   const book=s.friends[p.id]??={events:[]}
   const place=corner(life),last=book.events[0]
-  if(last?.day===d&&last.act===act&&last.place===place)return
+  if(!sms&&last?.day===d&&last.act===act&&last.place===place)return
   const entry={who:p.id,act,day:d,place,sky:climate(s),detail}
   book.events.unshift(entry);book.events.length=Math.min(12,book.events.length)
   if(!['gift','wish','mail','party'].includes(act)){
-    if(life.once('together'+p.id))life.bond(p,1)
+    // A first meeting and a text invitation can describe the same encounter.
+    if(life.once('together'+p.id)||sms)life.bond(p,1)
     life.record(p.name+'和我 · '+corners[place]+' · '+pastimes[act])
     if(!book.present)book.present=d+1
   }
@@ -78,12 +79,15 @@ export function chatFacts(life,p,text='',prior=''){
 }
 
 export const invitations=[
-  ['coffee','去桥头咖啡馆喝一杯',byId.cafe],
-  ['paint','去北山画山影',objects.find(o=>o.kind==='sketch')],
-  ['picnic','去榉树公园野餐',objects.find(o=>o.kind==='picnic')],
-  ['sit','去河边坐坐',objects.find(o=>o.kind==='bench')],
-  ['home','去河畔民宿喝茶',byId.home]
+  ['coffee','我想去桥头咖啡馆，给你留个靠窗的位子？',byId.cafe],
+  ['paint','北山的云散了，带上画板一起去写生吧。',objects.find(o=>o.kind==='sketch')],
+  ['picnic','我带了面包，来榉树公园野餐吗？',objects.find(o=>o.kind==='picnic')],
+  ['sit','我想去河边吹吹风，你也来吗？',objects.find(o=>o.kind==='bench')],
+  ['home','今天有空吗？一起去河畔民宿喝杯茶吧。',byId.home]
 ]
+export function invitationText(p,plan){
+  return '收到 '+p.name+' 的短信：'+(p.profile?.tie==='仇人'?'到河边说两句？':invitations[plan][1])
+}
 export function letters(life){
   const {s}=life,d=day(s)
   if(s.note||s.lastNote===d||s.minutes<s.postAt||life.company||life.hero.flight)return
@@ -97,7 +101,7 @@ export function letters(life){
   const plan=p.profile?.tie==='仇人'?3:visit?4:book.asked?(book.plan+1)%5:({七月:1,乔木:0,小满:3,南星:3,果果:2,咖啡:0,画画:1,花草:2,散步:3})[(p.profile?.details?.likes?p.profile.likes[0]:residents[p.i]?.name)||p.name]??p.i%4
   s.lastNote=book.asked=d;book.plan=plan
   s.note={who:p.i,plan,day:d,gift:present?['flower','shell','book','teaLeaf','apple'][p.i%5]:null}
-  life.notice=p.name+(visit?'想过来做客':'捎来一张字条')+' · 打开「生活」看看'
+  life.notice=invitationText(p,plan)
 }
 export function releaseFriend(life){
   const c=life.company
@@ -118,10 +122,10 @@ function nearby(hero){
   }
   return best||closest(hero)
 }
-export function partner(life,p,act){
+export function partner(life,p,act,sms=false){
   releaseFriend(life)
   endChat(life,p)
-  life.company={person:p,act,retarget:0,joined:false}
+  life.company={person:p,act,retarget:0,joined:false,sms}
   if(life.invite===p.id)life.invite=null
   p.outing=null;p.social=0;p.inside=false;p.friend=''
   p.berth=null
@@ -167,6 +171,8 @@ export function together(life,dt){
   }
   c.joined=true;c.wait=0
   const detail=corner(life)===6?homeDetail(life.s):''
-  remember(life,p,c.act,detail)
+  const before=life.s.hearts[p.id]||0
+  remember(life,p,c.act,detail,c.sms)
+  c.bonus=c.sms&&life.s.hearts[p.id]>before
   c.murmur=(p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.i===15?'听，船靠岸了。':'我来啦。')
 }

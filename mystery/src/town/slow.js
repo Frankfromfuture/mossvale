@@ -1,11 +1,13 @@
-import {actionIcon,restIcon} from './action-icons.js'
-import {byId,rooms,objects,dist,seaside} from './world.js'
+import {restIcon} from './action-icons.js'
+import {buildingIcon} from './landmark-art.js'
+import {junctions} from './avenues.js'
+import {byId,rooms,objects,dist,seaside,parkGate,windPark} from './world.js'
 import {day,title,climate,weather} from './life.js'
 import {icon} from './sprites.js'
 import {defaults} from './town-audio.js'
 import {apiPane,bindAPI} from './town-api.js'
-import {$,meta,actions,para,grid} from './panels.js'
-import {rest,partner,corner,invitations} from './company.js'
+import {$,esc,meta,actions,para,grid} from './panels.js'
+import {rest,partner,corner,invitations,invitationText} from './company.js'
 import {keepsakes,corners} from '../../shared/town-residents.mjs'
 import {arrange,showInterior,surfaces,tones} from './cottage.js'
 import {takePhoto,album} from './album.js'
@@ -18,7 +20,6 @@ const trips=[
   ['fish','去钓台垂钓','fish',find('pier')],['skip','去河边打水漂','shell',find('pier')],
   ['boat','坐船看风景','toy',find('ferry')],['lantern','提灯散步','lamp',null]
 ]
-const invitationLines=['我想去桥头喝杯咖啡，给你留个靠窗的位子？','山顶的云刚散开一小块，带上画板一起去吧。','带块布，咱们去榉树下吃点东西？','我想去河边吹吹风，你也来吗？','今天有空吗？想去河畔民宿讨杯茶喝。']
 export class SlowLife{
   constructor(ui,view){
     this.ui=ui;this.view=view;this.s=ui.s;this.life=ui.life
@@ -100,18 +101,18 @@ export class SlowLife{
     if(!plan)return false
     this.life.appointment=null
     if(plan.goal!==o)return false
-    this.start(plan.act,plan.p,o.kind==='bench'?o:null)
+    this.start(plan.act,plan.p,o.kind==='bench'?o:null,plan.sms)
     return true
   }
-  trip(act,p,goal){
+  trip(act,p,goal,sms=false){
     if(!this.s.speed)return this.ui.show('恢复播放后再出发。')
-    if(goal&&(goal.type==='house'?this.life.room?.house!==goal:dist(this.life.hero,goal.door||goal)>1.52)){
+    if(sms||goal&&(goal.type==='house'?this.life.room?.house!==goal:dist(this.life.hero,goal.door||goal)>1.52)){
       this.life.stand(true)
       this.ui.app.go(goal)
-      this.life.appointment={act,p,goal}
+      this.life.appointment={act,p,goal,sms}
     }else this.start(act,p,goal?.kind==='bench'?goal:null)
   }
-  start(act,p,seat){
+  start(act,p,seat,sms=false){
     if(!this.s.speed)return this.ui.show('恢复播放后再开始活动。')
     const {ui,life}=this
     if(life.hero.flight){ui.show('走完这段楼梯再歇脚吧。');return}
@@ -120,10 +121,10 @@ export class SlowLife{
     if(act==='walk'||act==='lantern'){
       life.hero.lantern=act==='lantern'
     }else rest(life,act,seat)
-    if(p)partner(life,p,act)
+    if(p)partner(life,p,act,sms)
     ui.app.focus()
     ui.app.save()
-    ui.app.toast(p?p.name+'正往这边来。':act==='lantern'?'提好灯笼，点街道散步。':'点街道起身，打开「生活」也能约人来。')
+    ui.app.toast(p?p.name+'正往这边来。':act==='lantern'?'提好灯笼，点街道散步。':'点街道起身。')
   }
   choose(act,seat,goal){
     const {ui,life,s}=this
@@ -142,35 +143,46 @@ export class SlowLife{
   note(){
     const {s,ui,life}=this,n=s.note
     if(!n)return ''
-    const p=life.people[n.who],[act,where,goal]=invitations[n.plan]
+    const p=life.people[n.who],plan=invitations[n.plan]
+    if(!p||!plan)return ''
+    const [act,,goal]=plan
+    const collect=()=>{
+      life.add(n.gift);s.friends[p.id].given=true;n.gift=null
+    }
     const gift=n.gift?ui.btn(icon(n.gift)+'收下'+title(n.gift),()=>{
-      life.add(n.gift);s.friends[p.id].given=true;n.gift=null;ui.done('收到了'+p.name+'带来的小礼物。')
+      collect();ui.done('收到了'+p.name+'带来的小礼物。')
     }):''
-    return '<div class="letter">'+ui.portrait(p)+'<b>'+p.name+'的字条</b>'+para(p.profile?.tie==='仇人'?'到河边说两句？':invitationLines[n.plan])+actions(gift+ui.btn(where,()=>{
-      if(n.gift){life.add(n.gift);s.friends[p.id].given=true}
-      delete s.note;this.trip(act,p,goal)
-    },'strong')+ui.btn('改天吧',()=>{delete s.note;ui.app.save();ui.show()}))+'</div>'
+    const meet=()=>{
+      if(!s.speed)return ui.show('恢复播放后再出发。')
+      if(life.hero.flight)return ui.show('走完这段楼梯再出发吧。')
+      if(goal.removed)return ui.show('约好的地点已移除。')
+      if(n.gift)collect()
+      delete s.note
+      this.trip(act,p,goal,true)
+      ui.app.save()
+    }
+    return '<div class="life-sms"><div>'+ui.portrait(p)+para(esc(invitationText(p,n.plan)))+'</div>'+
+      actions(ui.btn('赴约',meet,'strong')+ui.btn('改天吧',()=>{delete s.note;ui.app.save();ui.show()})+gift)+'</div>'
   }
   menu(){
     const {ui,s,life}=this
     ui.push(()=>{
       const c=life.company,resting=life.hero.rest
-      const label=c?c.person.name+(c.joined?'在你身边':'正往这边来'):life.hero.lantern?'提灯散步':'歇一会儿'
+      const label=c?esc(c.person.name)+(c.joined?'在你身边':'正往这边来'):life.hero.lantern?'提灯散步':'歇一会儿'
       const active=(c||resting||life.hero.lantern)?actions(ui.btn(label+' · 结束',()=>{life.stand(true);ui.close()},'strong')):''
       const date=corners[corner(life)]+' · '+weather[climate(s)]+' · 第 '+day(s)+' 天'
-      const b=(name,art,fn)=>ui.btn(art+'<span>'+name+'</span>',fn)
-      const list=b('坐一会儿',restIcon('sit'),()=>this.start('sit'))+b('躺下休息',restIcon('nap'),()=>this.start('nap'))+
-        b('约人陪坐',restIcon('sit'),()=>this.choose(resting?.act||'sit',resting?.seat))+
-        b('结伴散步',restIcon('walk'),()=>this.choose('walk'))+b('出去走走',icon('park'),()=>this.outings())+
-        b('发呆模式',icon('moon'),()=>this.quiet())+b('拿起相机',icon('camera'),()=>this.camera())+
-        b('回忆册',icon('book'),()=>this.album())+b('河畔民宿',icon('house'),()=>ui.riverInn())+
-        b('回家',icon('lamp'),()=>this.visitHouse(byId.farmstead))+b('请客喝茶',restIcon('home'),()=>this.choose('home'))+
-        b('街坊闲聊',actionIcon('chat'),()=>ui.app.residents.conversations())+
-        b('游戏设置',icon('settings'),()=>this.settings({fromLife:true}))
-      return {title:'慢生活',badge:'leaf',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
+      const park=[parkGate,windPark].filter(o=>!o.removed).sort((a,b)=>dist(life.hero,a)-dist(life.hero,b))[0]||parkGate
+      const b=(name,art,fn)=>ui.btn(buildingIcon(art)+'<span>'+name+'</span>',fn)
+      const list=b('回家','farmstead',()=>this.visitHouse(byId.farmstead))+
+        b('去广场','square',()=>ui.app.go(junctions[4]))+
+        b('去公园','park',()=>ui.app.go(park))+
+        b('去海边','beach',()=>ui.app.go(objects[seaside]))+
+        b('去服装店','cloth',()=>this.visitHouse(byId.cloth))+
+        b('去酒吧','bluehour',()=>this.visitHouse(byId.bluehour))
+      return {title:'生活',badge:'tea',kind:'slow-page',html:meta(date)+this.note()+active+'<div class="moments">'+list+'</div>'}
     })
   }
-  settings({fromLife=false,initialTab='game-sound'}={}){
+  settings({initialTab='game-sound'}={}){
     const {ui,s}=this
     const tracks=[['volume','总音量'],['music','音乐'],['nature','环境'],['effects','音效']]
     ui.push(()=>({
@@ -186,7 +198,6 @@ export class SlowLife{
         '<button data-reset>恢复默认</button></div></section>'+
         '<section id="game-api" hidden>'+apiPane()+'</section>'+
         '<section id="game-test" hidden></section>'+
-        (fromLife?actions(ui.btn('安静看风景',()=>this.quiet())):'')+
         (ui.app.atTitle?'':actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
         ui.app.editor.pane(root.querySelector('#game-test'))

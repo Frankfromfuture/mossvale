@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.14.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.14.5** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -64,13 +64,15 @@
 
 在「相识」里写下关系近况、成长背景和外貌。「日常」可以选择职业，填写性格、喜好、作息、情绪反应和在意的事，从空置住宅中选一个家。「模样」按描述预选头像，也提供 96 套造型。在「口吻」里写下见面第一句话和说话习惯，也可以粘贴几句原话，在本机提炼口吻。在线聊天时，街坊会沿用你确认的设定。
 
-点「生活」，在河边坐一会儿，约街坊一起散步、坐船，或回河畔小屋喝茶。按 L 打开生活，按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
+按 L 或点「生活」查看村民发来的短信。点「赴约」，两人见面后好感度加 1，最高 10 点。选「改天吧」就收起这条短信。下方六个按钮可以回家、去广场、去最近的公园、去海边、去服装店或去酒吧。
 
-在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「发呆模式」，听一阵雨，轻点画面回来。
+按 C 拿起相机。照片可以挂在墙上，也可以做成明信片寄出去。第二天翻开回忆册，看看对方回了什么。
+
+在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「玩法 → 发呆模式」，听一阵雨，轻点画面回来。
 
 街坊头顶的白色气泡显示他们正在做什么。赶路时，向右的小三角旁边会显示目的动作，比如吃饭或上课。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
 
-在「生活 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
+在「玩法 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
 头顶转着金色四角星的是你。走到树后或屋后时，金色轮廓会勾出你的身影，走出来就消失。点村民头顶的动作图标聊天，帮六位街坊完成心愿，傍晚去河边看灯。
 
@@ -120,7 +122,7 @@
 
 ## English
 
-Current version **0.14.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.14.5** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
@@ -180,12 +182,14 @@ Residents and visitors stagger meals, errands and outings. The more people plan 
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from vacant homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 
-Open 生活 with L to sit by the river, invite someone for a walk or a boat ride, or have tea at home. Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
+Press L or tap 生活 to read invitations from neighbors. Choose 赴约 to meet up. You gain one friendship point when you meet, up to 10. Choose 改天吧 to dismiss the text. The six shortcuts lead home, to the square, the nearest park, the beach, the clothing shop and the bar.
 
-Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
+Press C for the camera. Hang a photo in your cottage or send it as a postcard. Open the album the next game day to read the reply.
+
+Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 玩法 → 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
 White bubbles show what your neighbors are doing. A right-pointing triangle beside the icon means the character is on the way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
-Open 生活 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
+Open 玩法 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
 A four-pointed gold star spins above your head. A gold outline traces your character when a tree or building blocks the view. It disappears as soon as you step clear. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.
 

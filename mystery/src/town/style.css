@@ -435,10 +435,6 @@ body[data-mode=quiet] #c{cursor:none!important}
 .moments,.prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .moments button,.print{--rim:#ad6b3d;background:#fff0c9;box-shadow:inset 0 -6px #ce8e55,inset 0 4px #fffceb;clip-path:var(--notch);padding:10px 4px 13px;flex-direction:column;gap:6px}
 .moments :is(.px,.action-art){width:38px;height:38px;filter:drop-shadow(0 2px #b1614855)}
-.letter{background:#fff6d7;border:2px dashed #c79263;padding:10px 12px;margin-bottom:12px}
-.letter .face{float:left;margin-right:12px}
-.letter p{margin:2px 0 6px;font-size:15px}
-.letter .actions{margin:4px 0 0;clear:both}
 .preview-room{display:block;image-rendering:pixelated;margin:auto;width:100%;height:min(31dvh,270px);object-fit:contain;background-color:#426a5b;background-image:radial-gradient(ellipse,#79a078 5%,#365c4f 90%);box-shadow:inset 0 0 0 3px #6b4133,inset 0 0 0 6px #c68752;clip-path:var(--notch)}
 .interior .actions{gap:6px;margin:10px 0}
 .interior .actions button{flex:auto;padding-inline:8px}

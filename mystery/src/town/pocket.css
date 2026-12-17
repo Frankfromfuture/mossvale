@@ -275,8 +275,12 @@
 .profile-face:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(hover:hover){.profile-face:hover{filter:brightness(1.08);box-shadow:0 0 0 2px var(--blue)}}
 .profile-face:active{transform:translateY(1px)}
-.letter .profile-face{float:left;margin-right:12px}
-.letter .profile-face .face{margin:0}
+.life-sms{background:#e7f2ff;border:1px solid #bcd5ee;border-radius:16px;padding:12px 12px 8px;margin-bottom:14px}
+.life-sms>div:first-child{display:flex;align-items:center;gap:10px}
+.life-sms .profile-face{background:#ffdfa1;align-self:center}
+.life-sms p{margin:0;font-size:15px;line-height:1.55;overflow-wrap:anywhere}
+.life-sms .actions button{flex:1;white-space:nowrap}
+.slow-page .moments{margin-top:10px}
 .dialog .row.person-row{display:flex;align-items:stretch;gap:6px}
 .person-action{flex:1;min-width:0;text-align:left;line-height:1.4}
 .person-action>span{display:flex;flex-direction:column;flex:1;min-width:0;gap:3px}

@@ -730,7 +730,8 @@ function animate(now){
   if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
     const {person,murmur}=life.company
     audio.voice([person,murmur])
-    toast(person.name+' · '+murmur);life.company.murmur=null;save()
+    toast(person.name+' · '+murmur+(life.company.bonus?'　好感度 +1':''))
+    life.company.bonus=false;life.company.murmur=null;save()
   }
   if(slow.mode)heads.clear()
   refresh()

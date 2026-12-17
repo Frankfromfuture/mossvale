@@ -112,6 +112,14 @@ const openBook=path('M3 11Q12 8 22 15Q31 8 41 11V37Q31 34 22 40Q12 34 3 37Z',tea
 const front=(house,detail,k=.61,x=17,y=16)=>house+at(x,y,k,detail)
 const cargo=(house,key,k)=>front(house,itemDrawing(key),k)
 const places={
+  square:at(0,0,.76,spruce)+box(12,13,20,25,cream)+path('M8 15L22 3L36 15Z',red)+
+    at(0,6,1,clock)+at(18,26,.94,door)+at(28,1,1,spruce)+box(4,37,36,3,oak,1),
+  park:oval(22,36,20,4,lime)+at(27,0,1,spruce)+box(10,17,5,20,oak,1)+
+    path('M4 24Q-1 18 5 13Q4 3 13 3Q22 3 21 13Q29 22 19 26Q12 29 4 24Z',green)+
+    line(lime,'M8 14Q8 8 13 8',2.6)+box(21,27,17,5,oak,1)+box(19,33,21,3,wood,1)+line(ink,'M23 36V39M36 36V39',2),
+  beach:round(34,10,6,gold)+oval(22,34,20,6,sky)+oval(17,33,15,5,cream)+
+    line(ink,'M24 6L15 33',3)+path('M4 16Q24 -8 37 26L26 21L15 18Z',red)+
+    path('M15 18Q20 8 24 7Q28 12 26 21Z',paper)+line(ice,'M24 36Q27 34 30 36T37 36',1.8),
   home:chalet,mill:windmill,school:arcade(wood,'#ffcb68',flag+at(14,7,.37,bell)),
   inn:hotel,stars:observatory,wood:front(shed(slate),hammer),
   bread:cargo(shop(red),'bread'),hall:townHall,post:front(arcade(slate,oak,flag),envelope),
