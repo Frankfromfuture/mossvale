@@ -53,8 +53,8 @@ function pull(s,p){
 }
 function throwBall(a,t,s,blue){
   const c=blue?teal:red
-  const aim=blue?s?.turn%2===1&&s.wait>0&&!s.over:s?.phase==='aim'
-  const wind=s?.swing?.c===c?t-s.swing.start:1
+  const aim=blue?s.turn%2===1&&s.wait>0&&!s.over:s.phase==='aim'
+  const wind=s.swing?.c===c?t-s.swing.start:1
   const swing=clamp(wind/.21,0,1),follow=clamp((wind-.21)/.41,0,1)
   const power=aim?(blue?clamp(1-s.wait/.61,0,1):s.pressed?s.power:0):wind<.21?s.swing.power*(1-swing):0
   const reach=swing*(1-follow*follow)
@@ -62,11 +62,10 @@ function throwBall(a,t,s,blue){
   const hand=a.actor(from,blue?-1.68:-1.36,{slot:blue?1:0,arm:.31-.83*power+1.33*Math.sin(follow*Math.PI),
     other:.3+power*.55,bend:.14+.83*power+reach*(1.37-.83*power),lean:.09+.22*power+.78*reach,
     right:releasePoint(blue),weight:reach})
-  if(!s||aim||s.phase==='swing'&&s.swing.c===c)a.ball(hand,.244,c,true)
+  if(aim||s.phase==='swing'&&s.swing.c===c)a.ball(hand,.244,c,true)
 }
 export const bowls={
-  warmup(a,t){
-    throwBall(a,t,null,true)
+  warmup(a){
     a.ball([0,-3.12,lane.z+.16],.16,white,true)
   },
   init(s){s.rival=0;startEnd(s)},

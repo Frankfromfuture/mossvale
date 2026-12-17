@@ -97,10 +97,9 @@ function courtOccluders(art,match){
   }
   return match.occluders
 }
-// Indices are the stable town roster slots, including the player's edits.
-// Slot zero on the court always belongs to the walker. Warmups use the same
-// opponents as the subsequent match, regardless of drawing order.
-const squads={
+// Only a player-started match uses the opponent roster. Casual players
+// walk in and out as ordinary residents, with their own world positions.
+const matchSquads={
   balote:[0], 'tie-break':[23], frescobol:[18],
   cricket:[15,1,12,21], 'snowball-fight':[10,7,20]
 }
@@ -594,7 +593,7 @@ export class View{
     const moving=match?.rule.footwork
     const sz=ACTOR_SCALE*this.scale
     return new Court(this,g,E,(slot,at,x,y,z,pose)=>{
-      const p=slot?life.people[squads[g.id][slot-1]]:life.hero
+      const p=slot?life.people[matchSquads[g.id][slot-1]]:life.hero
       this.onCourt.add(p)
       pose.motion=gameMotion(moving?match:null,slot,p,at,pose.yaw)
       const first=E.pendingShadows.length
@@ -621,14 +620,8 @@ export class View{
       const {sx,sy}=this.project(g.x,g.y)
       const reach=g.fixture?7*k*S:(g.rx+g.ry)*k*7.08
       if(sx+reach<0||sx-reach>W||sy+reach<0||sy-reach>H)continue
-      // A nearby resident already visible in the street keeps their place.
-      if(squads[g.id]?.some(i=>{
-        const p=life.people[i]
-        if(p.bed||p.berth)return true
-        if(!this.visible(p))return false
-        const {sx,sy}=this.project(p.x,p.y,this.height(p))
-        return inFrame(sx,sy)
-      }))continue
+      // The board travels with its rider while the ramp is occupied.
+      if(g.id==='mini-ramp'&&life.people.some(p=>p.to===g&&!p.path.length))continue
       warmup(this.court(g,life,tick),tick)
     }
   }

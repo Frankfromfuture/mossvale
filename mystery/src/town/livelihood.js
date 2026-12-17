@@ -2,11 +2,12 @@
 // The day planner is shared by the street, the profile and fast-forward.
 import {careers,interests,timeOffset} from '../../shared/town-special.mjs'
 import {residents,workLines} from '../../shared/town-residents.mjs'
-import {byId,rooms,fields,gatherings,hash,mod,clamp,dist,roomAt} from './world.js'
+import {byId,rooms,gatherings,hash,mod,clamp,dist,roomAt} from './world.js'
 import {shopPrice,title,dateOf,farmDay,energy} from './farm.js'
 import {site} from './highland.js'
 import {menus} from './dining.js'
 import {crowd,penalty,spreadAgenda,outing,afterMeal} from './crowding.js'
+import {casualPlay} from './practice.js'
 import {habits,stroll} from './stroll.js'
 import {household,workAtStation,recipes} from './household.js'
 
@@ -80,7 +81,6 @@ function leisure(s,p,d,wet){
   if(p.book?.mood<42)return ['leisure','visit',byId.bath,'泡温泉放松']
   if(wet)return ['leisure','rain',byId[p.visit],'在屋里歇脚']
   if(dateOf(d).date===10)return ['leisure','visit',i%2?site.parade:site.trade,'去风谷集看花车']
-  if(i%4===0)return ['leisure','play',fields[i%fields.length],'去球场活动']
   if(i%4===1){
     const origin=byId[i%3?'shop':'bread']
     const nearby=['sawyer','fieldlab','dairy','oven','loom','fairhall'].map(id=>byId[id]).filter(v=>dist(origin,v)<85)
@@ -162,7 +162,11 @@ export function itinerary(s,p,wet){
 // Hold the choice until the next activity so two diners never chase a vacancy.
 function reserve(s,p,row,people){
   const home=byId[p.home],b=p.book
-  if(row.kind==='evening'||row.kind==='leisure')return outing(p,row,people)
+  if(row.kind==='meet'||row.kind==='leisure'||row.kind==='evening'){
+    const play=casualPlay(s,p,row,people)
+    if(play||row.kind==='meet')return play
+    return outing(p,row,people)
+  }
   if(!['lunch','dinner'].includes(row.kind))return
   const done=b.done[row.kind]
   if(done?.shop)return {place:byId[done.shop],atHome:done.home,cheap:done.cheap,task:done.task}

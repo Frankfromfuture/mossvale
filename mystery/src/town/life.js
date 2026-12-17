@@ -8,6 +8,7 @@ import {loadHouse} from './farm-house.js'
 import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
 import {bedFor,tuckIn,rise} from './bedtime.js'
+import {practiceSpot} from './practice.js'
 import {station} from './household.js'
 import {nextStop} from './stroll.js'
 import {items,title,startFarm,advanceFarm} from './farm.js'
@@ -435,6 +436,8 @@ export class Life {
       p.destination=dest
     }else if((stage&&stage!=='empty'&&stage!=='rest')||(home&&p.activity==='early')){
       p.destination=station(p,this.townsfolk)
+    }else if(dest.type==='game'&&p.phase==='play'){
+      p.destination=practiceSpot(p,this.townsfolk)
     }else if(dest.event){
       p.destination=p.outing?dest.event.seats[p.outing.index]:meetingSeat(this.s,p,dest)
     }else if(enter){
@@ -540,6 +543,7 @@ export class Life {
         continue
       }
       p.inside=!!roomAt(p)
+      if(p.to?.type==='game'&&!p.social)p.yaw=Math.atan2(p.to.y-p.y,p.to.x-p.x)
       if(p.berth&&p.inside)tuckIn(p,present)
       if(p.inside&&p.to?.type==='house'&&!p.stage&&!p.social){
         const floor=rooms[p.to.i].floors[p.level]

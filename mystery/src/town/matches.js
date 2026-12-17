@@ -162,11 +162,6 @@ function makeRally(sand){
       const [x]=rallyBall(s)
       return lerp(left,right,clamp(.5+x/(s.width*1.52),0,1))
     },
-    warmup(a,t){
-      const bounce=t%1
-      drawPlayer({age:t,sand,width,surface,bot:0,botSwing:-2},a,true)
-      a.ball([width-.77,.03,surface+.21+4.55*bounce*(1-bounce)],sand?.209:.179,sand?0xf56522:0xe3ff38,true)
-    },
     init(s){
       s.surface=surface;s.sand=sand;s.width=width;s.botPoints=0;s.lost=0;s.longest=0;s.lastHit=-2;s.botSwing=-2
       newServe(s)
@@ -276,11 +271,6 @@ function pitcher(a,shirt,arm,weight=0,run=0){
 }
 export const cricket={
   footwork:true,
-  warmup(a,t){
-    const hand=pitcher(a,teal,.94+.35*Math.sin(t*2))
-    a.ball(hand,.185,gold,true)
-    a.actor([2.56,1.55,pitch.z],Math.PI,{slot:4,band:teal,bend:.52})
-  },
   init(s){
     s.phase='choose';s.out=0;s.aim=0;s.fielders=[-1.4,0,1.55];s.target=32+Math.floor(s.rand()*11)
     s.hint='选队开赛 · 点左边选珊瑚队，右边选松林队，或按 1 / 2'
@@ -384,17 +374,11 @@ function aim(s,p){
   s.cross=s.locked?pos(target):p.at(.17)
 }
 const teams=()=>[body(-3.46,1.69,0),body(-4.18,-1.42,0),body(3.85,-1.41,1),body(3.36,1.66,1)]
-const waiting=teams()
 export const snow={
   footwork:true,
   followX(s,limit){
     const {x,y}=s.players[0]
     return x-y-clamp(x-y,-limit,limit)
-  },
-  warmup(a,t){
-    const turn=t*.52%2,side=turn<1?2:3
-    const hand=i=>a.actor(pos(waiting[i]),Math.PI,{slot:i,band:0x3175e5,arm:i===side?1.43:.8})
-    a.ball(arc(hand(side),hand(5-side),turn%1,1.24),.25,white,true)
   },
   init(s){
     s.players=teams()

@@ -119,6 +119,7 @@ const interests=[
 ]
 export function plannedIcon(p,kind,place,task){
   if(kind==='departure')return 'flag'
+  if(place?.type==='game')return place.id==='mini-ramp'?'board':'ball'
   if(kind==='sight')return destinations[place.id]||'pin'
   if(kind==='work')return jobs[p.job]||'files'
   return scheduled[kind]||events[place?.kind]?.[0]||interests.find(([match])=>match.test(task))?.[1]||'idle'
