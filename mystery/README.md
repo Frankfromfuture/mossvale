@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.7.49** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.7.50** · [完整版本记录](../CHANGELOG.md)
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -40,7 +40,9 @@
 
 名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
 
-居民各自保管工资。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。午饭和晚饭错开吃，有人回家做饭，有人挑还有空位的餐馆。
+居民各自保管工资。点「生活账本」能看到他几点到岗、挣了多少钱、吃了什么、买了多少口粮，点「朋友」能看他与谁常来往。面包师上早班，调酒师上晚班。
+
+街坊和来客会错开饭点、买菜和出游的时间。想去同一家店的人越多，出门的时间就越分散。店里忙时，有人会换一家，吃完饭的客人也会早点让座。约好见面的朋友仍会一起出发，家人照常同桌吃晚饭。
 
 23 处住宅分布在图书馆、杂货店等建筑楼上，一楼照常营业。沿木梯上二楼，点厨房或餐桌就能看看谁在做饭。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
 
@@ -102,7 +104,7 @@
 
 ## English
 
-Current version **0.7.49** · [Full changelog](../CHANGELOG.md)
+Current version **0.7.50** · [Full changelog](../CHANGELOG.md)
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -146,7 +148,7 @@ In all 23 residential buildings, business continues downstairs. Take the wooden 
 
 Lao Lu and his son Dongzai live above the station. Aunt Fang and her daughter Wentang live above the baths. Brothers Qiaomu and Modi share a home above the café, and sisters Suye and Qiyue live above the library. Each pair has a bond of 100. They move together and wait for each other at dinner. Open a resident’s profile to find their relative, or choose 更多 → 聊家人 in conversation to hear what they’ve been talking about.
 
-Meal times vary. Some people cook at home, while others pick a restaurant with seats available. Visits to the jazz bar are staggered, too. Residents and visitors choose walks through the streets and parks, along the river or down on the beach. Their interests and personalities shape the route. They stop to rest, pick up the walk after a chat and head home at bedtime.
+Residents and visitors stagger meals, errands and outings. The more people plan to visit the same place, the further apart they set out. When a restaurant gets busy, some diners choose another spot and others finish up earlier. Friends keep their appointments and families still share dinner. Residents and visitors choose walks through the streets and parks, along the river or down on the beach. Their interests and personalities shape the route. They stop to rest, pick up the walk after a chat and head home at bedtime.
 
 Describe each resident’s background, relationship, habits, emotional reactions and boundaries. Choose from vacant homes and 96 looks, or let a Chinese description guide the portrait. In 口吻, write a greeting and describe how the resident speaks, or paste a few lines for your browser to analyze locally. Online conversations use the profile and the speech style you confirm.
 

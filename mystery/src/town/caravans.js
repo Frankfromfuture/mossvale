@@ -5,6 +5,7 @@ import {look} from './wardrobe.js'
 import {residents,dayVisitors} from '../../shared/town-residents.mjs'
 import {farmDay,shopPrice} from './farm.js'
 import {menus} from './dining.js'
+import {crowd,penalty,spreadAgenda,outing,afterMeal} from './crowding.js'
 import {stroll} from './stroll.js'
 
 const colors=[0x309789,0xc65539,0xe5a328,0x47718d,0x80a850,0x614764]
@@ -70,11 +71,11 @@ function dining(s,p,people,meal){
   let best=Infinity,choice
   for(let i=0;i<cafes.length;i++){
     const id=cafes[(start+i)%cafes.length],place=byId[id]
-    const guests=people.filter(q=>q!==p&&q.to===place&&!q.targetLevel).length
+    const guests=crowd(people,p,place)
     if(guests>=5)continue
     const food=prices[id].filter(k=>shopPrice(s,k)<=Math.min(limit,p.book.coins))
     if(!food.length)continue
-    const score=dist(p,place)*.3+guests*14+i*7-(p.stars>=4&&place.menu?14:0)
+    const score=dist(p,place)*.3+penalty(guests)+i*7-(p.stars>=4&&place.menu?14:0)
     if(score<best){
       best=score
       choice={place,item:food[(p.i+meal)%food.length]}
@@ -107,6 +108,7 @@ export function visitPlan(s,p,wet,people){
     add(1272+lag,'sleep','home',home,'回客房休息')
     p.agenda={day,rows,wet,festival:s.festival}
   }
+  spreadAgenda(p,people)
   const row=p.agenda.rows.findLast(a=>a.t<=t)
   if(!row.settled){
     if(!row.place){
@@ -117,14 +119,13 @@ export function visitPlan(s,p,wet,people){
         const meals=p.book.meals??={}
         meals[row.kind]={id:order.place.id,item:order.item}
       }else Object.assign(row,{place:home,task:'回住处吃点心'})
-    }else if(row.kind==='sight')row.item=prices[row.place.id]?.[0]
-    else if(row.place===byId.bluehour){
-      if(people.filter(q=>q!==p&&q.to===row.place).length>=5)Object.assign(row,{place:home,task:'回住处听唱片'})
-      else row.item=prices.bluehour[0]
+    }else if(['sight','leisure','evening'].includes(row.kind)){
+      Object.assign(row,outing(p,row,people))
+      if(row.kind==='sight'||row.place===byId.bluehour)row.item=prices[row.place.id]?.[0]
     }
     row.settled=true
   }
-  return row
+  return afterMeal(s,p,row,people)
 }
 export function guestArrival(life,p){
   const {book:b,activity:kind}=p

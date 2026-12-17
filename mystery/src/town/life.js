@@ -87,6 +87,10 @@ function programme(s){
   if(t<450||t>=1260||shelter(climate(s))||s.festival&&t>=1080)return -1
   return t<630?0:t<810?1:t<1050?2:3
 }
+function meetingSeat(s,p,spot){
+  if(p.i===residents.length)return closest({x:spot.x,y:spot.y+1.8},true)
+  return spot.event.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
+}
 export const farmMember=p=>p.home==='farmstead'||p.work==='farmstead'
 const hasPass=(s,p)=>farmMember(p)||s.farmGuests?.includes(p.id)
 export function plan(s,p){
@@ -177,7 +181,7 @@ export class Life {
       p.kin=kinship(p.id)
       openBook(s,p)
       const goal=plan(s,p)[2],target=goal.door||goal
-      const seated=goal.event?.seats[mod(p.i-(day(s)-1)*5,6)<3?0:1]
+      const seated=goal.event&&meetingSeat(s,p,goal)
       const start=p.i%3===0?target:stops[(p.i*3+1)%stops.length]
       return {...p,...(seated||closest({x:start.x+this.r()*2-1,y:start.y+this.r()*2-1},!hasPass(s,p))),...blank(),wait:0,social:0,inside:false}
     })
@@ -406,8 +410,7 @@ export class Life {
     }else if(stage&&stage!=='empty'&&stage!=='rest'){
       p.destination=station(p,this.townsfolk)
     }else if(dest.event){
-      const side=p.outing?.index??(mod(p.i-(day(this.s)-1)*5,6)<3?0:1)
-      p.destination=dest.event.seats[side]
+      p.destination=p.outing?dest.event.seats[p.outing.index]:meetingSeat(this.s,p,dest)
     }else if(enter){
       const slots=rooms[dest.i].seats
       const used=new Set(this.townsfolk.filter(q=>q!==p&&q.to===dest&&q.targetLevel===p.targetLevel).map(q=>q.destination))

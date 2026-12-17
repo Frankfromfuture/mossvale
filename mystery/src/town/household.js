@@ -1,4 +1,5 @@
 import {byId,objects,rooms,place,dist,hash,closest,roomAt} from './world.js'
+import {crowd,penalty} from './crowding.js'
 import {shopPrice,title} from './farm.js'
 
 export const recipes={turnip:'萝卜汤',tomato:'炖番茄',fish:'香煎河鱼',bread:'烤面包',apple:'烤苹果'}
@@ -16,8 +17,8 @@ function market(s,p,people){
   for(const shop of vendors){
     const goods=list(s,p,shop)
     if(!goods.length)continue
-    const waiting=people.filter(q=>q!==p&&q.to===shop).length
-    const score=dist(p,shop)+dist(shop,home)*.65+waiting*19+hash(seed,shop.i)*17
+    const waiting=crowd(people,p,shop)
+    const score=dist(p,shop)+dist(shop,home)*.65+penalty(waiting)*1.5+hash(seed,shop.i)*17
     if(score<best){
       const key=goods[Math.floor(hash(seed,72)*goods.length)]
       best=score

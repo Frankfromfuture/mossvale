@@ -6,6 +6,7 @@ import {byId,rooms,fields,gatherings,hash,mod,clamp,dist,roomAt} from './world.j
 import {shopPrice,title,dateOf,farmDay,energy} from './farm.js'
 import {site} from './highland.js'
 import {menus} from './dining.js'
+import {crowd,penalty,spreadAgenda,outing,afterMeal} from './crowding.js'
 import {habits,stroll} from './stroll.js'
 import {household,workAtStation,recipes} from './household.js'
 
@@ -62,18 +63,13 @@ function diner(p,day,meal){
 }
 const dailyKey=(p,d)=>mod(p.i-(d-1)*5,24)
 const extra=p=>p.i>=residents.length
-// Six neighbours per session, with new pairs each morning. A legacy
-// custom resident joins the last group.
+// Partners leave together. The legacy resident joins the bonfire pair
+// (their indoor gathering on rainy days) instead of waiting in an empty group.
 function rendezvous(p,d,wet){
-  if(extra(p)){
-    const pair=15
-    const club=(pair+d)%indoor.length
-    return {slot:pair%4,place:byId[indoor[club]],task:pastimes[club],group:'v'+pair}
-  }
-  const seat=dailyKey(p,d),slot=Math.floor(seat/6)
+  const seat=extra(p)?19:dailyKey(p,d),slot=Math.floor(seat/6)
   const i=seat%6<3?seat%3:(seat+d-1)%3
   const k=outings[slot][i],place=wet?byId[indoor[k]]:gatherings[k]
-  return {slot,place,group:'p'+slot+'-'+i,task:wet?pastimes[k]:place.event.activity}
+  return {slot,place,lag:6*((i+Math.floor(hash(d,slot)*3))%3),group:'p'+slot+'-'+i,task:wet?pastimes[k]:place.event.activity}
 }
 function leisure(s,p,d,wet){
   const i=p.i+d
@@ -112,7 +108,7 @@ export function itinerary(s,p,wet){
   const sleep=t=>add(t,'sleep','home',home,'回家休息')
   add(0,'night','home',home,'在家休息')
   add(wake,'early','early',home,'在家吃早饭',true)
-  add(wet&&meet.slot===1?552:meetingTime[meet.slot],'meet',wet?'rain':extra(p)?'visit':'play',meet.place,'和朋友'+meet.task)
+  add((wet&&meet.slot===1?552:meetingTime[meet.slot])+(meet.lag||0),'meet',wet?'rain':'play',meet.place,'和朋友'+meet.task)
   const start=meet.slot===0?552:wake+54
   const noon=meet.slot===1?708+stagger(1,9):666+stagger(1,11)
   if(job.late)free(start)
@@ -166,29 +162,25 @@ export function itinerary(s,p,wet){
 // Hold the choice until the next activity so two diners never chase a vacancy.
 function reserve(s,p,row,people){
   const home=byId[p.home],b=p.book
-  const busy=new Map()
-  const load=place=>{
-    if(!busy.has(place))busy.set(place,people.filter(q=>q!==p&&
-      (q.to===place&&!q.targetLevel||place===byId.bluehour&&q.work===place.id)).length)
-    return busy.get(place)
-  }
-  const space=place=>load(place)<Math.min(6,rooms[place.i].seats.length-2)
-  if(row.kind==='evening'&&row.place.type==='house'&&!space(row.place)){
-    if(row.phase==='rain')return {place:home,task:'在家听雨'}
-    return {phase:'walk',...stroll(p,farmDay(s)*100+p.i,p)}
-  }
+  if(row.kind==='evening'||row.kind==='leisure')return outing(p,row,people)
   if(!['lunch','dinner'].includes(row.kind))return
   const done=b.done[row.kind]
   if(done?.shop)return {place:byId[done.shop],atHome:done.home,cheap:done.cheap,task:done.task}
   if(b.errand?.kind===row.kind)return {place:home,atHome:true}
   if(row.atHome)return
+  const busy=new Map()
+  const load=place=>{
+    if(!busy.has(place))busy.set(place,crowd(people,p,place))
+    return busy.get(place)
+  }
+  const space=place=>load(place)<Math.min(5,rooms[place.i].seats.length-2)
   const affordable=place=>dishes[place.id].some(k=>shopPrice(s,k)<=b.coins)
   const cheap=!affordable(row.place)
   if(cheap&&!count(b)&&affordable(byId.bread)&&space(byId.bread))
     return {place:byId.bread,cheap:true,task:'买个面包吃'}
   if(!cheap){
     const options=restaurants.map(id=>byId[id]).filter(place=>space(place)&&affordable(place))
-    const score=place=>dist(p,place)+load(place)*12-(place===row.place?25:0)
+    const score=place=>dist(p,place)+penalty(load(place))-(place===row.place?25:0)+hash(b.day*100+p.i,place.i)*8
     const choice=options.sort((a,b)=>score(a)-score(b))[0]
     if(choice&&dist(p,choice)<112)return {place:choice}
   }
@@ -196,6 +188,7 @@ function reserve(s,p,row,people){
 }
 export function current(s,p,wet,people){
   const a=itinerary(s,p,wet),t=mod(s.minutes,1440)
+  if(people)spreadAgenda(p,people)
   let row=a.rows.findLast(r=>r.t<=t)
   // If the stove was busy, finish the meal before the following outing.
   // A later appointment or bedtime still clears an interrupted errand.
@@ -208,7 +201,8 @@ export function current(s,p,wet,people){
     Object.assign(row,reserve(s,p,row,people))
     row.settled=true
   }
-  return people&&household(s,p,row,people)||row
+  if(!people)return row
+  return household(s,p,row,people)||afterMeal(s,p,row,people)
 }
 
 function consume(b,preferred){

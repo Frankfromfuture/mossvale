@@ -38,7 +38,7 @@ const affinities={
   公园:/运动|阅读|音乐|花草|下棋|喝茶|公园|books|flower|bee|school|护林/,
   海滩:/看海|海边|沙滩|贝壳|星空|冲浪|shell|stars|摄影师/
 }
-export function stroll(p,seed,from,fair=false){
+export function stroll(p,seed,from,fair=false,people=[]){
   const {outgoing,likes}=habits(p)
   // Seed once per person, day and outing. Weather checks and UI refreshes
   // must not roll a different walk, or a walker will turn back every frame.
@@ -52,7 +52,8 @@ export function stroll(p,seed,from,fair=false){
       const cost=dist(from,q)+hash(seed,i*16+j)*24
       if(cost<near){near=cost;index=j}
     }
-    const score=-Math.log(1-hash(seed,300+i))*(1+near/48)/weight
+    const load=people.filter(q=>q!==p&&q.stroll?.stops===stops).length
+    const score=-Math.log(1-hash(seed,300+i))*(1+near/48)/weight+load*load*.12
     if(score<best){
       best=score
       plan={seed,stops,index,dir:hash(seed,120)<.5?1:-1,pace:1.22+hash(seed,121)*.65}
