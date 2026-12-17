@@ -3,23 +3,24 @@ import {Soundscape} from './soundscape.js'
 
 export const defaults={volume:1,music:.35,nature:.75,effects:.8}
 
-// The opening G returns over the last C major chord. Keep the first entrance
-// intact and fold a copy of it into the natural reverb at the end. The source
-// then wraps to the sample just beyond the mixed opening, with no JS timers.
+// Skip the recording's silent lead-in. Blend the opening notes into
+// the last 1.5 seconds of the decaying chord, then resume after those notes.
+const leadIn=1.1
 export function joinTheme(buffer){
-  const period=Math.round(116.4*buffer.sampleRate)
-  const overlap=buffer.length-period
-  if(overlap<2||overlap>=period)throw Error('Invalid town theme length')
+  const start=Math.round(leadIn*buffer.sampleRate)
+  const overlap=Math.round(1.5*buffer.sampleRate)
+  const tailStart=buffer.length-overlap
+  if(start+overlap>=tailStart)throw Error('Invalid town theme length')
   const attack=Math.min(overlap-1,Math.round(.32*buffer.sampleRate))
   for(let c=0;c<buffer.numberOfChannels;c++){
     const samples=buffer.getChannelData(c)
     for(let i=0;i<overlap;i++){
       const tail=Math.cos(i/(overlap-1)*Math.PI/2)
       const head=i>=attack?1:Math.sin(i/attack*Math.PI/2)
-      samples[period+i]=samples[period+i]*tail+samples[i]*head
+      samples[tailStart+i]=samples[tailStart+i]*tail+samples[start+i]*head
     }
   }
-  return overlap/buffer.sampleRate
+  return (start+overlap)/buffer.sampleRate
 }
 
 async function themeData(){
@@ -76,7 +77,7 @@ export class TownAudio{
       source.loopStart=joinTheme(buffer)
       source.loopEnd=buffer.duration
       source.connect(this.music)
-      source.start()
+      source.start(0,leadIn)
       this.theme=source
     }catch{
       this.notify('背景音乐加载失败，调节音乐音量可重试。')
