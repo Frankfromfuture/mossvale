@@ -1,3 +1,4 @@
+import {lineSeconds} from './dialogue-sound.js'
 import {chatFacts} from './company.js'
 import {climate} from './life.js'
 import {personalId,apiErrors} from './town-api.js'
@@ -23,6 +24,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     history.append(line)
     while(history.childElementCount>11)history.firstChild.remove()
   }
+  let stopVoice
   const previous=last.get(p.id)
   if(savedLines){
     history.replaceChildren(...savedLines)
@@ -30,7 +32,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
   }else if(previous&&Date.now()-previous.at<7200000){
     history.replaceChildren()
     showQuestion(previous.text);history.append(node('p','',previous.line))
-  }
+  }else stopVoice=app.voice([p,greeting.textContent])
   const offline=location.protocol==='file:'
   const form=node('form','talk-ink')
   form.innerHTML='<label><input type="text" maxlength="160" autocomplete="off" enterkeyhint="send" spellcheck="false"></label><button type="submit">发送</button>'
@@ -88,7 +90,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     const said=node('span',''),rest=node('span','unsaid',line)
     reply.setAttribute('aria-label',line)
     reply.append(said,rest)
-    const start=app.elapsed,delay=Math.min(33,1350/chars.length)
+    const start=app.elapsed,delay=lineSeconds(chars.length)*1000/chars.length
     let shown=0
     complete=()=>{
       cancelAnimationFrame(frame);reply.textContent=line;complete=null;done()
@@ -106,8 +108,9 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     }
     frame=requestAnimationFrame(step)
   }
-  history.addEventListener('click',()=>complete?.())
+  history.addEventListener('click',()=>{stopVoice?.();complete?.()})
   function begin(text){
+    stopVoice?.()
     locked(true)
     status.hidden=true
     showQuestion(text)
@@ -123,7 +126,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     if(!life.s.speed)return later(0,()=>answer(reply,text,line,after,depart))
     reply.className='town-answer'
     reply.replaceChildren()
-    app.beep(714,.052)
+    stopVoice=app.voice([p,line])
     reveal(reply,line,()=>{
       history.scrollTop=history.scrollHeight
       later(depart?820:120,()=>{
@@ -191,7 +194,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
     ask:speak,exchange,
     get lines(){return busy?null:[...history.childNodes]},
     dispose(){
-      closed=true
+      closed=true;stopVoice?.()
       const pending=request;request=null;pending?.abort()
       cancelAnimationFrame(frame)
     }

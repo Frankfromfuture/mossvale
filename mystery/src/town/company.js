@@ -131,12 +131,12 @@ export function together(life,dt){
     c.wait+=dt
     if(c.wait>16&&!c.spoke){
       c.spoke=true
-      c.murmur=p.name+' · '+(p.profile?.tie==='仇人'?'就坐一会儿。':climate(life.s)===2?'雨落在树叶上，听着比瓦上轻。':p.i===11?'你慢慢坐，我不赶时间。':p.i===21?'刚才那片云的边上有一点橙。':life.room?'在这儿坐着，连钟都走得慢。':'再待一会儿吧。')
+      c.murmur=(p.profile?.tie==='仇人'?'就坐一会儿。':climate(life.s)===2?'雨落在树叶上，听着比瓦上轻。':p.i===11?'你慢慢坐，我不赶时间。':p.i===21?'刚才那片云的边上有一点橙。':life.room?'在这儿坐着，连钟都走得慢。':'再待一会儿吧。')
     }
     return
   }
   c.joined=true;c.wait=0
   const detail=corner(life)===6?homeDetail(life.s):''
   remember(life,p,c.act,detail)
-  life.notice=p.name+' · '+(p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.i===15?'听，船靠岸了。':'我来啦。')
+  c.murmur=(p.profile?.tie==='仇人'?'我来了。说吧。':detail?greeting(life,p):c.act==='walk'?'走吧，你带路。':p.i===15?'听，船靠岸了。':'我来啦。')
 }

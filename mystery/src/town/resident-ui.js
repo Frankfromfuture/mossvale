@@ -180,6 +180,7 @@ export class ResidentUI{
     const {ui,life}=this,{p,q,options}=conversation
     if(!life.conversations.includes(conversation))return ui.app.toast('他们已经聊完了。')
     const c=p.chatter
+    let heard=joined,answered=false
     if(joined)life.hero.yaw=Math.atan2((p.y+q.y)/2-life.hero.y,(p.x+q.x)/2-life.hero.x)
     const say=(person,line)=>'<div class="street-line'+(person===life.hero?' mine':'')+'">'+(person===life.hero?face(person):ui.portrait(person))+
       '<div><strong>'+escape(person===life.hero?'我':person.name)+'</strong><p>'+escape(line)+'</p></div></div>'
@@ -201,7 +202,17 @@ export class ResidentUI{
       return {title:escape(c.topic),kind:'street-chat',badge:'people',html:
         meta(clock(c.at)+'　·　'+escape(c.place))+
         lines+(joined&&!c.response?head('你想说什么？'):'')+'<div class="actions">'+buttons+'</div>',
-        ready:root=>{if(c.response)root.querySelector('.body').scrollTop=root.querySelector('.body').scrollHeight}}
+        ready:root=>{
+          if(c.response){
+            root.querySelector('.body').scrollTop=root.querySelector('.body').scrollHeight
+            if(answered)return
+            answered=true
+            return ui.app.voice([c.response.by===p.name?p:q,c.response.answer])
+          }
+          if(heard)return
+          heard=true
+          return ui.app.voice([p,c.first],[q,c.reply])
+        }}
     })
   }
   conversations(){

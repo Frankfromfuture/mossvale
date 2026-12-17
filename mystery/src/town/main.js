@@ -148,7 +148,7 @@ function syncPace(){
 function setSpeed(speed){
   if(speed===s.speed)return
   s.speed=speed
-  if(!speed)release()
+  if(!speed){release();audio.stopVoice?.()}
   syncPace()
 }
 function zoom(mode){
@@ -262,7 +262,7 @@ function arrive(o){
     case 'junction':toast('到达'+o.name);save();break
     case 'discussion':ui.app.residents.listen(o.conversation,true);break
     case 'person':
-    case 'visitor':ui.talk(o,invitation);break
+    case 'visitor':return ui.talk(o,invitation)
     case 'acre':ui.app.farm.visit(o);break
     case 'house':save();break
     case 'furniture':
@@ -333,7 +333,7 @@ function play(g,direct=false){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,seeTerrace,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -693,7 +693,9 @@ function animate(now){
   audio.ambience?.update(life,climate(s),view.birds.visible)
   if(!slow.mode)heads.update(view,life)
   if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
-    toast(life.company.murmur);life.company.murmur=null
+    const {person,murmur}=life.company
+    audio.voice([person,murmur])
+    toast(person.name+' · '+murmur);life.company.murmur=null;save()
   }
   if(slow.mode)heads.clear()
   refresh()

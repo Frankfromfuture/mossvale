@@ -1,3 +1,4 @@
+import {talkSamples} from './dialogue-sound.js'
 import {Soundscape} from './soundscape.js'
 
 export const defaults={volume:1,music:.35,nature:.75,effects:.8}
@@ -84,6 +85,7 @@ export class TownAudio{
   apply(){
     if(!this.ctx)return
     const s=this.s
+    if(!s.sound||!s.volume||!s.effects)this.stopVoice?.()
     fade(this.main,s.sound?s.volume:0)
     fade(this.effects,s.effects)
     // Leave headroom for the existing rain, bells and game cues.
@@ -95,6 +97,29 @@ export class TownAudio{
     if(!this.ctx)return
     if(document.hidden)this.ctx.suspend().catch(()=>{})
     else this.unlock()
+  }
+  voice(...lines){
+    this.stopVoice?.()
+    const a=this.ctx,s=this.s
+    if(!a||!s.sound||!s.volume||!s.effects||!s.speed||document.hidden)return
+    const pcm=talkSamples(a.sampleRate,lines)
+    const node=a.createBufferSource(),amp=a.createGain()
+    node.buffer=a.createBuffer(1,pcm.length,a.sampleRate)
+    node.buffer.copyToChannel(pcm,0)
+    node.connect(amp);amp.connect(this.effects)
+    const stop=()=>{
+      if(this.stopVoice!==stop)return
+      this.stopVoice=null
+      amp.gain.setTargetAtTime(0,a.currentTime,.002)
+      node.stop(a.currentTime+.012)
+    }
+    this.stopVoice=stop
+    node.onended=()=>{
+      node.disconnect();amp.disconnect()
+      if(this.stopVoice===stop)this.stopVoice=null
+    }
+    node.start()
+    return stop
   }
   beep(hz,duration=.095){
     const a=this.ctx
