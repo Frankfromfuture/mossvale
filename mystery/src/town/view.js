@@ -221,11 +221,6 @@ export class View{
     this.level=near?p.level:0
     this.plane=this.openRoom?.floors[this.level]
     if(this.plane&&!this.plane.art)this.prepare(this.openRoom,this.level)
-    if(this.preview){
-      const {person,dx,dy}=this.preview
-      this.cx=person.x+dx;this.cy=person.y+dy
-      return
-    }
     if(life.speaker){
       // Keep the speaker two thirds down the screen, leaving room for the balloon above.
       const offset=H/6/(Math.SQRT2*S*SIN*this.scale)+this.height(life.speaker)*Z/(2*Y)
@@ -277,20 +272,6 @@ export class View{
   unproject(sx,sy){
     const p=E.unproject(sx,sy)
     return {x:p.x/this.scale+this.cx,y:p.y/this.scale+this.cy}
-  }
-  inspect(person,{sx,sy}){
-    const p=E.unproject(sx,sy)
-    const factor=1/this.scale-1/(2*DENSITY)
-    const {cx,cy,mapZoom}=this
-    // Keep the point under the mouse fixed when switching to 2×.
-    this.preview={person,cx,cy,mapZoom,dx:cx-person.x+p.x*factor,dy:cy-person.y+p.y*factor}
-    this.mapZoom=2
-  }
-  restore(){
-    if(!this.preview)return
-    const {cx,cy,mapZoom}=this.preview
-    this.preview=null
-    this.cx=cx;this.cy=cy;this.mapZoom=mapZoom
   }
   pan(dx,dy){
     const p=E.unproject(OX+dx,OY+dy)
@@ -681,8 +662,8 @@ export class View{
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
-      const furniture=this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&this.preview?.person!==p
-      if(foreground||this.preview?.person===p)this.outline.begin(foot,sz,foreground)
+      const furniture=this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
+      if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const trackHero=p===life.hero&&!foreground
       if(trackHero)this.heroOutline.begin(foot,sz)
@@ -692,7 +673,7 @@ export class View{
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
       else if(foreground)this.outline.restoreBackdrop()
-      else if(this.preview?.person===p)this.outline.trace()
+      else if(life.hovered===p)this.outline.trace()
       // A narrow sun-facing rim keeps clothes legible against the pavement.
       if(this.indoor&&this.room)this.indoor.actor(this,E,foot,head,sz,x,y,z,first,E.pendingShadows.length)
       else if(p===life.hero||p===life.speaker){
@@ -805,8 +786,7 @@ export class View{
     return obj||p
   }
   draw(life,time,dt=0,session=null){
-    // A temporary hover changes the camera only, never the frame buffers.
-    const zoom=this.preview?.mapZoom??this.mapZoom,wide=zoom===.5,near=zoom===2
+    const zoom=this.mapZoom,wide=zoom===.5,near=zoom===2
     if(wide!==this.wideFrame||near!==this.nearFrame)this.layout(wide,near)
     if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
     const s=life.s,k=this.scale,sky=climate(s),p=life.hero

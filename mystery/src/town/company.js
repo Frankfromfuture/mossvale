@@ -136,6 +136,7 @@ export function together(life,dt){
   const c=life.company
   if(!c)return
   const p=c.person,h=life.hero,following=c.act==='walk'||c.act==='lantern'
+  if(p===life.hovered){p.walking=false;return}
   if(p===life.speaker||p===life.target||h.flight)return
   if(c.act==='lantern')p.lantern=true
   c.retarget-=dt

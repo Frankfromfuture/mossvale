@@ -96,7 +96,7 @@ function refresh(){
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
-let hoverTimer,waiting,waitingPoint
+let hoverPoint
 const zoomToggle=$('zoom-toggle')
 function closeZoomMenu(){
   if(zoomToggle.getAttribute('aria-expanded')!=='true')return
@@ -108,38 +108,27 @@ function syncZoom(){
   zoomToggle.setAttribute('aria-label','地图缩放，当前 '+zoomToggle.textContent)
   for(const [id,k] of Object.entries(zoomStops))$(id).setAttribute('aria-pressed',String(k===view.mapZoom))
 }
-function endPreview(){
-  clearTimeout(hoverTimer);waiting=null
+function clearHover(){
+  life.hovered=null
+  hoverPoint=null
   if(view)view.pointed=null
-  if(view?.preview){view.restore();syncZoom()}
   $('hover').hidden=true
 }
-function showHover(hit){
-  view.pointed=hit?.type?hit:null
-  const label=$('hover')
-  label.hidden=!view.pointed
-  const resident=hit?.type==='person'
-  label.classList.toggle('resident-ground',resident)
-  if(view.pointed&&!resident)label.textContent=hit.name
-}
-function preview(person,pos){
-  if(person&&person===view.preview?.person)return
-  if(person&&person===waiting){waitingPoint=pos;return}
-  endPreview()
-  if(!person||ui.anchor||life.hero.flight)return
-  waiting=person;waitingPoint=pos
-  // Passing the pointer across a busy street should not churn the camera.
-  hoverTimer=setTimeout(()=>{
-    waiting=null
-    if(pointers.size||ui.open||ui.anchor||mini||view.hit(life,waitingPoint)!==person)return
-    view.inspect(person,waitingPoint)
-    syncZoom()
-  },85)
+function showHover(hit,e){
+  if(!hit?.type){clearHover();return}
+  const resident=hit.type==='person',label=$('hover')
+  view.pointed=hit
+  life.hovered=resident&&e.pointerType==='mouse'&&!mini&&!editor.enabled&&!ui.anchor?hit:null
+  hoverPoint=life.hovered&&!e.target.closest('.overhead')?canvasXY(e):null
+  label.classList.toggle('resident-hud',resident)
+  if(resident)label.style.top=label.style.left=''
+  else label.textContent=hit.name
+  label.hidden=false
 }
 function release(){
   closeZoomMenu()
-  endPreview()
-  keys.clear();pointers.clear();mini?.cancel();$('hover').hidden=true
+  clearHover()
+  keys.clear();pointers.clear();mini?.cancel()
   canvas.style.cursor='grab';toast('')
 }
 const zoomStops={wide:.5,normal:1,detail:2}
@@ -159,7 +148,7 @@ function setSpeed(speed){
 }
 function zoom(mode){
   closeZoomMenu()
-  endPreview()
+  clearHover()
   const k=zoomStops[mode]
   if(!k||view.mapZoom===k)return
   view.mapZoom=k
@@ -170,18 +159,18 @@ function zoom(mode){
   if(!slow.mode)heads.update(view,life)
 }
 function stepZoom(direction){
-  endPreview()
+  clearHover()
   const modes=Object.keys(zoomStops)
   const next=modes.findIndex(id=>zoomStops[id]===view.mapZoom)+direction
   if(modes[next])zoom(modes[next])
 }
 let cameraMoved=false
 function focus(){
-  endPreview();view.focus(life.hero)
+  clearHover();view.focus(life.hero)
   cameraMoved=!s.speed
 }
 function seeTerrace(){
-  endPreview();view.seeTerrace()
+  clearHover();view.seeTerrace()
   zoom('normal')
   toast('北山 · 山雀旅店　点屋顶收衣')
 }
@@ -232,7 +221,7 @@ function go(b,direct=false,invitation){
     return
   }
   if(mini)leaveGame(true)
-  endPreview()
+  clearHover()
   if(ui.open||ui.anchor)ui.close()
   requestOnArrival=null
   // A street tap joins the activity in place. The directory still gives
@@ -489,7 +478,7 @@ window.addEventListener('keydown',e=>{
     if(!e.repeat&&(c==='Enter'||c==='Space')){e.preventDefault();start.click()}
     return
   }
-  endPreview()
+  clearHover()
   if(c==='Escape'&&editor.selected){editor.clear();return}
   if(c==='Digit0'){e.preventDefault();zoom('wide');return}
   const step={Equal:1,NumpadAdd:1,Minus:-1,NumpadSubtract:-1}[c]
@@ -582,12 +571,11 @@ function press(e){
   if(ui.anchor)ui.close()
   canvas.setPointerCapture(e.pointerId)
   const x=e.clientX,y=e.clientY
-  clearTimeout(hoverTimer);waiting=null
   const local=s.speed&&mini&&!mini.over&&!pointers.size&&!e.target.closest('.overhead')&&mini.contains(view,canvasXY(e))
   const hit=(s.speed||editor.enabled)&&!local&&!slow.mode&&!pointers.size?pointAt(e):null
   const entry=e.target.closest('.overhead')?hit?.chatter:null
   pointers.set(e.pointerId,{x,y,hit,entry,moved:false,pan:!local})
-  showHover(hit)
+  showHover(hit,e)
   if(pointers.size>=2){
     spread=pinch()
     for(const p of pointers.values()){p.moved=true;p.pan=false}
@@ -603,7 +591,7 @@ function drag(e,p){
     // Keep the original press until motion is deliberate. Include that
     // first stretch in the pan, even if the browser delivered only an up.
     if(Math.hypot(dx,dy)<(e.pointerType==='mouse'?4:8))return
-    p.moved=true;endPreview()
+    p.moved=true;clearHover()
     if(s.speed&&mini){
       leaveGame(true)
       if(e.type!=='pointerup')pointers.set(e.pointerId,p)
@@ -629,20 +617,19 @@ function move(e){
   if(s.speed&&mini&&!mini.over&&(e.pointerId===mini.pointer||!p&&e.pointerType==='mouse'&&mini.contains(view,canvasXY(e)))){
     mini.move(mini.point(view,canvasXY(e)))
     canvas.style.cursor='crosshair'
-    if(view.pointed)showHover(null)
+    if(view.pointed)clearHover()
     return
   }
   if(p)return drag(e,p)
   if(!s.speed&&!editor.enabled||slow.mode||e.pointerType!=='mouse')return
   const hit=pointAt(e)
-  if(!mini&&!editor.enabled)preview(hit?.type==='person'&&!e.target.closest('.overhead')?hit:null,canvasXY(e))
-  showHover(hit)
+  showHover(hit,e)
   canvas.style.cursor=hit?.type?'pointer':hit?'crosshair':'grab'
 }
 function cancelPress(e){
   if(!pointers.delete(e.pointerId))return
   if(mini?.pointer===e.pointerId)mini.cancel()
-  if(!mini){endPreview();canvas.style.cursor='grab'}
+  if(!mini){clearHover();canvas.style.cursor='grab'}
 }
 function lift(e){
   const p=pointers.get(e.pointerId)
@@ -653,7 +640,7 @@ function lift(e){
   if(!p||ui.open)return
   drag(e,p)
   canvas.style.cursor='grab'
-  endPreview()
+  clearHover()
   if(!p.moved&&!mini&&!slow.mode&&editor.click(p.hit,canvasXY(e)))return
   if(!s.speed)return
   if(!p.moved&&mini)leaveGame(true)
@@ -664,7 +651,7 @@ for(const surface of [canvas,heads.layer]){
   surface.addEventListener('pointermove',move)
   surface.addEventListener('pointerup',lift)
   surface.addEventListener('pointercancel',cancelPress)
-  surface.addEventListener('pointerleave',()=>{if(!pointers.size)endPreview()})
+  surface.addEventListener('pointerleave',()=>{if(!pointers.size)clearHover()})
 }
 canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
@@ -711,10 +698,12 @@ function animate(now){
   if(life.notice&&!slow.mode&&!ui.anchor&&!mini){toast(life.notice);life.notice=null;save()}
   slow.plant()
   if(view.drift)view.drift.time+=dt
-  if(view.preview&&!view.visible(view.preview.person))endPreview()
   if(editor.selected?.house&&(editor.selected.house!==life.room?.house||editor.selected.level!==life.hero.level))editor.clear()
   view.hideMarker=!!ui.anchor||!!slow.mode||!!life.hero.rest
   view.draw(life,elapsed,dt,mini)
+  // A walking hero can move the camera away from a stationary pointer.
+  if(life.hovered&&(!view.heads.has(life.hovered)||
+      hoverPoint&&!pointers.size&&view.hit(life,hoverPoint)!==life.hovered))clearHover()
   audio.ambience?.update(life,climate(s),view.birds.visible)
   if(!slow.mode)heads.update(view,life)
   if(!slow.mode&&!ui.anchor&&!mini&&!ui.open&&life.company?.murmur){
@@ -731,7 +720,7 @@ window.addEventListener('resize',()=>{
   if(!view)return drawStill(still,firstPan,photo)
   if(opening){opening.layout();return}
   if(ui.app.house.active)return ui.app.house.resize()
-  endPreview();view.layout(view.mapZoom===.5)
+  clearHover();view.layout(view.mapZoom===.5)
   if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)
   if(!slow.mode)heads.update(view,life)

@@ -27,13 +27,15 @@
 #indoors.wood,#camera-bar.wood{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
 #hover,#toast{font-size:14px}
-#hover.resident-ground{
-  display:flex;align-items:center;gap:6px;transform:translateX(-50%);padding:2px 4px;
-  background:none;box-shadow:none;clip-path:none;color:#fffdf1;font:700 13px/1.25 var(--ui);
-  -webkit-text-stroke:3px #211c2c;paint-order:stroke fill;text-shadow:0 2px 2px #17142599
+#hover.resident-hud{
+  left:50%;top:calc(var(--top) + 56px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
+  padding:5px 13px;clip-path:none;border:2px solid var(--deep);border-radius:22px;background:var(--cream);
+  color:var(--deep);font:700 16px/1.3 var(--ui);text-shadow:none;box-shadow:var(--lift)
 }
-#hover.resident-ground small{display:flex;align-items:center;gap:3px;font-size:12px;color:#ffecb3}
-#hover.resident-ground .px{width:14px;height:14px;filter:drop-shadow(0 1px 1px #1e162a)}
+#indoors:not([hidden])+#hover.resident-hud{top:calc(var(--top) + 109px)}
+#hover.resident-hud b{overflow:hidden;text-overflow:ellipsis}
+#hover.resident-hud small{display:flex;align-items:center;gap:4px;color:#973b3e;font-size:15px}
+#hover.resident-hud .px{width:17px;height:17px}
 
 /* Leave the streets draggable between controls. Only the buttons intercept taps. */
 #town-hud{

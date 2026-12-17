@@ -58,18 +58,13 @@ export class Overhead{
     const badge=this.active.get(obj.id)
     const dest=view.destination
     let x,y
-    const resident=obj.type==='person'
-    if(resident){
-      const foot=view.heads.get(obj)?.foot
-      if(!foot||!inFrame(foot.sx,foot.sy)){t.hidden=true;return}
-      // Use the rendered feet. Head badges can move sideways or up in a crowd.
-      x=rect.left+foot.sx*rect.width/W
-      y=rect.top+foot.sy*rect.height/H+5
+    if(obj.type==='person'){
       if(!t.firstElementChild)t.innerHTML='<b></b><small>'+icon('heart')+'<span></span></small>'
       const name=t.querySelector('b'),score=t.querySelector('small span')
       if(name.textContent!==obj.name)name.textContent=obj.name
       const value=String(scene.s.hearts[obj.id]||0)
       if(score.textContent!==value)score.textContent=value
+      return
     }else if(view.heads.has(obj)&&badge){
       x=badge.px;y=badge.py-32
       const label=badge.getAttribute('aria-label')
@@ -83,7 +78,7 @@ export class Overhead{
     }
     const half=t.offsetWidth/2+6
     t.style.left=Math.round(clamp(x,half,innerWidth-half))+'px'
-    t.style.top=Math.round(resident?clamp(y,4,innerHeight-t.offsetHeight-4):clamp(y,48,innerHeight-10))+'px'
+    t.style.top=Math.round(clamp(y,48,innerHeight-10))+'px'
   }
   mark(b,p,kind,label,half,code='',moving=false){
     let button=this.active.get(b.id)
@@ -106,7 +101,7 @@ export class Overhead{
     if(button.dataset.kind!==kind||button.dataset.action!==code||button.moving!==moving){
       button.dataset.kind=kind;button.dataset.action=code
       button.moving=moving;button.classList.toggle('en-route',moving)
-      button.innerHTML=b.kind==='suite'?label:code?headIcon(code,moving):glyph[kind]?svg(kind):icon(placeArt(b))+label
+      button.innerHTML=b.kind==='suite'?label:code?headIcon(code,moving,b.type==='visitor'):glyph[kind]?svg(kind):icon(placeArt(b))+label
     }
     const px=Math.round(p.x),py=Math.round(p.y)
     if(px!==button.px||py!==button.py){

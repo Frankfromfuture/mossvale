@@ -87,9 +87,9 @@ export function actionIcon(code,moving=false){
   return moving?svg(30,20,arrow+'<g transform="translate(10 0)">'+rim+body+'</g>'):svg(20,20,rim+body)
 }
 // Leave the same room for the activity on the road. Only the frame grows.
-export function headIcon(code,moving){
+export function headIcon(code,moving,visitor=false){
   const w=moving?30:24,mid=w/2
-  const frame='<path fill="#fff" stroke="'+ink+'" stroke-width="1.5" d="M3 1H'+(w-3)+'V3H'+(w-1)+'V16H'+(w-3)+'V18H'+(mid+1)+'L'+(mid-4)+' 23V18H3V16H1V3H3Z"/>'
+  const frame='<path fill="'+(visitor?'#bfe6ff':'#fff')+'" stroke="'+ink+'" stroke-width="1.5" d="M3 1H'+(w-3)+'V3H'+(w-1)+'V16H'+(w-3)+'V18H'+(mid+1)+'L'+(mid-4)+' 23V18H3V16H1V3H3Z"/>'
   const dots=[7,12,17].map(x=>dot(x,9.5,1.65,ink)).join('')
   const symbol=code==='chat'?dots:'<g transform="translate('+(moving?10:4)+' 1.5) scale(.8)">'+(icons[code]||icons.idle).body+'</g>'
   return svg(w,24,frame+(moving?arrow:'')+symbol)

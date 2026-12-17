@@ -379,7 +379,7 @@ export class Life {
         }
       }else rollDay(this.s,p)
       if(p.chatter&&(waiting?.p===p||waiting?.q===p))continue
-      if(p===this.company?.person||this.target===p||this.speaker===p)continue
+      if(p===this.company?.person||this.target===p||this.speaker===p||this.hovered===p)continue
       if(this.invite===p.id){
         if(this.s.minutes<this.inviteUntil&&!shelter(climate(this.s)))continue
         this.invite=null;p.phase=null
@@ -503,7 +503,7 @@ export class Life {
     const sim=minutes/1.6
     for(const p of this.townsfolk){
       if(p.chatter||p===this.company?.person)continue
-      if(this.target===p||this.speaker===p){p.walking=false;continue}
+      if(this.target===p||this.speaker===p||this.hovered===p){p.walking=false;continue}
       let present=minutes
       if(p.path.length){
         const pace=p.pace
