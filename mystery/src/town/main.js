@@ -354,7 +354,7 @@ const editor=ui.app.editor=new LayoutEditor(ui,()=>view,()=>{
 })
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
-ui.app.house=new HouseUI(ui,async(house,raised)=>{
+ui.app.house=new HouseUI(ui,()=>view,async(house,raised)=>{
   const changed=syncFarmhouse(house)
   view.prepared=view.prepared.filter(f=>!f.farm)
   view.cache=null;view.destination.source=null;view.picked=null
@@ -370,7 +370,6 @@ ui.app.house=new HouseUI(ui,async(house,raised)=>{
     ui.atlas=null
   }
   cameraMoved=true
-  view.draw(life,elapsed,0,mini)
 })
 const version=$('town-version')
 function showTitle(resume,pan){
@@ -459,6 +458,7 @@ function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
   if(e.ctrlKey||e.metaKey||e.altKey)return
+  if(ui.app.house.active)return ui.app.house.key(e)
   if(editor.busy)return
   const c=e.code
   if(!e.repeat)audio.unlock()
@@ -546,7 +546,7 @@ let savedOnHide=false
 function saveOnExit(){
   if(savedOnHide||!title.hidden||!view)return
   savedOnHide=true
-  if(!mini)captureView(s,view,elapsed)
+  if(!mini&&!ui.app.house.active)captureView(s,view,elapsed)
   save()
 }
 window.addEventListener('pagehide',saveOnExit)
@@ -560,7 +560,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||!title.hidden||ui.open||slow.mode==='quiet'||!e.deltaY)return
+  if(!view||!title.hidden||ui.open||ui.app.house.active||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -667,7 +667,7 @@ canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(document.hidden||ui.open||editor.busy||ui.app.house.busy){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open||editor.busy||ui.app.house.active){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now
@@ -727,6 +727,7 @@ window.addEventListener('resize',()=>{
   closeZoomMenu()
   if(!view)return drawStill(still,firstPan,photo)
   if(opening){opening.layout();return}
+  if(ui.app.house.active)return ui.app.house.resize()
   endPreview();view.layout(view.mapZoom===.5)
   if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)

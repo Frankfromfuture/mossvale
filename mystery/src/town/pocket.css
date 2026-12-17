@@ -547,52 +547,6 @@ body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle)
   .setting-tabs button{font-size:14px;padding-inline:2px;white-space:nowrap}
 }
 
-/* Farmhouse worktable. Keep the plan north-up even if the house turns. */
-#indoors #house-plan{color:#fff;background:#075bc7}
-#indoors:has(#house-plan:not([hidden])){gap:5px}
-@media(max-width:635px){
-  #indoors:has(#house-plan:not([hidden])) :is(#address,[data-icon]){display:none}
-  #indoors:has(#house-plan:not([hidden])) button{padding-inline:5px;font-size:13px}
-  #indoors:has(#house-plan:not([hidden])){gap:4px;max-width:calc(100vw - 8px)}
-}
-.house-plan .body{padding-top:1px}
-.house-plan header,.house-plan header span,.plan-tools,.house-studio{display:flex;align-items:center}
-.house-plan header{justify-content:space-between;gap:5px;flex-wrap:wrap}
-.house-plan header span{gap:4px}
-.house-plan .px{width:23px;height:23px}
-.house-plan header .actions{margin:5px 0 9px}
-.house-studio{
-  justify-content:center;gap:10px;padding:10px;border:1px solid #c39869;
-  background:repeating-linear-gradient(#eed5a5 0 20px,#e7c693 20px 21px);border-radius:16px;
-  box-shadow:inset 0 3px 4px #76503131
-}
-.house-studio>canvas{width:52%;height:auto;image-rendering:pixelated;filter:drop-shadow(0 5px 3px #62311c44)}
-.floor-grid{
-  width:46%;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr);
-  aspect-ratio:8/6;gap:2px;padding:3px;border-radius:8px;background:#886344
-}
-.floor-grid button{
-  display:grid;place-items:center;background:#fff4d9;border-radius:3px;
-  position:relative;min-width:0;min-height:0;padding:0;color:#805b3c;border:none;
-  line-height:1;font-size:15px;opacity:1;box-shadow:inset 0 -2px #78462322
-}
-.floor-grid canvas{width:100%;height:100%;image-rendering:pixelated}
-.floor-grid button i{position:absolute;font:900 13px/1 sans-serif;right:1px;bottom:1px;color:#113f6c;background:#ffffffce;border-radius:50%}
-.floor-grid .reserved{background:#deb480;color:#7b4c30;font-size:13px}
-.floor-grid .furnished{background:#ffdb81}
-.floor-grid .selected{background:#97e6b0;outline:1px solid #1c7253}
-.floor-grid .invalid{background:#ffaf93;outline:1px solid #b62a20}
-.floor-grid button:enabled:hover{box-shadow:inset 0 0 0 2px #075bc7}
-.plan-tools{margin-top:7px;justify-content:center;flex-wrap:wrap;gap:0 10px}
-.house-plan .meta{text-align:center;font-size:14px;line-height:1.5;padding:3px 0;margin:4px 0 0}
-.house-shop .row>canvas{width:52px;height:49px;image-rendering:pixelated}
-@media(max-width:680px){
-  .house-studio{flex-direction:column;padding:6px;gap:4px}
-  .house-studio>canvas{width:auto;height:min(22dvh,49vw)}
-  .floor-grid{width:min(100%,340px)}
-  .house-plan .body{padding:0 10px 10px}
-  .house-plan :is(.plan-tools,header) .actions button{font-size:14px;padding-inline:7px}
-}
 .telecast .body{padding:6px 13px 16px}
 .station-id{
   display:flex;align-items:baseline;gap:7px;padding:12px 14px;color:#fff;font-size:16px;
@@ -610,3 +564,87 @@ body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle)
 .broadcast li span{grid-row:span 2;font:800 18px/1.4 var(--ui);color:var(--blue)}
 .broadcast li:first-child :is(b,span){color:#b13c23;font-size:18px}
 .broadcast li small{color:#4d637a;font-size:13px}
+
+/* The editing grid shares the street canvas and its cutaway. */
+body.arranging :is(#town-hud,#heads,#indoors,#town-version,#layout-tools,#hover){display:none}
+body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
+#room-grid{position:absolute;inset:0;z-index:1;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}
+#room-grid:active{cursor:grabbing}
+#room-grid polygon{stroke:#fff6c7aa;stroke-width:1.1;fill:#fff6c711;stroke-linejoin:round}
+#room-grid .occupied{fill:transparent;stroke:#fff6c747}
+#room-grid .aisle{fill:#62422922;stroke:#fff3c956;stroke-dasharray:4 5;cursor:default}
+#room-grid .good{stroke:#ceffb0;stroke-width:2.4;fill:#8dffa64d}
+#room-grid .bad{stroke:#ffb69c;stroke-width:2.4;fill:#ee433f80}
+@media (hover:hover){#room-grid .free:hover{fill:#ffe29666;stroke:#fff8cb}}
+#room-tools,#furnishings{
+  position:fixed;z-index:4;left:50%;transform:translateX(-50%);
+  font:700 15px/1.3 var(--ui);color:var(--deep);white-space:nowrap;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--cream);border:2px solid #103968;border-radius:23px;box-shadow:var(--lift)
+}
+#room-tools{top:var(--top);padding:5px 8px 5px 12px;max-width:calc(100% - 12px)}
+#room-tools :is(span,div),#furnishings :is(nav,.pieces,.piece-tools,small){display:flex;align-items:center;gap:5px}
+#room-tools .px{width:23px;height:23px}
+#furnishings{
+  width:min(810px,calc(100% - 2*var(--left) - 2*var(--right)));
+  bottom:max(9px,env(safe-area-inset-bottom));flex-direction:column;
+  padding:7px 10px 10px;gap:4px
+}
+#room-tools button,#furnishings button{
+  min-height:38px;border-radius:14px;padding:4px 12px;
+  color:var(--deep);background:#e5edf8;box-shadow:inset 0 -2px #1124471f
+}
+#furnishings .piece-tools{
+  min-height:39px;width:100%;justify-content:center;gap:6px;flex-wrap:wrap;
+  white-space:normal;text-align:center;font-size:14px
+}
+#furnishings .piece-tools b{padding:2px 9px;font-size:14px}
+#furnishings nav{justify-content:center;width:100%;gap:4px}
+#furnishings nav button{background:none;box-shadow:none;color:#395676;padding-inline:13px}
+#room-tools button[data-plan=expand]{background:#ffda7a;color:#653510}
+#room-tools button.chosen,#furnishings button.chosen{background:#075bc7;color:white}
+#furnishings .pieces{max-width:100%;min-height:82px;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:#b8c4d3 transparent}
+#furnishings .pieces button{
+  padding:5px 9px;min-height:80px;min-width:132px;scroll-snap-align:start;
+  background:#fffefa;border:1px solid #cad2d9;flex:none;gap:3px
+}
+#furnishings .pieces button.chosen{background:#dcecff;border:2px solid #075bc7;color:#0f396b}
+#furnishings canvas{width:55px;height:52px;image-rendering:pixelated}
+#furnishings .pieces b{font-size:14px}
+#furnishings small{font-size:13px;margin-top:5px;color:#485571;gap:2px}
+#furnishings small svg{width:17px;height:17px}
+#furnishings .pieces>span{white-space:normal;text-align:center;color:#4b6281}
+@media(hover:hover){
+  #room-tools button:hover,#furnishings button:hover{filter:brightness(.94)}
+}
+@media(max-width:780px){
+  #room-tools{padding:4px 6px;gap:4px;font-size:13px}
+  #room-tools :is(div,span){gap:2px}
+  #room-tools button{font-size:13px;min-height:34px;padding-inline:6px;border-radius:10px}
+  #room-tools .px{width:18px;height:18px}
+  #furnishings{width:calc(100% - 12px);padding:5px 7px 6px;border-radius:20px;gap:3px}
+  #furnishings nav{gap:1px}
+  #furnishings nav button{padding:3px 7px;min-height:33px;font-size:14px}
+  #furnishings .piece-tools{min-height:59px;gap:3px}
+  #furnishings .piece-tools b{flex:0 0 100%;font-size:13px;padding:0}
+  #furnishings .piece-tools button{font-size:14px;padding:4px 10px;min-height:34px;border-radius:11px}
+  #furnishings .pieces{min-height:98px;gap:5px;scrollbar-width:none}
+  #furnishings .pieces button{padding:2px 6px;flex-direction:column;gap:0;min-width:84px;min-height:98px}
+  #furnishings canvas{width:52px;height:49px}
+  #furnishings .pieces b{font-size:13px}
+  #furnishings small{justify-content:center;font-size:12px;margin-top:2px}
+}
+@media(max-width:365px){
+  #room-tools button,#furnishings nav button{padding-inline:4px;font-size:12px}
+  #furnishings .piece-tools button{padding-inline:7px}
+}
+@media(max-height:540px){
+  #room-tools{top:3px;padding-block:2px}
+  #furnishings{bottom:3px;padding:3px 7px;gap:2px}
+  #furnishings .pieces{min-height:56px}
+  #furnishings .pieces button{min-height:54px;flex-direction:row;min-width:111px}
+  #furnishings canvas{width:45px;height:43px}
+  #furnishings .piece-tools{min-height:32px}
+  #furnishings .piece-tools b{flex:0 1 auto}
+  #furnishings :is(nav,.piece-tools) button,#room-tools button{min-height:30px}
+}

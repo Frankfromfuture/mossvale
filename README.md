@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.9.3** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.9.4** · [完整更新记录](CHANGELOG.md)
 
 点「我」改名字、性别和年龄，换发型、试衣服，转身看看背面。点「保存修改」，街上的主角和菜单头像就会一起换装。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -89,7 +89,7 @@
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
-新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以花 80、180、360 枚铜币依次加盖二楼、三楼和四楼。旧农庄保留二楼。家具铺有 14 款家具和摆件。点格子试摆，每次可旋转 90°，确认购买后才扣钱。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
+新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以花 80、180、360 枚铜币依次加盖二楼、三楼和四楼。旧农庄保留二楼。点「布置」，地板上就会出现格线。从地图下方挑选 14 款家具和摆件，点格子试摆，或直接拖动屋里的家具。每次可旋转 90°，确认购买后才扣钱。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
 
 点电视收看 MOSSVALE 电视台的十条头条新闻。DeepSeek 联网搜索近期报道，Flash 挑选国内外要闻。点标题可读原文，时间按北京时间显示。
 
@@ -207,7 +207,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.9.3** · [Full changelog](CHANGELOG.md)
+Current version **0.9.4** · [Full changelog](CHANGELOG.md)
 
 Open 我 to edit your name, gender and age, try on clothes and turn around for a back view. Saving updates your character and menu portrait together. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
@@ -282,7 +282,7 @@ Riverside Avenue follows the north bank. Stone bridges lead out of town through 
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
-A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins in order. Existing farms keep the second floor. The shop sells 14 furnishings and decorations. Try a piece on the grid and rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
+A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins in order. Existing farms keep the second floor. Tap 布置 to show the grid on the actual floor. Pick from 14 items in the bottom tray, tap a tile or drag a piece across the room, then rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
 
 Tap the TV for ten headlines on MOSSVALE TV. DeepSeek Web Search finds recent coverage and Flash selects major stories from China and around the world. Each headline links to its source. Times are shown in Beijing time.
 

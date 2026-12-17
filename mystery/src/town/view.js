@@ -198,6 +198,7 @@ export class View{
     else setTimeout(warm,0)
   }
   track(life,dt){
+    if(this.arrangement)return this.arrangement.frame(this)
     if(this.followAt){
       const a=this.followAt
       if(this.follow||!life.target?.type||Math.hypot(a.x-life.hero.x,a.y-life.hero.y)<3){
@@ -657,7 +658,7 @@ export class View{
     const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
-    const cast=[...life.visitors,...life.people,life.hero]
+    const cast=this.arrangement?[]:[...life.visitors,...life.people,life.hero]
     if(life.speaker){
       const index=cast.indexOf(life.speaker)
       if(index!==-1)cast.splice(index,1)
@@ -897,7 +898,7 @@ export class View{
         glow(Math.round(lamp.sx),Math.round(lamp.sy),Math.ceil(20*k),.52+night*.41)
       }
     }
-    if(!session&&p.lantern){
+    if(!session&&!this.arrangement&&p.lantern){
       const hand=this.project(p.x+.32,p.y-.29,this.height(p)+.82)
       glow(Math.round(hand.sx),Math.round(hand.sy),Math.round(17*k),.78)
     }

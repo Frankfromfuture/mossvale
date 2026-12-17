@@ -1,8 +1,8 @@
-import {actions,meta,para} from './panels.js'
-import {stock,columns,rows,floorNames,prices,reserved,occupies,size,rearrange} from './farm-house.js'
+import {canvas,W,H,S,COS,OX} from './vendor/engine.js'
+import {canvasXY} from './frame.js'
+import {stock,columns,rows,unit,floorNames,prices,reserved,occupies,rearrange} from './farm-house.js'
 import {farmPlan} from './farm-plan.js'
 import {byId} from './world.js'
-import {makeRoom} from './room.js'
 import {showInterior} from './cottage.js'
 import {icon} from './sprites.js'
 import {Art} from './raster.js'
@@ -29,145 +29,267 @@ function drawModels(root){
   }
 }
 
+const sections=[
+  ['家具',['sofa','chair','desk','bed','meal']],
+  ['收纳',['chest','books','screen']],
+  ['灯具家电',['lamp','tv']],
+  ['装饰',['flowers','palm','rug','globe']],
+  ['储藏间',[]]
+]
+const btn=(act,text,selected=false,disabled=false)=>'<button data-plan="'+act+'"'+(selected?' class="chosen"':'')+
+  (disabled?' disabled':'')+'>'+text+'</button>'
+const part=(id,tag='div')=>{
+  const node=document.createElement(tag)
+  node.id=id
+  document.body.append(node)
+  return node
+}
 export class HouseUI{
-  constructor(ui,update){
-    this.ui=ui;this.update=update
-    this.btn=ui.btn.bind(ui)
+  constructor(ui,view,update){
+    this.ui=ui;this.view=view;this.update=update
   }
   get home(){return this.ui.s.farm.house}
   open(index){
-    const {ui}=this
+    const {ui}=this,v=this.view()
+    if(this.active)return
+    if(ui.life.hero.flight){ui.app.toast('走完楼梯再布置吧。');return}
+    ui.close()
+    ui.app.release()
+    this.active=true
+    this.category=0
     this.level=index!=null?this.home.items[index].level:ui.life.room?.house===byId.farmstead?ui.life.hero.level:0
     this.draft=index!=null?{index,piece:{...this.home.items[index]}}:null
-    ui.push(()=>this.page())
-  }
-  select(index,piece){
-    this.draft={index,piece:{...piece}}
-    this.ui.show()
-  }
-  pick(x,y){
-    if(this.draft){
-      const {index,piece}=this.draft
-      this.select(index,{...piece,x,y})
-    }else{
-      const i=this.home.items.findIndex(p=>p.level===this.level&&occupies(p,x,y))
-      if(i>=0)this.select(i,this.home.items[i])
-      else this.shop(x,y)
-    }
-  }
-  shop(x,y,stored=false){
-    const {ui}=this
-    const choose=(kind,index=-1)=>{
-      const piece={kind,turn:index<0?0:this.home.items[index].turn,level:this.level,x,y}
-      // A purchase opened from the catalogue starts at the first free spot.
-      if(x==null){
-        for(let j=0;j<rows*columns;j++){
-          piece.x=j%columns;piece.y=Math.floor(j/columns)
-          if(rearrange(this.home,index,piece).house)break
-        }
+    this.expanding=false
+    this.camera={cx:v.cx,cy:v.cy,mapZoom:v.mapZoom,hideMarker:v.hideMarker,room:v.room,
+      openRoom:v.openRoom,cut:v.cut,level:v.level,plane:v.plane}
+    v.arrangement=this;v.mapZoom=2;v.hideMarker=true
+    document.body.classList.add('arranging')
+    this.bar=part('room-tools')
+    this.dock=part('furnishings','section')
+    this.dock.setAttribute('aria-label','家具和装饰')
+    this.dock.innerHTML='<div class="piece-tools"></div><nav aria-label="家具分类"></nav><div class="pieces"></div>'
+    this.grid=document.createElementNS('http://www.w3.org/2000/svg','svg')
+    this.grid.id='room-grid'
+    this.grid.setAttribute('aria-label','农舍地板')
+    canvas.parentElement.append(this.grid)
+    for(const el of [this.bar,this.dock])el.onclick=e=>{
+      const button=e.target.closest('[data-plan]')
+      if(button&&!this.busy){
+        ui.app.beep(570,.045)
+        this.act(button.dataset.plan)
       }
-      this.draft={index,piece};ui.back()
     }
-    ui.push(()=>{
-      const row=(kind,i)=>{
-        const [name,price,w,d]=stock[kind]
-        return ui.row(name,w+' × '+d+' 格',stored?'摆放':price+' 币',()=>choose(kind,i),thumbnail(kind))
+    this.grid.onpointerdown=e=>this.press(e)
+    this.grid.onpointermove=e=>this.drag(e)
+    this.grid.onpointercancel=this.grid.onlostpointercapture=()=>{this.pointer=null}
+    this.grid.onpointerup=e=>{this.drag(e);this.pointer=null}
+    this.render(true)
+  }
+  close(){
+    if(this.busy)return
+    const v=this.view()
+    this.active=false;this.pointer=null;this.draft=null
+    this.grid.remove();this.dock.remove();this.bar.remove()
+    document.body.classList.remove('arranging')
+    Object.assign(v,this.camera)
+    v.arrangement=null;v.cache=null
+    this.camera=this.plan=null
+    this.grid=this.dock=this.bar=null
+    v.prepared=v.prepared.filter(f=>!f.farm)
+    this.ui.app.release()
+    this.ui.app.render()
+    canvas.focus({preventScroll:true})
+  }
+  key(e){
+    if(this.busy)return
+    const act={Escape:this.draft||this.expanding?'cancel':'done',KeyR:'rotate'}[e.code]
+    if(act){e.preventDefault();if(!e.repeat)this.act(act)}
+  }
+  resize(){
+    this.view().layout(false,true)
+    this.render()
+  }
+  // Use the street camera and the actual floor renderer. The map remains
+  // stationary while arranging, without moving the player to the preview.
+  frame(v){
+    const room=this.plan,level=this.level,b=room.house
+    v.room=v.openRoom=room;v.level=level;v.cut=1
+    v.plane=room.floors[level]
+    v.prepare(room,level)
+    const r=canvas.getBoundingClientRect()
+    const top=this.bar.getBoundingClientRect().bottom+8,bottom=this.dock.getBoundingClientRect().top-10
+    const width=Math.min(innerWidth-16,970)*W/r.width
+    const height=Math.max(90,bottom-top)*H/r.height
+    const pixel=b.scale*S*v.scale/v.mapZoom
+    v.mapZoom=Math.min(width/17.7,height/12.7)/pixel
+    const x=OX,y=((top+bottom)/2-r.top)*H/r.height+1.85*COS*S*b.scale*v.scale
+    const offset=v.unproject(x,y+v.plane.z*COS*S*v.scale)
+    v.cx+=b.x-offset.x;v.cy+=b.y-offset.y
+  }
+  screen(x,y){
+    const v=this.view(),r=canvas.getBoundingClientRect()
+    const p=this.plan.world({x:x*unit-6,y:y*unit-4})
+    const a=v.project(p.x,p.y,v.plane.z+.08*this.plan.house.scale)
+    return (r.left+a.sx*r.width/W).toFixed(1)+','+(r.top+a.sy*r.height/H).toFixed(1)
+  }
+  cell(e){
+    const v=this.view(),{sx,sy}=canvasXY(e)
+    const p=this.plan.local(v.unproject(sx,sy+(v.plane.z+.08*this.plan.house.scale)*COS*S*v.scale))
+    const x=Math.floor((p.x+6)/unit),y=Math.floor((p.y+4)/unit)
+    if(x<0||x>=columns||y<0||y>=rows)return
+    return {x,y}
+  }
+  press(e){
+    if(!e.isPrimary||e.button!==0||this.busy||this.expanding)return
+    const at=this.cell(e),v=this.view(),moving=!!this.draft
+    if(!this.draft){
+      // Also accept the part of a tall cabinet or television above its base.
+      const {sx,sy}=canvasXY(e),j=Math.floor(sy)*W+Math.floor(sx)
+      const hit=v.air.inside[j]&&v.plane.fixtures[v.tag[j]-301]?.piece
+      const index=hit?hit.index:at?this.home.items.findIndex(p=>p.level===this.level&&occupies(p,at.x,at.y)):-1
+      if(index<0)return
+      this.draft={index,piece:{...this.home.items[index]}}
+    }else if(!at)return
+    const p=this.draft.piece
+    const inside=at&&occupies(p,at.x,at.y)
+    this.pointer={id:e.pointerId,dx:inside?at.x-p.x:0,dy:inside?at.y-p.y:0,cx:e.clientX,cy:e.clientY}
+    this.grid.setPointerCapture(e.pointerId)
+    if(moving&&!inside)Object.assign(p,at)
+    this.render()
+  }
+  drag(e){
+    const t=this.pointer
+    if(!t||e.pointerId!==t.id||!this.draft||this.busy)return
+    if(Math.hypot(e.clientX-t.cx,e.clientY-t.cy)<4)return
+    const at=this.cell(e)
+    if(!at)return
+    const p=this.draft.piece,x=at.x-t.dx,y=at.y-t.dy
+    if(p.x===x&&p.y===y)return
+    Object.assign(p,{x,y})
+    this.render(false,true)
+  }
+  paintGrid(){
+    const polys=[]
+    for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+      const lock=reserved(x,y)
+      const preview=this.draft&&occupies(this.draft.piece,x,y)
+      const item=this.home.items.find((p,i)=>i!==this.draft?.index&&p.level===this.level&&occupies(p,x,y))
+      const tone=preview?this.trial.error?'bad':'good':lock?'aisle':item?'occupied':'free'
+      const points=[this.screen(x,y),this.screen(x+1,y),this.screen(x+1,y+1),this.screen(x,y+1)]
+      polys.push('<polygon data-cell="'+x+','+y+'" class="'+tone+'" points="'+points.join(' ')+'"/>')
+    }
+    this.grid.innerHTML=polys.join('')
+  }
+  catalogue(reset){
+    const list=this.dock.querySelector('.pieces'),scroll=reset?0:list.scrollLeft
+    const pocket=this.category===sections.length-1
+    this.dock.querySelector('nav').innerHTML=sections.map(([name],i)=>btn('group-'+i,name,this.category===i)).join('')
+    const product=(kind,i=-1)=>{
+      const [name,cost,w,d]=stock[kind]
+      const chosen=this.draft?.index===i&&this.draft.piece.kind===kind
+      return btn(i<0?'buy-'+kind:'take-'+i,thumbnail(kind)+'<span><b>'+name+'</b><small>'+
+        (i<0?icon('coin')+cost:'已购')+'　'+w+'×'+d+'</small></span>',chosen)
+    }
+    list.innerHTML=pocket?this.home.items.map((p,i)=>p.level<0?product(p.kind,i):'').join('')||
+      '<span>点屋里的家具选「收起」，再到别的楼层摆放。</span>':sections[this.category][1].map(k=>product(k)).join('')
+    drawModels(list)
+    list.scrollLeft=scroll
+  }
+  choose(kind,index=-1){
+    const piece={kind,turn:index<0?0:this.home.items[index].turn,level:this.level,x:0,y:0}
+    for(let j=0;j<rows*columns;j++){
+      const pos={x:j%columns,y:Math.floor(j/columns)}
+      if(rearrange(this.home,index,{...piece,...pos}).house){Object.assign(piece,pos);break}
+    }
+    this.draft={piece,index}
+  }
+  render(reset=false,dragging=false){
+    const {level,home,draft,ui}=this,coins=ui.s.wallet
+    this.trial=draft?rearrange(home,draft.index,draft.piece):{house:home}
+    this.plan=farmPlan({...byId.farmstead},this.trial.house||home)
+    const cost=prices[home.levels],next=floorNames[home.levels]
+    const buying=draft?.index===-1
+    const paid=draft&&stock[draft.piece.kind][1]
+    const tools=this.dock.querySelector('.piece-tools')
+    if(!dragging){
+      const tabs=floorNames.slice(0,home.levels).map((t,i)=>btn('floor-'+i,t,i===level,this.busy)).join('')
+      this.bar.innerHTML='<span>'+icon('coin')+coins+'</span><div>'+tabs+'</div>'+
+        (cost?btn('expand','加盖'+next,false,this.busy):'')+btn('done','完成',true,this.busy)
+      this.catalogue(reset)
+    }
+    let controls=''
+    if(this.busy)controls='<b>正在布置农舍…</b>'
+    else if(this.expanding){
+      controls='<b>加盖'+next+' · '+cost+' 枚铜币</b>'+btn('build',coins<cost?'还差 '+(cost-coins)+' 币':'确认建造',true,coins<cost)+btn('cancel','取消')
+    }else if(draft){
+      const {piece,index}=draft,[name]=stock[piece.kind]
+      const label=this.trial.error||name+' · '+piece.turn*90+'°'
+      const confirm=buying?coins<paid?'还差 '+(paid-coins)+' 币':'买下 · '+paid+' 币':'放置'
+      controls='<b>'+label+'</b>'+btn('rotate','旋转 90°')+
+        (index>=3&&home.items[index].level>=0?btn('store','收起'):'')+
+        btn('place',confirm,true,!!this.trial.error||buying&&coins<paid)+btn('cancel','取消')
+    }else controls='<b>从下方挑家具，或点屋里的家具移动</b>'
+    tools.innerHTML=controls
+    this.ui.app.render()
+    this.paintGrid()
+  }
+  act(action){
+    if(this.busy)return
+    if(action==='done')return this.close()
+    if(action==='expand'||action==='cancel'){
+      this.expanding=action==='expand'
+      this.draft=null
+      return this.render()
+    }
+    if(action==='build'){
+      const n=this.home.levels
+      if(this.expanding&&prices[n])this.commit({...this.home,levels:n+1},prices[n],'加盖了'+floorNames[n]+'。',n)
+      return
+    }
+    const [mode,id]=action.split('-')
+    this.expanding=false
+    if(mode==='floor'){
+      this.draft=null
+      this.level=+id
+    }else if(mode==='group'){
+      this.draft=null;this.category=+id
+    }else if(mode==='buy')this.choose(id)
+    else if(mode==='take')this.choose(this.home.items[id].kind,+id)
+    else if(this.draft){
+      const {index,piece}=this.draft,[name,cost]=stock[piece.kind]
+      if(action==='rotate')piece.turn=(piece.turn+1)%4
+      if(action==='place'&&this.trial.house){
+        return this.commit(this.trial.house,index<0?cost:0,'摆好了'+name+'。')
       }
-      const list=stored?this.home.items.map((p,i)=>p.level<0?row(p.kind,i):'').join(''):Object.keys(stock).map(k=>row(k,-1)).join('')
-      return {title:stored?'储藏间':'家具铺',badge:stored?'house':'wood',kind:'house-shop',ready:root=>{drawModels(root)},
-        html:meta(floorNames[this.level]+' · '+ui.s.wallet+' 枚铜币'+(stored?'':'　选好位置再付款'))+(list||para('收起的家具会放在这里。'))}
-    })
+      if(action==='store'&&index>=3){
+        const items=this.home.items.slice()
+        items[index]={...items[index],level:-1}
+        return this.commit({...this.home,items},0,name+'已收进储藏间。')
+      }
+    }
+    this.render(mode==='group')
   }
-  build(){
-    const {ui}=this,level=this.home.levels,cost=prices[level]
-    if(!cost)return
-    ui.push(()=>({
-      title:'加盖'+floorNames[level],badge:'house',
-      html:para('新楼层有一间空屋，木梯通到'+floorNames[level-1]+'。原来的家具都留在原位。')+
-        meta('需要 '+cost+' 枚铜币，手头有 '+ui.s.wallet+' 枚。')+
-        actions(this.btn('确认建造 · '+cost+' 币',async()=>{
-          if(this.busy||this.home.levels!==level)return
-          const button=ui.layer.querySelector('.house-build')
-          button.disabled=true;button.textContent='木工正在搭屋顶…'
-          if(!await this.commit({...this.home,levels:level+1},cost,'农舍盖好了'+floorNames[level]+'。'))return
-          this.level=level;this.draft=null
-          if(ui.open&&ui.layer.querySelector('.house-build'))ui.back()
-        },'strong house-build',this.busy||ui.s.wallet<cost)+this.btn('再想想',()=>ui.back()))
-    }))
-  }
-  async commit(house,cost,message){
-    const {ui}=this,s=ui.s,life=ui.life
-    if(this.busy)return false
-    if(life.hero.flight){ui.show('请先走完楼梯。');return false}
-    if(!s.speed){ui.show('恢复播放后就能动工。');return false}
-    if(!life.change({},{},-cost)){ui.show('还差 '+(cost-s.wallet)+' 枚铜币。');return false}
-    this.busy=true
+  async commit(house,cost,message,level=this.level){
+    const {ui}=this,{life,s}=ui
+    if(this.busy)return
+    if(!s.speed)return ui.app.toast('恢复播放后就能动工。')
+    if(!life.change({},{},-cost))return ui.app.toast('铜币还不够。')
     const prev=this.home
     s.farm.house=house
+    if(!ui.app.save()){
+      s.wallet+=cost;s.farm.house=prev
+      return ui.app.toast('存档空间不足，铜币已退回。')
+    }
+    this.busy=true;this.draft=null;this.expanding=false
+    this.level=level
+    if(prev.levels!==house.levels)this.render()
     try{
-      if(!ui.app.save()){
-        s.wallet+=cost;s.farm.house=prev
-        ui.show('存档空间不足，铜币已退回。')
-        return false
-      }
-      life.record(message)
-      ui.app.refresh()
+      life.record(message);ui.app.refresh()
       await this.update(house,prev.levels!==house.levels)
-      ui.app.save();ui.app.beep(816);ui.app.toast(message)
-      return true
-    }finally{this.busy=false}
-  }
-  async place(house,price,msg){
-    if(await this.commit(house,price,msg)){
-      this.draft=null
-      if(this.ui.layer.querySelector('.house-plan'))this.ui.show()
+      ui.app.save();ui.app.beep(816)
+    }finally{
+      this.busy=false
+      this.render()
     }
-  }
-  grid(){
-    const {draft,level,home}=this
-    const result=draft?rearrange(home,draft.index,draft.piece):{house:home}
-    let html='<div class="floor-grid" aria-label="农舍平面图">'
-    for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
-      const lock=reserved(x,y),hover=draft&&occupies(draft.piece,x,y)
-      const p=hover?draft.piece:home.items.find((p,i)=>i!==draft?.index&&p.level===level&&occupies(p,x,y))
-      const label=p?stock[p.kind][0]:lock||'空格'
-      const status=hover?result.error?'invalid':'selected':lock?'reserved':p?'furnished':''
-      const art=p?p.x===x&&p.y===y?thumbnail(p.kind,p.turn)+'<i>'+['↓','←','↑','→'][p.turn]+'</i>':'·':
-        lock==='梯'?x===6&&y===2?'木':x===7&&y===2?'梯':'':lock==='门'?(level?'通':'门'):lock?'·':''
-      html+='<button class="'+status+'" aria-label="'+label+' 第'+(y+1)+'行第'+(x+1)+'列"'+
-        (lock?' disabled':this.ui.bind(()=>this.pick(x,y)))+'>'+art+'</button>'
-    }
-    return {html:html+'</div>',...result}
-  }
-  page(){
-    const {ui,level,home,draft}=this,btn=this.btn
-    const preview=this.grid()
-    let note,tools
-    if(draft){
-      const {piece,index}=draft,[name,cost]=stock[piece.kind],{w,d}=size(piece)
-      const price=index<0?cost:0
-      note=preview.error||(price>ui.s.wallet?'还差 '+(price-ui.s.wallet)+' 枚铜币。':'点格子换位置，箭头表示朝向。')
-      tools='<b>'+name+'　'+w+' × '+d+' 格</b>'+actions(
-        btn('旋转 90°',()=>this.select(index,{...piece,turn:(piece.turn+1)%4}))+
-        btn(price?'买下 · '+price+' 币':'放在这里',()=>this.place(preview.house,price,(price?'买下了':'摆好了')+name+'。'),'strong',!preview.house||price>ui.s.wallet)+
-        (index>=3&&home.items[index].level>=0?btn('收起',()=>{
-          const items=home.items.slice();items[index]={...items[index],level:-1}
-          this.place({...home,items},0,name+'已放进储藏间。')
-        }):'')+btn('取消',()=>{this.draft=null;ui.show()}))
-    }else{
-      note='点家具移动或旋转，点空格挑家具。'
-      tools=actions(btn('家具铺',()=>this.shop(),'strong')+btn('储藏间',()=>this.shop(null,null,true))+
-        (prices[home.levels]?btn('加盖'+floorNames[home.levels]+' · '+prices[home.levels]+' 币',()=>this.build()):''))
-    }
-    const tabs=floorNames.slice(0,home.levels).map((t,i)=>btn(t,()=>{this.level=i;this.draft=null;ui.show()},i===level?'strong':'',!!draft)).join('')
-    return {title:'布置农舍',badge:'house',big:true,kind:'house-plan',
-      html:'<header>'+actions(tabs)+'<span>'+icon('coin')+ui.s.wallet+'</span></header>'+
-        '<div class="house-studio"><canvas aria-label="本层预览"></canvas>'+preview.html+'</div>'+
-        '<div class="plan-tools">'+tools+'</div>'+meta(note),
-      ready:root=>{
-        const plan=farmPlan({...byId.farmstead,turn:0},preview.house||home)
-        showInterior(root.querySelector('.house-studio>canvas'),makeRoom(plan,level))
-        drawModels(root)
-      }}
   }
 }
