@@ -1,9 +1,6 @@
-/* The ninth shortcut shows the player's current portrait. */
+/* The profile shortcut shows the player's current portrait. */
 .my-sticker{display:grid;place-items:center;width:var(--cell);aspect-ratio:1}
 .my-sticker .face{background:#ffe4a1;width:82%;height:82%;border:3px solid #fffdf4;border-radius:50%}
-@media(min-width:768px){
-  .shortcuts{left:max(226px,50% - 4.5 * var(--cell) - 4 * var(--gap))}
-}
 @media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
   .shortcuts{left:0}
   #town-hud:has(#activity:not([hidden])) .shortcuts{--cell:min(9.5vw,43px)}

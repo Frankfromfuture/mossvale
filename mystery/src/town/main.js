@@ -434,7 +434,7 @@ const acts={
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
   normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
-  housePlan:()=>ui.app.house.open(),roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,park:()=>ui.parks(),beach:()=>go(objects[seaside]),
+  housePlan:()=>ui.app.house.open(),roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   me:()=>playerScreen(ui),help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},

@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.10.6** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.10.7** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。把鼠标停在村民身上，脚边会显示名字和一颗小红心，红心旁的数字是好感度，移开鼠标就会收起。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
 
@@ -28,7 +28,7 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，八个剪纸图标排在底部。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
+左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，底部依次是我、地图、居民、生活、委托和设置。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
 
 第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
@@ -78,9 +78,9 @@
 
 点「问心愿」听居民讲缘由，再决定是否答应。点台词可以直接读完。离线版也可以聊近况、做买卖和结伴。
 
-从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。点「公园」可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
+从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。在地图里点「公园」，可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。橙线是滨河大道，绿线是北坡路。建筑、街边物件、车站和渡口、聚会地点、北坡农庄、集市和餐馆都标在同一张图上。点图上的西口或东口就能走到门前。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。橙线是滨河大道，绿线是北坡路。点「公园」「沙滩」或「游乐场」查看去处。打开「建筑分类」，可以按餐饮、商店、住宅旅宿、工坊、农牧、文化休闲和公共服务查找地点。选中的地点会在原图上亮起，点「全部」恢复完整列表。点图上的西口或东口就能走到门前。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
@@ -100,7 +100,7 @@
 
 镇上 54 栋建筑各有自己的陈设。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
-镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点晒台收衣，点楼身或大门进旅店。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 打开游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。按 M 打开地图，点「看晒台」就能看到北山的山雀旅店。三排衣物在楼顶随风飘动。点晒台收衣，点楼身或大门进旅店。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 可以直接查看地图里的游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。鼠标停在村民身上，轮廓会亮起来，镜头放大到 2×，移开后恢复原来的视野。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。24 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -118,7 +118,7 @@
 
 ## English
 
-Current version **0.10.6** · [Full changelog](../CHANGELOG.md)
+Current version **0.10.7** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager to see their name and a small heart with their friendship score at their feet. Move the pointer away to hide the label. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
 
@@ -146,7 +146,7 @@ Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top and all eight paper-cut icons run along the bottom. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
+The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top. The bottom row has six shortcuts for your profile, the map, residents, daily life, errands and settings. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
@@ -191,9 +191,9 @@ Each character buys one item per day. Visitors offer one extra coin per star for
 
 Choose 问心愿 to hear a resident’s request before you agree. Preset topics, trades and outings work offline.
 
-Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
+Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Tap 公园 on the map to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to see buildings, street fixtures, transit stops, gathering spots, the northern slopes, market stalls and restaurants on one map. Riverside Avenue is orange and North Slope Road is green. Tap a spot to walk there, or search by name or category and pick a destination from the list.
+Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. Pick 公园 for parks, 沙滩 for the beach or 游乐场 for minigames. Under 建筑分类, choose dining, shops, homes and lodging, workshops, farming, arts and leisure, or public services. Matching locations light up on the same map. Select 全部 to restore the full list. Riverside Avenue is orange and North Slope Road is green. Tap a spot to walk there, or search by name or category and pick a destination from the list.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
@@ -213,7 +213,7 @@ Look for the FONDUE sign one block south of the school. Try cheese fondue there,
 
 Each of the 54 buildings has its own layout. Look for sheet music and hanging instruments at the luthier’s shop, or cups beside the espresso machine at the bridge café. Select 近看 2× for a closer look. Your wallpaper, bedding, photograph and keepsakes stay in the riverside cottage.
 
-The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the terrace to collect the laundry or the front door to enter the inn. Look for apples peeking through the leaves. Tap the canopy to catch them in a basket. You can also tap the fishing rod, the moored boat or the quay bells to play. Look for the bunting and wickets on the eastern beach of Coconut Bay to play cricket. The shell shop has moved to the old pitch behind the mill. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. On the roof you carry the washing to the basket. On the tennis court, tap to toss the ball and tap again to aim. On the ramp, pump on the way down to clear the lip on the next climb. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the arcade. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
+The town has 12 minigames. Birds perch on the eaves and in the parks. Listen for soft wingbeats and calls as they cross the screen alone or in small groups. Press M and choose 看晒台 to look at the inn in the north. Three lines of washing sway above the street. Tap the terrace to collect the laundry or the front door to enter the inn. Look for apples peeking through the leaves. Tap the canopy to catch them in a basket. You can also tap the fishing rod, the moored boat or the quay bells to play. Look for the bunting and wickets on the eastern beach of Coconut Bay to play cricket. The shell shop has moved to the old pitch behind the mill. The four bells follow the diagonal paving on the quay. Listen, then tap the bells in order. Your character walks up to each bell and raises a hand to sound it. On the roof you carry the washing to the basket. On the tennis court, tap to toss the ball and tap again to aim. On the ramp, pump on the way down to clear the lip on the next climb. You and your neighbours play in your everyday outfits at 2×. Tap the street to walk on, or press Esc to restore your previous view. Press G to open the map with all 12 minigames listed. Eight sports also link to their originals on Pixel Plays. Roofs turn translucent as you approach. Wooden stairs in 39 buildings lead to bedrooms with beds and writing desks. The residents list shows where to find neighbours at night. Hover over a resident to highlight their silhouette and zoom to 2×. Move the pointer away to restore your view. Tree crowns bend with the breeze. Switch between the 0.5× overview, 1× walk and 2× close-up. Both 1× and 2× use world height to avoid repeated outlines on roofs and foliage. The 24 residents have distinct silhouettes and gaits. Strides lengthen with speed and ease to a stop. The 40×48 portraits in the directory and in conversations match the people on the street, down to the stationmaster’s cap badge and the fruit grower’s braid. The town loads in batches and redraws less often while the camera rests. Run `npm run build` and open `output/Mossvale-Town.html` to play offline.
 
 Version 0.15.0 lets conversations advance The Seventh Suspect: hear an account, ask where it came from, investigate, then return with evidence. Actual replies become the testimony record, and contradictions need a follow-up before a confession. The comparison desk now holds two objects or testimony slips side by side and takes the player back into conversation. Lounge furnishings and paired NPC activities from 0.14.0 are included.
 

@@ -67,10 +67,10 @@
 #scales button{min-width:54px;padding:3px 6px;height:44px;flex:1;clip-path:none;border-radius:22px;gap:2px;white-space:nowrap}
 #scales [aria-pressed=true]{color:white;background:var(--blue);box-shadow:none;text-shadow:none}
 
-/* The version link occupies the first 240px on smaller desktop windows. */
+/* The version link occupies the first 226px on smaller desktop windows. */
 .shortcuts,.shortcuts>div{display:flex;gap:var(--gap);align-items:center}
 .shortcuts{
-  position:absolute;bottom:0;left:max(240px,50% - 4 * var(--cell) - 3.5 * var(--gap));
+  position:absolute;bottom:0;left:max(226px,50% - 3 * var(--cell) - 2.5 * var(--gap));
   width:max-content
 }
 .shortcuts button{
@@ -172,14 +172,10 @@
 }
 .dialog :is(.moments button,.print):before{display:none}
 .dialog .row.target{background:#e1eeff}
-.arcade .venue{display:flex;align-items:center;background:#fffdf8;border:1px solid #d8dfe9;border-radius:14px}
-.arcade .venue .row{flex:1;min-width:0;border:0;gap:7px}
-.arcade .venue a{display:grid;place-items:center;min-height:44px;padding:0 9px;color:var(--blue);font-size:13px;font-weight:700;text-decoration:none;border-left:1px solid #d8dfe9;white-space:nowrap}
-.arcade .venue a:hover{text-decoration:underline}
-@media(max-width:740px){
-  .dialog.arcade .grid{grid-template-columns:1fr}
-  .dialog.arcade .row{display:flex;min-height:62px;gap:7px}
-}
+.stops .venue{display:flex;align-items:center;background:#fffdf8;border:1px solid #d8dfe9;border-radius:14px}
+.stops .venue .row{flex:1;min-width:0;border:0;gap:7px}
+.stops .venue a{display:grid;place-items:center;min-height:44px;padding:0 9px;color:var(--blue);font-size:13px;font-weight:700;text-decoration:none;border-left:1px solid #d8dfe9;white-space:nowrap}
+.stops .venue a:hover{text-decoration:underline}
 .dialog .moments button{font-size:15px;padding-block:9px}
 .dialog h3,.dialog .resident-entry{color:var(--deep);text-shadow:none}
 @media(hover:hover){

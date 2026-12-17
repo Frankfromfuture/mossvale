@@ -1,7 +1,7 @@
 import {junctions} from './avenues.js'
 import {icon} from './sprites.js'
 
-const colors={建筑:'#2363c5',街边:'#fff4cd',交通:'#692eae',聚会:'#d03382',北坡:'#008661',集市:'#f3ad0e',餐饮:'#db3a21'}
+const colors={建筑:'#2363c5',街边:'#fff4cd',交通:'#692eae',聚会:'#d03382',北坡:'#008661',集市:'#f3ad0e',餐饮:'#db3a21',游乐场:'#0c344b'}
 
 // The guide uses the same projected streets as the game. Render a small,
 // unlit copy only when the map is first opened. No second animation loop.
@@ -37,10 +37,10 @@ function roadGuide(a){
 }
 function markers(a,stops){
   let street='',places=''
-  for(const {place,tags} of stops){
+  for(const [i,{place,tags}] of stops.entries()){
     if(place.type==='junction')continue
     const [x,y]=point(a,place),group=tags.at(-1)
-    const dot='<circle cx="'+x+'%" cy="'+y+'%" fill="'+colors[group]+'"'
+    const dot='<circle data-stop="'+i+'" cx="'+x+'%" cy="'+y+'%" fill="'+colors[group]+'"'
     if(group==='街边')street+=dot+' r="1.1" stroke="#4a3827" stroke-width=".55"/>'
     else places+=dot+' r="2.2" stroke="#fffaf0" stroke-width=".9"/>'
   }
@@ -52,24 +52,30 @@ export class Atlas{
     this.image=miniature(a)
     this.guide=roadGuide(a)
   }
-  draw(hero,stars,stops){
+  draw(hero,stars,stops,views){
     const legend=Object.entries(colors).map(([name,color])=>'<span style="--dot:'+color+'">'+name+'</span>').join('')
     return '<div class="atlas"><div class="terrain" role="img" aria-label="青苔镇鸟瞰图，黄箭头是你的位置，橙线是滨河大道，绿线是北坡路">'+
       '<img src="'+this.image+'" draggable="false" alt="">'+
       '<svg aria-hidden="true" viewBox="0 0 408 236" stroke-linecap="round">'+markers(this.art,stops)+this.guide+'</svg>'+
       stars.map(p=>'<span class="resident-pin" title="'+p.name+'" style="'+coords(point(this.art,p))+'">'+icon('star')+'</span>').join('')+
       '<span class="you" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span>'+
-      '<span class="pin" hidden>'+icon('pin')+'</span></div><div class="destination">黄箭头是你的位置</div>'+
+      '<span class="pin" hidden>'+icon('pin')+'</span></div>'+
+      '<div class="map-caption"><span class="destination">黄箭头是你的位置</span>'+views+'</div>'+
       '<div class="atlas-legend">'+legend+'</div></div>'
   }
-  link(root,stops){
+  link(root,stops,initial){
     const picture=root.querySelector('.terrain'),pin=picture.querySelector('.pin')
     const rows=Array.from(root.querySelectorAll('.stops .row')),caption=root.querySelector('.destination')
     const points=stops.map(s=>point(this.art,s.place))
     const search=root.querySelector('.directory input'),list=root.querySelector('.stops')
+    const select=root.querySelector('.directory select'),filters=root.querySelectorAll('[data-outing]')
+    const markers=picture.querySelectorAll('[data-stop]')
+    const entries=rows.map(row=>row.closest('.venue')||row)
     const labels=rows.map(row=>row.querySelector('b').textContent)
-    const terms=rows.map((row,i)=>[...stops[i].tags,labels[i],row.querySelector('small')?.textContent].join(' ').toLowerCase())
-    let last=-1
+    const terms=rows.map((row,i)=>[...stops[i].tags,stops[i].outing,labels[i],row.querySelector('small')?.textContent].join(' ').toLowerCase())
+    let last=-1,category=''
+    // Keep the park gates and beach entrance ahead of their activities.
+    const entrances=stops.flatMap(({place},i)=>place.kind==='park'||place.kind==='beach'?[i]:[])
     const focus=i=>{
       if(i===last)return
       if(last>=0)rows[last].classList.remove('target')
@@ -80,14 +86,38 @@ export class Atlas{
       rows[i].classList.add('target')
       caption.textContent='前往 '+labels[i]
     }
-    search.oninput=()=>{
+    const update=()=>{
       const q=search.value.trim().toLowerCase()
-      rows.forEach((row,i)=>{row.hidden=!terms[i].includes(q)})
-      const first=rows.findIndex(row=>!row.hidden)
+      filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.outing===category)))
+      entries.forEach((entry,i)=>{
+        const stop=stops[i]
+        const match=!category||stop.outing===category||stop.building===category||category==='建筑'&&stop.tags.includes('建筑')
+        entry.hidden=!match||!terms[i].includes(q)
+      })
+      markers.forEach(dot=>{
+        const active=category&&!entries[dot.dataset.stop].hidden
+        dot.classList.toggle('dim',!!category&&!active)
+        dot.classList.toggle('match',!!active)
+      })
+      const first=entrances.find(i=>category&&!entries[i].hidden)??entries.findIndex(entry=>!entry.hidden)
       list.querySelector('p').hidden=first>=0
       list.scrollTop=0
-      focus(q?first:-1)
+      focus(q||category?first:-1)
     }
+    search.oninput=update
+    const choose=value=>{
+      if(category==='公园'||category==='沙滩')list.prepend(...entries)
+      category=value
+      search.value=''
+      if(category==='公园'||category==='沙滩')list.prepend(...entrances.filter(i=>stops[i].outing===category).map(i=>entries[i]))
+      update()
+    }
+    filters.forEach(button=>button.onclick=()=>{
+      select.value=''
+      choose(button.dataset.outing)
+    })
+    select.onchange=()=>choose(select.value)
+    choose(initial)
     rows.forEach((row,i)=>{
       row.onpointerenter=()=>focus(i)
       row.onfocus=()=>focus(i)
@@ -97,6 +127,7 @@ export class Atlas{
       const x=e.clientX-box.left,y=e.clientY-box.top
       let best=Math.min(18,box.width*.045),id=-1
       points.forEach(([u,v],i)=>{
+        if(category&&entries[i].hidden)return
         const d=Math.hypot(x-u*box.width/100,y-v*box.height/100)
         if(d<best){best=d;id=i}
       })
@@ -105,7 +136,7 @@ export class Atlas{
     picture.onpointermove=e=>{
       const i=nearest(e)
       picture.style.cursor=i<0?'default':'pointer'
-      if(i>=0&&i!==last&&!rows[i].hidden)rows[i].scrollIntoView({block:'nearest'})
+      if(i>=0&&i!==last&&!entries[i].hidden)rows[i].scrollIntoView({block:'nearest'})
       focus(i)
     }
     picture.onclick=e=>rows[nearest(e)]?.click()
