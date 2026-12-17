@@ -169,37 +169,52 @@ export class Panels{
       grid([windPark,parkGate].map(o=>this.row(o.name,this.outingLabel(o),'出发',()=>this.app.go(o),icon('park'))).join(''))+
       head('街坊小聚')+grid(gatherings.map(o=>this.row(o.name,this.outingLabel(o),o.event.activity,()=>this.app.go(o),icon(o.type==='game'?gameArt[o.i]:placeArt(o)))).join(''))}))
   }
-  map(tab=0){
+  map(){
     this.push(()=>{
-      const tabs=['建筑','街边','交通','聚会','北坡','集市','餐饮']
-      const transport=b=>b.kind==='stop'||b.kind==='ferry'
-      const north=o=>o.kind!=='soil'||o.i%halfBeds===5
+      const transport=o=>o.kind==='stop'||o.kind==='ferry'
       const boutique=rooms[byId.cloth.i].fixtures[1]
-      const list=[
-        ()=>byId.cloth.removed?houses:[...houses,boutique],()=>objects.filter(b=>!transport(b)),()=>objects.filter(transport),
-        ()=>[parkGate,windPark,...gatherings,koi],
-        ()=>[...sites.filter(north),games[7],...houses.filter(o=>o.y< -57)],
-        ()=>[...market,byId.fairhall],
-        ()=>houses.filter(o=>o.menu||['cafe','fish','tea','bread','ice','oven','canteen'].includes(o.id))
-      ][tab]()
-      const buttons=tabs.map((t,i)=>this.btn(t,()=>{tab=i;this.show()},i===tab?'strong':'')).join('')
+      const buildings=houses.filter(o=>!o.removed)
+      // One stop per destination. Keep all its search terms, but draw the most specific symbol.
+      const groups={
+        建筑:[...buildings,boutique],
+        街边:objects.filter(o=>!transport(o)),
+        交通:[...junctions,...objects.filter(transport)],
+        聚会:[parkGate,windPark,...gatherings,koi],
+        北坡:[...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
+        集市:[...market,byId.fairhall],
+        餐饮:buildings.filter(o=>o.menu||['cafe','fish','tea','bread','ice','oven','canteen'].includes(o.id))
+      }
+      const stops=new Map(),hero=this.life.hero
+      for(const [group,places] of Object.entries(groups))for(const o of places){
+        if(o.removed||o.house?.removed)continue
+        if(!stops.has(o))stops.set(o,{place:o,distance:dist(o.door||o,hero),tags:[]})
+        stops.get(o).tags.push(group)
+      }
+      const sorted=[...stops.values()].sort((a,b)=>a.distance-b.distance)
       const district=o=>o.y< -57?districtName(o):o.y>16?'南岸':o.id==='pizzeria'?'东街':o.y<-15?'北山':o.x<-12?'西街':o.x>11?'东街':'广场'
-      const nearest=o=>houses.slice().sort((a,b)=>dist(a,o)-dist(b,o))[0].name
-      const sorted=list.filter(o=>!o.removed).sort((a,b)=>dist(a,this.life.hero)-dist(b,this.life.hero))
-      if(tab===2)sorted.unshift(junctions[4],...junctions.slice(0,4))
-      if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
-      const stops=sorted.map(o=>{
+      const detail=(o,group)=>{
+        if(o===boutique)return '蓝靛染坊 · 一楼'
+        if(o.type==='junction')return o.street
+        if(o.menu)return o.sign+' · '+(o.id==='bluehour'?'钟楼广场':district(o))
+        if(group==='聚会')return this.outingLabel(o)
+        if(group==='集市')return o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'
+        if(group==='北坡')return districtName(o)
+        if(o.type==='house')return o.id==='inn'?'HOTEL · 屋顶收衣':district(o)
+        const near=buildings.reduce((best,b)=>!best||dist(b,o)<dist(best,o)?b:best,null)
+        return near?near.name+'附近':district(o)
+      }
+      const rows=sorted.map(({place:o,tags,distance})=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const sub=o===boutique?'蓝靛染坊 · 一楼':o.menu?o.sign+' · '+(o.id==='bluehour'?'钟楼广场':district(o)):tab===6?district(o):o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
-          tab===4?districtName(o):tab===3?this.outingLabel(o):
-          tab===0?(o.id==='inn'?'HOTEL · 屋顶收衣':district(o)):nearest(o)+'附近'
         const picture=o===boutique?'shirt':o.type==='game'?gameArt[o.i]:placeArt(o)
-        return this.row(name,sub,Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(picture))
+        return this.row(name,detail(o,tags.at(-1)),Math.round(distance)+' m',()=>this.app.go(o),icon(picture))
       }).join('')
+      const art=this.app.art()
+      if(!this.atlas||this.atlasCount!==art.additions.size){this.atlas=new Atlas(art);this.atlasCount=art.additions.size}
+      const tools=actions('<input type="search" placeholder="搜地点或类别" aria-label="搜索地点或类别" autocomplete="off">'+
+        this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+this.btn('看晒台',()=>{this.close();this.app.seeTerrace()}))
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:actions(buttons+this.btn('看远景',()=>{this.close();this.app.zoom('wide')})+
-          this.btn('看晒台',()=>{this.close();this.app.seeTerrace()}))+
-          '<div class="gazette">'+this.atlas.draw(this.life.hero,this.life.people.filter(p=>this.life.starred(p)),tab===2)+'<div class="stops">'+stops+'</div></div>',
+        html:'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted)+
+          '<div class="directory">'+tools+'<div class="stops">'+rows+'<p hidden>没找到这个地点</p></div></div></div>',
         ready:root=>this.atlas.link(root,sorted)}
     })
   }
@@ -380,7 +395,7 @@ export class Panels{
       head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在街坊身上会放大到 2×，移开就恢复。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 查看地图，G 打开游乐场，Esc 返回。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('点「公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
-      head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，在「交通」里点选路口。')+
+      head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('点「沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
       head('时间与存档')+para('点左上角的播放图标暂停小镇，暂停时可以拖动和缩放地图、查看菜单。点双竖线恢复一倍速。从主菜单继续游戏，镜头回到主角身边就会自动播放。点时钟调整时间和天气。手机点右下角的倍率选择远近，电脑用顶部的缩放按钮。点准星回到身边。比赛时街坊照常出门，按 Esc 可随时离场。')+
