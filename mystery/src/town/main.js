@@ -9,6 +9,7 @@ import {ResidentUI} from './resident-ui.js'
 import {LayoutEditor} from './layout-editor.js'
 import {SlowLife} from './slow.js'
 import {TownAudio} from './town-audio.js'
+import {buildingIcon} from './landmark-art.js'
 import {icon,weatherIcon,gameArt} from './sprites.js'
 import font from './vendor/town.woff2'
 import fontNotice from './vendor/font-license.txt'
@@ -188,6 +189,7 @@ function address(){
   if(room===life.room&&storey===life.hero.level)return
   room=life.room;storey=life.hero.level
   $('indoors').hidden=!room
+  if(room)$('indoors').querySelector('[data-icon]').innerHTML=buildingIcon(id)
   $('address').textContent=room?.house.name||''
   $('house-plan').hidden=id!=='farmstead'
   $('room-lamp').hidden=id!=='farmstead'&&id!=='home'

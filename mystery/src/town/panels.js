@@ -12,6 +12,7 @@ import {face} from './wardrobe.js'
 import {remember,greeting} from './company.js'
 import {attachTalk} from './conversation.js'
 import {Atlas} from './atlas.js'
+import {buildingIcon,categoryIcon} from './landmark-art.js'
 import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 
 export const $=id=>document.getElementById(id)
@@ -183,7 +184,7 @@ export class Panels{
     this.push(()=>{
       const transport=o=>o.kind==='stop'||o.kind==='ferry'
       const buildings=houses.filter(o=>!o.removed)
-      // One stop per destination. Keep all its search terms, but draw the most specific symbol.
+      // One row per destination, with all of its search terms.
       const groups={
         建筑:buildings,
         街边:objects.filter(o=>!transport(o)),
@@ -225,10 +226,10 @@ export class Panels{
       }
       const rows=sorted.map(({place:o,tags,distance,building})=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
+        const picture=o.type==='house'?buildingIcon(o.id):icon(o.type==='game'?gameArt[o.i]:placeArt(o))
         const sub=(building?building+' · ':'')+detail(o,tags.at(-1))
         const best=o.type==='game'?this.s.records[o.id]:null
-        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o,o===byId.cloth),icon(picture))
+        const row=this.row(name,sub,best!=null?'最佳 '+Number(best):Math.round(distance)+' m',()=>this.app.go(o,o===byId.cloth),picture)
         if(o.type!=='game'||!o.district)return row
         return '<div class="venue">'+row+'<a href="https://pixelplays.games/'+o.id+'/" target="_blank" rel="noopener noreferrer" aria-label="'+o.name+'原作，打开 Pixel Plays">原作 ↗</a></div>'
       }).join('')
@@ -237,12 +238,12 @@ export class Panels{
       const categories=['','建筑',...Object.keys(buildingGroups),'游乐场']
       const filters='<div class="actions map-filters" role="group" aria-label="地点分类">'+categories.map(type=>{
         const label=type==='建筑'?'全部建筑':type||'全部'
-        const sticker=type==='游乐场'?'<span data-sticker="games"></span>':''
+        const sticker=categoryIcon(type)
         return '<button type="button" data-category="'+type+'">'+sticker+label+'</button>'
       }).join('')+'</div>'
       const search='<input type="search" placeholder="搜地点或类别" aria-label="搜索地点或类别" autocomplete="off">'
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,
-        html:filters+'<div class="gazette">'+this.atlas.draw(hero,this.life.people.filter(p=>this.life.starred(p)),sorted)+
+        html:filters+'<div class="gazette">'+this.atlas.draw(hero,sorted)+
           '<div class="directory">'+search+'<div class="stops">'+rows+'<p hidden>没找到这个地点</p></div></div></div>',
         ready:root=>this.atlas.link(root,sorted,initial)}
     })

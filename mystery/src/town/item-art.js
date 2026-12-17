@@ -170,3 +170,7 @@ art.prize=path('M14 18L6 40L15 36L20 41L24 26L29 41L33 36L40 39L31 17Z',red)+
 
 export const itemArt=Object.fromEntries(Object.entries(art).map(([key,body])=>[key,
   '<svg class="px item-art" viewBox="0 0 44 44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>']))
+
+// Share the original drawings with the miniature shop fronts.
+export {path,fill,line,oval,dot,group,shine}
+export const itemDrawing=key=>art[key]

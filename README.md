@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.10.15** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.16** · [完整更新记录](CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -51,7 +51,7 @@
 
 和村民交谈时，镜头自动拉近到 2×。收起气泡后，镜头回到 1× 继续跟随你。
 
-点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。头像左上角的小红心和数字显示好感度。点头像查看日程，也可以编辑资料、标星或点「去找」。金色五角星会同时出现在头像右上角、村民头顶和地图上。旧存档里创建的人也在名册中。
+点「居民」或按 N、P 打开名册。标星居民在最上方单独成行，其余居民按好感度从高到低排列。同分时保留原来的顺序。头像左上角的小红心和数字显示好感度。点头像查看日程，也可以编辑资料、标星或点「去找」。金色五角星会出现在头像右上角和村民头顶。旧存档里创建的人也在名册中。
 
 24 位居民分住 20 户。石叔住在风车磨坊楼上，林遥住在天文台，陈榫住在榉木工坊，小满住在邮局。居民选「编辑人物 → 日常」可以换工作或搬家。职业下拉框有 46 种选择，住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
@@ -91,7 +91,7 @@
 
 从网球场往北能看见松林背后的两道山脊。东西两条小河绕过浅洲，在南边的礁石滩汇入海里。隔岸能看清碎石和树冠，往林子深处看，树影渐渐模糊。在地图里搜「公园」，可以去风铃公园听合奏，也可以去榉树公园放风筝。树下的茶席、花间棋桌、北山写生台、西堤舞坪和海边篝火旁都有机会碰到结伴的街坊。
 
-滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。建筑用白色小圆圈标出，点「农场」就能走到露珠农庄的田边。橙线是滨河大道，绿线是北坡路。地图顶部有「全部建筑」和「游乐场」按钮，也可以直接点餐饮、商店、住宅旅宿、工坊、农牧、文化休闲或公共服务。选中的地点会在原图上亮起，点「全部」恢复完整列表。点图上的西口或东口就能走到门前。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
+滨河大道沿河北岸横贯小镇，东西两端各有一座石桥通向镇外。按 M 打开地图。建筑用白色小圆圈标出，黄箭头指向主角，点「农场」就能走到露珠农庄的田边。54 栋建筑各有一幅小插画，进屋后在门牌旁也能看到。地图顶部有「全部建筑」和「游乐场」按钮，也可以直接点餐饮、商店、住宅旅宿、工坊、农牧、文化休闲或公共服务。点分类图标或搜索名称，符合条件的建筑会在地图上亮起。点白圈或列表里的名称都能出发，点「全部」恢复完整列表。去镇口可以从列表里选滨河大道西口或东口。也可以搜地点或类别，直接点列表里的名字出发。滨河大道在钟楼广场与北坡路交会。从路口沿北坡路往北走，就到农庄南门。往南过老石桥，就能到南岸街口。
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
@@ -213,7 +213,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.10.15** · [Full changelog](CHANGELOG.md)
+Current version **0.10.16** · [Full changelog](CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
@@ -255,7 +255,7 @@ Online dialogue uses the town’s DeepSeek Flash account by default. Tap AI-Driv
 
 The camera zooms in to 2× when you talk to a resident. Close the speech bubble to return to 1× and follow your character again.
 
-Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. A small red heart and a number in the upper left of each resident’s portrait show your friendship level. Tap the portrait to view their schedule, edit their profile, star them or choose 去找 to meet up. Gold five-pointed stars appear on portraits, above residents and on the map. Characters from earlier saves appear in the same directory.
+Open 居民 or press N or P to edit any of the 24 residents. Starred residents have their own rows at the top. The rest appear in descending order of friendship, with ties in the original roster order. A small red heart and a number in the upper left of each resident’s portrait show your friendship level. Tap the portrait to view their schedule, edit their profile, star them or choose 去找 to meet up. Gold stars appear on portraits and above residents. Characters from earlier saves appear in the same directory.
 
 The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 to pick from 46 occupations or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
@@ -290,7 +290,7 @@ Choose 问心愿 to hear a resident’s request before you agree. Preset topics,
 
 Look north from the tennis court to see two ridges rising behind the pines. To the east and west, streams wind past reed beds and gravel bars before reaching the rocky beach. Pebbles and treetops across the river stay crisp while the woods soften in the distance. Search for 公园 on the map to hear a duet in Wind Chime Park or fly a kite in Beech Park. Join neighbours for tea, a board game, sketching, a dance or an evening around the beach fire.
 
-Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. Small white rings mark buildings. Select 农场 to walk to the fields at Dewdrop Farm. The buttons at the top show all buildings (全部建筑), minigames (游乐场) or one of seven categories covering dining, shops, homes and lodging, workshops, farming, arts and leisure, and public services. Matching locations light up on the same map. Select 全部 to restore the full list. Riverside Avenue is orange and North Slope Road is green. Tap a spot to walk there, or search by name or category and pick a destination from the list.
+Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. Small white rings mark buildings, and the yellow arrow marks your position. Each of the 54 buildings has a distinct illustration in the directory and beside the building name indoors. Select 农场 to walk to the fields at Dewdrop Farm. The buttons at the top show all buildings (全部建筑), minigames (游乐场) or one of seven categories covering dining, shops, homes and lodging, workshops, farming, arts and leisure, and public services. Each filter has its own icon. Matching buildings light up on the map. Select 全部 to restore the full list. Tap a white ring to walk to a building, or find a destination by name or category in the list.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
