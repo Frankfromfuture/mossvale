@@ -41,7 +41,7 @@ const buildingGroups={
 const buildingType=new Map(Object.entries(buildingGroups).flatMap(([type,ids])=>ids.map(id=>[id,type])))
 const invitations={
   sit:['坐下来歇一会儿？','好，给我留个位置。'],tea:['一起喝杯茶吗？','好啊，我就坐你旁边。先让我闻闻茶香。'],
-  home:['来我家喝茶吧？','好呀，咱们坐窗边吧。'],walk:['陪我散散步吧？','好，你带路，我跟着你。'],
+  home:['来河畔小屋喝茶吧？','好呀，咱们坐窗边吧。'],walk:['陪我散散步吧？','好，你带路，我跟着你。'],
   lantern:['一起提灯走走？','好啊，去河边看灯影。'],read:['去图书馆看书吗？','好，我正想找本新书。'],
   coffee:['去桥头喝杯咖啡？','好，咱们去坐窗边。'],nap:['去沙滩晒太阳吧？','走吧，我想听着海浪打个盹。'],
   picnic:['一起去野餐吗？','好呀，我来找棵树荫大的。'],paint:['一起去画山景？','好，我想先画山顶那片云。'],
@@ -388,7 +388,7 @@ export class Panels{
       if(page==='wish')return wish()+button('再想想',()=>menu('hello'))
       if(page==='need')return (provider(w)?visit(provider(w)):'')+back()
       if(page==='farm')return farm()
-      if(page==='more')return (p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去家里喝茶',()=>invite({act:'home',goal:byId.home}))+
+      if(page==='more')return (p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去小屋喝茶',()=>invite({act:'home',goal:byId.home}))+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
       const tailor=p.work==='cloth'&&inBoutique(life)&&p.level===0&&roomAt(p)===life.room

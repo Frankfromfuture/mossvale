@@ -33,11 +33,11 @@ export function greeting(life,p){
   const nick=p.profile?(p.line.startsWith(p.profile.call+'，')?p.profile.call+'，':''):s.hearts[p.id]>=4?['老朋友','搭档','小邻居','知己'][p.i%4]+'，':''
   if(life.company?.person===p&&life.company.joined&&corner(life)===6){
     const detail=homeDetail(s)
-    return nick+(detail==='photo'?'刚进门就看见墙上那张照片了。是你拍的吧？':detail?'你家这件'+keepsakes[detail]+'摆得正合适。':'你家这扇窗正好能看见河。')
+    return nick+(detail==='photo'?'刚进门就看见墙上那张照片了。是你拍的吧？':detail?'小屋里这件'+keepsakes[detail]+'摆得正合适。':'从这扇窗正好能看见河。')
   }
   if(m){
     const then=day(s)-m.day>=3?'好几天没见啦。':''
-    const line={mail:'你寄来的那张明信片，我收在抽屉里了。',gift:'你上回送我的礼物，我一直记着呢。',wish:'多亏你上回帮忙。',home:'上次去你家，那扇窗我还记得。',photo:'那张合照洗出来了吗？',party:'上回在'+corners[m.place]+'碰见你，真巧。'}[m.act]
+    const line={mail:'你寄来的那张明信片，我收在抽屉里了。',gift:'你上回送我的礼物，我一直记着呢。',wish:'多亏你上回帮忙。',home:'我还记得河畔小屋那扇窗。',photo:'那张合照洗出来了吗？',party:'上回在'+corners[m.place]+'碰见你，真巧。'}[m.act]
     return nick+then+(line||'上次咱们在'+corners[m.place]+pastimes[m.act]+'。今天想去哪儿？')
   }
   return p.profile?p.line:nick
@@ -82,7 +82,7 @@ export const invitations=[
   ['paint','去北山画山影',objects.find(o=>o.kind==='sketch')],
   ['picnic','去榉树公园野餐',objects.find(o=>o.kind==='picnic')],
   ['sit','去河边坐坐',objects.find(o=>o.kind==='bench')],
-  ['home','去你家喝茶',byId.home]
+  ['home','去河畔小屋喝茶',byId.home]
 ]
 export function letters(life){
   const {s}=life,d=day(s)
