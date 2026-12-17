@@ -1,6 +1,6 @@
 # 青苔镇安卓版
 
-[下载 0.15.1 签名 APK](https://github.com/Frankfromfuture/mossvale/releases/download/v0.15.1/Mossvale-0.15.1.apk)
+[下载 0.15.1 签名 APK](https://www.iambrizo.com/mossvale/Mossvale.apk)
 
 安装包内含小镇地图、图标、游戏程序和音乐。Android 8.0 及以上的设备可安装，运行时使用系统 WebView。应用把进度存在本机，与浏览器存档分开。在线对话和电视新闻沿用小镇网站的接口。应用只申请联网权限。
 
@@ -19,4 +19,4 @@ python3 mystery/android/build.py
 
 签名目录默认为 ~/.config/mossvale-android，可用 MOSSVALE_SIGNING_DIR 指定。后续覆盖安装要沿用原来的 release.p12 和 release.pass，别名为 mossvale。请在仓库外加密备份这两份文件，仓库内只放证书的 SHA-256 摘要。脚本在打包前核对证书，签名后检查 APK 和对齐情况。
 
-网页入口指向已发布的 APK。发布新安装包时，同步修改主菜单、各 README 的下载地址，将签名 APK 附加到对应的 GitHub Release。只更新网页时沿用上次的安装包链接。
+小镇网站固定使用 /mossvale/Mossvale.apk。发布时将已签名的安装包复制到静态站 www/Mossvale.apk。只更新网页时，保留现有安装包。下载由小镇站点直接响应，文件名为 Mossvale.apk。

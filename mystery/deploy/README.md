@@ -1,12 +1,10 @@
 # 青苔镇 Mossvale 云端发布
 
-## 青苔镇亲密度对话的发布文件
+## 2026-12-17 像素小镇 · 0.15.2
 
-下一次发布小镇时，将 `shared/town-affinity.mjs` 加入对话容器的 `chat/shared/` 和校验清单。先更新对话服务再切换网页，服务端会按 0–100 分接收好感度。浏览器首次读入旧档时将原有分数乘以 10。
+[小镇主菜单](https://www.iambrizo.com/mossvale/)从本站[直接下载 Mossvale.apk](https://www.iambrizo.com/mossvale/Mossvale.apk)。本次使用已签名的安卓版 0.15.1，大小 2,786,167 字节，SHA-256 为 105e84b9b4fdbffcff3291c0ade7bd76b69135039d5186ca05e11b20ae4d07f9。发布清单包含 www/Mossvale.apk。以后单独发布网页时，从当前线上版本复制这份安装包并核对摘要。发布安卓新版时，先验签再替换同名文件。下载响应使用附件形式和 Android 安装包类型。
 
-## 0.8.18 农舍电视的发布文件
-
-此版本新增 `server/town-news.mjs`，下一次发布小镇时与 `server/town-chat.mjs` 一起放入对话容器的 `chat/server/` 目录并加入校验清单。电视沿用 `/api/town-chat`，服务端读取原有 DeepSeek 配置。收看请求只带 `{"apiAction":"headlines"}`，网页和服务端一起更新。
+静态站使用 /srv/mossvale-town/releases/20261217-0.15.2，端口 8796。对话服务继续使用 releases/20261217-0.14.7/chat 和端口 8799，已包含电视新闻和亲密度模块。回退时核对 backups/before-20261217-0.15.2.json，停止并改名保留新版静态容器，将 mossvale-town-0.14.7 改回 mossvale-town 后启动，恢复 current 指向 releases/20261217-0.14.7。对话服务保持运行。
 
 ## 2026-12-17 像素小镇 · 0.7.51
 
