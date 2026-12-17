@@ -91,8 +91,9 @@ export async function buildTown(dist){
   const [html,css,engineLicense,lighting]=await Promise.all(['index.html','style.css','vendor/LICENSE','vendor/PIXELCORE-LICENSE'].map(read))
   const license=engineLicense+'\n'+lighting
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const [symbols,controls,stickers,logo,opening,icon]=await Promise.all([
+  const [symbols,controls,stickers,farmSticker,logo,opening,icon]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
+    readFile(path.join(dir,'town-farm-sticker.webp')),
     readFile(path.join(dir,'town-logo.webp')),readFile(path.join(dir,'town-opening.webp')),
     readFile(path.join(dir,'town-icon.png'))
   ])
@@ -102,7 +103,8 @@ export async function buildTown(dist){
     .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
-    controls.replace('TOWN_STICKERS',()=>stickers.toString('base64')),belongings].join('\n'))
+    controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))
+      .replace('TOWN_FARM_STICKER',()=>farmSticker.toString('base64')),belongings].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
     minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},

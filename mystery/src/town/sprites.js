@@ -113,7 +113,7 @@ const symbols={meal:'pie',suite:'bed',
 export const placeArt=b=>b.kind==='board'?'jobs':symbols[b.kind||b.id]||b.kind||b.id
 // The inventory key "star" is a folded star chart, not a resident marker.
 tile.residentStar=tile.star
-export const icon=key=>itemArt[key]||svg(tile[key]||tile.house)
+export const icon=key=>key==='farm'?'<i class="px" data-sticker="farm" aria-hidden="true"></i>':itemArt[key]||svg(tile[key]||tile.house)
 export const weatherIcon=(i,night=false)=>i===0&&night?'moon':skyTypes[i]||'sun'
 
 // A tiny landscape in the clock, redrawn only when the light or weather shifts.

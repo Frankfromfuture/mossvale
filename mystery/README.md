@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.10.14** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.10.15** · [完整版本记录](../CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
-点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
+红顶农舍是农场的标记。点体力条旁的「农庄」翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
 
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走到店内柜台。想买新衣服，可以在一楼点柜台、成衣架，或找温棠选「挑衣服」。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
@@ -120,11 +120,11 @@
 
 ## English
 
-Current version **0.10.14** · [Full changelog](../CHANGELOG.md)
+Current version **0.10.15** · [Full changelog](../CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
-Tap 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
+Look for the red-roofed barn. Tap 农庄 by the energy bar for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
 
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Select it under 商店 on the map or choose 我 → 去服装店 to walk to the counter. Buy clothes on the ground floor by selecting the counter, the rail or 挑衣服 when talking to the tailor. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
