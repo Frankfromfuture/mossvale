@@ -1,6 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.8.18** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.9.3** · [完整版本记录](../CHANGELOG.md)
+
+点「我」改名字、性别和年龄，换发型、试衣服，转身看看背面。点「保存修改」，街上的主角和菜单头像就会一起换装。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
+
+点钱包或按 B 打开背包。62 种物品各有一张插图，种袋上印着成熟的作物。点星号放进「常用」，也可以按名字搜索，按数量或货值排序。装车前选好件数，明早收到的铜币会显示在按钮上。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -110,7 +114,11 @@
 
 ## English
 
-Current version **0.8.18** · [Full changelog](../CHANGELOG.md)
+Current version **0.9.3** · [Full changelog](../CHANGELOG.md)
+
+Open 我 to edit your name, gender and age, try on clothes and turn around for a back view. Saving updates your character and menu portrait together. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
+
+Click the purse or press B to open your backpack. Each of the 62 items has its own illustration. Seed packets show the crop they grow. Star your favourites, search by name or sort by quantity or shipment value. Choose how many to ship to see what you’ll earn the next morning.
 
 At 0.5×, characters and streets both appear half as large.
 

@@ -136,6 +136,8 @@ export const farmDay=s=>countDay(s.minutes)
 export function shopPrice(s,k){
   return crops[k]||['wood','rock','apple','bread','flower','herb','hay','compost','soup','pie'].includes(k)?Math.max(items[k][1],price(s,k)):items[k][1]
 }
+const seedTypes=new Set(Object.values(crops).map(c=>c.seed))
+export const shippable=k=>Object.hasOwn(items,k)&&!seedTypes.has(k)&&!['water','paper','book','toy','star'].includes(k)
 export function price(s,k){
   const d=farmDay(s),p=items[k][1]
   return Math.ceil(p*(offers(d).includes(k)?1.5:1)*(s.farm.gifts[2]?1.2:1))

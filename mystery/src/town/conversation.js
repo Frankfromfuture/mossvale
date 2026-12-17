@@ -20,7 +20,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines){
   history.append(greeting)
   const showQuestion=text=>{
     const line=node('div','my-line')
-    line.append(node('b','','我'),document.createTextNode(text))
+    line.append(node('b','',life.hero.name||'我'),document.createTextNode(text))
     history.append(line)
     while(history.childElementCount>11)history.firstChild.remove()
   }

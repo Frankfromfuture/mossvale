@@ -1,3 +1,4 @@
+import {openBag} from './backpack.js'
 import {guestThought} from './caravans.js'
 import {menus} from './dining.js'
 import {actionIcon} from './action-icons.js'
@@ -14,7 +15,6 @@ import {gameArt,icon,placeArt,weatherIcon,skyline} from './sprites.js'
 export const $=id=>document.getElementById(id)
 const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const costText=cost=>Object.entries(cost).map(([k,n])=>title(k)+(n>1?' × '+n:'')).join('、')
-const purse=n=>'<span class="money">'+icon('coin')+n+'</span>'
 const meta=t=>'<div class="meta">'+t+'</div>'
 const para=t=>'<p>'+t+'</p>'
 const head=t=>'<h3>'+t+'</h3>'
@@ -222,16 +222,7 @@ export class Panels{
     this.push(()=>({title:title(k)+' × '+(this.s.bag[k]||0),badge:k,kind:'inspect',html:'<div class="specimen">'+icon(k)+'</div>'+head('哪里能找到')+para(items[k][2])+(make?para('材料　'+costText(make[0])):'')+meta('杂货店收购价 '+Math.max(1,items[k][1]-1)+' 枚铜币')+
       actions((b?this.go(b):'')+(make?Object.keys(make[0]).map(a=>this.btn('找'+title(a),()=>this.item(a))).join(''):'')+this.go(byId.shop,'去卖东西'))}))
   }
-  bag(){
-    this.push(()=>{
-      const things=Object.entries(this.s.bag).filter(([k,n])=>items[k]&&n>0)
-      const inventory=things.map(([k,n])=>this.btn(icon(k)+'<span>'+title(k)+'</span><b>×'+Number(n)+'</b>',()=>this.item(k),'slot')).join('')
-      const empty='<span class="slot blank" aria-hidden="true"></span>'.repeat(Math.max(0,Math.ceil(Math.max(10,things.length)/5)*5-things.length))
-      return {title:'背包',badge:'bag',kind:'inventory',html:'<div class="balance">随身物品'+purse(this.s.wallet)+'</div>'+
-        '<div class="slots">'+inventory+empty+'</div>'+meta(things.length?'点物品查看用途和出处。':'背包空了，去河边采些花吧。')+
-        actions(this.btn('吃点东西',()=>this.app.farm.snack())+this.go(byId.shop,'去杂货店')+this.btn('看足迹',()=>this.log()))}
-    })
-  }
+  bag(){openBag(this)}
   talk(p,invitation){
     const {s,life,app}=this,w=p.want,guest=p.type==='visitor',cold=p.profile?.tie==='仇人'
     const hello=greeting(life,p)

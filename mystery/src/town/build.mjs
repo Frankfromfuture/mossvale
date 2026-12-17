@@ -37,6 +37,7 @@ function engineModule(source){
     const shadeCells=[]
   `
   const engine=region(region(source,1),4).replace(dimensions,'W = width, H = height')
+    .replace("const canvas = document.getElementById('c');","const canvas = target || document.getElementById('c');")
     .replace('const shadowMask =',spans+'const shadowMask =')
     .replaceAll('zb[i] = ','markEdge(i); zb[i] = ')
     .replace('if (shadowMask[i] < strength)', 'if (!shadowMask[i]) shadeCells.push(i); if (shadowMask[i] < strength)')
@@ -58,11 +59,25 @@ function engineModule(source){
     .replace(visible,visible+'\n    if (rect ? material[i] === 3 : d === bakedZ[i] && material?.[i] !== 3) continue;'+
       '\n    const rimLimit = rect || material?.[i] === 3 ? mapEdge : EDGE;')
   return `
-    function createFrame(width,height){
+    function createFrame(width,height,target){
       ${engine}
       return {${engineApi}}
     }
     export let {${engineApi}}=createFrame(360,280)
+    // Draw the fitting-room model synchronously with its own depth and shadow buffers.
+    export function portraitFrame(target){
+      const frame=createFrame(target.width,target.height,target)
+      return paint=>{
+        const world={${engineApi}}
+        try{
+          ;({${engineApi}}=frame)
+          pix.fill(0);zb.fill(-1e9);groundZ.fill(-1e9);pendingShadows.length=0
+          paint()
+          shadeEdges()
+          ctx.putImageData(image,0,0)
+        }finally{({${engineApi}}=world)}
+      }
+    }
     export function resizeFrame(width,height){
       if(W===width&&H===height)return false
       ;({${engineApi}}=createFrame(width,height))
@@ -82,11 +97,12 @@ export async function buildTown(dist){
     readFile(path.join(dir,'town-icon.png'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
+  const belongings=await read('belongings.css')
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
     .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css,symbols,
-    controls.replace('TOWN_STICKERS',()=>stickers.toString('base64'))].join('\n'))
+    controls.replace('TOWN_STICKERS',()=>stickers.toString('base64')),belongings].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
     minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},
