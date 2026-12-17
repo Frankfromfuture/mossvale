@@ -31,29 +31,42 @@ export function tent(a,b,c){
 export class Outskirts{
   constructor(w,h){
     this.w=w
-    this.amount=new Uint8Array(w*h)
+    this.words=new Uint32Array(Math.ceil(w*h/16)*4)
+    this.amount=new Uint8Array(this.words.buffer,0,w*h)
+    this.ranges=[]
   }
-  // The mask slides with the cached map. Skip the filter entirely on
-  // inland views, and only recompute its bounds after a camera change.
+  // A wide shot may see distant scenery in opposite corners. Skip the
+  // sharp streets between them in both passes, keeping full neighbour reads.
   measure(){
-    const a=this.amount
-    let first=0,last=a.length-1
-    while(first<=last&&!a[first])first++
-    while(last>=first&&!a[last])last--
-    this.first=first;this.last=last
+    const {words,ranges,amount}=this
+    let n=0,mask=0
+    for(let j=0;j<words.length;j+=4){
+      // Inspect 16 mask bytes together. Only the word view includes padding.
+      const bits=words[j]|words[j+1]|words[j+2]|words[j+3]
+      if(!bits)continue
+      mask|=bits
+      const start=j*4
+      if(!n||ranges[n-1]!==start){
+        ranges[n]=start
+        n+=2
+      }
+      ranges[n-1]=Math.min(start+16,amount.length)
+    }
+    ranges.length=n
+    this.steps=(mask&0x80808080)?2:1
   }
   draw(pixels,depth,base){
-    const {w,amount,first,last}=this
-    if(first>last)return
+    const {w,amount,ranges}=this
+    if(!ranges.length)return
     const tmp=this.tmp??=new Uint32Array(amount.length)
-    for(const step of [1,2]){
+    for(let step=1;step<=this.steps;step++){
       const offset=(step-1)*128,dy=step*w
-      for(let i=first;i<=last;i++){
+      for(let j=0;j<ranges.length;j+=2)for(let i=ranges[j],end=ranges[j+1];i<end;i++){
         if(amount[i]<=offset)continue
         const x=i%w,c=pixels[i]
         tmp[i]=tent(x>=step?pixels[i-step]:c,c,x+step<w?pixels[i+step]:c)
       }
-      for(let i=first;i<=last;i++){
+      for(let j=0;j<ranges.length;j+=2)for(let i=ranges[j],end=ranges[j+1];i<end;i++){
         const a=amount[i]-offset
         if(a<=0||depth[i]!==base[i])continue
         const up=i-dy,down=i+dy

@@ -113,7 +113,13 @@ export class GardenWind{
       for(let y=0;y<H;y++)for(let x=0,i=y*W;x<W;x++,i++){
         if(x===left&&right>left&&y>=top&&y<bottom){i+=right-left;x=right}
         const id=tag[i]
-        if(id<TREE)continue
+        if(id<TREE){
+          // TREE is the high bit of a tag. On a new wind tick, skip whole
+          // stretches of roofs and paving without crossing the scanline.
+          if(!shift&&x+7<W&&(tag[i+1]|tag[i+2]|tag[i+3]|tag[i+4]|
+              tag[i+5]|tag[i+6]|tag[i+7])<TREE){i+=7;x+=7}
+          continue
+        }
         const tree=art.crowns[id-TREE]
         if(tree.frame!==cache||tree.tick!==t){
           const wave=t*1.61-tree.delay,local=sin(t*2.41+tree.phase)

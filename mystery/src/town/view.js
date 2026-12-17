@@ -523,7 +523,7 @@ export class View{
         bakedZ[i]=depth;groundZ[i]=floor[i]?depth:-1e9
       }
     }
-    let measureBlur=!retained||this.outskirts.first<=this.outskirts.last
+    let measureBlur=!retained||this.outskirts.ranges.length>0
     if(retained)this.wind.retain(...retained,changing||relight)
     zb.set(bakedZ)
     for(const rect of fresh){
@@ -794,7 +794,10 @@ export class View{
     E.pendingShadows.length=0
     this.lamps.begin(this,s,light)
     const tick=E.STILL?0:Math.floor(time*E.WIND_FPS)/E.WIND_FPS
-    this.air.flow(tick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
+    // Keep both effects at 8 Hz, but refresh the water halfway between
+    // crown updates. Use game time so pausing also freezes the reflections.
+    const waterTick=E.STILL?0:Math.round(time*E.WIND_FPS)/E.WIND_FPS
+    this.air.flow(waterTick,sky,night,this.art,this.wet,this.dawn,E.STILL||!s.speed?light.alpha:0)
     const beat=this.wind.draw(tick,sky,this,night)
     this.indoor?.begin(this,E,tick)
     if(this.plane?.art?.neon&&!(this.cut===1&&this.cache.detail))lightBar(this,E,tick)
@@ -822,7 +825,7 @@ export class View{
     if(night)for(const o of riversideLamps){
       if(o.removed)continue
       const f=lampStrength(s,o,night)
-      if(f)lampReflection(this,o,tick,night*f*(o.power??1))
+      if(f)lampReflection(this,o,waterTick,night*f*(o.power??1))
     }
     if(s.festival&&night>.08){
       const flame=fadeBetween(.08,.26,night)

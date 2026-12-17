@@ -158,9 +158,9 @@ export class Weather{
           const crest=Math.cos(cross)+.66*Math.sin(x*3.16-3.7*t+Math.floor(d*3)*5.7)+.28*grain
           if(crest>1.68)paint(i,ripple,light*(crest>1.81?.68:.32))
           else if(crest< -1.08)paint(i,cloud,.24)
-          const eddy=Math.sin(d*17-x*4+t*5.5)
-          if(Math.abs(d)>3.95&&eddy>.55)paint(i,foam,.46*shine)
-          const trail=mod(x-t*1.9+Math.floor(d*2.7)*15.3,8.6)
+          if(Math.abs(d)>3.95&&Math.sin(d*17-x*4+t*5.5)>.55)paint(i,foam,.46*shine)
+          const wake=x-t*1.9+Math.floor(d*2.7)*15.3
+          const trail=wake-Math.floor(wake/8.6)*8.6
           if(trail<.51&&mod(d*2.7+.14*Math.sin(x*3-t*4),1)<.24)paint(i,ripple,light*(.58-trail*.68))
         }
       }else{
