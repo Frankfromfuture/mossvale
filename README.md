@@ -9,9 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.9.5** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.10.2** · [完整更新记录](CHANGELOG.md)
 
-点「我」改名字、性别和年龄，换发型、试衣服，转身看看背面。点「保存修改」，街上的主角和菜单头像就会一起换装。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
+点「我」改名字、性别和年龄。拖动肖像或点两侧箭头，可以转身看穿搭。「农庄资产」里能查到现钱、明早到账的货款、累计收入、田地、设施和四项生活技能。
+
+蓝靛服装店开在染坊一楼。点地图里的「蓝靛服装店」走到衣架前，也可以从「我」直接进店。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
 点钱包或按 B 打开背包。62 种物品各有一张插图，种袋上印着成熟的作物。点星号放进「常用」，也可以按名字搜索，按数量或货值排序。装车前选好件数，明早收到的铜币会显示在按钮上。
 
@@ -207,9 +209,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.9.5** · [Full changelog](CHANGELOG.md)
+Current version **0.10.2** · [Full changelog](CHANGELOG.md)
 
-Open 我 to edit your name, gender and age, try on clothes and turn around for a back view. Saving updates your character and menu portrait together. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
+Open 我 to edit your name, gender and age. Drag the portrait or tap the arrows to turn around. The farm ledger shows cash, pending payments, farm income, fields, facilities and four skills.
+
+Select 蓝靛服装店 on the map to walk to the clothes rail on the ground floor of the dye works, or open the shop from 我. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
 Click the purse or press B to open your backpack. Each of the 62 items has its own illustration. Seed packets show the crop they grow. Star your favourites, search by name or sort by quantity or shipment value. Choose how many to ship to see what you’ll earn the next morning.
 

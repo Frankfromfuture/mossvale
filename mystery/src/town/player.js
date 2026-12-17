@@ -1,11 +1,13 @@
 import {validName} from '../../shared/town-special.mjs'
-import {options,appearance} from './guest-look.js'
+import {options,appearance,colors} from './guest-look.js'
 import {look} from './wardrobe.js'
 import {mix} from './raster.js'
 
 // The original traveller remains an outfit, including the gold visor and red shirt.
-export const wardrobe={...options,coat:[...options.coat,'旅行装'],color:[...options.color,'朱红']}
-const defaults={cut:0,hair:1,skin:1,hat:1,specs:0,beard:0,mood:0,build:1,coat:11,color:12}
+export const dyes=[...colors,0xed4c29]
+export const footwear=[0xffefd3,0x303249,0xac542f,0x2a8b80,0xde4655,0xf6b735]
+export const wardrobe={...options,coat:[...options.coat,'旅行装'],color:[...options.color,'朱红'],shoes:['鞋履','米白布鞋','墨蓝布鞋','栗色皮鞋','松石球鞋','莓红皮鞋','金穗礼鞋']}
+const defaults={cut:0,hair:1,skin:1,hat:1,specs:0,beard:0,mood:0,build:1,coat:11,color:12,shoes:0}
 export function playerProfile(raw){
   const outfit={...defaults}
   for(const key in defaults){
@@ -21,7 +23,7 @@ export function traveller({name,age,gender,outfit:a}){
   const style=dress.style,color=red?0xed4c29:dress.color
   if(pack)style.coat=base.coat
   style.prop=pack?'pack':null
-  style.shoes=base.shoes
+  style.shoes=footwear[a.shoes]
   if(red){
     style.trim=base.trim
     style.fabric=base.fabric

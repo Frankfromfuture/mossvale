@@ -112,6 +112,16 @@ function restaurant(A,b,y){
 
 export function shopSign(A,b){
   if(b.id==='inn')return hotel(A,b)
+  if(b.id==='cloth'){
+    const x=b.x+b.w*.36,f=b.y+b.d/2
+    A.box(x,f+.68,4.57,.13,1.45,.13,iron)
+    A.line([x,f+.1,4.99],[x,f+1.17,4.57],brass,2)
+    A.box(x,f+1.34,4.15,.1,.1,.45,brass)
+    const stamp=plaque(A,x,f+1.34,3.51,29,27,0x265175,true)
+    const shirt=['  ###   ###  ',' ### ### ### ','#############','#############','## ####### ##','   #######   ','   #######   ','   #######   ','   #######   ']
+    shirt.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='#')stamp(i+8,j+9,j===7?0xe69542:cream,12)}))
+    return
+  }
   if(!b.menu)return
   const f=b.y+b.d/2,y=f+.83
   for(const side of [-1,1]){

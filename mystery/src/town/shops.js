@@ -1,3 +1,4 @@
+import {openBoutique} from './boutique-ui.js'
 import {television} from './television.js'
 import {capacity} from './farm.js'
 import {remember} from './company.js'
@@ -53,6 +54,8 @@ export class TownUI extends Panels{
       if(id==='loom'||id==='oven'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
       if(id==='home')a+=this.btn('布置小屋',()=>slow.decorate(),'strong')+this.btn('请朋友做客',()=>slow.choose('home'))+this.btn('煮杯茶',()=>slow.start('tea'))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera())+this.btn('翻回忆册',()=>slow.album())
+      if(id==='cloth')a+=this.btn(icon('shirt')+'逛服装店',()=>openBoutique(this),'strong')+
+        this.btn('歇一会儿',()=>{life.time(30);this.close();this.app.toast('歇到了 '+clock(s.minutes))})
       if(id==='wood')a+=this.btn('给小屋挑张桌子',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
       if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'))
@@ -154,6 +157,7 @@ export class TownUI extends Panels{
       }
       return
     }
+    if(id==='cloth'&&spot.i===1)return openBoutique(this)
     if(spot.i===3){this.app.exitRoom();return}
     if(spot.i===0||b.menu&&spot.i===1){this.service(b,spot);return}
     const game=games.find(g=>g.id===venues[id])

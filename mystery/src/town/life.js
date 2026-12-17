@@ -1,5 +1,6 @@
 import {kinship} from '../../shared/town-family.mjs'
 import {profile,specialId,townPerson,homes,residentHomes} from '../../shared/town-special.mjs'
+import {readCloset} from './boutique.js'
 import {playerProfile,traveller} from './player.js'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
@@ -160,6 +161,7 @@ export class Life {
     s.mapScale=landScale
     const start=room&&Number.isFinite(saved.x)&&Number.isFinite(saved.y)?room.world(saved):outside
     s.player=playerProfile(s.player)
+    s.closet=readCloset(s.player,s.closet)
     this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),...traveller(s.player),i:25}
     if(room&&roomAt(this.hero)===room&&Number.isInteger(saved.level)&&room.floors[saved.level]){
       this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z

@@ -4,7 +4,7 @@ import {menus} from './dining.js'
 import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
-import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
+import {byId,objects,houses,rooms,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
 import {remember,greeting} from './company.js'
@@ -174,8 +174,9 @@ export class Panels{
       const tabs=['建筑','街边','交通','聚会','北坡','集市','餐饮']
       const transport=b=>b.kind==='stop'||b.kind==='ferry'
       const north=o=>o.kind!=='soil'||o.i%halfBeds===5
+      const boutique=rooms[byId.cloth.i].fixtures[1]
       const list=[
-        ()=>houses,()=>objects.filter(b=>!transport(b)),()=>objects.filter(transport),
+        ()=>byId.cloth.removed?houses:[...houses,boutique],()=>objects.filter(b=>!transport(b)),()=>objects.filter(transport),
         ()=>[parkGate,windPark,...gatherings,koi],
         ()=>[...sites.filter(north),games[7],...houses.filter(o=>o.y< -57)],
         ()=>[...market,byId.fairhall],
@@ -189,10 +190,10 @@ export class Panels{
       if(!this.atlas||this.atlasCount!==this.app.art().additions.size){this.atlas=new Atlas(this.app.art());this.atlasCount=this.app.art().additions.size}
       const stops=sorted.map(o=>{
         const name=o.kind==='soil'?(o.i<halfBeds?'屋后田':'山脚田'):o.name
-        const sub=o.menu?o.sign+' · '+(o.id==='bluehour'?'钟楼广场':district(o)):tab===6?district(o):o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
+        const sub=o===boutique?'蓝靛染坊 · 一楼':o.menu?o.sign+' · '+(o.id==='bluehour'?'钟楼广场':district(o)):tab===6?district(o):o.type==='junction'?o.street:tab===5?(o.market?'农庄东侧 · 风谷集':'风谷集 · 节庆与共建'):
           tab===4?districtName(o):tab===3?this.outingLabel(o):
           tab===0?(o.id==='inn'?'HOTEL · 屋顶收衣':district(o)):nearest(o)+'附近'
-        const picture=o.type==='game'?gameArt[o.i]:placeArt(o)
+        const picture=o===boutique?'shirt':o.type==='game'?gameArt[o.i]:placeArt(o)
         return this.row(name,sub,Math.round(dist(o.door||o,this.life.hero))+' m',()=>this.app.go(o),icon(picture))
       }).join('')
       return {title:'青苔镇地图',badge:'map',kind:'cartography',big:true,

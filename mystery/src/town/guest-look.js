@@ -11,7 +11,7 @@ const coats=['hood','scarf','belt','long','skirt','bib','vest','sash','strap','s
 const moods=[['round',1,'smile','blush'],['happy',0,'laugh'],['steady',0,'calm'],['narrow',-1,'smile'],['round',-1,'grin','freckles'],['steady',-1,'calm']]
 const tones=[0xffdab6,0xf2bb89,0xe1a66f,0xc98452,0xa76848,0x804836]
 const hair=[0x2d2331,0x4c302a,0x814532,0xab6432,0xe7ba66,0xb7a698,0xeee4d5,0x4a4466]
-const colors=[0x337674,0xdb9750,0x5164a3,0xb84540,0x9273b0,0x49834c,0xcb6c8e,0x33415b,0x975336,0x609dc6,0xf4d8a9,0x5d465a]
+export const colors=[0x337674,0xdb9750,0x5164a3,0xb84540,0x9273b0,0x49834c,0xcb6c8e,0x33415b,0x975336,0x609dc6,0xf4d8a9,0x5d465a]
 export const options={
   cut:['发型','短发','齐耳','侧分','卷发','发髻','马尾','麻花辫','花饰','高发际','披肩长发'],
   hair:['发色','墨黑','深棕','栗色','赤茶','蜂蜜','花白','银白','紫黑'],

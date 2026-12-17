@@ -853,6 +853,29 @@ export function farmFurniture(art,floor){
   art.id=0
 }
 
+// The freestanding rail occupies the former fabric rack's existing pick area.
+function clothesRail(m,p){
+  m.box(0,0,.04,4.18,1.62,.18,p.wood)
+  for(const sign of [-1,1]){
+    m.box(sign*1.94,0,.22,.14,.15,2.03,p.trim)
+    m.round(sign*1.94,0,2.24,.13,.16,brass)
+    m.box(sign*1.94,0,.24,.23,1.43,.11,brass)
+  }
+  m.box(0,0,2.14,4.08,.11,.1,brass)
+  for(const [i,c] of [0xd04c3f,0x377867,0xe4a548,0x456299,0xb66889].entries()){
+    const x=(i-2)*.76,h=i%2?.7:.48
+    m.line(x,0,2.18,x,0,1.97,brass)
+    for(const dir of [-1,1]){
+      m.line(x,0,1.98,x,.47*dir,1.76,cream)
+      m.box(x,.52*dir,1.34,.41,.29,.45,c)
+      m.box(x,.52*dir,1.31,.42,.3,.1,cream)
+    }
+    m.box(x,0,h,.48,.94,1.86-h,c)
+    m.box(x,0,h+.07,.5,.95,.065,tint(c,.68))
+    m.box(x,0,1.79,.5,.39,.09,cream)
+  }
+}
+
 export function furnish(a,room,level,beddingColor){
   if(room.floors[level].farm)return farmFurniture(a,room.floors[level])
   if(room.floors[level].suites)return guestWing(a,room.floors[level])
@@ -882,7 +905,8 @@ export function furnish(a,room,level,beddingColor){
     }
   }
   a.id=302
-  if(room.house.id==='clinic')examBed(fitted(a,side))
+  if(!level&&room.house.id==='cloth')clothesRail(fitted(a,side),p)
+  else if(room.house.id==='clinic')examBed(fitted(a,side))
   else if(room.house.id==='bluehour')velvetBooth(fitted(a,side))
   else{
     const unit=fitted(a,side)
