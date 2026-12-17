@@ -169,6 +169,7 @@ export class View{
   height(p){return p.rise||Math.max(0,ground(p.x,p.y))}
   visible(p){
     const r=roomAt(p)
+    if(this.deckAccess&&r?.terrace===this.deckAccess)return p.level===this.deckAccess.level
     return r?r===this.room&&p.level===this.level:!p.inside
   }
   prepare(room,level=0){
@@ -207,7 +208,8 @@ export class View{
       }
     }
     if(this.follow)this.lookingAtRoof=false
-    const outside=this.lookingAtRoof||this.game
+    this.deckAccess=this.game?null:life.terrace
+    const outside=this.lookingAtRoof||this.game||this.deckAccess
     const p=life.hero,near=outside?null:life.threshold
     this.room=outside?null:life.room
     if(!near&&(!this.cache||p.walking))
@@ -218,6 +220,7 @@ export class View{
     }
     const rate=E.STILL||!dt?1:dt
     this.cut=clamp(this.cut+(near?1:-1)*rate*5.25,0,1)
+    if(this.deckAccess)this.cut=0
     if(!this.cut)this.openRoom=null
     this.level=near?p.level:0
     this.plane=this.openRoom?.floors[this.level]
@@ -236,8 +239,8 @@ export class View{
       return
     }
     if(this.follow){
-      const b=this.openRoom?.house
-      const focus=near?life.indoorPace:0
+      const b=this.deckAccess?life.room.house:this.openRoom?.house
+      const focus=this.deckAccess?1:near?life.indoorPace:0
       this.closeup+=(focus-this.closeup)*Math.min(1,rate*7)
       if(Math.abs(this.closeup-focus)<.002)this.closeup=focus
       const t=this.closeup,lift=p.rise*Z/(2*Y)
@@ -728,7 +731,8 @@ export class View{
       const d=Math.hypot(E.lerp(x,foot.sx,t)-sx,E.lerp(y,foot.sy,t)-sy)
       if(d<best&&d<Math.max((touch?8:5)*DENSITY,sz*4.8)){best=d;near=p}
     }
-    if(this.roofAt?.(sx,sy))return games[2]
+    const roofTarget=this.roofAt?.(sx,sy)
+    if(roofTarget)return roofTarget
     if(near)return near
     // Moving props have real screen-space hit areas. A wall or tree in
     // front of a moored boat must not become a shortcut through the wall.

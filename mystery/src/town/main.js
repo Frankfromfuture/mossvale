@@ -195,13 +195,16 @@ function address(){
   $('room-lamp').hidden=id!=='farmstead'&&id!=='home'
   const count=room?.floors.length||0
   $('storey').hidden=count<2
-  $('storey').textContent=(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
-  $('upstairs').hidden=storey+1>=count
+  $('storey').textContent=life.terrace?'晾衣阳台':(storey+1)+' 层'+(room?.kitchen?.level===storey?' · 住家':storey>0&&guestHouses.includes(room?.house.id)?' · 客房':'')
+  const toTerrace=room?.terrace&&storey+1===count
+  $('upstairs').textContent=toTerrace?'上阳台':'上楼'
+  $('upstairs').hidden=storey+1>=count&&!toTerrace
   $('downstairs').hidden=!storey
   save()
 }
 function stairs(dir){
-  const step=room?.floors[storey].fixtures.find(o=>o.steps===dir)
+  const floor=life.terrace||room?.floors[storey]
+  const step=floor?.fixtures.find(o=>o.steps===dir)
   if(step&&!life.hero.flight)go(step)
 }
 function exitRoom(){
@@ -223,6 +226,7 @@ function go(b,direct=false,invitation){
   requestOnArrival=null
   // A street tap joins the activity in place. The directory still gives
   // walking directions, including a route from inside another building.
+  if(b.roof==='inn'&&room?.terrace&&!life.terrace)b=room.floors.at(-1).fixtures.find(o=>o.steps===1)
   if(b.type==='game'&&(b.roof||direct&&!room&&!life.hero.flight))return play(b,direct)
   if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
@@ -282,6 +286,12 @@ let streetZoom=1
 function leaveGame(here=false){
   if(!mini)return
   const g=mini.game
+  if(g.roof&&life.terrace){
+    const {x,y,yaw}=mini.worker,k=mini.rule.surface.scale
+    const pos=floorPoint({x:g.x+x*k,y:g.y+y*k},life.hero.level)
+    Object.assign(life.hero,pos,{yaw})
+    life.locate()
+  }
   release();mini=null
   if(here&&!room&&!life.hero.flight){
     // A street gesture continues from the venue's walkable access point.
@@ -318,7 +328,13 @@ function play(g,direct=false){
   }
   const resume=g.roof&&!mini&&view.laundry instanceof Arcade&&!view.laundry.over
   mini=resume?view.laundry:new Arcade(g,life,beep)
-  if(g.roof)view.laundry=mini
+  if(g.roof){
+    view.laundry=mini
+    if(life.terrace){
+      const {x,y,yaw}=life.hero,k=mini.rule.surface.scale
+      Object.assign(mini.worker,{x:(x-g.x)/k,y:(y-g.y)/k,yaw})
+    }
+  }
   if(direct&&g.fixture){mini.down();mini.up()}
   view.mapZoom=g.roof?view.roofZoom:2;syncZoom()
   $('indoors').hidden=true;$('activity').hidden=false
@@ -520,7 +536,7 @@ window.addEventListener('keydown',e=>{
   if(action){e.preventDefault();acts[action]()}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
-    const entries=room?[...room.floors[storey].fixtures,...life.townsfolk.filter(p=>view.visible(p))]:[...life.townsfolk.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
+    const entries=room?[...(life.terrace||room.floors[storey]).fixtures,...life.townsfolk.filter(p=>view.visible(p))]:[...life.townsfolk.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
     const score=a=>dist(a.door||a,life.hero)
     const a=entries.filter(a=>!a.removed).sort((a,b)=>score(a)-score(b))[0]
     if(score(a)<4.1)go(a);else toast('再走近一些，或直接点击想去的地方。')

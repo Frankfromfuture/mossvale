@@ -10,13 +10,14 @@ import {furnish} from './furniture.js'
 function staircase(a,room,level){
   const {scheme,hand}=room.floors[level].decor
   const clinic=room.house.id==='clinic',post=clinic?scheme.trim:timber
-  const paired=level>0&&level<room.floors.length-1
+  const paired=level>0&&(level<room.floors.length-1||room.terrace)
   for(const spot of room.floors[level].fixtures){
     if(!spot.steps)continue
     a.id=301+spot.i
     const x=room.local(spot).x,w=(paired||room.floors[level].farm&&room.floors.length>2)?.97:1.97,up=spot.steps>0
     const rail=x+hand*w*.48
-    const rise=up?room.pitch/room.house.scale:0
+    const height=spot.landing.level===room.terrace?.level?room.terrace.z-level*room.pitch:room.pitch
+    const rise=up?height/room.house.scale:0
     a.box(x,0,.04,w+.14,4.36,.08,deep)
     for(let j=0;j<10;j++){
       const y=1.925-.428*j,h=rise*(j+1)/10

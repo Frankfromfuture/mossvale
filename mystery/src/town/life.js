@@ -41,16 +41,19 @@ export function pathTo(a,b,level=b.level||0,publicOnly=false){
   const origin=roomAt(here),dest=roomAt(b.door||b)
   const climb=(room,dir)=>{
     const up=dir>0,low=up?at:at-1
-    const start=floorPoint(room.landings[up?0:1],at),end=floorPoint(room.landings[up?1:0],at+dir)
+    const terrace=low+1===room.terrace?.level?room.terrace:null
+    const upper=terrace?.entry??room.landings[1],lower=room.landings[0]
+    const start=floorPoint(up?lower:upper,at),end=floorPoint(up?upper:lower,at+dir)
+    const bottom=low*room.pitch,top=terrace?.z??(low+1)*room.pitch
     path.push(...floorPath(here,start,at,publicOnly))
     const flight={to:at+dir,start,from:at}
     for(let i=0;i<=10;i++){
       const f=up?i/10:1-i/10
       const x=room.flightX(low)
-      path.push({...room.world({x,y:2.14-f*4.28}),flight,rise:(low+f)*room.pitch,level:low})
+      path.push({...room.world({x,y:2.14-f*4.28}),flight,rise:bottom+f*(top-bottom),level:low})
     }
     at+=dir;here=end
-    path.push({...end,flight,level:at,rise:at*room.pitch,end:true})
+    path.push({...end,flight,level:at,rise:up?top:bottom,end:true})
   }
   if(origin)while(at>(origin===dest?level:0))climb(origin,-1)
   if(dest)while(at<level)climb(dest,1)
@@ -118,8 +121,9 @@ export class Life {
     this.r=random(309+day(s))
     s.postAt??=s.minutes+35
     const saved=s.interior,room=rooms.find(r=>!r.house.removed&&r.house.id===saved?.id)
-    // The old fifth floor has the same corridors as the new top floor.
-    if(saved?.id==='inn'&&saved.level>=room.floors.length)saved.level=room.floors.length-1
+    // Older saves with a fifth guest floor still belong in a room.
+    if(room?.terrace&&saved.level>=room.floors.length)
+      saved.level=saved.terrace?room.terrace.level:room.floors.length-1
     let outside=s.hero
     if(data?.hero&&!(data.townPlan>=2))outside=resurvey(data.mapScale?s.hero:districtPoint(s.hero.x,s.hero.y))
     if(data?.hero&&!(data.townPlan>=3)){
@@ -164,8 +168,9 @@ export class Life {
     s.player=playerProfile(s.player)
     s.closet=readCloset(s.player,s.closet)
     this.hero={...blank(),...(canStand(start,saved?.level)?{x:start.x,y:start.y}:floorPoint(start,saved?.level)),...traveller(s.player),i:25}
-    if(room&&roomAt(this.hero)===room&&Number.isInteger(saved.level)&&room.floors[saved.level]){
-      this.hero.level=saved.level;this.hero.rise=room.floors[saved.level].z
+    const floor=room&&(room.floors[saved.level]??(saved.terrace&&room.terrace))
+    if(floor&&roomAt(this.hero)===room&&Number.isInteger(saved.level)){
+      this.hero.level=saved.level;this.hero.rise=floor.z
     }
     this.locate()
     // A legacy personal character keeps its id and position after the original
@@ -477,6 +482,7 @@ export class Life {
     pathTo(this.hero,goal,dest.landing?.level??dest.level??0)
     if((dest.type==='person'||dest.type==='visitor')&&roomAt(this.hero.path.at(-1)||this.hero)!==roomAt(dest))pathTo(this.hero,dest)
   }
+  get terrace(){return this.room?.terrace?.level===this.hero.level?this.room.terrace:null}
   locate(){
     const {hero,s}=this
     if(s.playing){
@@ -492,8 +498,11 @@ export class Life {
     const t=door?clamp((door.d/2+.67-this.threshold.local(hero).y*door.scale)/1.67,0,1):0
     this.indoorPace=t*t*(3-2*t)
     s.hero={x:hero.x,y:hero.y}
-    if(this.room)s.interior={id:this.room.house.id,level:hero.flight?.from??hero.level,...this.room.local(hero.flight?.start||hero)}
-    else if(s.interior)delete s.interior
+    if(this.room){
+      const level=hero.flight?.from??hero.level
+      s.interior={id:this.room.house.id,level,...this.room.local(hero.flight?.start||hero)}
+      if(level===this.room.terrace?.level)s.interior.terrace=true
+    }else if(s.interior)delete s.interior
   }
   manual(dx,dy,dt){
     const speed=6.6-3.45*this.indoorPace,p=this.hero,k=dt*speed/Math.max(.01,Math.hypot(dx,dy))

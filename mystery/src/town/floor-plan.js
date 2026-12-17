@@ -1,5 +1,5 @@
 import {relative,localAt} from './placement.js'
-import {suitePlan} from './hotel.js'
+import {suitePlan,terracePlan} from './hotel.js'
 import {residentHomes} from '../../shared/town-special.mjs'
 import {furnishing} from './interiors.js'
 
@@ -63,6 +63,7 @@ export function floorPlan(b){
   }
   const seats=stopSlots.map(([x,y])=>world({x,y})).filter(p=>passable(p.x,p.y)).slice(0,8)
   const landings=[2.54,-2.54].map(y=>world({x:3.36*hand,y}))
+  const terrace=b.id==='inn'?terracePlan(b,count,world,landings[0]):null
   const flightX=low=>hand*(count>2?(low%2?5.66:4.66):5.18)
   const floors=Array.from({length:count},(_,level)=>{
     const z=level*pitch,decor=level?furnishing(b,level):plan
@@ -75,11 +76,11 @@ export function floorPlan(b){
     const props=fixtures.map((o,i)=>({...o,i,type:'furniture',...world(o),id:b.id+'-'+level+'-'+i,level,
       z:z+o.z*scale,w:o.w*scale,d:o.d*scale,door:i===3?b.door:world(o.door),house:b}))
     const stair=(i,dir)=>{
-      const up=dir>0
+      const up=dir>0,toRoof=up&&level+1===terrace?.level
       props[i]={...props[2],i,id:b.id+'-'+level+'-stair'+dir,kind:'stairs',
         ...world({x:flightX(up?level:level-1),y:up?.65:-.88}),
-        z:z+(up?1.74:.52)*scale,steps:dir,name:up?'上楼':'下楼',
-        door:landings[up?0:1],landing:{...landings[up?1:0],level:level+dir}}
+        z:z+(up?1.74:.52)*scale,steps:dir,name:toRoof?'上阳台':up?'上楼':'下楼',
+        door:landings[up?0:1],landing:toRoof?terrace.entry:{...landings[up?1:0],level:level+dir}}
     }
     if(level){
       props[0].name='书桌';props[0].kind='paper'
@@ -96,7 +97,9 @@ export function floorPlan(b){
       add('table','家用餐桌',kitchen.table,kitchen.chairs[0])
     }
     const suites=b.id==='inn'&&level?suitePlan(b,level,z,world,props):null
+    // Append the final flight without changing any existing bed or stair ID.
+    if(terrace&&level===count-1)stair(props.length,1)
     return {level,z,fixtures:props,decor,suites}
   })
-  return {house:b,fixtures:floors[0].fixtures,floors,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
+  return {house:b,fixtures:floors[0].fixtures,floors,terrace,pitch,landings,flightX,corners,niches,kitchen,story,passable,entry,world,local,seats}
 }

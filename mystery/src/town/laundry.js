@@ -16,7 +16,8 @@ const colours=[0xffefcb,0x76bbbe,0xfef6e5,0xf49d56,0x535887,0xfbf7ed,
   0xe36a56,0x376895,0xffe5a2,0xfef7ed,0x58a590,0xfffbee,0xb0647d,
   0xfaf8ed,0xf8c64e,0x518cbe,0xffddc4,0x597981,0xe87850]
 const idle='把衣物拖进藤篮 · 按空格收下一件'
-const {basket}=roof
+const {basket,stairs:[stairX,stairY]}=roof
+const aisleX=stairX-1.94,aisleY=stairY+2.45
 const available=c=>['line','air','floor'].includes(c.state)
 const dist=([x,y],[u,v])=>Math.hypot(x-u-y+v,(x-u+y-v)*.5)
 const overBasket=p=>p&&dist(p.at(basket[2]),basket)<2.6
@@ -44,10 +45,9 @@ function walkToCloth(s,dt){
   const held=c.state==='drag'
   const [x,y]=!held?[c.x,c.y]:j.auto?[basket[0]-2.88,basket[1]-1.29]:s.grip.at(2.65)
   let tx=clamp(x+.42,-8.3,9.32),ty=clamp(y+1.04,-3.32,5.02)
-  if(tx< -6&&ty< -1.45)ty=-1.45
   // Round the stairwell when crossing between the first and second ropes.
-  if(w.x< -6&&ty< -1.45)ty=-1.45
-  if(w.y< -1.45&&tx< -6)tx=-6
+  if(tx>aisleX||w.x>aisleX)ty=Math.max(ty,aisleY)
+  if(w.y<aisleY)tx=Math.min(tx,aisleX)
   const dx=tx-w.x,dy=ty-w.y,d=Math.hypot(dx,dy)
   const f=d?Math.min(1,dt*(held?13-c.value*.57:13.4)/d):1
   w.x+=dx*f;w.y+=dy*f
@@ -83,7 +83,7 @@ function release(s){
   // Land on the clear central walkway, never inside a planter, the
   // stairwell or the basket wall after an interrupted touch.
   c.x=clamp(c.x,-7.7,7.15);c.y=clamp(c.y,-4.4,3.9)
-  if(c.x< -6.32&&c.y< -1.7)c.y=-1.45
+  if(c.x>aisleX)c.y=Math.max(c.y,aisleY)
 }
 function updateItem(s,c,dt){
   const t=s.t

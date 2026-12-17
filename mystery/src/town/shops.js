@@ -121,7 +121,7 @@ export class TownUI extends Panels{
           actions((guest?this.btn('查看来客资料',()=>this.profile(guest)):'')+
             this.btn('查看入住簿',()=>this.hotelRegister())+
             this.btn('回到前台',()=>this.app.go(room.fixtures[0]))+
-            (spot.level===room.floors.length-1?this.btn('上屋顶',()=>this.challenge(games.find(g=>g.roof==='inn'))):''))}
+            (spot.level===room.floors.length-1?this.btn('上阳台',()=>this.app.go(room.floors[spot.level].fixtures.find(o=>o.steps===1))):''))}
       })
       return
     }

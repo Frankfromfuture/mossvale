@@ -1,6 +1,6 @@
 import {registerStreet,registerRooms,blocks,floorChanged,descriptor,localAt,sceneryPiece} from './placement.js'
 import {guestFloors} from '../../shared/town-visitors.mjs'
-import {suiteSpace} from './hotel.js'
+import {suiteSpace,terraceSize} from './hotel.js'
 import {pipe,rampRise} from './venues.js'
 import {crossings,bridges,bank,bridgeHeight,northBank,southBank,riversideWalk} from './river.js'
 export {bridges,bank,bridgeHeight,stream} from './river.js'
@@ -41,7 +41,7 @@ export function districtPoint(x,y){
 }
 // The inn and its flat roof share one footprint. Keep the existing floor
 // scale and front step while extending the two side walls to the parapet.
-export const terraceSize={width:21,depth:12.6}
+export {terraceSize}
 // Public entrances always face the quay (+Y). The id also binds interior, services and jobs.
 export const houses=[
  ['home','河畔小屋',4,23,5.4,4.2,3.1,0xf6dbab,0xad5032,'窗台还留着上一任房客种的迷迭香。'],
@@ -675,10 +675,13 @@ export const {canWalk,closest,route,refresh:refreshGrid}=walkingGrid(128,2,(x,y)
 // Upper hotel floors use a finer indoor grid, independent of the lobby.
 const inn=rooms[byId.inn.i]
 const corridor=walkingGrid(7,5,suiteSpace)
+inn.terrace.grid=walkingGrid(10,5,inn.terrace.clear)
 export const hotelDeck=(point,level)=>level>0&&inside(inn.house,point.x,point.y)
 function floorGrid(p,level){
   if(!level)return
-  const room=roomAt(p),grid=room?.floors[level]?.grid??(room===inn?corridor:null)
+  const room=roomAt(p)
+  if(room===inn&&level===inn.terrace.level)return {room,grid:inn.terrace.grid}
+  const grid=room?.floors[level]?.grid??(room===inn?corridor:null)
   if(grid)return {room,grid}
 }
 export function canStand(point,level){

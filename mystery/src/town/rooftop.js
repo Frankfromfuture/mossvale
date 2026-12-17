@@ -3,21 +3,18 @@
 import {Art,X,Y,Z,tint,mix,deep,timber,iron,brass} from './raster.js'
 import {clamp,hash,noise,byId,terraceSize} from './world.js'
 import {lerp} from './court.js'
+import {terraceLayout} from './hotel.js'
 
 const inn=byId.inn
 export const roof={
   ...terraceSize,scale:inn.d/terraceSize.depth,z:inn.h+.38,
-  lines:[
-    {left:-6.8,right:9.1,y:-3.68,z:4.38},
-    {left:-9.2,right:9.1,y:-.1,z:4.04},
-    {left:-9.2,right:6.7,y:3.52,z:3.82}
-  ],
-  basket:[8.56,4.48,1.34]
+  ...terraceLayout
 }
+const STAIRS=1001,BASKET=1002
 const linen=0xfff5d9,plaster=0xe9c998,jade=0x377774,blue=0x365572,brick=0xb35737
 const half=roof.width/2,side=roof.depth/2
 function stairwell(a){
-  const x=-8.56,y=-3.76
+  const [x,y]=roof.stairs
   a.box(x,y,0,3.08,3.23,3.78,plaster)
   a.box(x,y+1.69,0,2.04,.18,3.25,timber)
   a.box(x,y+1.82,.02,1.72,.1,2.99,jade)
@@ -70,10 +67,10 @@ function buildRoof(){
     for(let i=0;i<15;i++)a.box(-half+(i+.5)*1.4,d*(side-.26),.44,1.36,.52,.14,0xffdea7)
     for(let i=0;i<9;i++)a.box(d*(half-.26),-side+(i+.5)*1.4,.44,.52,1.36,.14,0xffdea7)
   }
+  a.id=STAIRS
   stairwell(a)
-  planter(a,-9.28,5.02,.76,true);planter(a,-7.93,5.23,.44)
-  planter(a,-1.1,5.32,.51,true);planter(a,5.92,-5.13,.58)
-  planter(a,9.38,-5.16,.69,true);planter(a,9.54,1.66,.46)
+  a.id=0
+  for(const pot of roof.pots)planter(a,...pot)
   for(const {left,right,y,z} of roof.lines){
     for(const x of [left,right]){
       a.box(x,y,0,.56,.58,.35,0x915e41)
@@ -85,10 +82,12 @@ function buildRoof(){
     for(let j=0;j<24;j++)a.line(at(j/24),at((j+1)/24),deep,2,true)
   }
   const [x,y,z]=roof.basket
+  a.id=BASKET
   a.round(x,y,.01,1.01,z-.02,0xb67237,16,1.31)
   for(let j=1;j<7;j++)a.round(x,y,j*.18,1.05+.04*j,.078,j%2?0xf3b751:0xde8c38,16)
   a.round(x,y,z,1.37,.14,0xffc55b,16)
   a.round(x,y,z+.15,1.16,.01,0x61372b,16)
+  a.id=0
   a.finish()
   for(let i=0;i<a.color.length;i++){
     if(a.z[i]<-90)continue
@@ -96,7 +95,7 @@ function buildRoof(){
     const grain=(hash(i%a.w,i/a.w|0)-.5)*.082
     a.color[i]=tint(a.color[i],(edge>.4?.78:1)+grain)
   }
-  a.base=a.color.slice();a.depth=a.z.slice()
+  a.base=a.color.slice();a.depth=a.z.slice();a.baseTags=a.tag.slice()
   return a
 }
 
@@ -161,7 +160,7 @@ function cloth(a,c,s,t){
   a.id=0
 }
 function decorate(a,s,t){
-  a.z.set(a.depth);a.color.set(a.base);a.tag.fill(0)
+  a.z.set(a.depth);a.color.set(a.base);a.tag.set(a.baseTags)
   const [x,y,z]=roof.basket
   if(s.drag){
     const px=s.overBasket?1.76:1.49
@@ -247,8 +246,16 @@ export function drawRoof(s,court){
   view.roofAt=(x,y)=>{
     const u=Math.floor(x),v=Math.floor(y)
     if(u<x0||u>=x1||v<y0||v>=y1||interior?.[v*W+u])return false
-    const z=a.z[row(v)+column(u)]
-    return z> -90&&Math.abs(zb[v*W+u]-depth(v)-z*rise)<.001
+    const i=row(v)+column(u),z=a.z[i]
+    if(z<=-90||Math.abs(zb[v*W+u]-depth(v)-z*rise)>=.001)return false
+    // From the street the whole roof starts laundry. Upstairs, the tiles
+    // are walkable and the stairwell is the way back to the guest floor.
+    const deck=view.deckAccess
+    if(!deck)return court.g
+    if(a.tag[i]===STAIRS)return deck.fixtures[0]
+    if(a.tag[i])return court.g
+    const point=view.unproject(x,y+roof.z*court.k*e.COS*e.S)
+    return {...point,level:deck.level}
   }
   if(s.reward)feedback(s,e,origin,k)
 }

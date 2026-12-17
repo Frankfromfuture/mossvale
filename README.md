@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.11.3** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.12.1** · [完整更新记录](CHANGELOG.md)
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
 
@@ -57,7 +57,7 @@
 
 32 位来客轮流进镇，每天四人从滨河大道的东口和西口陆续抵达，住 1 至 3 晚。其中 25 人住山雀旅店，另外 7 人分别住在松烟山舍、雪线书屋、山色版画社、听风小屋、白帆铺、潮汐照相馆和赤陶窑，每人独住一间。
 
-山雀旅店共四层。街角挂着墨绿金边的 HOTEL 竖牌，牌顶与晒台边缘齐平。前台和等候区在一楼，二至四楼每层四间客房，共 12 间。点登记台的「查看入住簿」，可以看到住客和空房。点房号，角色会沿木梯走到那间房。
+山雀旅店共四层。街角挂着墨绿金边的 HOTEL 竖牌，牌顶与晒台边缘齐平。前台和等候区在一楼，二至四楼每层四间客房，共 12 间。点登记台的「查看入住簿」，可以看到住客和空房。点房号，角色会沿木梯走到那间房。四楼再往上就是晾衣阳台。点「上阳台」或木梯，到了楼顶可以点地砖走动，点衣物收衣。点楼梯间或「下楼」回到四楼。
 
 名册只列还在镇上的来客，点头像可以看到消费能力、停留时间、喜好、性别和年龄。星级越高，旅行预算越多。在线聊天时，他们会说起沿途见闻、天气和对小镇的感受。
 
@@ -213,7 +213,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.11.3** · [Full changelog](CHANGELOG.md)
+Current version **0.12.1** · [Full changelog](CHANGELOG.md)
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
 
@@ -261,7 +261,7 @@ The 24 residents live in 20 separate households. Choose 编辑人物 → 日常 
 
 Four of the 32 visitors arrive each day through the east and west gates. Each visitor stays in a private room for one to three nights. Twenty-five stay at the hotel and seven stay at the mountain lodge and six other guest houses.
 
-The green and gold HOTEL sign reaches the edge of the rooftop terrace. The hotel has a ground-floor lobby and 12 rooms spread evenly across the three floors above it. Open the guest register at reception to see who is staying in each room. Select a room number to walk upstairs to it.
+The green and gold HOTEL sign reaches the edge of the rooftop terrace. The hotel has a ground-floor lobby and 12 rooms spread evenly across the three floors above it. Open the guest register at reception to see who is staying in each room. Select a room number to walk upstairs to it. The stairs on the fourth floor lead to the rooftop terrace. Tap the tiles to walk around, tap the laundry to collect it, or tap the stairwell to go back down.
 
 The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
 
