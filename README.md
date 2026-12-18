@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.17.1** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.17.2** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。拖动肖像或点两侧箭头，可以转身看穿搭。
+主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。在「我」和试衣间里，拖动全身像或点两侧箭头，可以从八个方向看穿搭。转到背面，能看到旅行包的翻盖、搭扣和外袋。
 
 红顶农舍是农场的标记。点体力条旁的「农庄」翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
 
@@ -225,11 +225,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.17.1** · [Full changelog](CHANGELOG.md)
+Current version **0.17.2** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Drag the portrait or tap the arrows to turn around.
+Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. In your profile or the fitting room, drag the full-length portrait or tap the arrows to see your outfit from eight angles. Turn around to see the flap, clasp and outer pocket on your travel pack.
 
 Look for the red-roofed barn. Tap 农庄 by the energy bar for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
 

@@ -26,20 +26,61 @@ function triangle(a,i,b,j,c,k,paint){
   }
 }
 
+// The close-up traveller needs a continuous sleeve, not a series of lit
+// beads. For a ray through one pixel the squared half-depth of a sphere
+// along the limb is A + 2Bt - Ct². Pick the point on the sweep with the
+// greatest depth, including both rounded ends. All lengths here are pixels.
+export function taperedStroke(from,to,r,end,paint,fullness=0){
+  const a=project(...from),b=project(...to)
+  const u=b.sx-a.sx,v=b.sy-a.sy,z=(b.d-a.d)*S
+  const start=Math.max(.64,r*S),finish=Math.max(.64,end*S)
+  const mid=(start+finish)*.5+fullness*S
+  const r2=start*start,e2=finish*finish
+  const bulge=4*mid*mid-2*(r2+e2),slope=(e2-r2+bulge)*.5
+  const C=u*u+v*v+bulge
+  const pad=Math.max(start,finish)+fullness*S
+  const x0=Math.max(0,Math.ceil(Math.min(a.sx,b.sx)-pad-.5)),x1=Math.min(W-1,Math.floor(Math.max(a.sx,b.sx)+pad-.5))
+  const y0=Math.max(0,Math.ceil(Math.min(a.sy,b.sy)-pad-.5)),y1=Math.min(H-1,Math.floor(Math.max(a.sy,b.sy)+pad-.5))
+  const ramp=rampOf(paint)
+  for(let y=y0;y<=y1;y++)for(let x=x0,id=y*W+x0;x<=x1;x++,id++){
+    const dx=x+.5-a.sx,dy=y+.5-a.sy
+    const A=r2-dx*dx-dy*dy,B=dx*u+dy*v+slope
+    let t
+    if(C>.00001){
+      const disc=B*B+A*C
+      if(disc<0)continue
+      t=Math.max(0,Math.min(1,(B+z*Math.sqrt(disc/(C+z*z)))/C))
+    }else{
+      // End-on, one projected end contains the other.
+      const last=A+2*B-C
+      t=last>=0&&(A<0||z+Math.sqrt(last)>Math.sqrt(A))?1:0
+    }
+    const d2=A+t*(2*B-C*t)
+    if(d2<0)continue
+    const nz=Math.sqrt(d2),depth=a.d+(t*z+nz)/S
+    if(depth<=zb[id])continue
+    const light=(-.55*(dx-u*t)-.6*(dy-v*t)+.58*nz)/Math.sqrt(r2+t*(2*slope-bulge*t))
+    markEdge(id);zb[id]=depth
+    pix[id]=ramp[light<.08?1:light<.4?2:light<.79?3:4]
+  }
+}
+
 // Each section gives height, forward and lateral radii, material and optional
 // forward/side offset. A material can leave an arc open, e.g. at the face.
 export function tailor(x,y,z,k,height,fx,fy,lying=false,tilt=null){
   const o=project(x,y,z),u=(fx-fy)*Math.SQRT1_2,v=(fx+fy)*Math.SQRT1_2
   const stride=k<1.1?2:1
-  return function shape(f,s,h,sections){
+  return function shape(f,s,h,sections,boxy=0,pitch=0){
     let a=ring,b=next
     for(let j=0;j<sections.length;j++){
       const row=sections[j],rf=row[1],rs=row[2],paint=row[3]
       const roll=(row[6]||0)*k,cz=(h+row[0])*height*k,cf=f+(row[4]||0),cs=s+(row[5]||0)
       for(let n=0;n<=count;n+=stride){
-        const front=cf+rf*angles[n][0],L=cs+rs*angles[n][1]
-        const F=tilt?front*tilt.c+(cz/k-tilt.pivot)*tilt.s:lying?1.45-cz/k:front
-        const H=tilt?tilt.pivot*k+(cz-tilt.pivot*k)*tilt.c-front*k*tilt.s:lying?(front+.44)*k:cz+angles[n][1]*roll
+        const a=angles[n][0],bSide=angles[n][1]
+        const front=cf+rf*a*(1+boxy*bSide*bSide),L=cs+rs*bSide*(1+boxy*a*a)
+        const rise=cz+pitch*(front-f)*height*k
+        const F=tilt?front*tilt.c+(rise/k-tilt.pivot)*tilt.s:lying?1.45-rise/k:front
+        const H=tilt?tilt.pivot*k+(rise-tilt.pivot*k)*tilt.c-front*k*tilt.s:lying?(front+.44)*k:rise+bSide*roll
         const along=(v*F+u*L)*k
         const i=n*3
         b[i]=o.sx+(u*F-v*L)*k*S

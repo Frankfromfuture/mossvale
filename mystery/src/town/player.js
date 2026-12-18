@@ -26,6 +26,9 @@ export function traveller({name,age,gender,outfit:a}){
   const base=look({}),red=a.color===12,pack=a.coat===11
   const dress=appearance({age,gender,job:'镇民',traits:[],likes:[]},a)
   const style=dress.style,color=red?0xed4c29:dress.color
+  // Presentation only. Keep it on the outfit so copies for activities and
+  // the fitting room use the same figure, independent of name or actor index.
+  style.traveller=true
   if(pack)style.coat=base.coat
   style.prop=pack?'pack':null
   style.shoes=footwear[a.shoes]

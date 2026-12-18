@@ -1,7 +1,8 @@
 import * as E from './vendor/engine.js'
 import {color,skateboard} from './court.js'
 import {look} from './wardrobe.js'
-import {tailor,drawQuilt} from './tailor.js'
+import {tailor,drawQuilt,taperedStroke} from './tailor.js'
+import {travellerFace,travelCap,travelPack,walkingShoe} from './traveller-detail.js'
 import {bedLeg} from './bedtime.js'
 import {activityPose,activityHands} from './daily-actions.js'
 import {motion,footfall,smooth} from './motion.js'
@@ -21,6 +22,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const pose=sport||bed||rain?null:activityPose(p,time,talking)
   const yaw=bed?.yaw??m.yaw
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
+  const hero=style.traveller
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
   const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
   const tilt=bed?bed.tilt:sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
@@ -36,6 +38,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   // sample per screen pixel, with the same two endpoints for shadows.
   function bone(a,b,r,end,c,fullness=0){
     const from=P(...a),to=P(...b),paint=color(c)
+    E.pendingShadows.push(from,r*k,to,end*k)
+    if(hero)return taperedStroke(from,to,r*k,end*k,paint,fullness*k)
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2]
     const spacing=max(1.04/E.S,Math.min(r,end)*k*.68)
     const n=Math.ceil(Math.hypot(dx,dy,dz)/spacing)||1
@@ -43,10 +47,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const u=i/n,radius=r+(end-r)*u+4*u*(1-u)*fullness
       E.sphere(from[0]+dx*u,from[1]+dy*u,from[2]+dz*u,radius*k,paint,'solid')
     }
-    E.pendingShadows.push(from,r*k,to,end*k)
   }
   // A single band of small overlapping samples is enough for a buckle or strap.
   function line(a,b,r,c,end=r){
+    if(hero)return taperedStroke(P(...a),P(...b),r*k,end*k,color(c))
     const df=b[0]-a[0],ds=b[1]-a[1],dh=b[2]-a[2]
     const n=Math.ceil(Math.hypot(df,ds,dh)/max(.075,Math.min(r,end)*.82))||1
     for(let i=0;i<=n;i++){
@@ -71,12 +75,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const sway=shift*.66+.021*breath+.13*dance+(pose?.sway||0)
   const crouch=pose?pose.dip:sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
-  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip-.035*relaxed,back=seated?0:skate?-.11:-.054*relaxed
+  const standing=hero&&!bed&&!sport&&!act&&(!pose||pose.kind==='manual')
+  const skullRadius=(hero?.336:.29)*k
+  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip+(standing?.018*(1-walk):-.035*relaxed)
+  const back=seated?0:skate?-.11:standing?-.018*relaxed:-.054*relaxed
   const lean=bed ? .027*breath*bed.recline : pose||sport ? style.lean*.5+(pose||sport).lean :
-    style.lean+.041*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
+    style.lean+(hero?.009:.041)*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const nod=pose?.nod||0
-  const jaw=chest+.045+sin(lean)*.33+nod,head=sh+.46+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
+  const jaw=chest+.045+sin(lean)*.33+nod,head=sh+(hero?.42:.46)+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
   const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025
   // Once tucked in, the quilt replaces the covered limbs and clothing.
   // The projected end of the bed still belongs to the sleeper for picking.
@@ -86,7 +93,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     bone([chest,sway,sh],[jaw,sway,head-.146],.109,.124,skin)
     const top=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:true})
     const skull=P(jaw,sway,head)
-    E.pendingShadows.push(skull,.29*k,skull,.29*k)
+    E.pendingShadows.push(skull,skullRadius,skull,skullRadius)
     drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
     const mark=E.project(...P(jaw,sway,head+top))
     mark.feet=E.project(x+fx*1.1*height*k,y+fy*1.1*height*k,z+h)
@@ -121,7 +128,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
       continue
     }
-    let {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:.075))
+    let {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:standing?.045:.075))
     if(pose?.kind==='dance'||pose?.kind==='run'){
       const step=side*(pose.dance??pose.beat)
       forward+=step*.31
@@ -131,10 +138,17 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     // Find a forward-facing knee between the hip and planted heel. The
     // extra bend on toe-off comes from the changing hip–ankle distance.
     const df=f-back,dh=hip-foot[2],span=Math.hypot(df,dh)
-    const bend=Math.sqrt(max(.006,.58**2-.25*span*span))/span
+    // Straighten the supporting leg at rest and release the knee on lift.
+    const length=standing?.58-.014*(1-walk):.58
+    const bend=Math.sqrt(max(standing?.002:.006,length**2-.25*span*span))/span
     const knee=[back+df*.5+dh*bend,(s+side*stance+shift)*.5,hip-dh*.5+df*bend]
     bone(foot,knee,.084,.116,coat==='sport'?skin:pants,.022)
     bone(knee,[back+side*twist*.45,.162*w*side+shift,hip],.121,.161*w,pants,.019)
+    if(hero){
+      walkingShoe(style,f,s,heel,toe,side,{shape,line,k})
+      E.pendingShadows.push(P(...foot),.108*k,P(f+.204,s,.089+toe),.101*k)
+      continue
+    }
     bone(foot,[f+.204,s*1.11,.089+toe],.111,.093,style.shoes||ink,.01)
     if(fine){
       dot(f,s,.217+heel,.095,style.shoes?shirt:leather)
@@ -197,6 +211,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       if(coat==='scarf')line([chest-.21,sway+.159,sh],[chest-.32-.11*run,sway+.196+.055*beat,sh-.51],.081,trim)
     }
     if(hood&&fine)for(const i of [-1,1])line([chest+.16,i*.098,sh+.07],[chest+.252,i*.11,sh-.32],.022,cream)
+  }else if(hero&&!bed&&coat==='pack'){
+    travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine})
   }else if(!bed&&(coat==='strap'||coat==='pack')){
     const pack=coat==='pack',u=back+(pack?-.32:-.04),v=pack?0:-.355
     shape(u,v,hip,[[.046,.106,.189],[.122,.181,.258,leather],
@@ -223,11 +239,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   }
   const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:bed?.recline>.77||(!sport&&time>0&&(time+p.i*.87)%4.76<.115),mouth:pose?.mouth})
   const skull=P(jaw,sway,head)
-  E.pendingShadows.push(skull,.29*k,skull,.29*k)
+  E.pendingShadows.push(skull,skullRadius,skull,skullRadius)
 
   // The left arm is free to gesture unless both hands support the prop.
   const reach=.4*w,body=chest+.44*w,lift=.08*step,handle=sh-.55
   const swing=side=>{
+    if(standing){
+      const angle=.045+.23*run-side*step*(.46+.24*run)+side*weight*.046+.013*breath
+      const length=.973-.087*walk-.115*run
+      return [chest+sin(angle)*length,sway+side*(reach+.033),sh+side*roll-cos(angle)*length]
+    }
     const swingBy=.133+run*.21-side*step*(.5+.22*run)+side*weight*.073+.017*breath
     return [chest+sin(swingBy)*.86,sway+side*(reach+.017),sh+side*roll-cos(swingBy)*(.874-run*.168)]
   }
@@ -323,8 +344,9 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       return
     }
     const df=hand[0]-base[0],dh=hand[2]-base[2],span=Math.hypot(df,dh)
-    const bend=Math.sqrt(max(.005,.449**2-.25*span*span))/max(.22,span)
-    let elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*.061,base[2]+dh*.5-df*bend]
+    const bend=Math.sqrt(max(.004,.449**2-.25*span*span))/max(.22,span)
+    const spread=hero?.042:.061
+    const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*spread,base[2]+dh*.5-df*bend]
     if(sport?.weight&&(side<0?sport.right:sport.left)){
       // Bend the elbow down and outward on the circle between shoulder
       // and wrist, including when both hands share a moving handle.
@@ -334,7 +356,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const radius=Math.sqrt(max(0,.46**2-d2*.25))/max(.001,Math.hypot(u,v,h))
       gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,sport.weight)
     }
-    bone(base,elbow,.132*w,.103,shirt,.014)
+    bone(base,elbow,(hero?.119:.132)*w,.103,shirt,.014)
     bone(elbow,hand,.097,.068,sleeve?skin:shirt,.016)
     if(sport?.band){
       const point=u=>base.map((v,j)=>v+(elbow[j]-v)*u)
@@ -346,8 +368,18 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const edge=elbow.map((v,j)=>v+(hand[j]-v)*(u+.137))
       line(cuff,edge,sleeve?.118:.095,coat==='sport'||coat==='sailor'?trim:fab,sleeve?.109:.091)
     }
-    dot(...hand,.102,skin)
-    if(k>=2)dot(hand[0]+.058,hand[1]-side*.071,hand[2]+.041,.048,skin)
+    if(hero){
+      const palm=u=>elbow.map((v,j)=>v+(hand[j]-v)*u)
+      line(palm(.956),palm(1.095),.085,skin,.079)
+      if(fine){
+        const thumb=palm(.972)
+        line([thumb[0]+.055,thumb[1]-side*.045,thumb[2]],
+          [hand[0]+.064,hand[1]-side*.062,hand[2]-.025],.042,skin,.032)
+      }
+    }else{
+      dot(...hand,.102,skin)
+      if(k>=2)dot(hand[0]+.058,hand[1]-side*.071,hand[2]+.041,.048,skin)
+    }
   }
   arm(-1,right);arm(1,left)
   if(bed?.cover)drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
@@ -367,7 +399,22 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   return top
 }
 
-function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth,k}){
+function drawHead(style,f,s,h,tools){
+  if(!style.traveller)return headModel(style,f,s,h,tools)
+  // Keep every haircut and hat in the same head-local frame as the face.
+  const size=1.16,point=([x,y,z])=>[f+size*x,s+size*y,h+size*z]
+  const local={
+    ...tools,
+    dot:(x,y,z,r,c)=>tools.dot(...point([x,y,z]),r*size,c),
+    line:(a,b,r,c,end=r)=>tools.line(point(a),point(b),r*size,c,end*size),
+    shape:(x,y,z,rows,boxy,pitch)=>tools.shape(...point([x,y,z]),rows.map(
+      ([up,rf,rs,paint,df=0,ds=0])=>[up*size,rf*size,rs*size,paint,df*size,ds*size]),boxy,pitch)
+  }
+  return size*headModel(style,0,0,0,local)
+}
+
+function headModel(style,f,s,h,tools){
+  const {dot,line,shape,fine,beat,run,closed,mouth,k}=tools
   const {cut,hair,locks,glint,beard,skin,specs,hat,hatColor:c,trim}=style
   const r=.273+(style.build-1)*.063
   const band=hat==='band'||hat==='wrap',covered=hat&&!band
@@ -428,7 +475,8 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth,k}){
       [-.042,.266,r+.027,front=>front<.54&&front>-.33?hair:null,.02]])
   }
   if(beard==='chin')line([f+.222,s,h-.193],[f+.151,s,h-.313],.098,hair,.062)
-  if(fine){
+  if(style.traveller)travellerFace(style,r,tools)
+  else if(fine){
     for(const side of [-1,1]){
       if(!bob)dot(f+.01,s+side*r,h-.035,.057,skin)
       const eye=s+side*.123
@@ -454,6 +502,7 @@ function drawHead(style,f,s,h,{dot,line,shape,fine,beat,run,closed,mouth,k}){
     for(const i of [-1,1])line([f+.281,s+i*.016,h-.098],[f+.225,s+i*.16,h-.139],.055,hair,.032)
   }
   if(!hat)return cut==='bun'?.56:.44
+  if(style.traveller&&hat==='visor')return travelCap(style,tools)
   // Crown profiles follow the actual hat. The bill projects out of the
   // crown, rather than thickening the band that sits above the eyebrows.
   const seam=style.seam
