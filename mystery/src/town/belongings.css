@@ -22,7 +22,7 @@
 .my-preview,.my-editor,.my-caption span{min-width:0}
 .my-land{
   display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
-  background-size:cover;background-position:50% 87.2%;image-rendering:pixelated
+  background-position-x:center;background-repeat:no-repeat;image-rendering:pixelated
 }
 .my-land:before{
   content:"";position:absolute;inset:0;z-index:-1;

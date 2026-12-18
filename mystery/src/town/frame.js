@@ -82,18 +82,19 @@ export function present(frame=image,detail=null,cover=null,origin=null){
   if(cover)ctx.drawImage(cover.canvas,cover.left*pixel+shiftX,cover.top*pixel+shiftY,
     cover.canvas.width*pixel,cover.canvas.height*pixel)
 }
-// Crop the finished street or room, including weather and light. Leave room
-// on either side for the wider phone mirror. The feet sit at 143/164.
+// Keep extra scenery for different panel widths. The crop bounds are not
+// the camera zoom. Preserve the map's actor scale and foot in the snapshot.
 export function portraitScene(foot,size){
   const pixel=output?.pixel??1
   const x=foot.sx*pixel+(output?shiftX:0),y=foot.sy*pixel+(output?shiftY:0)
   const photo=document.createElement('canvas')
-  photo.height=Math.min(canvas.height,Math.round(112*size*pixel))
-  photo.width=Math.min(canvas.width,Math.round(photo.height*1.5))
+  const scale=size*pixel
+  photo.height=Math.min(canvas.height,Math.ceil(60*scale))
+  photo.width=Math.min(canvas.width,Math.ceil(120*scale))
   const left=Math.max(0,Math.min(canvas.width-photo.width,Math.round(x-photo.width/2)))
-  const top=Math.max(0,Math.min(canvas.height-photo.height,Math.round(y-photo.height*143/164)))
+  const top=Math.max(0,Math.min(canvas.height-photo.height,Math.round(y-photo.height*.75)))
   photo.getContext('2d').drawImage(canvas,-left,-top)
-  return photo.toDataURL()
+  return {src:photo.toDataURL(),scale,height:photo.height,foot:y-top}
 }
 // Use the same rounded room destination as present(), in CSS pixels.
 export function roomScreenRect(cache){
