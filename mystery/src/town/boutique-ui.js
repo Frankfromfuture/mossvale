@@ -90,14 +90,14 @@ export function openBoutique(ui,closet=false){
       preview()
     }
     dye.onchange=()=>{color=+dye.value;preview()}
-    button.onclick=()=>{
+    button.onclick=()=>app.perform('dress',()=>{
       const cost=wear(life,chosen.key,color)
       if(cost===undefined){preview();return}
       playerBadge(life.hero)
       const stored=app.save()
       app.refresh();app.render();app.beep(820)
       stock(true,stored?(cost?'已买下'+chosen.name+'，花了 '+cost+' 币。':'穿搭已更新。'):'本次穿搭仅在当前页面保留。')
-    }
+    })
     stock()
   }
   ui.push(()=>({title:shopping?life.room.house.name+' · '+life.keepers.get('cloth').name:'我的衣橱',kind:'boutique',badge:'shirt',html,ready}))

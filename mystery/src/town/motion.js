@@ -18,6 +18,7 @@ export function motion(p,dt,talking,still=false){
   const distance=max(0,p.step-m.step)
   const speed=dt>0?distance/dt:0
   const running=smooth(clamp((speed-2.65)/3.3))
+  if(p.handwork)m.yaw=p.yaw
   const turn=p.yaw-m.yaw
   const blend=still?1:1-exp(-dt*16)
   m.yaw+=atan2(sin(turn),cos(turn))*(still?1:1-exp(-dt*19))

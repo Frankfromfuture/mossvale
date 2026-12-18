@@ -123,8 +123,8 @@ function showPrint(slow,p){
     const mail=person?head(person.name+(arrived?'的回信':' · 路上的信'))+para(arrived?(person.i>=replies.length?(person.profile?.tie==='仇人'?'照片收到了。先放我这儿。':'收到你寄的照片了。下次一起去看看？'):replies[person.i]):'明天再翻到这一页看看。')+(drawing?'<canvas class="study" aria-label="街坊寄回的画"></canvas>':''):''
     return {title:corners[p.place]+' · '+weather[p.sky],badge:'paper',kind:'memories',
       html:meta(date(p))+'<img class="snapshot" alt="小镇照片" src="'+data+'">'+(who?meta('镜头里有'+who):'')+mail+
-        actions(ui.btn(onWall?'从墙上取下':'挂在咖啡馆',hang,'strong')+
-        (person?'':s.bag.paper?ui.btn('寄明信片',send):ui.btn('买明信片',()=>ui.item('paper')))+
+        actions(ui.btn(onWall?'从墙上取下':'挂在咖啡馆',hang,'strong',false,'place')+
+        (person?'':s.bag.paper?ui.btn('寄明信片',send,'',false,'note'):ui.btn('买明信片',()=>ui.item('paper')))+
         ui.btn('再拍一张',()=>slow.camera())+ui.btn(confirm?'确认删除':'删除照片',remove)+
         (confirm?ui.btn('保留',()=>{confirm=false;ui.show()}):''))+
         '<a download="Mossvale-'+Number(p.id)+'.'+(data.includes('image/webp')?'webp':'png')+'" href="'+data+'">保存原图</a>',

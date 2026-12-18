@@ -43,7 +43,7 @@ export class SlowLife{
     let category=initial,slot=0
     const {s,ui,life}=this,c=s.cottage
     const select=(label,value)=>ui.btn(label,()=>{category=value;ui.show()},category===value?'strong':'')
-    const edit=(what,fn)=>ui.btn(what,()=>{fn();this.refurnish();ui.show()})
+    const edit=(what,fn)=>ui.btn(what,()=>{fn();this.refurnish();ui.show()},'',false,'place')
     ui.push(()=>{
       const nav=Object.entries(tones).map(([key,[name]])=>select(name,key)).join('')+select('摆件','shelf')
       let choices=''
@@ -69,7 +69,7 @@ export class SlowLife{
       }else{
         choices=actions(tones[category].slice(1).map((name,i)=>ui.btn(name,()=>{
           c[category]=i;this.refurnish();ui.show()
-        },c[category]===i?'strong':'')).join(''))
+        },c[category]===i?'strong':'',false,'place')).join(''))
       }
       return {title:'布置河畔民宿',kind:'interior',badge:'house',
         html:'<canvas class="preview-room" aria-label="民宿实景预览"></canvas>'+actions(nav)+choices+
@@ -80,7 +80,7 @@ export class SlowLife{
           this.view().prepare(this.cottageRoom,level)
           const art=this.cottageRoom.floors[level].art,canvas=root.querySelector('canvas')
           if(category!=='shelf')showInterior(canvas,art)
-          else arrange(canvas,art,slot,(from,to)=>{
+          else arrange(canvas,art,slot,(from,to)=>ui.app.perform(from===to?'look':'place',()=>{
             slot=to
             if(from!==to){
               const item=c.shelf[to]
@@ -88,7 +88,7 @@ export class SlowLife{
               this.refurnish()
             }
             ui.show()
-          })
+          }))
         }}
     })
   }
@@ -151,7 +151,7 @@ export class SlowLife{
     }
     const gift=n.gift?ui.btn(icon(n.gift)+'收下'+title(n.gift),()=>{
       collect();ui.done('收到了'+p.name+'带来的小礼物。')
-    }):''
+    },'',false,'take'):''
     const meet=()=>{
       if(!s.speed)return ui.show('恢复播放后再出发。')
       if(life.hero.flight)return ui.show('走完这段楼梯再出发吧。')

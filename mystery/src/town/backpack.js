@@ -74,13 +74,13 @@ export function openBag(ui){
       list.onclick=e=>{
         const target=e.target.closest('[data-item]')
         if(!target)return
-        selected=target.dataset.item;amount=1
-        for(const el of list.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===target))
-        describe()
+        app.perform('look',()=>{
+          selected=target.dataset.item;amount=1
+          for(const el of list.querySelectorAll('button'))el.setAttribute('aria-pressed',String(el===target))
+          describe()
+        })
       }
-      details.onclick=e=>{
-        const id=e.target.closest('[data-pack]')?.dataset.pack,k=selected
-        if(!id||!k)return
+      const use=(id,k,keyboard)=>{
         if(id==='star'){
           if(stars.has(k))stars.delete(k);else stars.add(k)
           s.starredItems=[...stars];app.save();update()
@@ -91,9 +91,17 @@ export function openBag(ui){
         else if(id==='source')ui.item(k)
         else if(id==='field')app.farm.book()
         else{amount=id==='all'?s.bag[k]:amount+(id==='more'?1:-1);describe()}
-        if(e.detail===0)find('[data-pack="'+id+'"]:enabled')?.focus({preventScroll:true})
+        if(keyboard)find('[data-pack="'+id+'"]:enabled')?.focus({preventScroll:true})
       }
-      for(const el of tabs)el.onclick=()=>{category=+el.dataset.group;selected='';query=search.value='';update(true)}
+      const motions={star:'sort',ship:'ship',eat:'eat',source:'read',field:'book'}
+      details.onclick=e=>{
+        const id=e.target.closest('[data-pack]')?.dataset.pack,k=selected
+        if(!id||!k)return
+        app.perform(motions[id],()=>use(id,k,e.detail===0))
+      }
+      for(const el of tabs)el.onclick=()=>app.perform('look',()=>{
+        category=+el.dataset.group;selected='';query=search.value='';update(true)
+      })
       search.value=query;sort.selectedIndex=order
       search.oninput=()=>{query=search.value;selected='';update(true)}
       sort.onchange=()=>{order=sort.selectedIndex;selected='';update(true)}

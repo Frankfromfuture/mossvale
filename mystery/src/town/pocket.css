@@ -701,3 +701,35 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
 .river-desk .meta{font-size:14px;margin:5px 0;line-height:1.5}
 .river-desk .meta .px{width:18px;height:18px}
 .river-desk .actions button{min-height:38px}
+
+/* Leave a clear lane for the player and their tools on the live street. */
+#layer.by-hero{
+  --clearance:clamp(166px,28dvh,252px);
+  grid-template:minmax(0,1fr) / minmax(0,1fr);align-items:start;
+  padding-top:var(--clearance);background:transparent
+}
+#layer.by-hero.beside{padding:var(--top) max(var(--right),3vw) var(--base) clamp(216px,24vw,348px);align-items:center}
+#layer.by-hero>.dialog{max-height:100%;min-height:0;margin:0;max-width:100%}
+#layer.by-hero>.dialog>.body{min-height:0}
+body.map-panel :is(#town-hud,#indoors,#town-version,#heads),body.acting :is(#heads,#hover){visibility:hidden}
+body.acting :is(#layer,#speech,#furnishings){touch-action:none}
+#hero-action{
+  position:fixed;z-index:12;left:0;top:0;display:flex;gap:6px;align-items:center;
+  color:var(--deep);font-size:13px;white-space:nowrap;pointer-events:none
+}
+#hero-action>div{
+  display:grid;grid-template-columns:auto auto;align-items:center;gap:3px 9px;
+  padding:5px 10px 6px;background:var(--cream);box-shadow:var(--lift);border:2px solid var(--deep);border-radius:13px
+}
+#hero-action b{line-height:1.2}
+#hero-action output{font-size:12px;line-height:1.2;font-variant-numeric:tabular-nums;color:#395670}
+#hero-action progress{grid-column:1/-1;display:block;width:100%;min-width:58px;height:5px;appearance:none;border:none;border-radius:5px;overflow:hidden;background:#dce4d8;accent-color:var(--moss)}
+#hero-action progress::-webkit-progress-bar{background:#dce4d8}
+#hero-action progress::-webkit-progress-value{background:#288865;border-radius:5px}
+#hero-action button{min-width:46px;height:44px;border:2px solid var(--deep);border-radius:14px;background:var(--cream);color:var(--blue);pointer-events:auto;box-shadow:var(--lift)}
+@media(prefers-reduced-motion:no-preference){
+  #layer.by-hero>.dialog{animation:rise-to-hero .23s cubic-bezier(.33,1,.68,1)}
+  #layer.by-hero.beside>.dialog{animation-name:slide-to-hero}
+  @keyframes rise-to-hero{from{translate:0 46dvh;opacity:0}to{translate:0 0;opacity:1}}
+  @keyframes slide-to-hero{from{translate:44vw 0;opacity:0}to{translate:0 0;opacity:1}}
+}

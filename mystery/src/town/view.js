@@ -252,6 +252,11 @@ export class View{
       this.returnPoint=null
     }
     this.track(life,dt)
+    if(this.workFrame&&!session&&!this.arrangement){
+      const p=life.hero,at=this.workFrame
+      const anchor=this.unproject(W*at.x,H*at.y+this.height(p)*COS*S*this.scale)
+      this.cx+=p.x-anchor.x;this.cy+=p.y-anchor.y
+    }
     if(!session)return
     const goal=session.camera
     this.cx=goal.cx;this.cy=goal.cy
@@ -630,7 +635,7 @@ export class View{
     const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
-    const cast=this.arrangement?[]:[...life.visitors,...life.people,life.hero]
+    const cast=this.arrangement?(life.hero.actionModel?[life.hero]:[]):[...life.visitors,...life.people,life.hero]
     if(life.speaker){
       const index=cast.indexOf(life.speaker)
       if(index!==-1)cast.splice(index,1)
@@ -644,7 +649,8 @@ export class View{
       const side=p.rest?.guest?1:-1
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
       const bed=p.bed?bedPose(p,ACTOR_SCALE):null
-      const origin=bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
+      const workSite=this.arrangement&&p.actionModel?{...this.arrangement.plan.world({x:0,y:2.6}),rise:this.plane.z}:null
+      const origin=workSite??bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
       const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(bed?bed.rise:pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
@@ -653,14 +659,14 @@ export class View{
           E.sphere(x+(j*.27-i*.27)*sz,y+(j*.27+i*.27)*sz,z-.23*sz,.34*sz,color((i+j)%2?0xffde9b:0xc3694d),'solid')
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
-      const foreground=!!life.speaker&&(p===life.speaker||p===life.hero)
+      const foreground=!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero)
       const furniture=!bed&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
       if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const trackHero=p===life.hero&&!foreground
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
-      const head=drawActor(p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain,dt,ACTOR_SCALE,null,bed)
+      const head=drawActor(p.actionModel||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
@@ -903,7 +909,7 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
-    this.heroStar=!court&&!this.hideMarker&&drawHeroStar(this.heads.get(p),E.STILL?0:time)
+    this.heroStar=!court&&!p.actionModel&&!this.hideMarker&&drawHeroStar(this.heads.get(p),E.STILL?0:time)
     present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish(),this.cache)
   }
 }

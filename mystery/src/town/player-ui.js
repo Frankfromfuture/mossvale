@@ -43,7 +43,7 @@ export function farmLedger(ui){
       html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
         '<span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
         statement(s)+'<div class="my-buttons">'+ui.btn('出货与订单',()=>app.farm.book(4))+
-        ui.btn('查看农事簿',()=>app.farm.book(),'primary')+'</div>'}
+        ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>'}
   })
 }
 function field(key,label,choices,selected,offset=0){
@@ -79,7 +79,7 @@ export function playerScreen(ui){
       '<div hidden data-name-error role="alert">名字写 1 到 12 个字，可用汉字、字母或数字。</div>'+
       '<div class="my-wardrobe">'+ui.btn(icon('shirt')+'我的衣橱',()=>openBoutique(ui,true))+
       ui.btn(icon('map')+'去服装店',()=>ui.app.go(byId.cloth))+'</div></div></div>'+
-      '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary')+'</div>'
+      '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary',false,'dress')+'</div>'
   }
   function ready(root){
     if(tab!=='look')return
@@ -107,6 +107,6 @@ export function playerScreen(ui){
     html:'<div class="my-summary"><span>'+icon('coin')+s.wallet+' 铜币</span><span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
     '<div class="setting-tabs">'+ui.btn('个人资料',()=>change('look'),tab==='look'?'current':'')+
     ui.btn('农庄资产',()=>change('assets'),tab==='assets'?'current':'')+'</div>'+
-    (tab==='look'?fitting():statement(s)+'<div class="my-buttons">'+ui.btn('打开背包',()=>ui.bag())+ui.btn('查看农事簿',()=>app.farm.book(),'primary')+'</div>')
+    (tab==='look'?fitting():statement(s)+'<div class="my-buttons">'+ui.btn('打开背包',()=>ui.bag(),'',false,'bag')+ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>')
   }))
 }

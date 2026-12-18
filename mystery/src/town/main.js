@@ -1,3 +1,4 @@
+import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
 import {HouseUI} from './house-ui.js'
 import {farmLedger,playerScreen} from './player-ui.js'
@@ -352,6 +353,10 @@ function play(g,direct=false,participants){
   matchUI();save();canvas.focus({preventScroll:true})
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const heroActions=new HeroActions(ui,()=>view)
+ui.app.panelLayout=()=>heroActions.layout()
+ui.app.advanceMotion=dt=>{elapsed+=dt}
+ui.app.perform=(kind,done)=>heroActions.start(kind,done)
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -453,6 +458,12 @@ const acts={
   speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
   settings:()=>slow.settings(),apiSettings:()=>slow.settings({initialTab:'game-api'})
 }
+// Touch, keyboard and HUD buttons all start the same gesture. Camera controls,
+// playback and UI preferences remain direct even during a pause.
+const hudActions={farm:'book',farmLedger:'read',slow:'read',shutter:'photo',
+  housePlan:'map',roomLamp:'lamp',people:'read',map:'map',games:'map',me:'dress',
+  jobs:'read',bag:'bag',weather:'look',help:'read'}
+function activate(action){ui.app.perform(hudActions[action],acts[action])}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#zoom-toggle,#scales'))closeZoomMenu()
@@ -466,12 +477,13 @@ document.addEventListener('click',e=>{
     if(s.speed&&mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
     if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
     beep(587,.064)
-    acts[action]()
+    activate(action)
   }
 })
 function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some(k=>keys.has(k)))}
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
+  if(heroActions.current)return
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(ui.app.house.active)return ui.app.house.key(e)
   if(editor.busy)return
@@ -482,7 +494,7 @@ window.addEventListener('keydown',e=>{
   if(slow.mode){
     if(e.repeat)return
     if(c==='Escape'||slow.mode==='quiet'){e.preventDefault();slow.exitMode()}
-    else if((c==='Enter'||c==='Space'||c==='KeyC')&&!e.target.closest('button')){e.preventDefault();slow.shoot()}
+    else if((c==='Enter'||c==='Space'||c==='KeyC')&&!e.target.closest('button')){e.preventDefault();activate('shutter')}
     else if(c==='Equal'||c==='Minus'){e.preventDefault();stepZoom(c==='Equal'?1:-1)}
     return
   }
@@ -508,8 +520,8 @@ window.addEventListener('keydown',e=>{
   if(step){e.preventDefault();if(!e.repeat)stepZoom(step);return}
   const action={KeyF:'farm',KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(!s.speed){
-    if(action&&!e.repeat){e.preventDefault();acts[action]()}
-    else if(c==='KeyC'&&!e.repeat)slow.camera()
+    if(action&&!e.repeat){e.preventDefault();activate(action)}
+    else if(c==='KeyC'&&!e.repeat)ui.app.perform('photo',()=>slow.camera())
     else if(c==='Escape'&&ui.anchor)ui.close()
     else if(c==='Escape'&&mini)leaveGame()
     return
@@ -541,8 +553,8 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
-  if(c==='KeyC'){slow.camera();return}
-  if(action){e.preventDefault();acts[action]()}
+  if(c==='KeyC'){ui.app.perform('photo',()=>slow.camera());return}
+  if(action){e.preventDefault();activate(action)}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){
     const entries=room?[...(life.terrace||room.floors[storey]).fixtures,...life.townsfolk.filter(p=>view.visible(p))]:[...life.townsfolk.filter(p=>view.visible(p)),...sites,...places,...games.slice(0,8)]
@@ -680,6 +692,12 @@ canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
+  if(!document.hidden&&heroActions.slide)heroActions.glide(now)
+  if(heroActions.current){
+    if(!document.hidden)heroActions.tick(now)
+    lastFrame=nextFrame=0
+    return
+  }
   if(document.hidden||ui.open||editor.busy||ui.app.house.active){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
@@ -714,7 +732,11 @@ function animate(now){
   }else{
     const o=life.update(dt,dx+dy,dy-dx)
     address()
-    if(o)arrive(o)
+    if(o){
+      const kind=({acre:'look',object:'look',furniture:'look',person:'talk',visitor:'talk',discussion:'talk'})[o.type]
+      if(kind&&!o.steps)ui.app.perform(kind,()=>arrive(o))
+      else arrive(o)
+    }
     if(ui.anchor?.event&&ui.groupState!==ui.outingLabel(ui.anchor))ui.show()
   }
   if(ui.open){heads.clear();return}
@@ -747,7 +769,8 @@ window.addEventListener('resize',()=>{
   clearHover();view.layout(view.mapZoom===.5)
   if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)
-  if(!slow.mode)heads.update(view,life)
+  if(ui.open||heroActions.current)heroActions.layout()
+  else if(!slow.mode)heads.update(view,life)
 })
 refresh()
 let photo=previous

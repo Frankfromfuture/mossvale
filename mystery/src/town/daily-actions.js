@@ -1,3 +1,4 @@
+import {taskPose,taskHands} from './hero-gestures.js'
 import {plannedIcon} from './action-icons.js'
 import {smooth} from './motion.js'
 
@@ -53,6 +54,12 @@ function activity(p,talking){
 // All joints use the simulation's animation clock. Partners alternate on
 // one beat, while independent gestures keep each resident's own cadence.
 export function activityPose(p,time,talking){
+  if(p.handwork){
+    const {motion,u}=p.handwork
+    if(motion!=='camera'&&motion!=='write')return taskPose(p.handwork)
+    const lift=sin(u*PI)**2
+    return {kind:motion,dip:.04*lift,nod:.07*lift,lean:.05,beat:sin(u*PI*4),lift}
+  }
   const kind=activity(p,talking)
   if(!kind)return null
   const i=p.i||0,t=time*(.94+(i%5)*.036)+i*1.73
@@ -99,7 +106,9 @@ export function activityPose(p,time,talking){
   return a
 }
 
-export function activityHands(a,{right:r,left:l,chest,sh,reach,dot,line}){
+export function activityHands(a,body){
+  if(a.kind==='manual')return taskHands(a,body)
+  const {right:r,left:l,chest,sh,reach,dot,line}=body
   const {kind,t,beat:b,wave:w,slow:u,lift:v}=a
   const put=(hand,f,s,h)=>{hand[0]=chest+f;hand[1]=s;hand[2]=sh+h}
   const rod=(p,x,y,z,radius,col)=>line(p,[p[0]+x,p[1]+y,p[2]+z],radius,col)

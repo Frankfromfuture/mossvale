@@ -206,7 +206,7 @@ export function attachTalk(box,p,life,app,onTopic,savedLines,closeTalk){
       if(request===controller)request=null
     }
   }
-  form.addEventListener('submit',e=>{e.preventDefault();speak()})
+  form.addEventListener('submit',e=>{e.preventDefault();if(!busy&&!composing&&input.value.trim())app.perform('talk',()=>speak())})
   return {
     ask:speak,exchange,
     get lines(){return busy?null:[...history.childNodes]},

@@ -40,7 +40,7 @@ export function openInn(ui){
       if(s.speed&&atCafe(life.hero)&&serve(life,p)){
         ui.app.save();ui.app.refresh();ui.show(p.name+' 接过咖啡，付了 '+cupPrice+' 枚铜币。')
       }
-    },'strong',!s.speed)).join('')
+    },'strong',!s.speed,'coffee')).join('')
     const roomInfo=guest?guest.name+' · '+(guest.bed?'已入睡':roomAt(guest)===room&&guest.level?'在房间':'已订房')+
       ' · 第 '+(Math.floor(guest.departure/1440)+1)+' 天 '+clock(guest.departure)+' 离镇':'空房 · 下一位订房的游客会自动入住'
     return {title:'河畔民宿',kind:'river-desk',badge:'house',html:

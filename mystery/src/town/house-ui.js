@@ -288,7 +288,11 @@ export class HouseUI{
     }
     this.render(mode==='group')
   }
-  async commit(house,cost,message,level=this.level){
+  commit(house,cost,message,level=this.level){
+    const motion=house.levels!==this.home.levels?'build':house.items.some((item,i)=>item.level<0&&this.home.items[i]?.level>=0)?'take':'place'
+    this.ui.app.perform(motion,()=>this.apply(house,cost,message,level))
+  }
+  async apply(house,cost,message,level){
     const {ui}=this,{life,s}=ui
     if(this.busy)return
     if(!s.speed)return ui.app.toast('恢复播放后就能动工。')
