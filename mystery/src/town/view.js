@@ -6,7 +6,7 @@ import {raiseBuildings} from './farm-buildings.js'
 import {farmScene} from './husbandry.js'
 import {sites,ridgeTag} from './highland.js'
 import * as E from './vendor/engine.js'
-import {DENSITY,streetUnit as factor,resizeViewport,present,inFrame,portraitScene} from './frame.js'
+import {DENSITY,streetUnit as factor,resizeViewport,present,inFrame} from './frame.js'
 import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from './vendor/engine.js'
 import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
@@ -138,9 +138,10 @@ export class View{
       this.cache=null
     }
   }
-  get renderZoom(){return this.mapZoom*DENSITY}
+  get renderZoom(){return (this.workFrame?.zoom??this.mapZoom)*DENSITY}
   get streetStep(){return factor/DENSITY}
   get scale(){return this.renderZoom}
+  get actorUnit(){return ACTOR_SCALE*DENSITY}
   get roofZoom(){
     // Fit the whole clothesline and basket at one of the street zoom stops.
     const span=(roof.width+roof.depth)*roof.scale*S*Math.SQRT1_2
@@ -628,7 +629,7 @@ export class View{
       warmup(this.court(g,life,tick),tick)
     }
   }
-  people(life,time,dt,sky,omitHero){
+  people(life,time,dt,sky){
     const k=this.scale,wet=shelter(sky)
     this.heads.clear()
     this.outline.clear()
@@ -642,7 +643,6 @@ export class View{
       cast.push(life.speaker)
     }
     for(const p of cast){
-      if(omitHero&&p===life.hero)continue
       if(this.onCourt.has(p)||this.game&&(p===life.hero||p.to===this.game.game&&!p.walking))continue
       if(p!==life.hero&&!this.visible(p))continue
       // Keep the walker on its legal approach cell while sitting on a fixture.
@@ -660,14 +660,19 @@ export class View{
           E.sphere(x+(j*.27-i*.27)*sz,y+(j*.27+i*.27)*sz,z-.23*sz,.34*sz,color((i+j)%2?0xffde9b:0xc3694d),'solid')
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
-      const foreground=!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero)
+      let preview=p===life.hero&&this.fitting?.model
+      if(preview&&this.workFrame?.pose<1){
+        const turn=preview.yaw-p.yaw
+        preview={...preview,yaw:p.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*this.workFrame.pose}
+      }
+      const foreground=!!preview||!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero)
       const furniture=!bed&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
       if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
       const trackHero=p===life.hero&&!foreground
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
-      const head=drawActor(p.actionModel||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed)
+      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
@@ -790,24 +795,7 @@ export class View{
     }
     return obj||p
   }
-  portraitBackdrop(life,time){
-    const hero=life.hero,head=this.heads.get(hero)
-    const {cx,cy,workFrame,hideMarker}=this
-    // The panel draws the live map again in this same turn. Preserve the
-    // camera and the original foot position for its slide-in animation.
-    try{
-      this.hideMarker=true
-      if(!head||head.foot.sx<0||head.foot.sx>W||head.foot.sy<0||head.foot.sy>H)
-        this.workFrame={x:.5,y:.6}
-      this.draw(life,time,0,this.game,true)
-      const foot=this.workFrame!==workFrame||!head?this.project(hero.x,hero.y,this.height(hero)):head.foot
-      return portraitScene(foot,ACTOR_SCALE*this.scale)
-    }finally{
-      Object.assign(this,{cx,cy,workFrame,hideMarker})
-      if(head)this.heads.set(hero,head)
-    }
-  }
-  draw(life,time,dt=0,session=null,omitHero=false){
+  draw(life,time,dt=0,session=null){
     const zoom=this.mapZoom,wide=zoom===.5,near=zoom===2
     if(wide!==this.wideFrame||near!==this.nearFrame)this.layout(wide,near)
     if(life.s.speed||!session||session!==this.game)this.frameCourt(life,dt,session)
@@ -883,7 +871,7 @@ export class View{
       washing.draw(state,washingNow?court:new Court(this,games[2],E))
     }
     // A walker behind the inn must see the same occluders as the rooftop worker.
-    this.people(life,E.STILL?0:time,dt,sky,omitHero)
+    this.people(life,E.STILL?0:time,dt,sky)
     if(life.s.speed){
       this.birds.update(life,dt)
       this.birds.overhead(this,E,life,dt,night,sky)
@@ -927,7 +915,7 @@ export class View{
     else{
       if(!this.hideMarker)this.indicate(this.pointed??this.picked??to)
     }
-    this.heroStar=!court&&!p.actionModel&&!this.hideMarker&&drawHeroStar(this.heads.get(p),E.STILL?0:time)
+    this.heroStar=!court&&!this.fitting&&!p.actionModel&&!this.hideMarker&&drawHeroStar(this.heads.get(p),E.STILL?0:time)
     present(E.image,this.cut===1?this.cache.detail?.draw(this,E,tick):null,this.cover?.finish(),this.cache)
   }
 }

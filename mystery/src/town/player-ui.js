@@ -1,6 +1,6 @@
 import {validName} from '../../shared/town-special.mjs'
 import {defaultPlayerName,playerProfile,traveller} from './player.js'
-import {playerBadge,turntable,fittingMirror} from './hero-view.js'
+import {playerBadge,fittingMirror} from './hero-view.js'
 import {byId} from './world.js'
 import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
@@ -56,7 +56,7 @@ function pressed(label,value,active,key){
 export function playerScreen(ui){
   const {s,life,app}=ui,draft=playerProfile(s.player)
   const {year,season,date}=dateOf(farmDay(s))
-  const view={turn:0,backdrop:app.portraitBackdrop()}
+  const view={turn:0}
   let tab='look'
   const change=next=>{tab=next;ui.show()}
   const save=()=>{
@@ -71,13 +71,13 @@ export function playerScreen(ui){
     ui.close();app.render()
   }
   function fitting(){
-    return '<div class="my-fitting"><div class="my-preview">'+turntable+
-      '<div class="my-caption"><span class="my-portrait"></span><span><b id="my-display"></b><small>第 '+year+' 年 · '+season+' '+date+' 日</small></span></div></div>'+
+    return '<div class="my-fitting">'+
+      '<div class="my-caption"><span class="my-portrait"></span><span><b id="my-display"></b><small>第 '+year+' 年 · '+season+' '+date+' 日</small></span></div>'+
       '<div class="my-editor"><div class="my-id"><label>名字<input id="my-name" maxlength="12" autocomplete="off"></label>'+
       '<div>性别<div class="my-gender">'+['男','女'].map(g=>pressed(g,g,draft.gender,'gender')).join('')+'</div></div>'+
       field('age','年龄',Array.from({length:110},(_,i)=>i+1+' 岁'),draft.age,1)+'</div>'+
       '<div hidden data-name-error role="alert">名字写 1 到 12 个字，可用汉字、字母或数字。</div>'+
-      '<div class="my-wardrobe">'+ui.btn(icon('shirt')+'我的衣橱',()=>openBoutique(ui,true,view.backdrop))+
+      '<div class="my-wardrobe">'+ui.btn(icon('shirt')+'我的衣橱',()=>openBoutique(ui,true,view))+
       ui.btn(icon('map')+'去服装店',()=>ui.app.go(byId.cloth))+'</div></div></div>'+
       '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary',false,'dress')+'</div>'
   }
@@ -85,7 +85,7 @@ export function playerScreen(ui){
     if(tab!=='look')return
     draft.outfit=s.player.outfit
     const name=root.querySelector('#my-name')
-    const show=fittingMirror(root,view)
+    const show=fittingMirror(root,view,app)
     const caption=()=>{root.querySelector('#my-display').textContent=draft.name.trim()||defaultPlayerName}
     const update=()=>show(draft)
     name.value=draft.name
@@ -103,7 +103,7 @@ export function playerScreen(ui){
     }
     caption();update()
   }
-  ui.push(()=>({title:'我',kind:'my-profile',badge:'leaf',ready,
+  ui.push(()=>({title:'我',kind:'my-profile hero-sheet',badge:'leaf',ready,
     html:'<div class="my-summary"><span>'+icon('coin')+s.wallet+' 铜币</span><span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
     '<div class="setting-tabs">'+ui.btn('个人资料',()=>change('look'),tab==='look'?'current':'')+
     ui.btn('农庄资产',()=>change('assets'),tab==='assets'?'current':'')+'</div>'+

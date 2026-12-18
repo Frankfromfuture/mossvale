@@ -1,7 +1,7 @@
 import {bands,garments,tryOn,wear,inBoutique} from './boutique.js'
 import {wardrobe,dyes} from './player.js'
 import {garmentIcon,swatch} from './garment-art.js'
-import {turntable,fittingMirror,playerBadge} from './hero-view.js'
+import {fittingMirror,playerBadge} from './hero-view.js'
 import {icon} from './sprites.js'
 
 const groups={coat:'衣服',hat:'帽饰与眼镜',shoes:'鞋履'}
@@ -15,24 +15,23 @@ const filters=bands.map((label,i)=>{
 const palette=names.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')
 const rack=garments.filter(g=>g.price).sort((a,b)=>a.price-b.price)
 
-export function openBoutique(ui,closet=false,backdrop=ui.app.portraitBackdrop()){
+export function openBoutique(ui,closet=false,view={turn:0}){
   const {life,s,app}=ui
   const shopping=!closet&&inBoutique(life)
   closet=!shopping
   const owned=g=>Object.hasOwn(s.closet,g.key)
-  const view={turn:0,backdrop}
   let group='coat',band=0,chosen,color
   const header=shopping?'<div class="setting-tabs">'+tabs('mode',{buy:'试衣间',own:'我的衣橱'})+
     '</div><span class="shop-cash">'+icon('coin')+'<b></b></span>':'已拥有 '+garments.filter(g=>!g.remove&&owned(g)).length+' 件衣物'
   const html='<div class="boutique-head">'+header+'</div>'+
-    '<div class="boutique-floor"><div class="boutique-mirror">'+turntable+
+    '<div class="boutique-floor"><div class="boutique-mirror">'+
       '<div class="fitting-label"><small></small><strong></strong><label><i></i>衣色<select aria-label="衣色">'+palette+'</select></label></div></div>'+
     '<div class="boutique-shelf"><div class="rack-tools"><div>'+tabs('rail',groups)+'</div>'+
       '<select aria-label="价格档次">'+filters.map((v,i)=>'<option value="'+i+'">'+v+'</option>').join('')+'</select></div>'+
       '<div class="rack-list"></div></div></div>'+
     '<div class="shop-checkout"><span role="status"></span><button class="purchase"></button></div>'
   function ready(root){
-    const find=q=>root.querySelector(q),show=fittingMirror(root,view)
+    const find=q=>root.querySelector(q),show=fittingMirror(root,view,app)
     const list=find('.rack-list'),filter=find('.rack-tools select'),dye=find('.fitting-label select')
     const button=find('.purchase'),message=find('[role=status]')
     const dyeFor=g=>g.slot==='coat'?s.closet[g.key]??g.color:s.player.outfit.color
@@ -100,5 +99,5 @@ export function openBoutique(ui,closet=false,backdrop=ui.app.portraitBackdrop())
     })
     stock()
   }
-  ui.push(()=>({title:shopping?life.room.house.name+' · '+life.keepers.get('cloth').name:'我的衣橱',kind:'boutique',badge:'shirt',html,ready}))
+  ui.push(()=>({title:shopping?life.room.house.name+' · '+life.keepers.get('cloth').name:'我的衣橱',kind:'boutique hero-sheet',badge:'shirt',html,ready}))
 }

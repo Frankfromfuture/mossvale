@@ -18,26 +18,24 @@
 .my-summary span,.my-buttons,.my-caption,.my-gender{display:flex;align-items:center;gap:6px}
 .my-profile .setting-tabs .current,.my-gender [aria-pressed=true],.my-buttons button.primary,
 .inventory .primary,.pack-tabs [aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 3px #15396224}
-.my-fitting{display:grid;grid-template-columns:38% 1fr;gap:22px;align-items:center}
-.my-preview,.my-editor,.my-caption span{min-width:0}
-.my-land{
-  display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
-  background-position-x:center;background-repeat:no-repeat;image-rendering:pixelated
+.dialog.my-profile.hero-sheet{width:min(100%,452px)}
+.my-editor,.my-caption span{min-width:0}
+.my-caption{gap:12px;margin:6px 0 14px}
+.hero-turns{
+  position:absolute;transform:translate(-50%,-50%);touch-action:none;
+  display:flex;align-items:center;justify-content:space-between;cursor:grab
 }
-.my-land:before{
-  content:"";position:absolute;inset:0;z-index:-1;
-  background:radial-gradient(ellipse 16% 3% at 50% 87%,#231d3580,transparent)
+.hero-turns:active{cursor:grabbing}
+.hero-turns button{
+  width:44px;height:44px;border-radius:50%;background:#fff9e9f2;color:var(--deep);
+  font:700 30px/1 system-ui;border:2px solid currentColor;box-shadow:0 3px 0 #10274552
 }
-.my-land canvas{width:100%;min-width:0;image-rendering:pixelated;touch-action:pan-y;cursor:grab}
-.my-land button{position:absolute;left:4px;top:48%;width:38px;height:44px;background:#fffef2dd;border-radius:20px;font:700 29px/1 system-ui}
-.my-land button:last-child{left:auto;right:4px}
-.my-caption{gap:12px;padding:10px 5px 0}
+.hero-turns button:active{transform:translateY(2px)}
 .my-caption b,.my-caption small{display:block;overflow-wrap:anywhere}
 .my-caption small{font-size:13px;color:#48617c}
 .my-portrait .face{border-radius:12px;background:#ffdf9f}
 .my-id{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 .my-id>label:first-child{grid-column:1/-1}
-.my-land canvas:active{cursor:grabbing}
 .my-wardrobe{display:flex;gap:8px;margin-top:18px}
 .my-wardrobe button{flex:1;border-radius:13px;min-height:50px;font-size:16px;color:#174772;background:#e3ecfb}
 .my-wardrobe button:last-child{background:#ffe4a8;color:#784321}
@@ -71,18 +69,11 @@
 .my-skills meter{width:100%;height:10px}
 @media(max-width:660px){
   .dialog:is(.my-profile,.inventory) .body{padding:4px 11px 12px}
-  .my-fitting{display:block}
-  .my-preview{display:flex;align-items:center;gap:10px;margin-bottom:9px}
-  .my-land{flex:none;width:54%;height:clamp(120px,100dvh - 716px,164px);border-radius:14px}
   .my-profile .my-summary{margin-bottom:4px}
   .my-profile .my-buttons{margin-top:10px}
   .my-id{gap:7px}
   .my-wardrobe{margin-top:12px}
   .my-profile .my-buttons:last-child{position:sticky;bottom:-12px;padding-block:4px 8px;background:var(--cream)}
-  .my-land canvas{width:auto;height:100%;min-height:0}
-  .my-land button{width:34px;top:42%;left:0}
-  .my-land button:last-child{right:0}
-  .my-caption{display:grid;justify-items:center;text-align:center;gap:5px;padding:0;flex:1}
   .my-caption .face{width:48px;height:58px}
   .my-buttons button{flex:1;padding:5px}
   .my-id{gap:5px}
@@ -171,7 +162,7 @@
 }
 
 /* Fitting room and the dye works' shop share one preview and inventory. */
-.dialog.boutique{width:min(100%,804px)}
+.dialog.boutique{width:min(100%,536px)}
 .dialog.boutique .body{padding:2px 18px 0}
 .boutique-head,.boutique-mirror,.rack-tools,.rack-tools>div,.shop-checkout,.shop-cash,.fitting-label label{
   display:flex;align-items:center;gap:8px
@@ -180,11 +171,8 @@
 .boutique-head{margin-bottom:12px}
 .boutique-head .setting-tabs{flex:1;max-width:394px;margin:0}
 .shop-cash{gap:5px;background:#ffebbc;padding:7px 12px;border-radius:18px;color:#703913;font-size:16px}
-.boutique-floor{display:grid;grid-template-columns:33% 1fr;gap:16px;align-items:start}
-.boutique-mirror{flex-direction:column;text-align:center}
-.boutique .my-land{width:100%;height:281px}
-.boutique .my-land canvas{height:100%;width:auto;min-height:0}
-.fitting-label{display:grid;grid-template-rows:auto auto minmax(42px,auto);gap:2px;justify-items:center;line-height:1.4}
+.fitting-label{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;width:100%;margin-bottom:10px;line-height:1.4}
+.fitting-label label{margin-left:auto}
 .fitting-label small{color:#597089;font-size:14px}
 .fitting-label strong{font-size:20px;overflow-wrap:anywhere}
 .fitting-label label{font-size:14px;gap:6px;color:#415575}
@@ -218,19 +206,13 @@
 @media(hover:hover){
   .my-wardrobe button:hover,.rack-list button:hover,.purchase:not(:disabled):hover,.rack-tools button:hover{filter:brightness(.96)}
 }
-@media(max-width:770px){
-  .boutique-floor{display:block}
+@media(max-width:1000px){
   .dialog.boutique .body{padding:3px 12px 0}
   .boutique-head{margin-bottom:8px}
   .boutique-head .setting-tabs{max-width:none}
   .boutique-head .setting-tabs button{font-size:15px;min-height:38px}
   .shop-cash{font-size:14px;padding:6px 9px}
   .shop-cash .px{width:22px;height:22px}
-  .boutique-mirror{flex-direction:row;margin-bottom:10px;gap:7px}
-  .boutique .my-land{width:51%;height:clamp(130px,21dvh,186px)}
-  .boutique .my-land button{width:33px;left:0;top:40%}
-  .boutique .my-land button:last-child{left:auto;right:0}
-  .fitting-label{flex:1;grid-template-rows:auto;gap:7px}
   .fitting-label strong{font-size:18px}
   .fitting-label label{font-size:13px;gap:4px}
   .fitting-label select{width:81px}

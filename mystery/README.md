@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.17.5** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.17.6** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。打开「我」或试衣间时，全身像和身后的实景截图会一起放大，人物与周围景物的比例和地图一致。拖动全身像或点两侧箭头，可以从八个方向看穿搭。转到背面，能看到旅行包的翻盖、搭扣和外袋。
+主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。打开「我」或试衣间，镜头会直接拉近地图上的主角，资料和衣橱在身边展开。拖动主角或点左右箭头，可以从八个方向看穿搭。关闭后镜头回到原处。转到背面，能看到旅行包的翻盖、搭扣和外袋。
 
 把地图拉近到 2×，能看清小满帽子上的信封、闻舟马甲上的表链和顾宁白大褂上的红十字。25 位村民沿用各自的身形、发型和步态。1× 时能看到衣服的轮廓和手脚动作，0.5× 远景沿用简化造型。
 
@@ -134,11 +134,11 @@
 
 ## English
 
-Current version **0.17.5** · [Full changelog](../CHANGELOG.md)
+Current version **0.17.6** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Your profile and the fitting room enlarge your character and the snapshot of your surroundings by the same amount. Drag the full-length portrait or tap the arrows to see your outfit from eight angles. Turn around to see the flap, clasp and outer pocket on your travel pack.
+Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Open your profile or the fitting room to zoom in on your character right where they stand. Drag your character or tap the arrows to see your outfit from eight angles. Close the panel to return to the previous view. Turn around to see the flap, clasp and outer pocket on your travel pack.
 
 Zoom in to 2× to see the envelope on Xiaoman’s cap, the watch chain on Wen Zhou’s vest and the red cross on Gu Ning’s coat. All 25 villagers keep their own builds, hairstyles and walks. At 1×, clothes and gestures stay clear. The 0.5× overview uses simpler models.
 

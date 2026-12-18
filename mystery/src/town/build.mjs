@@ -64,20 +64,6 @@ function engineModule(source){
       return {${engineApi}}
     }
     export let {${engineApi}}=createFrame(360,280)
-    // Draw the fitting-room model synchronously with its own depth and shadow buffers.
-    export function portraitFrame(target){
-      const frame=createFrame(target.width,target.height,target)
-      return paint=>{
-        const world={${engineApi}}
-        try{
-          ;({${engineApi}}=frame)
-          pix.fill(0);zb.fill(-1e9);groundZ.fill(-1e9);pendingShadows.length=0
-          paint()
-          shadeEdges()
-          ctx.putImageData(image,0,0)
-        }finally{({${engineApi}}=world)}
-      }
-    }
     export function resizeFrame(width,height){
       if(W===width&&H===height)return false
       ;({${engineApi}}=createFrame(width,height))

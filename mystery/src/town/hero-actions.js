@@ -60,51 +60,78 @@ export class HeroActions{
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
     const panel=ui.layer.firstElementChild
     const entering=open&&!ui.layer.classList.contains('by-hero')
+    const sheet=open&&panel.classList.contains('hero-sheet')
+    const turns=ui.layer.querySelector('.hero-turns')
     ui.layer.classList.toggle('by-hero',open)
     ui.layer.classList.toggle('beside',open&&side)
+    ui.layer.classList.toggle('close-up',sheet)
     document.body.classList.toggle('map-panel',open)
     if(open){
       const z=panel.getBoundingClientRect().width/panel.offsetWidth
-      const edge=panel.offsetLeft*z
-      const x=side?edge-Math.min(144,edge*.48):innerWidth/2
-      const y=side?innerHeight*.54:panel.offsetTop*z-47
-      this.frame(x,y,entering)
+      const edge=panel.offsetLeft*z,top=panel.offsetTop*z
+      v.fitting=turns?.preview
+      if(sheet){
+        const height=side?Math.min(310,innerHeight*.41,edge*.65):clamp((top-90)*.9,78,226)
+        const x=side?edge/2+Math.min(65,edge*.08):innerWidth/2
+        const y=side?(innerHeight+height)/2:top-33
+        // A standing adult spans about 29 samples at unit actor scale.
+        const unit=v.actorUnit*canvas.getBoundingClientRect().height/H
+        this.frame(x,y,entering,height/(29*unit))
+        if(turns)Object.assign(turns.style,{
+          left:x+'px',top:y-height/2+'px',height:height+20+'px',
+          width:Math.min((side?edge:innerWidth)-24,height*.81+132)+'px'
+        })
+      }else this.frame(side?edge-Math.min(144,edge*.48):innerWidth/2,side?innerHeight*.54:top-47,entering)
     }else if(!this.current)this.resetFrame()
     if(open||this.current)this.draw()
   }
-  frame(x,y,entering=false){
+  frame(x,y,entering=false,zoom){
     const v=this.view(),r=canvas.getBoundingClientRect()
+    const hero=this.ui.life.hero,foot=v.heads.get(hero)?.foot??v.project(hero.x,hero.y,v.height(hero))
+    const from={x:foot.sx/W,y:foot.sy/H,zoom:v.workFrame?.zoom??v.mapZoom}
     if(!v.workFrame){
       const {cx,cy,lookingAtRoof}=v
       this.camera={cx,cy,lookingAtRoof}
+      this.origin=from
       v.lookingAtRoof=false
     }
-    const to={x:(x-r.left)/r.width,y:(y-r.top)/r.height}
-    const foot=v.heads.get(this.ui.life.hero)?.foot
+    const to={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
+    const transition=!!zoom!==!!v.workFrame?.zoom
     this.slide=null
-    if(entering&&foot&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const from={x:foot.sx/W,y:foot.sy/H}
-      this.slide={start:performance.now(),from,to}
-      v.workFrame={...from}
+    if((entering||transition)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      this.slide={start:performance.now(),from,to,duration:transition?440:205,transition}
+      v.workFrame={...from,zoom:transition?from.zoom:undefined,pose:zoom?0:1}
     }else v.workFrame=to
   }
   glide(now){
-    if(!this.slide)return
-    const {start,from,to}=this.slide
-    const u=clamp((now-start)/205,0,1),ease=1-(1-u)**3
-    const pos=this.view().workFrame
+    const {start,from,to,duration,transition,closing}=this.slide,v=this.view()
+    const u=clamp((now-start)/duration,0,1),ease=transition?u*u*(3-2*u):1-(1-u)**3
+    const pos=v.workFrame
     pos.x=from.x+(to.x-from.x)*ease
     pos.y=from.y+(to.y-from.y)*ease
-    if(u===1)this.slide=null
+    if(transition)pos.zoom=from.zoom+((to.zoom??v.mapZoom)-from.zoom)*ease
+    if(transition)pos.pose=closing?1-ease:ease
+    if(u===1){
+      this.slide=null
+      if(closing)return this.resetFrame(true)
+      v.workFrame=to
+    }
     if(!this.current)this.ui.app.render()
   }
-  resetFrame(){
+  resetFrame(immediate=false){
     const v=this.view()
     if(!v.workFrame)return
+    if(!immediate&&v.workFrame.zoom&&Math.abs(v.workFrame.zoom-v.mapZoom)>.01&&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches){
+      this.slide={start:performance.now(),from:{...v.workFrame},to:this.origin,duration:350,transition:true,closing:true}
+      document.body.classList.add('map-panel')
+      return
+    }
     this.slide=null
-    v.workFrame=null
+    v.workFrame=v.fitting=null
     Object.assign(v,this.camera)
-    this.camera=null
+    this.camera=this.origin=null
+    if(!this.ui.open)document.body.classList.remove('map-panel')
     this.ui.app.render()
   }
   start(key,done){
@@ -116,10 +143,10 @@ export class HeroActions{
     const task={motion,u:0,cycles}
     // A pose lives only for this action. Keep the real path, worn clothes,
     // seats, route and save data unchanged until the command commits.
-    const model={...hero,walking:false,rest:null,lantern:false,handwork:task}
+    const model={...hero,...this.view().fitting?.model,walking:false,rest:null,lantern:false,handwork:task}
     if(motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null}
     hero.actionModel=model
-    this.current={task,ms,done,hero}
+    this.current={task,ms,done,hero,yaw:model.yaw}
     ui.app.release()
     document.body.classList.add('acting')
     bar.dataset.action=key
@@ -163,14 +190,14 @@ export class HeroActions{
     bar.style.transform='translate('+Math.round(left)+'px,'+Math.round(clamp(top,4,innerHeight-height-4))+'px)'
   }
   tick(now){
-    const {task,ms,hero}=this.current
+    const {task,ms,hero,yaw}=this.current
     if(task.u>=1)return this.finish(true)
     const dt=this.previous==null?0:clamp(now-this.previous,0,100)
     this.previous=now
     task.u=Math.min(1,task.u+dt/ms)
     // Turn just enough to let the hands and tools clear the torso.
-    const turn=Math.atan2(Math.sin(.04-hero.yaw),Math.cos(.04-hero.yaw))
-    hero.actionModel.yaw=hero.yaw+turn*Math.min(1,task.u*4,(1-task.u)*4)
+    const turn=Math.atan2(Math.sin(.04-yaw),Math.cos(.04-yaw))
+    hero.actionModel.yaw=yaw+turn*Math.min(1,task.u*4,(1-task.u)*4)
     this.ui.app.advanceMotion(dt/1000)
     this.progress.value=task.u
     if(!this.counter.hidden)this.counter.textContent=(Math.ceil((1-task.u)*ms/100)/10).toFixed(1)+' 秒'

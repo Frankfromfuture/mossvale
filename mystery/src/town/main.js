@@ -354,7 +354,6 @@ function play(g,direct=false,participants){
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
-ui.app.portraitBackdrop=()=>view.portraitBackdrop(life,elapsed)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
 ui.app.perform=(kind,done)=>heroActions.start(kind,done)
@@ -462,7 +461,7 @@ const acts={
 // Touch, keyboard and HUD buttons all start the same gesture. Camera controls,
 // playback and UI preferences remain direct even during a pause.
 const hudActions={farm:'book',farmLedger:'read',slow:'read',shutter:'photo',
-  housePlan:'map',roomLamp:'lamp',people:'read',map:'map',games:'map',me:'dress',
+  housePlan:'map',roomLamp:'lamp',people:'read',map:'map',games:'map',
   jobs:'read',bag:'bag',weather:'look',help:'read'}
 function activate(action){ui.app.perform(hudActions[action],acts[action])}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
@@ -484,7 +483,7 @@ document.addEventListener('click',e=>{
 function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some(k=>keys.has(k)))}
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
-  if(heroActions.current)return
+  if(heroActions.current||heroActions.slide?.closing)return
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(ui.app.house.active)return ui.app.house.key(e)
   if(editor.busy)return
@@ -574,7 +573,7 @@ let savedOnHide=false
 function saveOnExit(){
   if(savedOnHide||!title.hidden||!view)return
   savedOnHide=true
-  if(!mini&&!ui.app.house.active)captureView(s,view,elapsed)
+  if(!mini&&!ui.app.house.active&&!view.workFrame?.zoom)captureView(s,view,elapsed)
   save()
 }
 window.addEventListener('pagehide',saveOnExit)
@@ -694,6 +693,7 @@ let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
   if(!document.hidden&&heroActions.slide)heroActions.glide(now)
+  if(heroActions.slide?.closing){lastFrame=nextFrame=0;return}
   if(heroActions.current){
     if(!document.hidden)heroActions.tick(now)
     lastFrame=nextFrame=0
