@@ -14,7 +14,8 @@ export function taskPose(task){
   const {motion,u,cycles,variation=0,side=1,strength=1,timing=0,reply}=task
   const social=motion==='greet'||motion==='talk'||motion==='invite'
   const t=social&&reply?Math.max(0,(u-.18)/.82):u
-  const weight=ramp(t,0,.19)*(1-ramp(t,.8,1))
+  const ease=task.routine?.115:.19
+  const weight=ramp(t,0,ease)*(1-ramp(t,task.routine?.87:.8,1))
   // Accelerate into the stroke, settle for a moment and release. Vary the
   // whole path, not individual samples, so a slow frame cannot move a grip.
   const phase=cycles*(t+timing*t*(1-t))
@@ -27,7 +28,7 @@ export function taskPose(task){
     case 'sow':case 'pick':case 'spread':case 'pet':case 'pull':case 'compost':
     case 'sand':case 'hay':case 'crouch':case 'fill':
       a.dip=.5+.16*press;a.lean=.5+.14*stroke;a.nod=.12;a.step=.13;a.twist=-.11*follow;break
-    case 'strike':case 'saw':case 'dig':case 'shave':case 'print':
+    case 'strike':case 'saw':case 'dig':case 'shave':case 'print':case 'plane':case 'caulk':
       a.dip=.1+.21*press;a.lean=.05+.29*press;a.twist=-.108*beat;a.step=.16;break
     case 'water':case 'place':case 'load':case 'logs':case 'boards':case 'sack':
       a.lean=.18+.18*stroke;a.dip=.11+.21*press;a.step=.1;a.twist=-.094*follow;break
@@ -40,6 +41,16 @@ export function taskPose(task){
       a.lean=(reply||variation===1?.24:.09)*stroke
       a.nod=(reply?.125:.069)*stroke;a.twist=.086*beat
       a.mouth=weight>.55&&(reply?t>.6:t<.55);break
+    case 'listen':case 'ponder':
+      a.lean=.045+.093*stroke;a.nod=.077*press;a.twist=.034*follow;break
+    case 'chess':
+      a.lean=.07+.31*press;a.dip=.127*stroke;a.nod=.077;a.step=.11;break
+    case 'bite':
+      a.nod=.096*press;a.mouth=press>.83;a.lean=.047;break
+    case 'telescope':
+      a.nod=-.075*press;a.lean=.028*press;a.step=.08;break
+    case 'shake':case 'drum':case 'ball':
+      a.twist=.125*beat;a.roll=.065*follow;a.dip=.097*stroke;a.step=.091;break
     case 'rest':a.dip=.2;a.nod=.095*beat;a.lean=-.1*stroke;break
     case 'overhead':case 'kite':case 'pluck':
       a.nod=-.095;a.lean=-.09*stroke;a.roll=.09*beat;break
@@ -138,11 +149,12 @@ function perform(a,{right:r,left:l,chest,sh,dot,line,height=1}){
         const hand=sign<0?r:l,mid=a.reach??1.04
         const extend=ramp(u,.06,at-.05)*(1-ramp(u,at+.05,.95))
         const gap=cash?.093:.154
-        const x=mid-gap,y=sign*.16,z=(cash?1.83:1.64)/height
+        const x=mid-gap,y=sign*.16,z=(a.slide?2.03:cash?1.83:1.64)/height
         put(hand,.3+(x-chest-.3)*extend,sign*.32+(y-sign*.32)*extend,
           -.6+(z-sh+.6)*extend+.11*sin(PI*extend))
         if(holder!==(u<at))return
-        const p=[hand[0]+gap,hand[1],hand[2]+.1/height]
+        const slide=a.slide?(1-ramp(Math.abs(u-at),0,.16))*a.slide:0
+        const p=[hand[0]+gap+slide,hand[1],hand[2]+.1/height]
         if(cash){
           for(let i=0;i<2;i++)bead(p,0,0,.088*i,.092,gold)
         }else{
@@ -198,7 +210,12 @@ function perform(a,{right:r,left:l,chest,sh,dot,line,height=1}){
       bead(can,.68,0,.2-.36*tilt,.106,steel)
       bar(can,-.12,0,.23,.06,0,.27,.055,cream)
       const landing=1.64,across=sweep-.06
-      soil(landing)
+      if(a.planter){
+        for(let i=-1;i<=1;i++){
+          dot(landing,i*.23,.125,.151*w,wood)
+          dot(landing,i*.23,.265,.115*w,0x76ae4a)
+        }
+      }else soil(landing)
       if(tilt>.25)for(let i=0;i<11;i++){
         const q=(a.phase*3+i/11)%1,spout=can[0]+.68
         dot(spout+(landing-spout)*q,can[1]*(1-q)+(across+.132*sin(7*i))*q,

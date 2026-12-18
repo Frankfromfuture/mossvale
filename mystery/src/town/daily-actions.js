@@ -1,17 +1,10 @@
 import {taskPose,taskHands} from './hero-gestures.js'
+import {residentPose} from './resident-actions.js'
 import {plannedIcon} from './action-icons.js'
 import {smooth} from './motion.js'
 
 const {sin,cos,PI,max}=Math
 const gold=0xffce42,cream=0xffedc8,wood=0xb0713d,ink=0x322840
-const work={
-  grain:'sift',teach:'write',bed:'fold',scope:'polish',hammer:'hammer',loaf:'knead',
-  clock:'repair',letter:'sort',health:'sort',bee:'gather',flower:'flowers',coffee:'pour',
-  book:'read',crate:'stack',rail:'read',lantern:'polish',soup:'cook',scissors:'sew',
-  boat:'hammer',apple:'gather',board:'skate',paint:'paint',music:'lute',ball:'catch',
-  camera:'camera',write:'write',pizza:'knead',cake:'knead',grill:'cook',cocktail:'pour',
-  ore:'hammer',seed:'gather',sheep:'gather',pot:'knead',yarn:'sew',cash:'pay',run:'run'
-}
 const interests={
   book:'read',coffee:'drink',tea:'drink',chess:'chess',radio:'listen',music:'listen',
   paint:'paint',camera:'camera',scope:'scope',lantern:'lamp',flag:'flag',ball:'catch',
@@ -45,31 +38,37 @@ function activity(p,talking){
   if(p.to?.type==='game')return games[p.to.id]||'catch'
   if(p.stroll)return p.phase==='fair'?'lamp':'watch'
   if(p.activity==='meet'&&!p.social)return 'watch'
+  if(p.activity==='work')return 'work'
   const icon=plannedIcon(p,p.activity,p.to,p.task)
-  if(p.activity==='work')return work[icon]||'write'
   if(p.to?.id==='bluehour')return 'listen'
   return interests[icon]||(p.social?'talk':'watch')
 }
 
 // All joints use the simulation's animation clock. Partners alternate on
 // one beat, while independent gestures keep each resident's own cadence.
-export function activityPose(p,time,talking,peer){
+export function activityPose(p,time,talking,peer,pair){
   if(p.handwork)return taskPose(p.handwork)
-  const kind=peer?'talk':activity(p,talking)
+  let kind=peer?'talk':activity(p,talking)
   if(!kind)return null
+  let tempo=1
+  if(!talking&&!peer&&(p.type==='person'||p.type==='visitor')){
+    const pose=residentPose(p,kind,time,pair)
+    if(pose?.tempo){kind=pose.kind;tempo=pose.tempo}
+    else if(pose)return pose
+  }
   // A smooth pause and a new emphasis every few beats. Idle workers do
   // not allocate tasks or roll random choices on the render loop.
-  const i=p.i||0,clock=time*(.94+(i%5)*.036)+i*1.73
+  const i=p.i||0,clock=time*tempo*(.94+(i%5)*.036)+i*1.73
   const t=clock+.18*sin(1.35*clock)+.1*sin(2.19*clock)
   const phrase=t*.38,emphasis=sin(PI*phrase)**2
   const accent=emphasis*sin(Math.floor(phrase)*2.4+i)
-  const pair=p.chatter?p.chatter.started:p.x<(p.to?.x??0)
+  const first=p.x<(p.to?.x??0)
   const beat=sin(4.3*t),wave=.5+.5*beat,slow=.5-.5*cos(t*2.05)
   const lift=smooth(Math.max(0,(slow-.17)/.83))
   const a={kind,item:props[kind],t,beat,wave,slow,lift,accent,dip:0,lean:0,nod:0,sway:0,roll:accent*.046,twist:accent*.073}
   switch(kind){
     case 'talk':
-      a.speak=!peer&&(talking||((time%3.6<1.8)===pair))
+      a.speak=!peer&&(talking||((time%3.6<1.8)===first))
       a.nod=a.speak?.028*beat:.098*max(0,sin(5.1*t))**2
       a.lean=a.speak?.055*wave:.062+.042*emphasis
       a.mouth=a.speak&&sin(14*t)>0
@@ -84,11 +83,16 @@ export function activityPose(p,time,talking,peer){
       a.lean=.06*(1-lift)
       break
     case 'chess':
-      a.turn=max(0,sin(time*1.94+(pair?0:PI)))**2
+      a.turn=max(0,sin(time*1.94+(first?0:PI)))**2
       a.lean=.08+.26*a.turn;a.nod=.057
       break
-    case 'dance':case 'skate':
+    case 'dance':
       a.dance=sin(t*5);a.dip=.17*wave;a.sway=.16*a.dance
+      break
+    case 'skate':
+      a.dance=sin(t*3.5);a.dip=.14*wave;a.sway=.1*a.dance
+      a.deck=.19+.051*accent;a.bank=.108*a.dance
+      a.lean=.045+.16*wave;a.twist=.107*a.dance
       break
     case 'lute':case 'listen':
       a.sway=.115*sin(t*3.3);a.nod=.068*wave
@@ -217,6 +221,16 @@ export function activityHands(a,body){
       put(l,.32,.46,-.27+.17*b)
       if(paddle)rod(r,.47,-.13,.43,.102,wood)
       if(kind==='racket')dot(r[0]+.47,r[1]-.13,r[2]+.43,.21,cream)
+      if(a.volley){
+        const {serve,distance,u}=a.volley
+        if(serve){
+          const reach=paddle?1.21:.85,arc=4*u*(1-u)
+          const height=(paddle?2.54:2.1)+arc*Math.min(2.68,distance*.17)
+          dot(reach+(distance-2*reach)*u,(paddle?.68:.43)*(2*u-1),height/(body.height||1),
+            paddle?.113:.154,kind==='throw'?cream:0xf58937)
+        }
+        break
+      }
       const flight=(t%1.44)/1.44,arc=4*flight*(1-flight)
       dot(r[0]+(paddle?.57:0)+.26*arc,r[1],r[2]+(paddle?.57:.19)+arc*1.06,
         paddle?.113:.192,kind==='throw'?cream:0xf58937)

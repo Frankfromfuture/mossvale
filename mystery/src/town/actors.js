@@ -14,12 +14,12 @@ const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
 
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
-export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null){
-  const m=sport?.motion??motion(p,dt,talking,E.STILL)
+export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null,pair=null){
   const covered=bed?.cover===1
   const outfit=look(p)
   const style=bed?{...outfit,hat:null,specs:false,prop:null}:outfit
-  const pose=sport||bed||rain?null:activityPose(p,time,talking,peer)
+  const pose=sport||bed||rain?null:activityPose(p,time,talking,peer,pair)
+  const m=sport?.motion??motion(p,dt,talking,E.STILL,pose?.yaw)
   const yaw=peer?Math.atan2(peer.y-p.y,peer.x-p.x):bed?.yaw??m.yaw
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
@@ -140,8 +140,14 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const step=side*(pose.dance??pose.beat)
       forward+=step*.31
       heel+=max(0,step)*.31;toe+=max(0,step)*.26
-    }else if(pose?.kind==='skate')forward=side*.32
-    const f=forward*(m.along??1),s=side*stance+forward*(m.across??0),foot=[f,s,.12+heel]
+    }
+    let f=forward*(m.along??1),s=side*stance+forward*(m.across??0)
+    if(pose?.kind==='skate'){
+      // Keep each sole above its axle as the skater shifts their weight.
+      f=side*.313-.092;s=side*.053
+      heel=toe=pose.deck+.046+s*pose.bank
+    }
+    const foot=[f,s,.12+heel]
     // Find a forward-facing knee between the hip and planted heel. The
     // extra bend on toe-off comes from the changing hip–ankle distance.
     const df=f-back,dh=hip-foot[2],span=Math.hypot(df,dh)
@@ -162,7 +168,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       line([f-.018,s,.053+heel],[f+.217,s*1.11,.041+toe],.059,style.shoes?0xc29d79:ink,.074)
     }
   }
-  if(pose?.kind==='skate')skateboard((f,s,h)=>[f,s,h+.02],line)
+  if(pose?.kind==='skate')skateboard((f,s,h)=>[f,s,h+pose.deck+s*pose.bank],line)
   const wide=coat==='skirt'||coat==='sash',long=coat==='long'
   const low=wide?hip-.31:long?hip-.17:hip-.012
   const fab=style.fabric,neck=coat==='sport'||coat==='sailor'?trim:shirt

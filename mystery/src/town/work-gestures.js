@@ -1,9 +1,11 @@
 // Tools are drawn in wrist coordinates. The same bindings are used for the
 // left-handed version, including loose thread, pouring liquid and shavings.
+import {residentTools} from './resident-tools.js'
 const {sin,cos,PI}=Math
 const pine=0x328575,wood=0xb6743e,leather=0x834329,steel=0x65788a,ink=0x36304a
 const sky=0x66cce6,cream=0xffedbc,gold=0xf2be4b,leaf=0x74aa42,red=0xda5536
-export function workHands(a,{r,l,chest,sh,put,bar,bead,line,dot}){
+export function workHands(a,body){
+  const {r,l,chest,sh,put,bar,bead,line,dot}=body
   const {motion:m,weight:w,phase,beat:b,follow:f,stroke:d,press:p,u}=a
   const plane=[chest+.59,0,sh-.68]
   const link=(from,to,size,c)=>line(from,to,size*w,c)
@@ -168,12 +170,17 @@ export function workHands(a,{r,l,chest,sh,put,bar,bead,line,dot}){
       }
       break
     }
-    case 'music':
-      put(l,.38,.47,.05+.076*f);put(r,.48,-.26+.13*b,-.39+.19*d)
+    case 'music':case 'tune':
+      put(l,.38,.47,.05+.076*f)
+      if(m==='tune'){
+        put(r,.54,-.23+.06*f,-.35+.064*b)
+        for(const s of [-1,1])bar(l,0,.046*s,0,.094*b,.046*s,.118*s,.036,gold)
+      }else put(r,.48,-.26+.13*b,-.39+.19*d)
       bar(l,0,0,0,0,-.69,-.38,.085,leather)
       bead(l,0,-.71,-.42,.254,wood)
       bead(l,.19,-.68,-.39,.107,ink)
       bar(l,.08,0,0,.21,-.78,-.48,.024,cream)
       break
+    default:residentTools(a,body)
   }
 }

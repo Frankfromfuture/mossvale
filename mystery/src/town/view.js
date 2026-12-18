@@ -14,6 +14,7 @@ import {sandCourt} from './venues.js'
 import {bedPose} from './bedtime.js'
 import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
+import {residentPairs} from './resident-actions.js'
 import {gameMotion,ACTOR_SCALE} from './motion.js'
 import {Silhouette,HeroOutline,Destination} from './silhouette.js'
 import {drawHeroStar} from './hero-star.js'
@@ -634,6 +635,8 @@ export class View{
     const sz=ACTOR_SCALE*k
     const skiff=this.game?null:riversideRest(this,life,time)
     cottageWeather(this,life,time,raining(sky))
+    const pairs=this.pairs??=new Map()
+    residentPairs(life,time,pairs)
     const cast=this.arrangement?(life.hero.actionModel?[life.hero]:[]):[...life.visitors,...life.people,life.hero]
     if(life.speaker){
       const index=cast.indexOf(life.speaker)
@@ -671,7 +674,7 @@ export class View{
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
       const peer=p===life.hero&&!p.actionModel&&!preview&&!p.rest&&!p.walking&&life.speaker
-      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed,peer)
+      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed,peer,pairs.get(p))
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)
