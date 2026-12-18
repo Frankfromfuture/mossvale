@@ -82,10 +82,10 @@ export function playerScreen(ui){
       '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary',false,'dress')+'</div>'
   }
   function ready(root){
-    if(tab!=='look')return
     draft.outfit=s.player.outfit
-    const name=root.querySelector('#my-name')
     const show=fittingMirror(root,view,app)
+    if(tab!=='look')return show(draft)
+    const name=root.querySelector('#my-name')
     const caption=()=>{root.querySelector('#my-display').textContent=draft.name.trim()||defaultPlayerName}
     const update=()=>show(draft)
     name.value=draft.name

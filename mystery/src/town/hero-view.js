@@ -15,7 +15,7 @@ export function fittingMirror(root,view,app){
   turns.setAttribute('aria-label','拖动主角转身')
   turns.innerHTML='<button type="button" data-turn="-1" aria-label="向左转">‹</button>'+
     '<button type="button" data-turn="1" aria-label="向右转">›</button>'
-  root.append(turns)
+  root.querySelector('.hero-sheet').append(turns)
   turns.preview=view
   let drag,ready=false
   const rotate=turn=>{

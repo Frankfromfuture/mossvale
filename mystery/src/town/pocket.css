@@ -709,8 +709,23 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
   padding-top:var(--clearance);background:transparent
 }
 #layer.by-hero.beside{padding:var(--top) max(var(--right),3vw) var(--base) clamp(216px,24vw,348px);align-items:center}
-#layer.by-hero.close-up:not(.beside){--clearance:clamp(185px,35dvh,330px)}
-#layer.by-hero.close-up.beside{padding-left:48vw;justify-items:start}
+#layer.by-hero.close-up{
+  padding:var(--top) var(--right) var(--base) var(--left);place-items:center
+}
+/* The cream mat is cast outwards from the window. Its centre stays clear
+   all the way through to the street canvas beneath the dialog. */
+#layer.close-up>.hero-sheet{
+  display:grid;grid-template:"title" auto "actor" 33% "details" minmax(0,1fr) / minmax(0,1fr);
+  width:min(100%,514px);height:min(100%,820px);background:transparent;
+  isolation:isolate;box-shadow:var(--lift),0 0 0 300vmax #101d3754
+}
+#layer.close-up.beside>.hero-sheet{
+  grid-template:"actor title" auto "actor details" minmax(0,1fr) / 43% minmax(0,1fr);
+  width:min(100%,866px);height:min(100%,560px)
+}
+.hero-sheet>.heading{grid-area:title}
+.hero-sheet>.body{grid-area:details;min-width:0}
+.hero-sheet>:is(.heading,.body){position:relative;z-index:1}
 #layer.by-hero>.dialog{max-height:100%;min-height:0;margin:0;max-width:100%}
 #layer.by-hero>.dialog>.body{min-height:0}
 body.map-panel :is(#town-hud,#indoors,#town-version,#heads),body.acting :is(#heads,#hover){visibility:hidden}
@@ -730,11 +745,8 @@ body.acting :is(#layer,#speech,#furnishings){touch-action:none}
 #hero-action progress::-webkit-progress-value{background:#288865;border-radius:5px}
 #hero-action button{min-width:46px;height:44px;border:2px solid var(--deep);border-radius:14px;background:var(--cream);color:var(--blue);pointer-events:auto;box-shadow:var(--lift)}
 @media(prefers-reduced-motion:no-preference){
-  #layer.by-hero>.dialog{animation:rise-to-hero .23s cubic-bezier(.33,1,.68,1)}
-  #layer.by-hero.beside>.dialog{animation-name:slide-to-hero}
-  #layer.by-hero.close-up>.dialog{animation-duration:.42s;animation-timing-function:cubic-bezier(.34,.05,.25,1)}
-  .hero-turns{animation:turns-in .44s ease-out}
-  @keyframes turns-in{0%,54%{opacity:0}100%{opacity:1}}
+  #layer.by-hero:not(.close-up)>.dialog{animation:rise-to-hero .23s cubic-bezier(.33,1,.68,1)}
+  #layer.by-hero.beside:not(.close-up)>.dialog{animation-name:slide-to-hero}
   @keyframes rise-to-hero{from{translate:0 46dvh;opacity:0}to{translate:0 0;opacity:1}}
   @keyframes slide-to-hero{from{translate:44vw 0;opacity:0}to{translate:0 0;opacity:1}}
 }

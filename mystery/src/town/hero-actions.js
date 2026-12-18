@@ -56,6 +56,7 @@ export class HeroActions{
   layout(){
     const {ui}=this,v=this.view()
     if(!v)return
+    if(ui.layer.inert)return this.resetFrame()
     const open=ui.open&&!ui.app.atTitle
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
     const panel=ui.layer.firstElementChild
@@ -66,24 +67,37 @@ export class HeroActions{
     ui.layer.classList.toggle('beside',open&&side)
     ui.layer.classList.toggle('close-up',sheet)
     document.body.classList.toggle('map-panel',open)
+    this.sheet=null
     if(open){
-      const z=panel.getBoundingClientRect().width/panel.offsetWidth
-      const edge=panel.offsetLeft*z,top=panel.offsetTop*z
+      if(sheet)panel.style.transform=''
+      const rect=panel.getBoundingClientRect(),z=rect.width/panel.offsetWidth
       v.fitting=turns?.preview
-      if(sheet){
-        const height=side?Math.min(310,innerHeight*.41,edge*.65):clamp((top-90)*.9,78,226)
-        const x=side?edge/2+Math.min(65,edge*.08):innerWidth/2
-        const y=side?(innerHeight+height)/2:top-33
+      if(sheet&&turns){
+        const box=turns.getBoundingClientRect()
+        const height=Math.min(316,box.height*.73,(box.width-94)*1.36)
+        const x=box.left+box.width/2,y=box.top+box.height/2+height*.45
         // A standing adult spans about 29 samples at unit actor scale.
         const unit=v.actorUnit*canvas.getBoundingClientRect().height/H
-        this.frame(x,y,entering,height/(29*unit))
-        if(turns)Object.assign(turns.style,{
-          left:x+'px',top:y-height/2+'px',height:height+20+'px',
-          width:Math.min((side?edge:innerWidth)-24,height*.81+132)+'px'
-        })
-      }else this.frame(side?edge-Math.min(144,edge*.48):innerWidth/2,side?innerHeight*.54:top-47,entering)
+        const zoom=height/(29*unit)
+        panel.style.transformOrigin=100*(x-rect.left)/rect.width+'% '+100*(y-rect.top)/rect.height+'%'
+        this.sheet={panel,x,y,z,zoom}
+        this.frame(x,y,entering,zoom)
+        this.alignSheet()
+      }else{
+        const edge=panel.offsetLeft*z,top=panel.offsetTop*z
+        this.frame(side?edge-Math.min(144,edge*.48):innerWidth/2,side?innerHeight*.54:top-47,entering)
+      }
     }else if(!this.current)this.resetFrame()
     if(open||this.current)this.draw()
+  }
+  // The transparent opening and the map share a pivot at the player's feet.
+  // Drive both from one camera sample, including an interrupted close.
+  alignSheet(){
+    const {panel,x,y,z,zoom}=this.sheet
+    const pos=this.view().workFrame,r=canvas.getBoundingClientRect()
+    const dx=(r.left+pos.x*r.width-x)/z,dy=(r.top+pos.y*r.height-y)/z
+    panel.style.transform=this.slide?'translate('+dx+'px,'+dy+'px) scale('+pos.zoom/zoom+')':''
+    panel.style.opacity=String(clamp((pos.pose??1)*1.5,0,1))
   }
   frame(x,y,entering=false,zoom){
     const v=this.view(),r=canvas.getBoundingClientRect()
@@ -110,12 +124,13 @@ export class HeroActions{
     pos.x=from.x+(to.x-from.x)*ease
     pos.y=from.y+(to.y-from.y)*ease
     if(transition)pos.zoom=from.zoom+((to.zoom??v.mapZoom)-from.zoom)*ease
-    if(transition)pos.pose=closing?1-ease:ease
+    if(transition)pos.pose=closing?(from.pose??1)*(1-ease):ease
     if(u===1){
       this.slide=null
       if(closing)return this.resetFrame(true)
       v.workFrame=to
     }
+    if(this.sheet)this.alignSheet()
     if(!this.current)this.ui.app.render()
   }
   resetFrame(immediate=false){
@@ -128,6 +143,11 @@ export class HeroActions{
       return
     }
     this.slide=null
+    this.sheet=null
+    if(this.ui.layer.inert){
+      this.ui.hideLayer()
+      this.ui.layer.classList.remove('by-hero','beside','close-up')
+    }
     v.workFrame=v.fitting=null
     Object.assign(v,this.camera)
     this.camera=this.origin=null

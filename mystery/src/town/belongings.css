@@ -18,16 +18,25 @@
 .my-summary span,.my-buttons,.my-caption,.my-gender{display:flex;align-items:center;gap:6px}
 .my-profile .setting-tabs .current,.my-gender [aria-pressed=true],.my-buttons button.primary,
 .inventory .primary,.pack-tabs [aria-pressed=true]{background:var(--blue);color:white;box-shadow:0 2px 3px #15396224}
-.dialog.my-profile.hero-sheet{width:min(100%,452px)}
 .my-editor,.my-caption span{min-width:0}
 .my-caption{gap:12px;margin:6px 0 14px}
 .hero-turns{
-  position:absolute;transform:translate(-50%,-50%);touch-action:none;
-  display:flex;align-items:center;justify-content:space-between;cursor:grab
+  grid-area:actor;position:relative;min-height:0;min-width:0;margin:5px 14px 12px;
+  display:flex;align-items:center;justify-content:space-between;padding:0 10px;
+  cursor:grab;touch-action:none;border:3px solid var(--deep);border-radius:18px;
+  box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 3px #f8cf7c,inset 0 0 0 5px #704530,
+    inset 0 6px 16px 3px #1c142a65
+}
+.beside .hero-turns{margin:15px 0 15px 15px;padding-inline:13px}
+.hero-turns:before{
+  content:"";position:absolute;inset:6px;pointer-events:none;
+  --pin:radial-gradient(circle,#fff2bc 1px,#eaae50 2px,#573a26 3px,transparent 3.5px);
+  background:var(--pin) top left,var(--pin) top right,var(--pin) bottom left,var(--pin) bottom right;
+  background-size:12px 12px;background-repeat:no-repeat
 }
 .hero-turns:active{cursor:grabbing}
 .hero-turns button{
-  width:44px;height:44px;border-radius:50%;background:#fff9e9f2;color:var(--deep);
+  width:49px;height:49px;border-radius:50%;background:#fff9e9f2;color:var(--deep);
   font:700 30px/1 system-ui;border:2px solid currentColor;box-shadow:0 3px 0 #10274552
 }
 .hero-turns button:active{transform:translateY(2px)}

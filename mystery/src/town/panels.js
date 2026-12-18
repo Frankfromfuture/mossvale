@@ -68,7 +68,12 @@ export class Panels{
     for(const root of [this.layer,this.speech])root.addEventListener('click',select)
   }
   disposeScreen(){this.cleanScreen?.();this.cleanScreen=null}
-  get open(){return !this.layer.hidden}
+  get open(){return !this.layer.hidden&&!this.layer.inert}
+  hideLayer(){
+    this.layer.hidden=true
+    this.layer.inert=false
+    this.layer.replaceChildren()
+  }
   bind(fn,motion='look'){
     const id=++this.seq
     this.handlers.set(id,()=>this.app.perform(motion,()=>{
@@ -116,7 +121,10 @@ export class Panels{
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null;this.savedLines=null
-    this.layer.hidden=true;this.layer.replaceChildren();this.stack=[];this.handlers.clear()
+    // Leave the frame in place for the reverse camera move, without input.
+    if(this.layer.classList.contains('close-up'))this.layer.inert=true
+    else this.hideLayer()
+    this.stack=[];this.handlers.clear()
     this.app.panelLayout()
     if(wasTalking){this.app.focus();this.app.zoom('normal')}
     this.app.save();this.app.refresh()
@@ -166,7 +174,7 @@ export class Panels{
       '<div class="heading">'+back+badgeArt+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.dismiss(),null)+'><span data-symbol="close"></span></button></div>'+
       '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
     this.cleanScreen=screen.ready?.(this.layer)
-    this.layer.hidden=false;$('hover').hidden=true
+    this.layer.inert=false;this.layer.hidden=false;$('hover').hidden=true
     this.app.panelLayout()
     this.layer.querySelector('[aria-label="关闭"]').focus({preventScroll:true})
     this.app.refresh()
