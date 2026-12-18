@@ -244,3 +244,48 @@
   .shop-cash{padding-inline:4px}
   .purchase{font-size:14px;padding-inline:6px}
 }
+
+/* Outdoor layout uses the same dock and camera controls as the farmhouse. */
+.yard-entries{display:flex;gap:8px;margin:10px 0}
+.yard-entries button{flex:1;display:flex;align-items:center;justify-content:center;gap:5px}
+.yard-entries .px{width:25px;height:25px}
+.yard-edit #room-grid .lots{fill:#fff9b909;stroke:#fff7c57a;stroke-width:.8}
+.yard-edit #room-grid .paths{fill:#6c361810;stroke:#fffad353;stroke-width:.8;stroke-dasharray:3 5}
+.yard-edit #room-grid .sites{fill:none;stroke:#fff6b4ab;stroke-width:1.3}
+.yard-edit #room-grid .entry{stroke:#fff9c3;stroke-width:2;fill:#ffc743b3}
+.yard-edit #room-grid image,.yard-edit #furnishings img{image-rendering:pixelated;pointer-events:none}
+.yard-edit :is(#room-tools,#furnishings){
+  background:#fff6d9;border-color:#684228;color:#49311f;box-shadow:inset 0 0 0 3px #ffe6a7,0 4px #633c29,0 7px 16px #37200a4d
+}
+.yard-edit #furnishings{width:min(820px,calc(100% - 14px));padding:8px 12px 11px}
+.yard-edit #room-tools button,.yard-edit #furnishings button{background:#efdba5;color:#57391f}
+.yard-edit #furnishings nav button{background:transparent}
+.yard-edit #furnishings .piece-tools{flex-direction:column;min-height:66px;gap:4px}
+.yard-edit #furnishings .piece-tools b{flex:none;font-weight:700;line-height:1.3}
+.yard-edit #furnishings .piece-tools .warning{color:#a0301a}
+.yard-edit #furnishings .piece-tools div{display:flex;gap:5px;justify-content:center}
+.yard-edit #furnishings .pieces{scrollbar-color:#d0ad6e transparent}
+.yard-edit #furnishings .pieces button{background:#fffbed;border:1px solid #d2b37a;min-width:148px;padding-inline:6px;gap:6px}
+.yard-edit #furnishings .pieces img{width:59px;height:54px;object-fit:contain}
+.yard-edit #furnishings small{color:#75502b;white-space:pre}
+.yard-edit #room-tools button.chosen,.yard-edit #furnishings button.chosen{background:#386346;color:#fff8d8}
+.yard-edit #furnishings .pieces button.chosen{background:#ffdf80;color:#452810;border:2px solid #a36521}
+.yard-edit #furnishings button:disabled{opacity:.52}
+@media(max-width:780px){
+  .yard-edit #furnishings{padding:6px 6px 8px}
+  .yard-edit #furnishings .pieces button{min-width:88px;gap:0;padding-inline:4px}
+  .yard-edit #furnishings .pieces img{height:48px}
+  .yard-edit #furnishings .piece-tools button{padding-inline:clamp(5px,2vw,10px);font-size:13px}
+  .yard-edit #room-tools{gap:3px;padding-inline:6px}
+  .yard-edit #room-tools button{padding-inline:6px}
+  .yard-edit #furnishings nav button{padding-inline:clamp(4px,1.8vw,10px)}
+}
+@media(max-height:540px){
+  .yard-edit #furnishings{gap:0;padding:4px 7px;bottom:6px}
+  .yard-edit #furnishings .piece-tools{flex-direction:row;min-height:35px;gap:3px}
+  .yard-edit #furnishings .piece-tools b{font-size:12px}
+  .yard-edit #furnishings .pieces{min-height:50px}
+  .yard-edit #furnishings .pieces button{min-height:48px;min-width:126px;flex-direction:row}
+  .yard-edit #furnishings .pieces img{height:42px;width:45px}
+  .yard-edit #furnishings :is(.piece-tools,nav) button{min-height:30px}
+}

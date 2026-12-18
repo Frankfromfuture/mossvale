@@ -1,3 +1,5 @@
+import {yardArt} from './yard-art.js'
+import {newStock} from './yard-kit.js'
 import {combineSun} from './solar.js'
 import {Art,cream,timber,stone,iron,deep,tint} from './raster.js'
 import {roof} from './architecture.js'
@@ -131,10 +133,17 @@ function smallProject(a,id){
     }
   }
 }
+export const projectsOnMap=['coop','fold','glass','orchard','hive','press']
+export function paintFacility(model,kind,tier=1){
+  if(kind==='glass')winterGarden(model)
+  else if(kind==='coop'||kind==='fold')alpineBarn(model,kind==='coop')
+  else if(!newStock[kind])smallProject(model,kind)
+  if(tier>1||newStock[kind])yardArt(model,kind,tier)
+}
 export function raiseBuildings(art,f){
   let added=false
   art.additions??=new Set()
-  for(const id of ['coop','fold','glass','orchard','hive','press']){
+  for(const id of [...projectsOnMap,...Object.keys(f.yard).filter(id=>site[id]?.extra)]){
     if(!f.built[id]||art.additions.has(id))continue
     const o=site[id],a=new Art(244,180,110,100+sites.indexOf(o),true)
     if(o.removed)continue
@@ -142,9 +151,7 @@ export function raiseBuildings(art,f){
     a.id=ridgeTag+sites.indexOf(o)
     // The empty ground at z=0 receives every outdoor sun angle.
     a.z.fill(0)
-    if(id==='glass')winterGarden(model)
-    else if(id==='coop'||id==='fold')alpineBarn(model,id==='coop')
-    else smallProject(model,id)
+    paintFacility(model,o.kind,o.tier)
     a.finish()
     const [x,y]=art.at(o.x,o.y)
     for(let v=0;v<a.h;v++)for(let u=0;u<a.w;u++){

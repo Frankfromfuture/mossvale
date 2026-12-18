@@ -1,3 +1,4 @@
+import {yardGoods,newStock,stockName} from './yard-kit.js'
 import {validName} from '../../shared/town-special.mjs'
 import {defaultPlayerName,playerProfile,traveller} from './player.js'
 import {playerBadge,fittingMirror} from './hero-view.js'
@@ -15,9 +16,10 @@ function statement(s){
   const cargo=shipments.map(([k,r])=>'<span>'+(r===f.consignment[k]?'寄卖 · ':'装车 · ')+(Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
   const total=count(Object.values(f.album))
   const owned=Object.keys(projects).filter(k=>f.built[k])
-  const goods=Object.entries(products).filter(([id])=>f.built[id]).map(([id,k])=>{
+  const goods=[...Object.entries(products).filter(([id])=>f.built[id]),
+    ...yardGoods(f).map(p=>[p.id,newStock[p.kind].product])].map(([id,k])=>{
     const animal=f.care[id]
-    return measure(k,projects[id][0]+(animal?(animal.fed?' · 已喂':' · 待喂'):''),title(k)+' × '+(f.stock[id]||0))
+    return measure(k,(projects[id]?.[0]||stockName(f.yard[id]))+(animal?(animal.fed?' · 已喂':' · 待喂'):''),title(k)+' × '+(f.stock[id]||0))
   }).join('')
   const skills=[['farm','耕作','wheat'],['mine','采矿','ore'],['forest','采集','morel'],['care','畜养','egg']]
     .map(([id,label,k])=>{
@@ -42,7 +44,8 @@ export function farmLedger(ui){
     return {title:'农场账本',badge:'farm',kind:'my-profile farm-ledger',
       html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
         '<span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
-        statement(s)+'<div class="my-buttons">'+ui.btn('出货与订单',()=>app.farm.book(4))+
+        '<div class="yard-entries">'+ui.btn(icon('farm')+'布置农场',()=>app.yard.open(),'strong')+
+        ui.btn(icon('house')+'布置农舍',()=>app.house.open())+'</div>'+statement(s)+'<div class="my-buttons">'+ui.btn('出货与订单',()=>app.farm.book(4))+
         ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>'}
   })
 }

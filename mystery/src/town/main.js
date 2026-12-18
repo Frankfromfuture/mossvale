@@ -1,3 +1,4 @@
+import {YardUI} from './yard-ui.js'
 import {arrivalAction} from './action-patterns.js'
 import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
@@ -375,6 +376,20 @@ const editor=ui.app.editor=new LayoutEditor(ui,()=>view,()=>{
 })
 ui.app.residents=new ResidentUI(ui)
 ui.app.farm=new FarmUI(ui)
+ui.app.yard=new YardUI(ui,()=>view,async append=>{
+  // A new pen can be stamped onto the existing map. Moving or removing
+  // a site also needs the terrain and pick tags underneath it restored.
+  if(!append)view.replaceScene(await townArt())
+  ui.atlas=null
+  view.cache=null;view.destination.source=null;view.picked=null
+  for(const p of [life.hero,...life.townsfolk]){
+    if(p.flight||p.y> -62||roomAt(p))continue
+    if(!canStand(p,p.level))Object.assign(p,floorPoint(p,p.level))
+  }
+  life.hero.path=[];life.hero.walking=false;life.target=null
+  life.locate();life.routeNPCs(true)
+  cameraMoved=true
+})
 ui.app.house=new HouseUI(ui,()=>view,async(house,raised)=>{
   const changed=syncFarmhouse(house)
   view.prepared=view.prepared.filter(f=>!f.farm)
@@ -483,7 +498,7 @@ const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'
 window.addEventListener('keydown',e=>{
   if(heroActions.current||heroActions.slide?.closing)return
   if(e.ctrlKey||e.metaKey||e.altKey)return
-  if(ui.app.house.active)return ui.app.house.key(e)
+  if(view?.arrangement)return view.arrangement.key(e)
   if(editor.busy)return
   const c=e.code
   if(!e.repeat)audio.unlock()
@@ -571,7 +586,7 @@ let savedOnHide=false
 function saveOnExit(){
   if(savedOnHide||!title.hidden||!view)return
   savedOnHide=true
-  if(!mini&&!ui.app.house.active&&!view.workFrame?.zoom)captureView(s,view,elapsed)
+  if(!mini&&!view?.arrangement&&!view.workFrame?.zoom)captureView(s,view,elapsed)
   save()
 }
 window.addEventListener('pagehide',saveOnExit)
@@ -585,7 +600,7 @@ document.addEventListener('visibilitychange',()=>{
 for(const event of ['pointerdown','touchend'])window.addEventListener(event,()=>audio.unlock(),{passive:true})
 let lastWheel=-Infinity,wheelDirection=0
 $('stage').addEventListener('wheel',e=>{
-  if(!view||!title.hidden||ui.open||ui.app.house.active||slow.mode==='quiet'||!e.deltaY)return
+  if(!view||!title.hidden||ui.open||view?.arrangement||slow.mode==='quiet'||!e.deltaY)return
   e.preventDefault()
   const direction=e.deltaY>0?-1:1
   if(e.timeStamp-lastWheel>115||direction!==wheelDirection)stepZoom(direction)
@@ -697,7 +712,7 @@ function animate(now){
     lastFrame=nextFrame=0
     return
   }
-  if(document.hidden||ui.open||editor.busy||ui.app.house.active){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||ui.open||editor.busy||view?.arrangement){heads.clear();lastFrame=nextFrame=0;return}
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now
@@ -764,7 +779,7 @@ window.addEventListener('resize',()=>{
   closeZoomMenu()
   if(!view)return drawStill(still,firstPan,photo)
   if(opening){opening.layout();return}
-  if(ui.app.house.active)return ui.app.house.resize()
+  if(view?.arrangement)return view.arrangement.resize()
   clearHover();view.layout(view.mapZoom===.5)
   if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)

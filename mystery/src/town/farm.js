@@ -1,3 +1,4 @@
+import {yardGoods,yieldOf,tierOf,batchSlots} from './yard-kit.js'
 import {diningRooms} from './dining.js'
 import {fieldCount,halfBeds} from './highland.js'
 import {items as basics} from '../../shared/town-residents.mjs'
@@ -108,15 +109,19 @@ function settle(life,d){
     b.wet=i>=fieldCount||!!f.built.sprinkler
   }
   const put=(id,n)=>{f.stock[id]=Math.min(24,(f.stock[id]||0)+n)}
-  for(const id of ['coop','fold']){
+  const extra=yardGoods(f)
+  for(const p of extra)if(!yieldOf(f,p.id).animal)put(p.id,p.tier)
+  for(const id of ['coop','fold',...extra.map(p=>p.id)]){
     const animal=f.care[id]
     if(!animal?.fed)continue
     animal.fed=false
     animal.days++
-    if(id==='coop'||animal.days%2===0)put(id,(id==='coop'?2:1)+(animal.love>=4?1:0)+(level(f.xp.care)>=3?1:0))
+    const def=yieldOf(f,id),days=def?.days||(id==='coop'?1:2)
+    const base=def?.count||(id==='coop'?2:1)
+    if(animal.days%days===0)put(id,base+tierOf(f,id)-1+(animal.love>=4?1:0)+(level(f.xp.care)>=3?1:0))
   }
-  if(f.built.hive&&(d-f.built.hive)%2===0)put('hive',f.soil.some(b=>b.key==='crocus')?2:1)
-  if(f.built.orchard&&(d-f.built.orchard)%2===0)put('orchard',season==='秋'?5:3)
+  if(f.built.hive&&(d-f.built.hive)%2===0)put('hive',tierOf(f,'hive')+(f.soil.some(b=>b.key==='crocus')?1:0))
+  if(f.built.orchard&&(d-f.built.orchard)%2===0)put('orchard',tierOf(f,'orchard')+(season==='秋'?4:2))
   f.energy=capacity(f);delete f.mine
   f.report=calendarName(d)+'，'+(sold?'麦浪寄卖行结清 '+sold+' 币，':'')+(pay||!sold?'出货到账 '+pay+' 币，':'')+ready+' 块菜畦可收。'+(lost?lost+' 株过季苗收作了腐叶肥。':'')
   life.record(f.report)
@@ -181,7 +186,7 @@ export class Homestead{
       b.rich=true;msg='肥料拌好了，收成会多一份。'
     }else if(act==='harvest'&&harvestable(b)){
       const c=crops[b.key],special=rand(this.d,i+f.xp.farm)<.1+level(f.xp.farm)*.06+(b.rich?.36:0)
-      const n=2+(b.rich?1:0)
+      const n=2+(b.rich?1:0)+(i>=fieldCount?tierOf(f,'glass')-1:0)
       life.add(b.key,n);if(b.key==='wheat')life.add('hay')
       if(special)life.add('prize')
       f.album[b.key]=(f.album[b.key]||0)+n
@@ -238,7 +243,8 @@ export class Homestead{
     this.life.add(k,entry.n);delete this.f.shipping[k];return ok('取回了'+title(k)+'。')
   }
   care(id,act){
-    const {f,life}=this,k=products[id],a=f.care[id]
+    const {f,life}=this,def=yieldOf(f,id),k=products[id]||def?.product,a=f.care[id]
+    if(!k)return fail('请先从仓库放回设施。')
     if(!f.built[id])return fail('先建好'+projects[id][0]+'。')
     if(act==='take'&&f.stock[id]){
       const n=f.stock[id];life.add(k,n);f.stock[id]=0
@@ -251,14 +257,14 @@ export class Homestead{
     }
     if(act==='pet'&&a&&life.once('pat-'+id)){
       a.love=Math.min(5,a.love+1);this.work(0,5,'care')
-      return ok(id==='coop'?'两只母鸡围着脚尖转个不停。':'小羊把头靠在你手心里。')
+      return ok(def?def.name+'里的小家伙凑了过来。':id==='coop'?'两只母鸡围着脚尖转个不停。':'小羊把头靠在你手心里。')
     }
     return fail('今天的活儿都做完啦。')
   }
   cook(k){
     const [cost,time,n,need]=recipes[k],{f,life,s}=this
     if(need&&!f.built[need])return fail('先建好'+projects[need][0]+'。')
-    if(time&&f.crates.length>=(f.built.press?2:1))return fail('等这一批做好，取出来再开工。')
+    if(time&&f.crates.length>=batchSlots(f))return fail('等这一批做好，取出来再开工。')
     if(!life.change(cost,time?{}:{[k]:n}))return fail('食材或原料还没备齐。')
     if(time)f.crates.push({k,n,until:s.minutes+time})
     this.work(0,10)

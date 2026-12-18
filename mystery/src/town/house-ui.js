@@ -36,7 +36,7 @@ const sections=[
   ['装饰',['flowers','palm','rug','globe']],
   ['储藏间',[]]
 ]
-const btn=(act,text,selected=false,disabled=false)=>'<button data-plan="'+act+'"'+(selected?' class="chosen"':'')+
+export const btn=(act,text,selected=false,disabled=false)=>'<button data-plan="'+act+'"'+(selected?' class="chosen"':'')+
   (disabled?' disabled':'')+'>'+text+'</button>'
 const part=(id,tag='div')=>{
   const node=document.createElement(tag)
@@ -50,6 +50,12 @@ export class HouseUI{
   }
   get home(){return this.ui.s.farm.house}
   open(index){
+    if(!this.begin('家具和装饰','家具分类','农舍地板'))return
+    this.level=index!=null?this.home.items[index].level:this.ui.life.room?.house===byId.farmstead?this.ui.life.hero.level:0
+    this.draft=index!=null?{index,piece:{...this.home.items[index]}}:null
+    this.render(true)
+  }
+  begin(label,nav,grid){
     const {ui}=this,v=this.view()
     if(this.active)return
     if(ui.life.hero.flight){ui.app.toast('走完楼梯再布置吧。');return}
@@ -57,20 +63,18 @@ export class HouseUI{
     ui.app.release()
     this.active=true
     this.category=0
-    this.level=index!=null?this.home.items[index].level:ui.life.room?.house===byId.farmstead?ui.life.hero.level:0
-    this.draft=index!=null?{index,piece:{...this.home.items[index]}}:null
     this.expanding=false
     this.camera={cx:v.cx,cy:v.cy,mapZoom:v.mapZoom,hideMarker:v.hideMarker,room:v.room,
-      openRoom:v.openRoom,cut:v.cut,level:v.level,plane:v.plane}
+      openRoom:v.openRoom,cut:v.cut,level:v.level,plane:v.plane,deckAccess:v.deckAccess,lookingAtRoof:v.lookingAtRoof}
     v.arrangement=this;v.mapZoom=2;v.hideMarker=true
     document.body.classList.add('arranging')
     this.bar=part('room-tools')
     this.dock=part('furnishings','section')
-    this.dock.setAttribute('aria-label','家具和装饰')
-    this.dock.innerHTML='<div class="piece-tools"></div><nav aria-label="家具分类"></nav><div class="pieces"></div>'
+    this.dock.setAttribute('aria-label',label)
+    this.dock.innerHTML='<div class="piece-tools"></div><nav aria-label="'+nav+'"></nav><div class="pieces"></div>'
     this.grid=document.createElementNS('http://www.w3.org/2000/svg','svg')
     this.grid.id='room-grid'
-    this.grid.setAttribute('aria-label','农舍地板')
+    this.grid.setAttribute('aria-label',grid)
     canvas.parentElement.append(this.grid)
     for(const el of [this.bar,this.dock])el.onclick=e=>{
       const button=e.target.closest('[data-plan]')
@@ -83,14 +87,14 @@ export class HouseUI{
     this.grid.onpointermove=e=>this.drag(e)
     this.grid.onpointercancel=this.grid.onlostpointercapture=()=>{this.pointer=null}
     this.grid.onpointerup=e=>{this.drag(e);this.pointer=null}
-    this.render(true)
+    return true
   }
   close(){
     if(this.busy)return
     const v=this.view()
     this.active=false;this.pointer=null;this.draft=null
     this.grid.remove();this.dock.remove();this.bar.remove()
-    document.body.classList.remove('arranging')
+    document.body.classList.remove('arranging','yard-edit')
     Object.assign(v,this.camera)
     v.arrangement=null;v.cache=null
     this.camera=this.plan=null
@@ -111,6 +115,7 @@ export class HouseUI{
   }
   // Use the street camera and the actual floor renderer. The map remains
   // stationary while arranging, without moving the player to the preview.
+  workSite(){return {...this.plan.world({x:0,y:2.6}),rise:this.view().plane.z}}
   frame(v){
     const room=this.plan,level=this.level,b=room.house
     v.room=v.openRoom=room;v.level=level;v.cut=1

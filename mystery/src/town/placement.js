@@ -198,7 +198,7 @@ export function placedArt(art,parts,room){
   const transforms=new Map()
   for(const [tag,o] of parts){
     const b=original.get(o)
-    if(!b||o.type==='detail'||!changes.has(b.key))continue
+    if(!b||o.type==='detail'||!o.yardPose&&!changes.has(b.key))continue
     const from=room?b:o,to=room?room.local(o):o
     const point=([x,y,z])=>{
       const [u,v]=rotate(x-from.x,y-from.y,o.turn)

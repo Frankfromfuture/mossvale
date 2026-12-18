@@ -1,3 +1,4 @@
+import {yardGoods,newStock,stockName,stockNote,tierOf,batchSlots} from './yard-kit.js'
 import {craftMotion} from './hero-gestures.js'
 import {shopPrice,shippable,consignable,proceeds,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,fieldCount,halfBeds,site,beds} from './highland.js'
@@ -48,7 +49,7 @@ export class FarmUI {
     this.ui.app.travel(o)
     if(open&&o.type==='acre')this.visit(o)
   }
-  ride(o,label,open=true){return this.btn(icon(o.id)+label,()=>this.jump(o,open))}
+  ride(o,label,open=true){return this.btn(icon(newStock[o.kind]?.product||o.id)+label,()=>this.jump(o,open))}
   trips(){
     return head('搭顺风车')+meta('远行花 15 分钟。也可以打开地图，沿路走过去。')+
       actions(this.ride(farmEntry,'回农庄',false)+this.ride(upperEntry,'到山脚',false)+
@@ -85,7 +86,7 @@ export class FarmUI {
     const all=f.built.can?this.act('all','浇遍全田',()=>game.tend(0,'all'),true,!dry):''
     const switcher=actions(this.btn('屋后田',()=>select(false),north?'':'strong')+
       this.btn('山脚田',()=>select(true),north?'strong':'')+this.ride(north?upperEntry:farmEntry,'去田边',false))
-    return para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
+    return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong'))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
       this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。点击场景中的田地，也能就地劳作。')
   }
   bed(i,walked=false){
@@ -96,7 +97,7 @@ export class FarmUI {
       const act=(label,a,yes=false)=>this.act(f.energy&&(a!=='feed'||s.bag.compost)?a:null,label,()=>game.tend(i,a),yes,false,walked&&a==='harvest')
       let html=''
       if(c){
-        const tip=ripe?'收成 '+(b.rich?3:2)+' 份。'+(c.again?'摘完留根，'+c.again+' 天后再熟。':'收完就能再种。'):
+        const tip=ripe?'收成 '+(2+(b.rich?1:0)+(i>=fieldCount?tierOf(f,'glass')-1:0))+' 份。'+(c.again?'摘完留根，'+c.again+' 天后再熟。':'收完就能再种。'):
           '还需 '+(c.days-b.growth)+' 个浇足水的晚上。'+(b.rich?'已经施过肥。':'')
         html='<div class="farmspec">'+icon(c.key)+'<span><b>'+c.name+' · '+state(b)+'</b><small>'+tip+'</small></span></div>'+
           actions(ripe?act('收获','harvest',true):(!b.wet?act('浇水','water',true):'')+(!b.rich?act('施肥','feed'):'')+this.btn('移除旧苗',()=>ui.push(()=>this.screen('把苗做成肥料？','compost',para('这株'+c.name+'会变成一份腐叶肥。')+actions(this.act('clear','确认移除',()=>game.tend(i,'clear'),true,false,true))))))
@@ -114,7 +115,7 @@ export class FarmUI {
   sleep(){
     const {ui,f}=this
     ui.push(()=>this.screen('在农舍过夜','bed',para('一觉睡到明早七点。体力会回满，货车会带走装好的货。')+
-      meta('还有 '+f.soil.filter(b=>b.key&&!harvestable(b)&&!b.wet).length+' 块田缺水，'+Object.values(f.care).filter(a=>!a.fed).length+' 处食槽空着。')+
+      meta('还有 '+f.soil.filter(b=>b.key&&!harvestable(b)&&!b.wet).length+' 块田缺水，'+Object.entries(f.care).filter(([id,a])=>!a.fed&&!f.yard?.[id]?.stored).length+' 处食槽空着。')+
       actions(this.btn('熄灯睡觉',()=>{
         if(!this.s.speed)return ui.show('恢复播放后再睡觉。')
         const r=this.game.sleep()
@@ -125,6 +126,9 @@ export class FarmUI {
   animals(){
     const {f}=this
     return para('谷仓里有 '+(this.s.bag.hay||0)+' 捆干草。山麓草棚每天可取两捆，收麦和伐木也能补充。')+
+      actions(this.btn('买禽畜栏',()=>this.ui.app.yard.open(),'strong'))+
+      yardGoods(f).map(p=>this.row(newStock[p.kind].product,stockName(p),f.care[p.id]?f.care[p.id].fed?'喂过了':'等喂食':stockNote(p),
+        f.stock[p.id]?'可收 '+f.stock[p.id]:'查看',()=>this.animal(p.id))).join('')+
       Object.keys(products).map(id=>this.row(products[id],projects[id][0],f.built[id]?(f.care[id]?f.care[id].fed?'喂过了':'等喂食':projects[id][3]):projects[id][3],f.built[id]?f.stock[id]?'可收 '+f.stock[id]:'照看':'建造',()=>this.animal(id))).join('')+
       actions(this.ride(site.hayloft,'去草棚')+this.ride(site.seedbar,'去买干草')+this.ride(site.grove,'去林场'))
   }
@@ -132,11 +136,14 @@ export class FarmUI {
     if(!this.f.built[id])return this.project(id)
     const {ui,f,game}=this
     ui.push(()=>{
-      const a=f.care[id],k=products[id],n=f.stock[id]||0
-      const feed=a?para((id==='coop'?'麦粒和豆花':'小羊棉团')+'　亲密 '+a.love+'/5。亲密到 4 以后每次多收一份。')+
+      const p=f.yard[id],def=p&&newStock[p.kind]
+      const a=f.care[id],k=products[id]||def.product,n=f.stock[id]||0
+      const name=def?stockName(p):projects[id][0]
+      const desc=def?stockNote(p):projects[id][3]+(tierOf(f,id)>1?'，加盖后每次多收 '+(p.tier-1)+' 份':'')
+      const feed=a?para((def?name:id==='coop'?'麦粒和豆花':'小羊棉团')+'　亲密 '+a.love+'/5。亲密到 4 以后每次多收一份。')+
         actions(this.act('hay',a.fed?'今天喂过了':'喂干草 × 1',()=>game.care(id,'feed'),!a.fed,a.fed)+
           this.act('pet','摸摸它',()=>game.care(id,'pet'),false,this.life.today('pat-'+id))+this.ride(site.seedbar,'补充干草')):''
-      return this.screen(projects[id][0],k,para(projects[id][3]+'。')+feed+actions(this.act('collect','收取'+title(k)+' × '+n,()=>game.care(id,'take'),true,!n)+this.ride(site[id],'去看看',false)),site[id])
+      return this.screen(name,k,para(desc+'。')+feed+actions(this.act('collect','收取'+title(k)+' × '+n,()=>game.care(id,'take'),true,!n)+this.ride(site[id],'去看看',false)+this.btn('移动或加盖',()=>ui.app.yard.open(id))),site[id])
     })
   }
   kitchen(){
@@ -150,7 +157,7 @@ export class FarmUI {
     }):''
     const list=Object.entries(recipes).map(([k,[cost,time,n,need]])=>{
       const locked=need&&!f.built[need]
-      const ready=this.stocked(cost)&&(!time||f.crates.length<(f.built.press?2:1))
+      const ready=this.stocked(cost)&&(!time||f.crates.length<batchSlots(f))
       return this.row(k,title(k)+(n>1?' × '+n:'')+(time?' · '+time+' 分':''),this.needs(cost),locked?'建酿造台':time?'开工':'制作',()=>locked?this.project(need):this.run(()=>game.cook(k)),locked?'read':ready?craftMotion(k):null)
     }).join('')
     return actions(this.btn('吃点东西',()=>this.snack(),'strong')+queue+wait)+head('厨房与工坊')+meta('材料栏显示背包数量和所需数量。')+list
@@ -164,7 +171,8 @@ export class FarmUI {
   build(){
     const {f}=this
     const ids=Object.keys(projects).sort((a,b)=>!!f.built[a]-!!f.built[b])
-    return this.row('house','农舍 · '+f.house.levels+' 层','加盖楼层、添置家具和摆件','布置',()=>this.ui.app.house.open())+
+    return this.row('farm','布置农场','按格移动、购买禽畜栏和农用建筑','布置',()=>this.ui.app.yard.open())+
+      this.row('house','农舍 · '+f.house.levels+' 层','加盖楼层、添置家具和摆件','布置',()=>this.ui.app.house.open())+
       meta('林场有木料，矿洞有石料和铜矿。铜锭在厨房的工坊里熔炼。')+
       ids.map(id=>this.row(pict[id],projects[id][0],projects[id][3],f.built[id]?'建成':projects[id][1]+' 币',()=>this.project(id))).join('')
   }
@@ -292,7 +300,8 @@ export class FarmUI {
   visit(o){
     const {ui,game,f}=this,id=o.id
     if(o.kind==='soil')return this.bed(o.i,true)
-    if(products[id])return this.animal(id)
+    if(products[id]||newStock[o.kind]?.product)return this.animal(id)
+    if(o.extra)return this.ui.app.yard.open(id)
     if(id==='lode')return this.mine()
     if(id==='parade')return this.hall()
     if(id==='grove'||id==='glen'){

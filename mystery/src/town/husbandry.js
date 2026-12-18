@@ -1,3 +1,4 @@
+import {newStock} from './yard-kit.js'
 import {fruitSpurs,inLeaves} from './fruit.js'
 import * as E from './vendor/engine.js'
 import {fadeBetween} from './daylight.js'
@@ -58,9 +59,9 @@ export function farmScene(view,s,t,night){
       }
     }else if(a>.55&&!grain)dot(x+shift,y,h,.115,0xfff3bf)
   }
-  function pet(x,y,hen,phase){
+  function pet(x,y,hen,phase,roam=1){
     const a=t*.76+phase,peck=Math.max(0,Math.sin(t*2+phase)),bounce=Math.abs(Math.sin(t*4+phase))*.052
-    x+=Math.sin(a)*.79;y+=Math.sin(a*1.38)*.29
+    x+=Math.sin(a)*.79*roam;y+=Math.sin(a*1.38)*.29*roam
     const dir=Math.cos(a)>0?1:-1
     for(const j of [-1,1])box(x+j*.14,y,.015,.07,.092,.29,hen?straw:inky)
     const z=(hen?.42:.59)+bounce
@@ -78,9 +79,31 @@ export function farmScene(view,s,t,night){
       dot(u+.24*dir,y,h-.09,.134,0xd98d76)
     }
   }
+  function flock(o){
+    const {kind}=o,{w,d}=newStock[kind],n=o.tier+1
+    const goose=kind==='goose',duck=kind==='duck'
+    for(let j=0;j<n;j++){
+      const phase=j*2.7+o.x,tick=t*.72+phase
+      const u=((j+.5)/n-.5)*(w+2*(o.tier-1)-.61)+Math.sin(tick)*.14
+      const v=d/2-.73+Math.sin(tick*1.42)*.11
+      const {x,y}=relative(o,u,v)
+      if(kind==='hen'||kind==='sheep'){pet(x,y,kind==='hen',phase,.18);continue}
+      const dir=Math.cos(tick)>0?1:-1,r=goose?.33:duck?.285:.205
+      const z=r+.17+.04*Math.abs(Math.sin(t*4+phase)),peck=Math.max(0,Math.sin(t*2+phase))
+      const neck=(goose?.63:duck?.31:.19)*(1-peck*.94),hx=x+dir*r
+      for(const j of [-1,1])box(x+j*.1,y,.05,.063,.073,.22,straw)
+      dot(x,y,z,r,goose?white:duck?0xb8ab91:0xab743e,'rough')
+      for(const j of [-1,1])dot(x-dir*r*.35,y+r*.63*j,z,.55*r,goose?0xe3e0d4:duck?0x664533:0x68422d)
+      if(goose)for(let i=1;i<5;i++)dot(hx,y,z+i*neck/5,.13,white)
+      dot(hx,y,z+neck,r*.68,goose?white:duck?0x246452:0x875535)
+      for(const j of [-1,1])dot(hx+dir*.06,y+j*r*.56,z+neck+.054,.046,inky)
+      dot(hx+dir*r*.68,y,z+neck-.045,r*.37,straw)
+    }
+  }
   if(f.built.fold&&seen(site.hayloft,15)){
-    pet(9.1,-99.6,false,2)
-    pet(12.7,-103.4,false,5)
+    for(const [x,y,phase] of [[9.1,-99.6,2],[12.7,-103.4,5]]){
+      if(!sites.some(o=>o.yardPose&&Math.abs(o.x-x)<(o.yardBox?.w||3)/2+1.2&&Math.abs(o.y-y)<(o.yardBox?.d||3)/2+.8))pet(x,y,false,phase)
+    }
   }
   for(const o of sites){
     if(!seen(o))continue
@@ -114,11 +137,18 @@ export function farmScene(view,s,t,night){
       continue
     }
     if(!f.built[id])continue
-    if(id==='coop'||id==='fold'){
-      pet(x-.5,y+2.8,id==='coop',1)
-      if(id==='coop')pet(x+1,y+2.51,true,3)
+    if(newStock[o.kind]?.animal)flock(o)
+    else if(id==='coop'||id==='fold'){
+      const count=(id==='coop'?2:1)+(o.tier||1)-1
+      for(let j=0;j<count;j++){
+        const at=relative(o,(j-(count-1)/2)*1.27,2.25)
+        pet(at.x,at.y,id==='coop',1+j*2,.48)
+      }
     }else if(id==='glass'){
-      for(const j of [0,1])if(f.soil[fieldCount+j].key)plant(x+j*1.97-1,y+1.9,f.soil[fieldCount+j],j)
+      for(const j of [0,1])if(f.soil[fieldCount+j].key){
+        const at=relative(o,j*1.97-1,1.9)
+        plant(at.x,at.y,f.soil[fieldCount+j],j)
+      }
     }else if(id==='hive'){
       for(let j=0;j<4;j++){
         const u=x+Math.cos(j+2*t),v=y+Math.sin(1.7*t+j),h=1.4+.41*Math.sin(j*6+t)
@@ -129,7 +159,10 @@ export function farmScene(view,s,t,night){
         for(const spot of fruitSpurs(view.art,o))inLeaves(view,E,spot,!f.stock[id])
       }
     }else if(id==='press'){
-      for(let j=0;j<2;j++)if(f.crates[j])dot(x+j*1.16-.58,y+.72,1.24,.14,straw)
+      for(let j=0;j<f.crates.length;j++){
+        const at=relative(o,(j-(f.crates.length-1)/2)*1.16,.72)
+        dot(at.x,at.y,1.24,.14,straw)
+      }
     }
     if(f.stock[id])dot(x,y,(id==='hive'?2.2:4.4)+Math.sin(t*3)*.09,.15,straw)
   }

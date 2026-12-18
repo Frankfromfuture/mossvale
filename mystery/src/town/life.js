@@ -1,3 +1,4 @@
+import {loadYard} from './yard-world.js'
 import {kinship} from '../../shared/town-family.mjs'
 import {profile,specialId,townPerson,homes,residentHomes} from '../../shared/town-special.mjs'
 import {readCloset} from './boutique.js'
@@ -120,6 +121,7 @@ export class Life {
     this.conversations=[]
     const priorFarm=!!s.farm||s.interior?.id==='farmstead'
     startFarm(s)
+    loadYard(s.farm)
     s.farm.house=loadHouse(s.farm.house,priorFarm)
     syncFarmhouse(s.farm.house)
     if(s.interior?.id==='farmstead'&&s.interior.level>=s.farm.house.levels)s.interior.level=0

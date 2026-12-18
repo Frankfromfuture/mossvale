@@ -1,5 +1,5 @@
 import {roof} from './architecture.js'
-import {rails,sites,beds,farmGate,marketFlags,ridgeTag} from './highland.js'
+import {rails,sites,farmGate,marketFlags,ridgeTag} from './highland.js'
 import {tint} from './raster.js'
 import {hash,street,edge,inside,houses,onField} from './world.js'
 
@@ -129,7 +129,7 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
       for(let k=0;k<4;k++)A.tuft(u+A.r()*.37-.19,v+A.r()*.33-.16,.48+A.r()*.19,.103,col,.51)
     }
   }
-  for(const [x,y,n] of [...[0,4,8,12,16,20].map(i=>[beds[i].x-.94,beds[i].y+1.75,24]),[-14.6,-84,6],[4.7,-80.7,11]]){
+  for(const [x,y,n] of [...[0,4,8,12,16,20].map(i=>[-9.54,(i<12?-85.75:-101.75)+Math.floor(i%12/4)*3.5,24]),[-14.6,-84,6],[4.7,-80.7,11]]){
     for(let j=0;j<n;j++){
       const u=x+j*.48,v=y+.07*Math.sin(j*3.45)
       A.round(u,v,.01,.25+A.r()*.05,.045,j%3?0xd2b993:0xe4cc9e,6)
@@ -159,86 +159,91 @@ export function ridgeArt(A,{fence,pot,pennants,crate}){
     if(bright>.67)A.tuft(x+.11,y+.07,h+.04,.105,[0xffdc53,0xfff0c6,0xdf7166,0xe2aeeb][i%4],.23)
   }
   for(const [i,o] of sites.entries()){
-    const {x,y,id,kind}=o
+    if(o.extra)continue
     A.id=ridgeTag+i
-    if(kind==='soil'){
-      A.box(x,y,.02,2.44,2.67,.095,0x74462e)
-      A.box(x,y,.105,2.31,2.51,.046,0xac663a)
-      for(let n=-2;n<=2;n++){
-        A.box(x+n*.45,y,.14,.31,2.39,.052,0xc08149)
-        for(let k=-3;k<=3;k++){
-          const v=hash(n+k*13,i)
-          A.tuft(x+n*.45+.13-v*.22,y+k*.35,.189,.061+.048*v,v>.47?0xe39b56:0x935232,.34,.57)
-        }
-      }
-    }else if(id==='lode')cave(A,x,y)
-    else if(o.market)stand(A,o,pot,crate)
-    else if(id==='hayloft')hayloft(A,x,y,pot)
-    else if(id==='well'){
-      A.round(x,y,0,1.09,.89,0xa59379,12)
-      A.round(x,y,.9,.86,.03,0x387281,12)
-      for(let j=0;j<14;j++){
-        const a=j*Math.PI/7
-        A.round(x+Math.cos(a)*.95,y+Math.sin(a)*.95,.9,.238,.23,j%2?0xd7c298:0xbbaa94,6)
-      }
-      for(const j of [-1,1])A.box(x+j*.94,y,1,.18,.16,1.63,wood)
-      A.box(x,y,2.04,2.67,.14,.17,dark)
-      A.line([x,y,2.05],[x,y,1],gold,2)
-      A.round(x,y,1.1,.25,.51,wood,8,.3)
-      canopy(A,x,y,2.71,2.69,1.53,0xc35331)
-    }else if(id==='ship'){
-      for(const j of [-1,1]){
-        A.tuft(x+j*1.05,y,.39,.43,iron,.02)
-        A.tuft(x+j*1.13,y+.13,.39,.23,gold,.12)
-      }
-      A.box(x,y,.46,2.28,1.69,.42,wood)
-      for(const j of [-1,1])crate(A,x+j*.51,y,.8,.84)
-      for(let j=0;j<3;j++)A.box(x,y+.9,.53+j*.21,2.31,.07,.14,0xce8343)
-      A.box(x,y+.94,.84,.77,.05,.47,linen)
-      A.line([x-.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
-      A.line([x+.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
-    }else if(id==='porch'){
-      A.box(x,y,0,.18,.18,1.45,wood);A.box(x,y,1.4,.75,.67,.54,green)
-      A.box(x,y,1.94,.89,.78,.1,0xc33826);A.box(x,y+.35,1.67,.51,.05,.11,linen)
-      A.box(x+.41,y,1.7,.09,.08,.7,dark);A.box(x+.53,y,2.21,.31,.08,.22,gold)
-    }else if(id==='grove'){
-      for(let j=0;j<3;j++){
-        A.round(x+(j-1)*1.01,y-(j%2),0,.55,.82,wood,9,.47)
-        for(let k=4;k>0;k--)A.round(x+(j-1)*1.01,y-(j%2),.83+(4-k)*.018,k*.1,.02,k%2?0xd68b49:linen)
-      }
-      crate(A,x-1.43,y-1.3,0,.71)
-    }else if(id==='glen'){
-      for(let j=0;j<12;j++){
-        const u=x+hash(i,j)*2.6-1.3,v=y+hash(j,i)*1.61-.88,z=.26+j%4*.11
-        A.round(u,v,0,.11,z,linen,6)
-        A.round(u,v,z,.34,.29,j%3?0xc0482c:0xb8864b,8,.11);A.tuft(u,v,z+.27,.09,linen)
-      }
-    }else{
-      const r=o.r
-      A.box(x,y,.03,r*1.88,r*1.52,.093,0xcfa067)
-      for(const s of [-1,1])for(const t of [-1,1]){
-        A.box(x+s*r*.84,y+t*r*.65,0,.15,.15,.76,wood)
-        A.box(x+s*r*.84,y+t*r*.65,.62,.19,.19,.19,linen)
-      }
-      if(id==='glass'||id==='orchard'){
-        for(let j=-1;j<=1;j++)pot(A,x+j*.56,y-.23,.12,j===0?gold:0xde675e)
-      }else if(id==='coop'||id==='fold'){
-        for(let j=-1;j<=1;j+=2){
-          A.box(x+j*.63,y,.13,1.22,1.12,.61,0xe5b455)
-          for(const k of [-1,1])A.box(x+j*.63+k*.35,y,.14,.077,1.17,.64,wood)
-        }
-      }else crate(A,x-.31,y,.12,.74)
-      A.box(x+.34,y+.18,.12,.093,.1,1.12,wood)
-      A.box(x+.54,y+.18,1,.49,.09,.34,0xde563e)
-    }
+    drawSite(A,o,i,pot,crate)
   }
   A.id=0
   // A stuffed scarecrow, patched coat and straw hat.
-  const x=beds[7].x+1.85,y=beds[7].y+.13
+  const x=2.25,y=-83.87
   A.box(x,y,0,.18,.17,2.41,wood);A.box(x,y,1.49,1.89,.19,.13,dark)
   A.round(x,y,.93,.58,.85,0x477586,7,.31)
   A.box(x+.25,y+.37,1.19,.2,.06,.22,gold)
   A.tuft(x,y,2.11,.43,linen,.07)
   for(const s of [-1,1])A.tuft(x+s*.16,y+.36,2.21,.058,dark)
   A.round(x,y,1.68,.41,.19,0xbf4027);A.round(x,y,2.44,.68,.09,gold);A.round(x,y,2.53,.43,.4,0xf1bd5d,8,.27)
+}
+
+export function drawSite(A,o,i,pot,crate){
+  const {x,y,id,kind}=o
+  if(kind==='soil'){
+    A.box(x,y,.02,2.44,2.67,.095,0x74462e)
+    A.box(x,y,.105,2.31,2.51,.046,0xac663a)
+    for(let n=-2;n<=2;n++){
+      A.box(x+n*.45,y,.14,.31,2.39,.052,0xc08149)
+      for(let k=-3;k<=3;k++){
+        const v=hash(n+k*13,i)
+        A.tuft(x+n*.45+.13-v*.22,y+k*.35,.189,.061+.048*v,v>.47?0xe39b56:0x935232,.34,.57)
+      }
+    }
+  }else if(id==='lode')cave(A,x,y)
+  else if(o.market)stand(A,o,pot,crate)
+  else if(id==='hayloft')hayloft(A,x,y,pot)
+  else if(id==='well'){
+    A.round(x,y,0,1.09,.89,0xa59379,12)
+    A.round(x,y,.9,.86,.03,0x387281,12)
+    for(let j=0;j<14;j++){
+      const a=j*Math.PI/7
+      A.round(x+Math.cos(a)*.95,y+Math.sin(a)*.95,.9,.238,.23,j%2?0xd7c298:0xbbaa94,6)
+    }
+    for(const j of [-1,1])A.box(x+j*.94,y,1,.18,.16,1.63,wood)
+    A.box(x,y,2.04,2.67,.14,.17,dark)
+    A.line([x,y,2.05],[x,y,1],gold,2)
+    A.round(x,y,1.1,.25,.51,wood,8,.3)
+    canopy(A,x,y,2.71,2.69,1.53,0xc35331)
+  }else if(id==='ship'){
+    for(const j of [-1,1]){
+      A.tuft(x+j*1.05,y,.39,.43,iron,.02)
+      A.tuft(x+j*1.13,y+.13,.39,.23,gold,.12)
+    }
+    A.box(x,y,.46,2.28,1.69,.42,wood)
+    for(const j of [-1,1])crate(A,x+j*.51,y,.8,.84)
+    for(let j=0;j<3;j++)A.box(x,y+.9,.53+j*.21,2.31,.07,.14,0xce8343)
+    A.box(x,y+.94,.84,.77,.05,.47,linen)
+    A.line([x-.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
+    A.line([x+.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
+  }else if(id==='porch'){
+    A.box(x,y,0,.18,.18,1.45,wood);A.box(x,y,1.4,.75,.67,.54,green)
+    A.box(x,y,1.94,.89,.78,.1,0xc33826);A.box(x,y+.35,1.67,.51,.05,.11,linen)
+    A.box(x+.41,y,1.7,.09,.08,.7,dark);A.box(x+.53,y,2.21,.31,.08,.22,gold)
+  }else if(id==='grove'){
+    for(let j=0;j<3;j++){
+      A.round(x+(j-1)*1.01,y-(j%2),0,.55,.82,wood,9,.47)
+      for(let k=4;k>0;k--)A.round(x+(j-1)*1.01,y-(j%2),.83+(4-k)*.018,k*.1,.02,k%2?0xd68b49:linen)
+    }
+    crate(A,x-1.43,y-1.3,0,.71)
+  }else if(id==='glen'){
+    for(let j=0;j<12;j++){
+      const u=x+hash(i,j)*2.6-1.3,v=y+hash(j,i)*1.61-.88,z=.26+j%4*.11
+      A.round(u,v,0,.11,z,linen,6)
+      A.round(u,v,z,.34,.29,j%3?0xc0482c:0xb8864b,8,.11);A.tuft(u,v,z+.27,.09,linen)
+    }
+  }else{
+    const r=o.r
+    A.box(x,y,.03,r*1.88,r*1.52,.093,0xcfa067)
+    for(const s of [-1,1])for(const t of [-1,1]){
+      A.box(x+s*r*.84,y+t*r*.65,0,.15,.15,.76,wood)
+      A.box(x+s*r*.84,y+t*r*.65,.62,.19,.19,.19,linen)
+    }
+    if(id==='glass'||id==='orchard'){
+      for(let j=-1;j<=1;j++)pot(A,x+j*.56,y-.23,.12,j===0?gold:0xde675e)
+    }else if(id==='coop'||id==='fold'){
+      for(let j=-1;j<=1;j+=2){
+        A.box(x+j*.63,y,.13,1.22,1.12,.61,0xe5b455)
+        for(const k of [-1,1])A.box(x+j*.63+k*.35,y,.14,.077,1.17,.64,wood)
+      }
+    }else crate(A,x-.31,y,.12,.74)
+    A.box(x+.34,y+.18,.12,.093,.1,1.12,wood)
+    A.box(x+.54,y+.18,1,.49,.09,.34,0xde563e)
+  }
 }

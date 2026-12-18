@@ -628,16 +628,17 @@ function buildSolids(){
     const base=descriptor(b)
     const box=base&&b.type==='object'&&(b.turn||base.x!==b.x||base.y!==b.y)
     const pad=b.h ? .1 : (b.type==='object'||b.type==='acre') ? .3 : .23
-    const r=box?Math.max(base.w,base.d)/2+pad:b.r+pad
+    const r=b.yardBox?Math.max(b.yardBox.w,b.yardBox.d)/2+pad:box?Math.max(base.w,base.d)/2+pad:b.r+pad
     for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)
       for(let j=Math.floor((b.y-r)/8);j<=Math.floor((b.y+r)/8);j++){
         const key=i+j*32
         if(!solids.has(key))solids.set(key,[])
-        solids.get(key).push(box?{box:b}:{x:b.x,y:b.y,rr:r*r})
+        solids.get(key).push(b.yardBox?{yard:b}:box?{box:b}:{x:b.x,y:b.y,rr:r*r})
       }
   }
 }
 buildSolids()
+export function refreshYard(){buildSolids();refreshGrid()}
 export function layoutChanged(affected){
   let street=false,groundFloor=false
   const floors=new Set()
@@ -670,7 +671,7 @@ export const {canWalk,closest,route,refresh:refreshGrid}=walkingGrid(128,2,(x,y)
     return roomSpace(room,0,p.x,p.y)
   }
   const obstacles=solids.get(cell(x,y))
-  if(obstacles)for(const o of obstacles)if(o.box?blocks(o.box,x,y,.27):(x-o.x)**2+(y-o.y)**2<o.rr)return 0
+  if(obstacles)for(const o of obstacles)if(o.yard?Math.abs(x-o.yard.x)<o.yard.yardBox.w/2+.24&&Math.abs(y-o.yard.y)<o.yard.yardBox.d/2+.24:o.box?blocks(o.box,x,y,.27):(x-o.x)**2+(y-o.y)**2<o.rr)return 0
   if(onAvenue(x,y))return 1
   return street(x,y)<.1||plaza(x,y)||bank(x,y)<.25?1.09:1.38
 },inFarm)

@@ -651,7 +651,7 @@ export class View{
       const side=p.rest?.guest?1:-1
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
       const bed=p.bed?bedPose(p,ACTOR_SCALE):null
-      const workSite=this.arrangement&&p.actionModel?{...this.arrangement.plan.world({x:0,y:2.6}),rise:this.plane.z}:null
+      const workSite=this.arrangement&&p.actionModel?this.arrangement.workSite():null
       const origin=workSite??bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
       const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(bed?bed.rise:pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
