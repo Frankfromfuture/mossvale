@@ -744,9 +744,3 @@ body.acting :is(#layer,#speech,#furnishings){touch-action:none}
 #hero-action progress::-webkit-progress-bar{background:#dce4d8}
 #hero-action progress::-webkit-progress-value{background:#288865;border-radius:5px}
 #hero-action button{min-width:46px;height:44px;border:2px solid var(--deep);border-radius:14px;background:var(--cream);color:var(--blue);pointer-events:auto;box-shadow:var(--lift)}
-@media(prefers-reduced-motion:no-preference){
-  #layer.by-hero:not(.close-up)>.dialog{animation:rise-to-hero .23s cubic-bezier(.33,1,.68,1)}
-  #layer.by-hero.beside:not(.close-up)>.dialog{animation-name:slide-to-hero}
-  @keyframes rise-to-hero{from{translate:0 46dvh;opacity:0}to{translate:0 0;opacity:1}}
-  @keyframes slide-to-hero{from{translate:44vw 0;opacity:0}to{translate:0 0;opacity:1}}
-}

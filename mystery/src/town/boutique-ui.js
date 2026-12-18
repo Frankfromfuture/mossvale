@@ -1,4 +1,3 @@
-import {tailor} from './pack-tailor.js'
 import {bands,garments,tryOn,wear,inBoutique} from './boutique.js'
 import {wardrobe,dyes} from './player.js'
 import {garmentIcon,swatch} from './garment-art.js'
@@ -24,7 +23,7 @@ export function openBoutique(ui,closet=false,view={turn:0}){
   let group='coat',band=0,chosen,color
   const header=shopping?'<div class="setting-tabs">'+tabs('mode',{buy:'试衣间',own:'我的衣橱'})+
     '</div><span class="shop-cash">'+icon('coin')+'<b></b></span>':'已拥有 '+garments.filter(g=>!g.remove&&owned(g)).length+' 件衣物'
-  const html='<div class="boutique-head">'+header+(shopping?ui.btn('改背包',()=>tailor(ui),'alter-kit'):'')+'</div>'+
+  const html='<div class="boutique-head">'+header+'</div>'+
     '<div class="boutique-floor"><div class="boutique-mirror">'+
       '<div class="fitting-label"><small></small><strong></strong><label><i></i>衣色<select aria-label="衣色">'+palette+'</select></label></div></div>'+
     '<div class="boutique-shelf"><div class="rack-tools"><div>'+tabs('rail',groups)+'</div>'+

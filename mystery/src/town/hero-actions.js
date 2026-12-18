@@ -3,6 +3,9 @@ import {canvas,W,H} from './vendor/engine.js'
 import {ACTOR_SCALE} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
+// Menu navigation has no action timer. World interactions can still use
+// a specific pose on arrival, and only actual work gets a progress meter.
+const instant=new Set(['look','read','book','map','bag','sort','photo','lamp','dress','talk','invite'])
 export class HeroActions{
   constructor(ui,view){
     this.ui=ui
@@ -41,9 +44,8 @@ export class HeroActions{
     const open=ui.open&&!ui.app.atTitle
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
     const panel=ui.layer.firstElementChild
-    const entering=open&&!ui.layer.classList.contains('by-hero')
     const sheet=open&&panel.classList.contains('hero-sheet')
-    const bag=open&&panel.classList.contains('trail-bag')
+    const bag=open&&panel.classList.contains('inventory')
     const newBag=bag&&!this.satchel
     ui.layer.classList.toggle('trail-open',bag)
     this.satchel=null
@@ -52,10 +54,8 @@ export class HeroActions{
     ui.layer.classList.toggle('beside',open&&side)
     ui.layer.classList.toggle('close-up',sheet)
     document.body.classList.toggle('map-panel',open)
-    this.sheet=null
     if(open){
-      if(sheet||bag)panel.style.transform=''
-      const rect=panel.getBoundingClientRect(),z=rect.width/panel.offsetWidth
+      if(bag)panel.style.transform=''
       v.fitting=turns?.preview
       if(bag)unfold(this,panel,side,newBag)
       else if(sheet&&turns){
@@ -65,86 +65,63 @@ export class HeroActions{
         // A standing adult spans about 29 samples at unit actor scale.
         const unit=v.actorUnit*canvas.getBoundingClientRect().height/H
         const zoom=height/(29*unit)
-        panel.style.transformOrigin=100*(x-rect.left)/rect.width+'% '+100*(y-rect.top)/rect.height+'%'
-        this.sheet={panel,x,y,z,zoom}
-        this.frame(x,y,entering,zoom)
-        this.alignSheet()
+        this.frame(x,y,zoom)
       }else{
-        const edge=panel.offsetLeft*z,top=panel.offsetTop*z
-        this.frame(side?edge-Math.min(144,edge*.48):innerWidth/2,side?innerHeight*.54:top-47,entering)
+        const rect=panel.getBoundingClientRect()
+        this.frame(side?rect.left-Math.min(144,rect.left*.48):innerWidth/2,side?innerHeight*.54:rect.top-47)
       }
     }else if(!this.current)this.resetFrame()
     if(open||this.current)this.draw()
   }
-  // The transparent opening and the map share a pivot at the player's feet.
-  // Drive both from one camera sample, including an interrupted close.
-  alignSheet(){
-    const {panel,x,y,z,zoom}=this.sheet
-    const pos=this.view().workFrame,r=canvas.getBoundingClientRect()
-    const dx=(r.left+pos.x*r.width-x)/z,dy=(r.top+pos.y*r.height-y)/z
-    panel.style.transform=this.slide?'translate('+dx+'px,'+dy+'px) scale('+pos.zoom/zoom+')':''
-    panel.style.opacity=String(clamp((pos.pose??1)*1.5,0,1))
-  }
-  frame(x,y,entering=false,zoom){
+  // Set the final projection before the first paint. The map and the
+  // character share that view for the whole time the panel is open.
+  frame(x,y,zoom){
     const v=this.view(),r=canvas.getBoundingClientRect()
-    const hero=this.ui.life.hero,foot=v.heads.get(hero)?.foot??v.project(hero.x,hero.y,v.height(hero))
-    const from={x:foot.sx/W,y:foot.sy/H,zoom:v.workFrame?.zoom??v.mapZoom}
     if(!v.workFrame){
       const {cx,cy,lookingAtRoof}=v
       this.camera={cx,cy,lookingAtRoof}
-      this.origin=from
       v.lookingAtRoof=false
     }
-    const to={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
-    const transition=!!zoom!==!!v.workFrame?.zoom
     this.slide=null
-    if((entering||transition)&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      this.slide={start:performance.now(),from,to,duration:transition?440:205,transition}
-      v.workFrame={...from,zoom:transition?from.zoom:undefined,pose:zoom?0:1}
-    }else v.workFrame=to
+    v.workFrame={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
   }
   glide(now){
-    const {start,from,to,duration,transition,closing}=this.slide,v=this.view()
-    const u=clamp((now-start)/duration,0,1),ease=transition?u*u*(3-2*u):1-(1-u)**3
-    const pos=v.workFrame
-    pos.x=from.x+(to.x-from.x)*ease
-    pos.y=from.y+(to.y-from.y)*ease
-    if(transition)pos.zoom=from.zoom+((to.zoom??v.mapZoom)-from.zoom)*ease
-    if(transition)pos.pose=closing?(from.pose??1)*(1-ease):ease
+    const {start,duration,from,closing}=this.slide
+    const u=clamp((now-start)/duration,0,1),ease=u*u*(3-2*u)
+    const t=closing?from*(1-ease):ease
+    this.satchel.animate(t)
     if(u===1){
       this.slide=null
       if(closing)return this.resetFrame(true)
-      v.workFrame=to
     }
-    if(this.sheet)this.alignSheet()
-    if(this.satchel)this.satchel.animate()
     if(!this.current)this.ui.app.render()
   }
   resetFrame(immediate=false){
     const v=this.view()
     if(!v.workFrame)return
-    if(!immediate&&v.workFrame.zoom&&(this.satchel||Math.abs(v.workFrame.zoom-v.mapZoom)>.01)&&
-        !matchMedia('(prefers-reduced-motion: reduce)').matches){
-      this.slide={start:performance.now(),from:{...v.workFrame},to:this.origin,duration:this.satchel?910:350,transition:true,closing:true}
-      document.body.classList.add('map-panel')
-      return
+    if(!immediate&&this.satchel&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const from=v.workFrame.pose??1
+      if(from>0){
+        this.slide={start:performance.now(),duration:910*from,from,closing:true}
+        document.body.classList.add('map-panel')
+        return
+      }
     }
-    this.slide=null
-    this.sheet=this.satchel=null
+    this.slide=this.satchel=null
     if(this.ui.layer.inert){
       this.ui.hideLayer()
       this.ui.layer.classList.remove('by-hero','beside','close-up','trail-open')
     }
     v.workFrame=v.fitting=null
     Object.assign(v,this.camera)
-    this.camera=this.origin=null
+    this.camera=null
     if(!this.ui.open)document.body.classList.remove('map-panel')
     this.ui.app.render()
   }
   start(input,done,target){
     if(this.current)return
     const {ui,bar}=this,hero=ui.life.hero
-    if(!input||ui.app.atTitle)return done()
+    if(!input||ui.app.atTitle||instant.has(input))return done()
     const {key,name,ms,job,task}=makeTask(input,this.history)
     const v=this.view(),head=v.heads.get(hero)
     const encounter=interactWith(hero,target||ui.life.speaker||ui.anchor||(ui.open&&ui.actionTarget),task,ACTOR_SCALE)
@@ -157,10 +134,11 @@ export class HeroActions{
     this.current={task,ms,done,hero,yaw:model.yaw,encounter}
     ui.app.release()
     document.body.classList.add('acting')
-    bar.dataset.action=key
-    bar.hidden=false
-    this.label.textContent=name
-    this.stop.hidden=this.counter.hidden=!job
+    bar.hidden=!job
+    if(job){
+      bar.dataset.action=key
+      this.label.textContent=name
+    }
     this.previous=null
     if(!ui.open&&!v.arrangement){
       const x=head?.sx/W,y=head?.sy/H
@@ -172,7 +150,7 @@ export class HeroActions{
   draw(){
     const {ui,current}=this
     ui.app.render()
-    if(!current)return
+    if(!current||this.bar.hidden)return
     const head=this.view().heads.get(current.hero)
     if(!head)return
     const r=canvas.getBoundingClientRect(),{bar}=this
@@ -211,8 +189,10 @@ export class HeroActions{
       pose.yaw=turnTo(start,facing+Math.PI,task.u)
     }
     this.ui.app.advanceMotion(dt/1000)
-    this.progress.value=task.u
-    if(!this.counter.hidden)this.counter.textContent=(Math.ceil((1-task.u)*ms/100)/10).toFixed(1)+' 秒'
+    if(!this.bar.hidden){
+      this.progress.value=task.u
+      this.counter.textContent=(Math.ceil((1-task.u)*ms/100)/10).toFixed(1)+' 秒'
+    }
     this.draw()
   }
   finish(commit){

@@ -1,4 +1,3 @@
-import {packTargets} from './satchel-camera.js'
 import {arrivalAction} from './action-patterns.js'
 import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
@@ -236,7 +235,7 @@ function go(b,direct=false,invitation){
     view.follow=true
   }
   if(b.type==='game'&&(b.roof||direct&&!room&&!life.hero.flight))return play(b,direct)
-  if(!invitation?.packVisit&&life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
+  if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
   }
   // After a pan, keep the selected destination in sight until the walker
@@ -261,7 +260,6 @@ function arrive(o){
   toast('')
   const invitation=requestOnArrival?.person===o?requestOnArrival.invitation:null
   requestOnArrival=null
-  if(invitation?.packVisit)return invitation.packVisit(o)
   if(slow.arrive(o))return
   switch(o.type){
     case 'junction':toast('到达'+o.name);save();break
@@ -357,7 +355,6 @@ function play(g,direct=false,participants){
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
-ui.app.packTargets=on=>packTargets(heroActions,on)
 ui.app.packSound=kind=>audio.packSound(kind)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
@@ -463,12 +460,8 @@ const acts={
   speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
   settings:()=>slow.settings(),apiSettings:()=>slow.settings({initialTab:'game-api'})
 }
-// Touch, keyboard and HUD buttons all start the same gesture. Camera controls,
-// playback and UI preferences remain direct even during a pause.
-const hudActions={farm:'book',farmLedger:'read',slow:'read',shutter:'photo',
-  housePlan:'map',roomLamp:'lamp',people:'read',map:'map',games:'map',
-  jobs:'read',weather:'look',help:'read'}
-function activate(action){ui.app.perform(hudActions[action],acts[action])}
+// Icons and their keyboard shortcuts open the same view immediately.
+function activate(action){acts[action]()}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#zoom-toggle,#scales'))closeZoomMenu()
@@ -526,7 +519,7 @@ window.addEventListener('keydown',e=>{
   const action={KeyF:'farm',KeyP:'people',KeyL:'slow',KeyM:'map',KeyB:'bag',KeyG:'games',KeyJ:'jobs',KeyN:'people',Space:'focus',Slash:'help'}[c]
   if(!s.speed){
     if(action&&!e.repeat){e.preventDefault();activate(action)}
-    else if(c==='KeyC'&&!e.repeat)ui.app.perform('photo',()=>slow.camera())
+    else if(c==='KeyC'&&!e.repeat)slow.camera()
     else if(c==='Escape'&&ui.anchor)ui.close()
     else if(c==='Escape'&&mini)leaveGame()
     return
@@ -558,7 +551,7 @@ window.addEventListener('keydown',e=>{
     return
   }
   if(e.repeat)return
-  if(c==='KeyC'){ui.app.perform('photo',()=>slow.camera());return}
+  if(c==='KeyC'){slow.camera();return}
   if(action){e.preventDefault();activate(action)}
   if(c==='Escape'){life.target=null;life.hero.path=[];toast('')}
   if(c==='KeyE'){

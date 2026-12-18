@@ -1,4 +1,3 @@
-import {tailor} from './pack-tailor.js'
 import {shopAction} from './action-patterns.js'
 import {craftMotion} from './hero-gestures.js'
 import {openInn} from './river-desk.js'
@@ -52,7 +51,7 @@ export class TownUI extends Panels{
       let a=keeper?this.go(keeper,'找'+keeper.name):''
       const slow=this.app.slow
       const farm=this.app.farm
-      if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))+this.btn('改背包',()=>tailor(this))
+      if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
       if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('吃饭',()=>farm.snack())+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())

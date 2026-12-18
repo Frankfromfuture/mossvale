@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.20.10** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.20.11** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -21,15 +21,13 @@
 
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。店门上方挂着横排的 `boutique` 招牌。点店面、在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走进店里。点一楼的成衣架，主角走到架前就能试衣。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
-点开背包，主角会在地图上掀开包盖。菜单从旁边滑入，竖屏时停在脚下。卖货时，主角先递出货物，再接过铜币。播种、浇水、收获和制作都有倒计时。干活时点「停手」或按 Esc，材料和体力都会保留。需要发酵或熔炼的物品，开工后仍要等加工完成。
+点功能图标就能打开菜单。点「我」时，镜头直接拉到主角近景，周围仍是所在街道或房间。卖货时，主角先递出货物，再接过铜币。播种、浇水、收获和制作都有倒计时。干活时点「停手」或按 Esc，材料和体力都会保留。需要发酵或熔炼的物品，开工后仍要等加工完成。
 
 跟街坊打招呼时，主角会转向对方。有人挥手，有人点头。送礼时，两个人一起伸手，等对方接稳了再松手。28 家店的帮工也各有动作，去溪铁铺要晃筛淘矿砂，到听风小屋要穿线串铃。连续做同一件事，主角会换个姿势。
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点钱包或按 B，主角会蹲下解开搭扣，双页背包就在眼前展开。点物品看手写纸条，拖到另一件物品上换位。长按拖到自己身上可以吃东西或装备工具，拖到地里播种，交给街坊可以送礼或卖货。把作物和制品交给老麦寄卖，第二天收钱。装车时可以选一件、一组五件或全部。
-
-侧袋装种子、收成、餐饮和常用物品。点放大镜可搜索和排序。每格叠放一种物品，超出的种类会放进暂存袋，点袋口的「暂存」就能换回。在蓝靛服装店可把背包从 16 格逐级扩到 48 格、加双侧袋、换布料或染色。
+点钱包或按 B，主角会在原地卸下背包，蹲下解开搭扣。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -233,7 +231,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.20.10** · [Full changelog](CHANGELOG.md)
+Current version **0.20.11** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -245,15 +243,13 @@ Look for the red-roofed barn. Tap 农庄 by the energy bar for farm tasks, or �
 
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Look for the horizontal `boutique` sign above the door. Tap the shop, select it under 商店 on the map or choose 我 → 去服装店 to walk inside. Tap the clothes rack on the ground floor to walk over and try on clothes. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
-Watch your character open the backpack or sell goods on the town map. Menus slide in beside the character, or below them in portrait mode. Sowing, watering, harvesting and crafting each have a countdown. Tap 停手 or press Esc before it ends to keep your supplies and energy. Once started, longer jobs such as smelting still take time in the workshop.
+Menu icons open immediately. Tap 我 to see your character up close in the current street or room. Sowing, watering, harvesting and crafting each have a countdown. Tap 停手 or press Esc before it ends to keep your supplies and energy. Once started, longer jobs such as smelting still take time in the workshop.
 
 Your character turns toward a neighbor to greet them. You might see a wave or a nod. When you give a gift, both characters reach for it before you let go. The 28 shop jobs now use gestures suited to the task, from rocking a sieve at the smithy to threading wind chimes. Repeat an action and your character changes their stance or grip.
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Tap the purse or press B to kneel and unfold the backpack on the map. Tap an item to read its note, drag stacks to swap positions, or hold one to reveal the map. Drop food or tools on your character, seeds on a plot, or gifts and goods on a neighbour. Bring crops and crafts to 老麦 for consignment. The next morning you receive the proceeds. Ship one, five or a whole stack at a time.
-
-Side pockets group the contents. Use the magnifier to search or sort. Each slot holds one type of item. Swap extra stacks out of the reserve or visit 蓝靛服装店 to expand from 16 to 48 slots, add two pockets, change fabric or dye the bag.
+Tap the purse or press B to watch your character kneel and unbuckle the backpack. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
 
 At 0.5×, characters and streets both appear half as large.
 

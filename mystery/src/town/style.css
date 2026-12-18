@@ -289,7 +289,7 @@ small,.meta{color:var(--muted);font-size:14px}
 }
 @media(prefers-reduced-motion:no-preference){
   @keyframes open-panel{from{opacity:0;transform:translateY(5px) scale(.98)}to{opacity:1;transform:none}}
-  .dialog,#speech{animation:open-panel .11s steps(3,end)}
+  #speech{animation:open-panel .11s steps(3,end)}
 }
 @media(max-width:760px){
   :root{--left:max(9px,env(safe-area-inset-left));--right:max(9px,env(safe-area-inset-right));--top:max(9px,env(safe-area-inset-top));--base:max(12px,env(safe-area-inset-bottom))}
