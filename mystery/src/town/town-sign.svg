@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 254">
+  <defs>
+    <linearGradient id="walnut" x2="0" y2="1">
+      <stop stop-color="#b86e35"/>
+      <stop offset=".42" stop-color="#91502a"/>
+      <stop offset="1" stop-color="#65311e"/>
+    </linearGradient>
+    <linearGradient id="brass" x2=".22" y2="1">
+      <stop stop-color="#fff2a0"/>
+      <stop offset=".48" stop-color="#e7ad52"/>
+      <stop offset="1" stop-color="#b67230"/>
+    </linearGradient>
+    <path id="board" d="M28 38h182Q245 4 300 4t90 34h182l24 23v143l-32 31H358l-13 10h-90l-13-10H36L4 204V61z"/>
+    <clipPath id="edge"><use href="#board"/></clipPath>
+    <g id="left">
+      <path d="M1 99q88 -17 174 1t117 -6M3 140q41 6 133 -2t151 4M0 216q52 -17 99 -7t104 1M0 73q54 8 100 1t104 -3M101 189q53 3 90 -7t107 0M13 155q50 10 107 0M78 52l96 3" fill="none" stroke="#4e221a" stroke-width="3" opacity=".25"/>
+      <path d="M2 100q46 -9 103 -6M189 103l50 2M92 140l63 -6M48 208q38 -3 69 5M25 78l42 1" fill="none" stroke="#ffcb6b" stroke-linecap="round" stroke-width="2" opacity=".26"/>
+      <g fill="url(#brass)" stroke="#562c1a" stroke-width="2">
+        <path d="M21 71l8 -9 8 9 -8 9zm0 122 8 -9 8 9 -8 9z"/>
+        <path d="M245 35q17 -17 42 3 -24 7 -42 -3zM259 23q15 -11 27 10 -16 -10 -27 -10z"/>
+      </g>
+      <path d="M206 45q31 -2 43 -9M108 190q20 -7 57 0m-50 6h30" stroke="#e3a453" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <path d="M164 190l7 -6 7 6 -7 6z" fill="#f0bc5e"/>
+      <path d="M13 81V65l19 -18h179M13 184v16l26 26h174" fill="none" stroke="#eab057" stroke-width="3"/>
+    </g>
+  </defs>
+  <use href="#board" fill="#47251c" stroke="#2b211d" stroke-width="7" stroke-linejoin="round" transform="translate(0 5)"/>
+  <use href="#board" fill="url(#walnut)" stroke="#39231a" stroke-linejoin="round" stroke-width="6"/>
+  <g clip-path="url(#edge)">
+    <path d="M5 115h591m-591 54h591" stroke="#371912" stroke-width="3" opacity=".35"/>
+    <path d="M9 118h588M10 172h587" stroke="#eba559" stroke-width="2" opacity=".29"/>
+    <path d="M3 78V60l24 -22h183Q245 4 300 4t90 34h182l24 22v18" stroke="#e3a25b" stroke-width="10" fill="none"/>
+    <use href="#left"/><use href="#left" transform="translate(600 0) scale(-1 1)"/>
+    <path d="M300 12q-1 13 -12 20 11 4 12 16 1 -12 12 -16 -11 -7 -12 -20z" fill="url(#brass)" stroke="#5c3016" stroke-width="2"/>
+    <path d="M234 226h14l10 8h84l10 -8h14" fill="none" stroke="#c7883e" stroke-width="3"/>
+  </g>
+</svg>

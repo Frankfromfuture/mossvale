@@ -92,6 +92,9 @@ function refresh(){
     document.body.classList.toggle('night',night)
   }
   $('clock').textContent=clock(s.minutes)
+  $('day-hand').style.left=h/24*100+'%'
+  $('day-hand').dataset.symbol=night?'moon':'sun'
+  $('day-track').setAttribute('aria-label',clock(s.minutes)+'，查看天气与时间')
   $('forecast').textContent=calendarName(day(s))+' · '+weather[sky]
   $('energy').textContent=s.farm.energy+' / '+capacity(s.farm)
   $('farm-toggle').style.setProperty('--charge',s.farm.energy/capacity(s.farm)*100+'%')
