@@ -1,13 +1,14 @@
-// Traveller details in the same forward / side / height coordinates as the
+// Figure details in the same forward / side / height coordinates as the
 // skeleton. All the pieces share the street's depth buffer, even in the mirror.
 import {mix} from './raster.js'
+import {faceExpression} from './portraits.js'
 
 const ivory=0xffefc9,brass=0xffbd49,ink=0x342337,hide=0x74412c,saddle=0xb86a36
 const sides=[-1,1]
 
-export function travellerFace(style,r,{dot,line,fine,closed,mouth,k}){
+export function modelFace(style,r,{dot,line,fine,closed,mouth,k}){
   const {skin,locks,beard,specs,cut,hat}=style
-  const [eyes,slant,smile,mark]=style.expression||['round',0,'smile']
+  const [eyes,slant,smile,mark]=faceExpression(style)
   const blush=mix(skin,0xde5b46,mark==='blush'?.55:.35)
   const shadow=mix(skin,0x9c4435,.42)
   const close=k>=2.1
@@ -23,31 +24,44 @@ export function travellerFace(style,r,{dot,line,fine,closed,mouth,k}){
     }
     if(!fine)continue
     // Place each eye just inside the cheek surface, with a small catchlight.
-    const s=ear*.435,front=.242
+    const s=ear*.435,front=style.traveller?.242:.253
     if(specs){
       // Leave the centre open. The lid and pupil sit behind the wire rim.
-      let start
-      for(let i=0;i<=12;i++){
-        const a=i*Math.PI/6,y=Math.cos(a)
-        const point=[.301-y*.026,s+side*.096*y,.003+.097*Math.sin(a)]
-        if(start)line(start,point,.013,i>7&&i<11?hide:ink)
-        start=point
+      const rim=style.prop==='scope'?0x715335:ink
+      if(close){
+        let start
+        for(let i=0;i<=12;i++){
+          const a=i*Math.PI/6,y=Math.cos(a)
+          const point=[.301-y*.026,s+side*.096*y,.003+.097*Math.sin(a)]
+          if(start)line(start,point,.013,i>7&&i<11?hide:rim)
+          start=point
+        }
+      }else{
+        // At street size each lens spans only two or three pixels.
+        line([.283,s-.073,.058],[.283,s+.073,.058],.021,rim)
       }
-      line([.277,s+side*.094,.021],[.034,ear,.018],.016,ink)
+      line([.277,s+side*.094,.021],[.034,ear,.018],.016,rim)
     }
     if(closed||eyes==='happy'){
       const top=closed?-.014:.027
       for(const d of sides)line([front+.019,s,top],[front+.017,s+d*.042,.003],.014,ink)
     }else{
-      const size=eyes==='round'?.031:eyes==='steady'?.025:.02
-      line([front,s,.03],[front,s,.02-size],size,ink)
-      if(close)dot(front+size,s+.008,.033,.012,ivory)
+      const size=eyes==='round'?.031:eyes==='steady'?.027:.021
+      if(eyes==='narrow')line([front+.012,s-.021,.014],[front+.012,s+.021,.014],size,ink)
+      else{
+        line([front,s,.03],[front,s,.02-size],size,ink)
+        if(close)dot(front+size,s+.008,.033,.012,ivory)
+      }
     }
     if(!close)continue
-    if(!specs)line([.268,side*.072,.092+slant*.009],[.221,side*.166,.106-slant*.009],.016,locks,.011)
+    if(!specs)line([.268,side*.072,.092+slant*.009],[.221,side*.166,.106-slant*.009],style.build>1.12?.022:.016,locks,.011)
+    if(mark==='lines')line([.224,side*.172,-.019],[.192,side*.209,-.031],.011,shadow)
     if(!beard){
       line([.22,side*.176,-.062],[.194,side*.204,-.062],.023,blush,.016)
-      if(mark==='freckles')dot(.231,side*.175,-.062,.012,shadow)
+      if(mark==='freckles'){
+        dot(.24,side*.169,-.062,.012,shadow)
+        dot(.221,side*.199,-.078,.01,shadow)
+      }
     }
   }
   if(hat==='visor'&&cut==='crop'){
@@ -61,14 +75,14 @@ export function travellerFace(style,r,{dot,line,fine,closed,mouth,k}){
   if(close)line([.285,-.015,-.077],[.285,.014,-.077],.012,shadow)
   if(mouth||smile==='laugh'||smile==='grin'){
     line([.251,-.026,-.148],[.251,.026,-.148],.038,0x883d36)
-    if(close)line([.286,-.032,-.138],[.286,.032,-.138],.014,ivory)
+    if(close)line([.286,-.032,-.138],[.286,.032,-.138],smile==='grin'?.021:.014,ivory)
   }else if(!beard||beard==='chin'){
     const lip=mix(skin,0x652538,.76),corner=smile==='calm'?-.146:-.126
     for(const side of sides)line([.256,0,-.146],[.252,side*.062,corner],.015,lip,.012)
   }
 }
 
-export function travelCap({hatColor:c,seam,trim},{shape,line,dot,k,fine}){
+export function travelCap({hatColor:c,seam,trim,prop},{shape,line,dot,k,fine}){
   const piping=mix(c,seam,.55)
   // Raise the centre of the brim above the sight line of the town camera.
   shape(0,0,0,[[.153,.322,.327],[.198,.342,.344,seam],[.251,.338,.34,c],
@@ -85,7 +99,15 @@ export function travelCap({hatColor:c,seam,trim},{shape,line,dot,k,fine}){
     }
     line([-.337,-.087,.17],[-.337,.087,.17],.025,seam)
   }
-  // Embroidered sprout on an ivory patch.
+  // The postal cap carries a sealed envelope in place of the sprout.
+  if(prop==='letter'){
+    line([.316,-.055,.311],[.316,.055,.311],.049,ivory)
+    if(k>=2.1){
+      for(const side of sides)line([.36,side*.072,.334],[.368,0,.301],.011,seam)
+      dot(.372,0,.305,.021,0xbd3b2a)
+    }
+    return .53
+  }
   line([.316,0,.29],[.292,0,.345],.058,ivory)
   if(k>=2.1){
     line([.369,0,.302],[.348,.029,.351],.014,trim,.02)
@@ -95,12 +117,13 @@ export function travelCap({hatColor:c,seam,trim},{shape,line,dot,k,fine}){
 }
 
 export function walkingShoe(style,f,s,heel,toe,side,{shape,line,k}){
-  const c=style.shoes,accent=mix(c,style.trim,.72)
+  // Work shoes keep the dark upper and leather sole from the original outfit.
+  const c=style.shoes??0x302536,accent=style.shoes?mix(c,style.trim,.72):hide
   const pitch=(toe-heel)/.245,h=heel+pitch*.104
   // Roll the entire sole about the heel. The tongue, laces and ankle follow
   // that plane through toe-off, so the toe stays planted until the foot lifts.
   shape(f+.104,s,h,[
-    [.006,.193,.102],[.036,.216,.116,0x946044],[.074,.214,.115,ivory],
+    [.006,.193,.102],[.036,.216,.116,0x946044],[.074,.214,.115,style.shoes?ivory:hide],
     [.109,.208,.112,c],[.14,.168,.108,c,-.028],[.19,.118,.098,c,-.09],
     [.217,.105,.095,accent,-.1],[.219,0,0,accent,-.1]
   ],.25,pitch)
@@ -109,7 +132,7 @@ export function walkingShoe(style,f,s,heel,toe,side,{shape,line,k}){
   line(at(-.065,.084,.118),at(.087,.107,.105),.021,accent,.015)
   for(const x of [.098,.15]){
     const z=.211-(x-.098)*.54
-    line(at(x,-.062,z),at(x,.062,z),.014,mix(c,hide,.54))
+    line(at(x,-.062,z),at(x,.062,z),.014,style.shoes?mix(c,hide,.54):saddle)
   }
 }
 
@@ -164,5 +187,90 @@ export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,
     line([slide[0]+.029,slide[1]-.045,slide[2]],[slide[0]+.029,slide[1]+.045,slide[2]],.022,brass)
     line([chest+.063,sway+side*.12*w,sh+.066],
       [chest+.213*w,sway+side*.018,sh-.084],.036,welt,.024)
+  }
+}
+
+// Stitch onto the actual rings of the coat. A fractional row lies between
+// two seams, and side is a fraction of the local width. Nothing is attached
+// to a fixed world height when the wearer turns, leans or lifts a shoulder.
+export function garmentDetails({coat,trim,fabric,prop},rows,{dot,line}){
+  const chest=rows.length-4
+  const at=(row,side=0,lift=.008)=>{
+    const i=Math.floor(row),u=row-i,a=rows[i],b=rows[i+1]
+    const along=j=>(a[j]||0)*(1-u)+(b[j]||0)*u
+    return [along(4)+along(1)*Math.sqrt(1-side*side)+lift,along(5)+along(2)*side,along(0)+along(6)*side]
+  }
+  const red=0xc54838
+  if(coat==='bib'){
+    // Folded apron pocket, with a seam at each side.
+    for(const side of sides){
+      const corner=at(2.68,side*.49)
+      line(at(2.68),corner,.019,fabric)
+      line(corner,at(1.81,side*.42),.012,fabric)
+    }
+    line(at(3.95,-.4),at(3.95,.4),.022,trim)
+    return
+  }
+  if(coat==='strap'){
+    const clasp=at(4,0,.024)
+    line(at(5.7,.7),at(5,.38),.046,trim)
+    line(at(5,.38),clasp,.046,trim)
+    line(clasp,at(3.46,-.56),.047,trim)
+    line(at(3.46,-.56),at(3,-.98),.047,trim)
+    dot(clasp[0]+.037,clasp[1],clasp[2],.048,brass)
+    return
+  }
+  if(coat==='hood'||coat==='scarf'){
+    if(coat==='hood')for(const side of sides){
+      const tip=at(3.9,side*.32,.026)
+      line(at(5.7,side*.34),at(5,side*.27,.029),.02,ivory)
+      line(at(5,side*.27,.029),tip,.021,ivory)
+      dot(...tip,.03,brass)
+    }
+    else line(at(4.11,.15,.088),at(4.11,.54,.11),.022,fabric)
+    return
+  }
+  if(coat==='skirt'||coat==='sash'){
+    if(coat==='skirt'){
+      const knot=at(5,0,.034)
+      for(const side of sides)line(knot,at(5.18,side*.38,.032),.026,fabric,.056)
+      dot(knot[0]+.026,knot[1],knot[2],.04,brass)
+    }else{
+      line(at(5.65,.55),at(4,.04),.053,trim)
+      line(at(4,.04),at(3,-.48),.048,trim)
+      const knot=at(2.64,-.58,.025)
+      dot(...knot,.056,fabric)
+      for(const side of sides)line(knot,at(1.48,-.49+side*.16),.034,trim,.047)
+    }
+    return
+  }
+  if(coat==='sport'||coat==='sailor'){
+    if(coat==='sport'){
+      line(at(4.49,.34),at(4.49,.57),.045,ivory)
+      dot(...at(4.49,.45,.052),.022,trim)
+    }else{
+      for(const side of sides)line(at(chest+1,side*.12),at(chest+1.46,side*.51),.024,ivory)
+      dot(...at(chest+.92,0,.058),.044,red)
+    }
+    return
+  }
+  if(coat==='belt'){
+    line(at(2.45,-.19,.02),at(2.45,.19,.02),.04,brass)
+    line(at(2.45,-.11,.044),at(2.45,.11,.044),.02,hide)
+    if(prop==='wood')line(at(5.65,.59),at(4,.48),.054,hide)
+  }else if(coat==='long'||coat==='vest'){
+    for(const side of sides)line(at(5.42,side*.54),at(4.34),.044,trim,.025)
+    if(prop==='purse')for(const side of sides)line(at(5.16),at(5.2,side*.21),.028,red,.048)
+  }
+  for(const row of [3.19,3.7,4.2])dot(...at(row,0,.018),.029,prop==='case'?trim:brass)
+  if(prop==='watch'){
+    line(at(3.7),at(3.49,.33),.014,brass)
+    line(at(3.49,.33),at(3.72,.58),.014,brass)
+  }else if(prop==='case'){
+    line(at(4.39,-.58),at(4.39,-.29),.062,ivory)
+    line(at(4.39,-.56,.066),at(4.39,-.31,.066),.017,red)
+    line(at(4.19,-.44,.066),at(4.59,-.44,.066),.017,red)
+  }else if(prop==='flag'){
+    line(at(4.46,.27),at(4.46,.66),.032,brass)
   }
 }

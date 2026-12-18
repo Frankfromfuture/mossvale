@@ -63,6 +63,10 @@ const expressions={
   paint:['steady',1,'smile','blush'],lute:['happy',1,'laugh'],ball:['round',-1,'grin']
 }
 
+// The street model and the roster share the expression picked in the editor.
+const neutral=['round',0,'smile']
+export const faceExpression=style=>style.expression||expressions[style.prop]||neutral
+
 function clothes({rect:r,poly:p,oval:o},style,shirt){
   const {coat,prop,trim,skin,build,fabric}=style
   const shade=mix(shirt,ink,.4),light=mix(shirt,ivory,.26),seam=mix(trim,ivory,.36)
@@ -218,7 +222,7 @@ function headwear({rect:r,poly:p,oval:o},{hat,hatColor:c,seam,prop}){
 export function portrait(style,shirt){
   const {skin,hair,locks,glint,cut,hat,trim,prop,beard,specs,build}=style
   const tool=sprite(),{rect:r,oval:o,poly:p}=tool
-  const [eyes,tilt,mouth,marks]=style.expression||expressions[prop]||['round',0,'smile']
+  const [eyes,tilt,mouth,marks]=faceExpression(style)
   const broad=build>1.12,round=build>1.02||prop==='basket'
   const bob=cut==='bob'||cut==='flower',curl=cut==='curls'
   const shadow=mix(skin,0x80373d,.42),warm=mix(skin,0xab4d41,.35),shine=mix(skin,0xffedbe,.39)

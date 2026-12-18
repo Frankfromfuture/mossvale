@@ -2,7 +2,7 @@ import * as E from './vendor/engine.js'
 import {color,skateboard} from './court.js'
 import {look} from './wardrobe.js'
 import {tailor,drawQuilt,taperedStroke} from './tailor.js'
-import {travellerFace,travelCap,travelPack,walkingShoe} from './traveller-detail.js'
+import {modelFace,travelCap,travelPack,walkingShoe,garmentDetails} from './traveller-detail.js'
 import {bedLeg} from './bedtime.js'
 import {activityPose,activityHands} from './daily-actions.js'
 import {motion,footfall,smooth} from './motion.js'
@@ -22,8 +22,11 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const pose=sport||bed||rain?null:activityPose(p,time,talking)
   const yaw=bed?.yaw??m.yaw
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
-  const hero=style.traveller
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
+  // k is the projected scale. At 0.5× a resident stays below 1.1 even
+  // on dense displays. At 1× use the continuous limbs, at 2× add fine trim.
+  const resident=p.type==='person',refined=style.traveller||resident&&fine
+  const close=resident&&!bed&&k>=2.1
   const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
   const tilt=bed?bed.tilt:sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
   const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt)
@@ -39,7 +42,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   function bone(a,b,r,end,c,fullness=0){
     const from=P(...a),to=P(...b),paint=color(c)
     E.pendingShadows.push(from,r*k,to,end*k)
-    if(hero)return taperedStroke(from,to,r*k,end*k,paint,fullness*k)
+    if(refined)return taperedStroke(from,to,r*k,end*k,paint,fullness*k)
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2]
     const spacing=max(1.04/E.S,Math.min(r,end)*k*.68)
     const n=Math.ceil(Math.hypot(dx,dy,dz)/spacing)||1
@@ -50,7 +53,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   }
   // A single band of small overlapping samples is enough for a buckle or strap.
   function line(a,b,r,c,end=r){
-    if(hero)return taperedStroke(P(...a),P(...b),r*k,end*k,color(c))
+    if(refined)return taperedStroke(P(...a),P(...b),r*k,end*k,color(c))
     const df=b[0]-a[0],ds=b[1]-a[1],dh=b[2]-a[2]
     const n=Math.ceil(Math.hypot(df,ds,dh)/max(.075,Math.min(r,end)*.82))||1
     for(let i=0;i<=n;i++){
@@ -75,15 +78,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const sway=shift*.66+.021*breath+.13*dance+(pose?.sway||0)
   const crouch=pose?pose.dip:sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
-  const standing=hero&&!bed&&!sport&&!act&&(!pose||pose.kind==='manual')
-  const skullRadius=(hero?.336:.29)*k
+  const standing=refined&&!skate&&!bed&&!sport&&!act&&(!pose||pose.kind==='manual')
+  const skullRadius=(refined?.336:.29)*k
   const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip+(standing?.018*(1-walk):-.035*relaxed)
   const back=seated?0:skate?-.11:standing?-.018*relaxed:-.054*relaxed
   const lean=bed ? .027*breath*bed.recline : pose||sport ? style.lean*.5+(pose||sport).lean :
-    style.lean+(hero?.009:.041)*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
+    style.lean+(refined?.009:.041)*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const nod=pose?.nod||0
-  const jaw=chest+.045+sin(lean)*.33+nod,head=sh+(hero?.42:.46)+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
+  const jaw=chest+.045+sin(lean)*.33+nod,head=sh+(refined?.42:.46)+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
   const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025
   // Once tucked in, the quilt replaces the covered limbs and clothing.
   // The projected end of the bed still belongs to the sleeper for picking.
@@ -91,7 +94,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     const h=bed.tilt.pivot*k
     bone([0,-shoulder*.86,sh-.074],[0,shoulder*.86,sh-.074],.13,.13,shirt)
     bone([chest,sway,sh],[jaw,sway,head-.146],.109,.124,skin)
-    const top=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:true})
+    const top=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,refined,closed:true})
     const skull=P(jaw,sway,head)
     E.pendingShadows.push(skull,skullRadius,skull,skullRadius)
     drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
@@ -125,7 +128,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const knee=[.48,leg,bench?hip:hip+.31],ankle=[bench?.52:1,leg*1.1,.16+(bench?.06*(1+sin(t*2+side)):.0)]
       bone([back,leg,hip],knee,.16,.128,pants)
       bone(knee,ankle,.128,.1,pants)
-      bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
+      if(resident&&fine){
+        walkingShoe(style,ankle[0],ankle[1],ankle[2]-.12,.05,side,{shape,line,k})
+        E.pendingShadows.push(P(...ankle),.108*k,P(ankle[0]+.204,ankle[1],.14),.101*k)
+      }else bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
       continue
     }
     let {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:standing?.045:.075))
@@ -144,7 +150,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     const knee=[back+df*.5+dh*bend,(s+side*stance+shift)*.5,hip-dh*.5+df*bend]
     bone(foot,knee,.084,.116,coat==='sport'?skin:pants,.022)
     bone(knee,[back+side*twist*.45,.162*w*side+shift,hip],.121,.161*w,pants,.019)
-    if(hero){
+    if(refined){
       walkingShoe(style,f,s,heel,toe,side,{shape,line,k})
       E.pendingShadows.push(P(...foot),.108*k,P(f+.204,s,.089+toe),.101*k)
       continue
@@ -195,11 +201,21 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     for(const side of [-1,1]){
       const clasp=[chest+.226*w,sway+side*.137*w,sh-.274]
       const top=[chest,sway+side*.211*w,sh+.045]
-      line(top,clasp,.042,trim)
-      line(top,[back-.202*w,side*.16*w,hip+.22],.042,trim)
+      if(close){
+        const seam=sh-.103+side*roll*.55
+        const front=[chest+.198*w,sway+side*.184*w,seam]
+        const rear=[chest-.198*w,sway+side*.184*w,seam]
+        line(top,front,.041,trim)
+        line(front,clasp,.041,trim)
+        line(top,rear,.041,trim)
+        line(rear,[waist-.19*w,shift*.8+side*.146*w,hip+.274],.036,trim)
+      }else{
+        line(top,clasp,.042,trim)
+        line(top,[back-.202*w,side*.16*w,hip+.22],.042,trim)
+      }
       if(fine)dot(...clasp,.043,gold)
     }
-    if(fine)line([back+.24*w,-.13*w,hip+.18],[back+.24*w,.13*w,hip+.18],.024,fab)
+    if(fine&&!close)line([back+.24*w,-.13*w,hip+.18],[back+.24*w,.13*w,hip+.18],.024,fab)
   }else if(coat==='hood'||coat==='scarf'||long||wide){
     const hood=coat==='hood'
     shape(chest,sway,sh,[
@@ -210,8 +226,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       line([chest+.226,sway+.14,sh+.032],[chest+.268,sway+.112,sh-.29],.063,trim,.084)
       if(coat==='scarf')line([chest-.21,sway+.159,sh],[chest-.32-.11*run,sway+.196+.055*beat,sh-.51],.081,trim)
     }
-    if(hood&&fine)for(const i of [-1,1])line([chest+.16,i*.098,sh+.07],[chest+.252,i*.11,sh-.32],.022,cream)
-  }else if(hero&&!bed&&coat==='pack'){
+    if(hood&&fine&&!close)for(const i of [-1,1])line([chest+.16,i*.098,sh+.07],[chest+.252,i*.11,sh-.32],.022,cream)
+  }else if(refined&&!bed&&coat==='pack'){
     travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine})
   }else if(!bed&&(coat==='strap'||coat==='pack')){
     const pack=coat==='pack',u=back+(pack?-.32:-.04),v=pack?0:-.355
@@ -222,7 +238,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     if(pack){
       for(const i of [-1,1])line([chest+.08,i*.203,sh+.06],[back+.202,i*.179,hip+.22],.052,leather)
       if(fine)dot(u-.167+chest*.5,v,hip+.561,.048,gold)
-    }else{
+    }else if(!close){
       line([chest+.116,.217,sh+.05],[chest+.258,0,sh-.26],.047,trim)
       line([chest+.258,0,sh-.26],[back+.14,-.35,hip+.35],.052,trim)
     }
@@ -230,14 +246,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     for(const i of [-1,1]){
       line([chest+.107,sway+i*.161,sh+.065],[chest+.224,sway+i*.064,sh-.128],.051,coat==='sport'||coat==='sailor'?trim:cream,.028)
     }
-    if(belt)dot(back+.264*w,0,hip+.18,.062,gold)
+    if(belt&&!close)dot(back+.264*w,0,hip+.18,.062,gold)
     if(coat==='sailor'||prop==='flag')line([chest+.226,sway,sh-.12],[chest+.27,sway,sh-.313],.056,0xc54838,.037)
   }
-  if(fine&&(belt||suit||long)){
+  if(close)garmentDetails(style,torso,{line,dot})
+  else if(fine&&(belt||suit||long)){
     for(let j=1;j<=3;j++)dot(chest+(back-chest)*j*.176+.245*w,sway*.65,sh-.169*j,.032,prop==='case'?trim:gold)
     if(prop==='case'||prop==='flag')line([chest+.237*w,sway+.105,sh-.212],[chest+.213*w,sway+.226,sh-.212],.038,prop==='flag'?gold:trim)
   }
-  const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,closed:bed?.recline>.77||(!sport&&time>0&&(time+p.i*.87)%4.76<.115),mouth:pose?.mouth})
+  const hatTop=drawHead(style,jaw,sway,head,{dot,line,shape,fine,beat,run,k,refined,closed:bed?.recline>.77||(!sport&&time>0&&(time+p.i*.87)%4.76<.115),mouth:pose?.mouth})
   const skull=P(jaw,sway,head)
   E.pendingShadows.push(skull,skullRadius,skull,skullRadius)
 
@@ -345,7 +362,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     }
     const df=hand[0]-base[0],dh=hand[2]-base[2],span=Math.hypot(df,dh)
     const bend=Math.sqrt(max(.004,.449**2-.25*span*span))/max(.22,span)
-    const spread=hero?.042:.061
+    const spread=refined?.042:.061
     const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*spread,base[2]+dh*.5-df*bend]
     if(sport?.weight&&(side<0?sport.right:sport.left)){
       // Bend the elbow down and outward on the circle between shoulder
@@ -356,7 +373,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const radius=Math.sqrt(max(0,.46**2-d2*.25))/max(.001,Math.hypot(u,v,h))
       gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,sport.weight)
     }
-    bone(base,elbow,(hero?.119:.132)*w,.103,shirt,.014)
+    bone(base,elbow,(refined?.119:.132)*w,.103,shirt,.014)
     bone(elbow,hand,.097,.068,sleeve?skin:shirt,.016)
     if(sport?.band){
       const point=u=>base.map((v,j)=>v+(elbow[j]-v)*u)
@@ -368,7 +385,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       const edge=elbow.map((v,j)=>v+(hand[j]-v)*(u+.137))
       line(cuff,edge,sleeve?.118:.095,coat==='sport'||coat==='sailor'?trim:fab,sleeve?.109:.091)
     }
-    if(hero){
+    if(refined){
       const palm=u=>elbow.map((v,j)=>v+(hand[j]-v)*u)
       line(palm(.956),palm(1.095),.085,skin,.079)
       if(fine){
@@ -384,7 +401,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   arm(-1,right);arm(1,left)
   if(bed?.cover)drawQuilt(x,y,z,k,fx,fy,height,bed,breath)
   if(sport)return P(...right)
-  if(item)carry(item,right,left,{dot,line,fine,idle,step,beat,t,pause,chat,trim})
+  if(item)carry(item,right,left,{dot,line,fine,idle,step,beat,t,pause,chat,trim,shape:close?shape:null})
 
   if(rain){
     if(carrying&&!act)carry('basket',left,right,{dot,line})
@@ -400,7 +417,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
 }
 
 function drawHead(style,f,s,h,tools){
-  if(!style.traveller)return headModel(style,f,s,h,tools)
+  if(!tools.refined)return headModel(style,f,s,h,tools)
   // Keep every haircut and hat in the same head-local frame as the face.
   const size=1.16,point=([x,y,z])=>[f+size*x,s+size*y,h+size*z]
   const local={
@@ -475,7 +492,7 @@ function headModel(style,f,s,h,tools){
       [-.042,.266,r+.027,front=>front<.54&&front>-.33?hair:null,.02]])
   }
   if(beard==='chin')line([f+.222,s,h-.193],[f+.151,s,h-.313],.098,hair,.062)
-  if(style.traveller)travellerFace(style,r,tools)
+  if(tools.refined)modelFace(style,r,tools)
   else if(fine){
     for(const side of [-1,1]){
       if(!bob)dot(f+.01,s+side*r,h-.035,.057,skin)
@@ -502,7 +519,7 @@ function headModel(style,f,s,h,tools){
     for(const i of [-1,1])line([f+.281,s+i*.016,h-.098],[f+.225,s+i*.16,h-.139],.055,hair,.032)
   }
   if(!hat)return cut==='bun'?.56:.44
-  if(style.traveller&&hat==='visor')return travelCap(style,tools)
+  if(tools.refined&&hat==='visor')return travelCap(style,tools)
   // Crown profiles follow the actual hat. The bill projects out of the
   // crown, rather than thickening the band that sits above the eyebrows.
   const seam=style.seam
@@ -556,10 +573,25 @@ function headModel(style,f,s,h,tools){
 }
 
 // Props follow the wrist, including when a stride lifts the shoulders.
-function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim}){
+function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim,shape}){
   const bead=(a,b,c,r,col)=>dot(f+a,s+b,h+c,r,col)
   const bar=(a,b,c,d,e,g,r,col,end)=>line([f+a,s+b,h+c],[f+d,s+e,h+g],r,col,end)
   const book=(z,c)=>{
+    if(shape){
+      const single=item==='book',linen=item==='linen',centre=single?.117:.226
+      const w=single?.219:.277,d=single?.164:.154
+      shape(f+.048,s+centre,h+z,[
+        [-.082,d,w],[-.06,d,w,c],[-.053,d-.016,w-.012,c],
+        [.053,d-.016,w-.012,linen?c:cream],[.061,d,w,c],
+        [.082,d,w,c],[.085,0,0,c]
+      ],.39)
+      if(linen)bar(.193,centre-w*.76,z,.193,centre+w*.76,z,.014,trim)
+      else{
+        bar(.121,centre-w+.008,z,.121,centre-w+.008,z+.038,.057,c)
+        if(single)bar(.175,centre+.048,z+.076,.235,centre+.048,z+.026,.021,gold)
+      }
+      return
+    }
     bar(.04,.016,z,.04,.45,z,.1,c)
     if(fine)bar(.115,.03,z,.115,.4,z,.046,cream)
   }
@@ -570,19 +602,23 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bead(.012,.23,.566,.132,cream)
       break
     case 'book':
+      if(shape){book(.07,0x993931);break}
       bar(.05,-.052,.014,.05,.285,.128,.114,0x993931)
       bar(.04,-.052,.086,.04,.285,.199,.096,cream)
       break
     case 'keys':
       bead(.091,0,-.117,.114,gold)
-      for(const side of [-1,1])bar(.1,0,-.158,.1,side*.096+step*.082,-.334,.042,gold)
+      for(const side of [-1,1]){
+        const end=side*.096+step*.082
+        bar(.1,0,-.158,.1,end,-.334,.042,gold)
+        if(shape)bar(.1,end,-.322,.11,end+side*.069,-.322,.026,gold)
+      }
       break
     case 'scope':
       bar(-.08,.1,.09,.35,-.34,.19+.29*pause,.095,leather,.134)
       bead(.35,-.34,.19+.29*pause,.14,gold)
       bead(.413,-.4,.2+.29*pause,.1,0x6ea8c3)
       break
-    case 'wood':
     case 'produce':
       bead(.072,.067,-.056,.165,0xe05934)
       bead(.054,.136,.116,.099,0x559340)
@@ -600,9 +636,11 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bar(.04,.106,.146,.04,.462,.146,.123,0xd58332)
       bead(.044,.281,.271,.071,0x76a847)
       break
+    case 'wood':
       for(const v of [0,.22]){
         bar(-.69,-.156,v,.577,-.156,v,.116,wood)
         bead(.58,-.156,v,.116,0xe7b478)
+        if(shape)bead(.679,-.156,v,.042,wood)
       }
       break
     case 'loaf':
@@ -613,9 +651,18 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bar(-.127,.116,-.34,0,0,0,.033,gold)
       bead(.09,0,.12,.144,gold)
       bead(.147,0,.17,.099,cream)
-      if(fine)bead(.225,0,.213,.034,ink)
+      if(shape){
+        bar(.232,0,.212,.197,-.036,.251,.014,ink)
+        bar(.232,0,.212,.226,.061,.173,.013,ink)
+      }else if(fine)bead(.225,0,.213,.034,ink)
       break
     case 'letter':
+      if(shape){
+        shape(f+.055,s,h,[[.019,.033,.183],[.218,.033,.183,cream],[.221,0,0,cream]],.4)
+        for(const side of [-1,1])bar(.091,.168*side,.209,.093,0,.107,.012,0xc49362)
+        bead(.099,0,.114,.037,0xb64031)
+        break
+      }
       bar(.055,-.148,.115,.055,.159,.115,.109,cream)
       bead(.156,0,.113,.049,0xb64031)
       break
@@ -638,6 +685,13 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bead(.056,-.26,.535,.111,cream)
       break
     case 'cup':
+      if(shape){
+        shape(f+.043,s+.144,h,[[.001,.1,.1],[.217,.145,.145,cream],
+          [.232,.143,.143,cream],[.236,.117,.117,cream],[.228,0,0,leather]])
+        bar(.063,-.04,.057,.063,-.04,.182,.038,cream)
+        bar(.063,-.04,.182,.063,.042,.182,.03,cream)
+        break
+      }
       bar(.022,.105,.04,.022,.105,.205,.137,cream,.157)
       bead(.022,.105,.261,.105,leather)
       break
@@ -659,6 +713,7 @@ function carry(item,[f,s,h],left,{dot,line,fine,idle,step,beat,t,pause,chat,trim
       bead(0,0,-.213,.144,navy)
       bead(0,0,-.38,.176,0xffdd65)
       bead(0,0,-.547,.143,navy)
+      if(shape)for(const side of [-1,1])bar(0,side*.131,-.222,0,side*.131,-.521,.023,navy)
       break
     case 'pan':
       bar(0,0,0,.4,-.125,.145,.07,leather)
