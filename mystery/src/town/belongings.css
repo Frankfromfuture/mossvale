@@ -22,22 +22,11 @@
 .my-preview,.my-editor,.my-caption span{min-width:0}
 .my-land{
   display:grid;place-items:center;position:relative;isolation:isolate;overflow:hidden;border-radius:20px;
-  background:radial-gradient(circle at 79% 13%,#fff6bd 0 5%,#fff7cf59 5% 7%,transparent 7.5%),
-    linear-gradient(#91d9f4,#f6f4d2 72%,#c9e892 72%,#91c763)
+  background-size:cover;background-position:50% 87.2%;image-rendering:pixelated
 }
-.my-land:before,.my-land:after{content:"";position:absolute;inset:0;z-index:-1}
 .my-land:before{
-  background:radial-gradient(ellipse 16% 3% at 50% 87%,#44743d85 99%,transparent),
-    radial-gradient(ellipse 64% 28% at 52% 100%,#bada73 98%,transparent),
-    radial-gradient(ellipse 72% 34% at 96% 92%,#5fac79 99%,transparent),
-    radial-gradient(ellipse 78% 38% at 4% 90%,#8ac47e 99%,transparent),
-    radial-gradient(ellipse 85% 35% at 84% 79%,#7bb6ac 99%,transparent)
-}
-.my-land:after{
-  background:radial-gradient(ellipse 17% 2% at 14% 22%,#ffffffdb 92%,transparent),
-    radial-gradient(ellipse 7% 4% at 18% 20%,#ffffffdb 90%,transparent),
-    radial-gradient(circle at 17% 83%,#fff 0 1.1%,transparent 1.3%),radial-gradient(circle at 20% 86%,#fff395 0 1.1%,transparent 1.3%),
-    radial-gradient(circle at 78% 91%,#ffffec 0 1%,transparent 1.3%),radial-gradient(circle at 83% 89%,#ffb93f 0 1.3%,transparent 1.4%)
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:radial-gradient(ellipse 16% 3% at 50% 87%,#231d3580,transparent)
 }
 .my-land canvas{width:100%;min-width:0;image-rendering:pixelated;touch-action:pan-y;cursor:grab}
 .my-land button{position:absolute;left:4px;top:48%;width:38px;height:44px;background:#fffef2dd;border-radius:20px;font:700 29px/1 system-ui}

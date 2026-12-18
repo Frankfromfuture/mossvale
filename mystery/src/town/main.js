@@ -354,6 +354,7 @@ function play(g,direct=false,participants){
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
+ui.app.portraitBackdrop=()=>view.portraitBackdrop(life,elapsed)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
 ui.app.perform=(kind,done)=>heroActions.start(kind,done)

@@ -15,12 +15,12 @@ const filters=bands.map((label,i)=>{
 const palette=names.map((name,i)=>'<option value="'+i+'">'+name+'</option>').join('')
 const rack=garments.filter(g=>g.price).sort((a,b)=>a.price-b.price)
 
-export function openBoutique(ui,closet=false){
+export function openBoutique(ui,closet=false,backdrop=ui.app.portraitBackdrop()){
   const {life,s,app}=ui
   const shopping=!closet&&inBoutique(life)
   closet=!shopping
   const owned=g=>Object.hasOwn(s.closet,g.key)
-  const view={turn:0}
+  const view={turn:0,backdrop}
   let group='coat',band=0,chosen,color
   const header=shopping?'<div class="setting-tabs">'+tabs('mode',{buy:'试衣间',own:'我的衣橱'})+
     '</div><span class="shop-cash">'+icon('coin')+'<b></b></span>':'已拥有 '+garments.filter(g=>!g.remove&&owned(g)).length+' 件衣物'

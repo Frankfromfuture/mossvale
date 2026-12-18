@@ -14,6 +14,7 @@ export const turntable='<div class="my-land"><canvas width="'+136*density+'" hei
 // Every turn redraws the real actor, including the back of the bag and hat.
 export function fittingMirror(root,view){
   const canvas=root.querySelector('.my-land canvas'),portrait=root.querySelector('.my-portrait')
+  canvas.parentElement.style.backgroundImage='url("'+view.backdrop+'")'
   const paint=portraitFrame(canvas)
   let model,drag
   const rotate=turn=>{
