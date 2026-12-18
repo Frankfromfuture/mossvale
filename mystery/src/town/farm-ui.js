@@ -1,6 +1,6 @@
 import {craftMotion} from './hero-gestures.js'
 import {shopPrice,shippable,consignable,proceeds,Homestead,items,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
-import {farmEntry,upperEntry,fieldCount,halfBeds,site} from './highland.js'
+import {farmEntry,upperEntry,fieldCount,halfBeds,site,beds} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
 import {purchaseFromPlayer} from './livelihood.js'
@@ -18,9 +18,9 @@ export class FarmUI {
     this.ui=ui;this.life=ui.life;this.s=ui.s;this.f=this.s.farm;this.game=new Homestead(this.life)
     this.btn=ui.btn.bind(ui)
   }
-  screen(name,badge,html){
+  screen(name,badge,html,actionTarget){
     const {s,f,game}=this
-    return {title:name,badge,kind:'farmbook',html:'<div class="farmstrip"><span>'+calendarName(game.d)+'　'+clock(s.minutes)+'</span><span>'+icon('leaf')+f.energy+' / '+capacity(f)+'</span><span>'+icon('coin')+s.wallet+'</span></div>'+html}
+    return {title:name,badge,actionTarget,kind:'farmbook',html:'<div class="farmstrip"><span>'+calendarName(game.d)+'　'+clock(s.minutes)+'</span><span>'+icon('leaf')+f.energy+' / '+capacity(f)+'</span><span>'+icon('coin')+s.wallet+'</span></div>'+html}
   }
   run(fn,exit=false){
     if(!this.s.speed)return this.ui.show('恢复播放后再干活。')
@@ -108,7 +108,7 @@ export class FarmUI {
       }
       if(f.energy<4)html+=actions(this.btn('吃点东西',()=>this.snack()))
       if(walked)html+=actions(this.btn('打开农事簿',()=>this.book()))
-      return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html)
+      return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html,walked&&beds[i])
     })
   }
   sleep(){
@@ -136,7 +136,7 @@ export class FarmUI {
       const feed=a?para((id==='coop'?'麦粒和豆花':'小羊棉团')+'　亲密 '+a.love+'/5。亲密到 4 以后每次多收一份。')+
         actions(this.act('hay',a.fed?'今天喂过了':'喂干草 × 1',()=>game.care(id,'feed'),!a.fed,a.fed)+
           this.act('pet','摸摸它',()=>game.care(id,'pet'),false,this.life.today('pat-'+id))+this.ride(site.seedbar,'补充干草')):''
-      return this.screen(projects[id][0],k,para(projects[id][3]+'。')+feed+actions(this.act('collect','收取'+title(k)+' × '+n,()=>game.care(id,'take'),true,!n)+this.ride(site[id],'去看看',false)))
+      return this.screen(projects[id][0],k,para(projects[id][3]+'。')+feed+actions(this.act('collect','收取'+title(k)+' × '+n,()=>game.care(id,'take'),true,!n)+this.ride(site[id],'去看看',false)),site[id])
     })
   }
   kitchen(){
@@ -299,14 +299,14 @@ export class FarmUI {
       const wood=id==='grove'
       return ui.push(()=>this.screen(o.name,wood?'wood':'morel',para(wood?'整理松林倒木，带回木料和干草。':'翻开落叶，能找到菌子、薄荷和时令野味。')+
         actions(this.act(wood?'saw':'gather',this.life.today('gather-'+id)?'明天再来':wood?'锯木 · 4 体力':'采菌 · 2 体力',()=>game.forage(id),true,this.life.today('gather-'+id))+
-          this.ride(wood?site.glen:site.grove,wood?'去采菌':'去伐木')+this.ride(site.lode,'去矿洞')+this.ride(farmEntry,'回农庄',false))))
+          this.ride(wood?site.glen:site.grove,wood?'去采菌':'去伐木')+this.ride(site.lode,'去矿洞')+this.ride(farmEntry,'回农庄',false)),o))
     }
     if(id==='hayloft')return ui.push(()=>this.screen(o.name,'hay',para('每天可捆两束干草，带回去喂鸡和羊。')+
-      actions(this.act('bundle',this.life.today('gather-hayloft')?'明天再来':'捆干草 · 2 体力',()=>game.forage(id),true,this.life.today('gather-hayloft'))+this.btn('照料牧场',()=>this.book(1)))))
-    if(id==='trade')return ui.push(()=>this.screen(o.name,'coin',this.shipping(true)))
+      actions(this.act('bundle',this.life.today('gather-hayloft')?'明天再来':'捆干草 · 2 体力',()=>game.forage(id),true,this.life.today('gather-hayloft'))+this.btn('照料牧场',()=>this.book(1))),o))
+    if(id==='trade')return ui.push(()=>this.screen(o.name,'coin',this.shipping(true),o))
     if(id==='seedbar'||id==='bistro')return this.market(id==='bistro')
     if(id==='glass'||id==='press')return f.built[id]?this.book(id==='glass'?0:2):this.project(id)
-    if(id==='well'&&f.built.can)return ui.push(()=>this.screen(o.name,'water',actions(this.act('all','浇遍全田',()=>game.tend(0,'all'),true)+this.btn('引泉水车',()=>this.project('sprinkler')))))
+    if(id==='well'&&f.built.can)return ui.push(()=>this.screen(o.name,'water',actions(this.act('all','浇遍全田',()=>game.tend(0,'all'),true)+this.btn('引泉水车',()=>this.project('sprinkler'))),o))
     this.book(id==='ship'?4:0)
   }
 }

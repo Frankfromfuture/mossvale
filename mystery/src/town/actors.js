@@ -14,13 +14,13 @@ const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
 
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
-export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null){
+export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null){
   const m=sport?.motion??motion(p,dt,talking,E.STILL)
   const covered=bed?.cover===1
   const outfit=look(p)
   const style=bed?{...outfit,hat:null,specs:false,prop:null}:outfit
-  const pose=sport||bed||rain?null:activityPose(p,time,talking)
-  const yaw=bed?.yaw??m.yaw
+  const pose=sport||bed||rain?null:activityPose(p,time,talking,peer)
+  const yaw=peer?Math.atan2(peer.y-p.y,peer.x-p.x):bed?.yaw??m.yaw
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
   // k is the projected scale. At 0.5× a resident stays below 1.1 even
@@ -74,7 +74,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const relaxed=bed||sport||act?0:idle
   const weight=relaxed*(.62*sin(.86*t)+.32)
   const shift=sin(cycle)*(.061-.022*run)*walk+.076*weight
-  const roll=.043*step-.038*weight
+  const roll=.043*step-.038*weight+(pose?.roll||0)
   const sway=shift*.66+.021*breath+.13*dance+(pose?.sway||0)
   const crouch=pose?pose.dip:sport?sport.bend*.4:.14*abs(dance)+(skate?.16+.04*beat:play*.15*(1+beat))
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
@@ -87,7 +87,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
   const nod=pose?.nod||0
   const jaw=chest+.045+sin(lean)*.33+nod,head=sh+(refined?.42:.46)+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
-  const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025
+  const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025+(pose?.twist||0)
   // Once tucked in, the quilt replaces the covered limbs and clothing.
   // The projected end of the bed still belongs to the sleeper for picking.
   if(covered){
@@ -135,6 +135,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       continue
     }
     let {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:standing?.045:.075))
+    if(pose?.step)forward+=side*pose.step
     if(pose?.kind==='dance'||pose?.kind==='run'){
       const step=side*(pose.dance??pose.beat)
       forward+=step*.31
@@ -318,14 +319,13 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   if(play>.001)gesture(right,chest+.54,-reach,sh+.43*beat,smooth(play))
   if(seated&&!item){
     right=[.48,-.27,hip+.36];left=[.48,.27,hip+.36]
-    if(act==='skip')right=[.43+.35*sin(t*3),-.46,hip+.55+.42*cos(t*3)]
   }
   if(bed||lying){
     for(const side of [-1,1]){
       const hand=side<0?right:left
       gesture(hand,chest,sway+side*(shoulder+.036),sh-.967,1)
     }
-  }else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line})
+  }else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line,height})
   if(act==='fish'){
     line(right,[2.7,-.3,hip+1.72+.16*sin(t*2)],.048,wood)
     line([2.7,-.3,hip+1.72+.16*sin(t*2)],[3.6,-.3,0],.02,cream)
@@ -364,14 +364,15 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     const bend=Math.sqrt(max(.004,.449**2-.25*span*span))/max(.22,span)
     const spread=refined?.042:.061
     const elbow=[base[0]+df*.5+dh*bend,(base[1]+hand[1])*.5+side*spread,base[2]+dh*.5-df*bend]
-    if(sport?.weight&&(side<0?sport.right:sport.left)){
+    const gripWeight=pose?.kind==='manual'?pose.weight:sport?.weight&&(side<0?sport.right:sport.left)?sport.weight:0
+    if(gripWeight){
       // Bend the elbow down and outward on the circle between shoulder
       // and wrist, including when both hands share a moving handle.
       const ds=hand[1]-base[1],d2=max(.0001,span*span+ds*ds)
       const along=(side*.55*ds-dh)/d2
       const u=-df*along,v=side*.55-ds*along,h=-1-dh*along
       const radius=Math.sqrt(max(0,.46**2-d2*.25))/max(.001,Math.hypot(u,v,h))
-      gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,sport.weight)
+      gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,gripWeight)
     }
     bone(base,elbow,(refined?.119:.132)*w,.103,shirt,.014)
     bone(elbow,hand,.097,.068,sleeve?skin:shirt,.016)

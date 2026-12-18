@@ -49,7 +49,7 @@ export function openInn(ui){
       meta('第 '+farmDay(s)+' 天　累计净收入 '+b.balance+' 币　'+icon('coin')+' 钱包 '+s.wallet+' 币')+
       actions(ui.go(life.keepers.get('home'),'找'+life.keepers.get('home').name)) +
       head('一楼 · 河畔咖啡馆')+meta('每杯 '+cupPrice+' 币　'+(queue.length?queue.map(p=>p.name).join('、')+' 正在等咖啡':'目前没有待做的咖啡'))+
-      actions((bar?orders+ui.btn('坐下喝咖啡',()=>app.slow.start('coffee')):ui.btn('去咖啡馆',()=>app.go(byId.home),'strong'))+
+      actions((bar?orders+ui.btn('坐下喝咖啡',()=>app.slow.start('coffee'),'',false,'drink'):ui.btn('去咖啡馆',()=>app.go(byId.home),'strong'))+
         ui.btn('布置咖啡馆',()=>app.slow.decorate())+ui.btn('请朋友做客',()=>app.slow.choose('home')))+
       head('店员 · '+(staff?staff.name+'　'+status:'自己照看'))+
       meta('9:00–12:00、14:00–18:00　每天 '+dayWage+' 币。店员在岗时会自动接单。')+

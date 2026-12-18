@@ -154,6 +154,7 @@ export class Panels{
     if(!this.stack.length)return
     this.disposeScreen();this.handlers.clear()
     const screen=this.stack.at(-1)()
+    this.actionTarget=screen.actionTarget
     const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
     if(this.anchor){
       this.dialogue?.dispose();this.dialogue=null
@@ -389,7 +390,7 @@ export class Panels{
           life.stand(true);life.invite=p.id;life.inviteUntil=s.minutes+60;life.go(p,objects[0]);p.social=0
           app.go(objects[0])
         })
-      })
+      },'',false,'invite')
     }
     const gifts=()=>Object.keys(s.bag).filter(k=>items[k]&&s.bag[k]>0)
     const offerGift=()=>{
@@ -412,7 +413,7 @@ export class Panels{
       const pass=s.farmGuests.includes(p.id)
       return button('一起去农庄',()=>leave('去我农庄转转？','好啊，带我去看看田里种了什么。',()=>{
         app.slow.start('walk',p);app.go(farmStop)
-      }),'strong')+(farmMember(p)?'':button(pass?'取消常客':'设为常客',()=>say(
+      }),'strong',false,'invite')+(farmMember(p)?'':button(pass?'取消常客':'设为常客',()=>say(
         pass?'以后来农庄前先跟我约一声吧。':'以后想来农庄，随时都能来。',
         pass?'好，我等你的邀请。':'那太好啦，谢谢你！','farm',()=>
           life.toggleFarmGuest(p)?p.name+'可以随时来农庄了。':'下次来农庄要先邀请'+p.name+'。')))+back()
@@ -427,12 +428,12 @@ export class Panels{
       if(page==='wish')return wish()+button('再想想',()=>menu('hello'))
       if(page==='need')return (provider(w)?visit(provider(w)):'')+back()
       if(page==='farm')return farm()
-      if(page==='more')return (agent?button('卖给他一份',sell,'',false,'bag'):'')+(p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}))+button('去民宿喝茶',()=>invite({act:'home',goal:byId.home}))+
+      if(page==='more')return (agent?button('卖给他一份',sell,'',false,'bag'):'')+(p.kin?button('聊家人',familyChat):'')+button('陪坐',()=>invite({act:'sit'}),'',false,'invite')+button('去民宿喝茶',()=>invite({act:'home',goal:byId.home}),'',false,'invite')+
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
       return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
-        (agent?button(actionIcon('cash')+'寄卖',()=>app.farm.consignment(),'talk-main',false,'book'):button(actionIcon('cash')+'销售',sell,'talk-main',false,'bag'))+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main')+
-        button('送礼',offerGift,'',false,'bag')+button('散步',()=>invite({act:'walk'}))+(guest?'':wish())+button('更多',()=>menu('more'),'more')
+        (agent?button(actionIcon('cash')+'寄卖',()=>app.farm.consignment(),'talk-main',false,'book'):button(actionIcon('cash')+'销售',sell,'talk-main',false,'bag'))+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main',false,'invite')+
+        button('送礼',offerGift,'',false,'bag')+button('散步',()=>invite({act:'walk'}),'',false,'invite')+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }
     const relation=p.profile?.details?.tie??p.profile?.tie
     this.at(p,()=>({title:esc(p.name),detail:guest?'来客':[relation,p.job].filter(Boolean).join(' · '),heart:guest?null:s.hearts[p.id]||0,

@@ -14,7 +14,7 @@ import {sandCourt} from './venues.js'
 import {bedPose} from './bedtime.js'
 import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
-import {gameMotion} from './motion.js'
+import {gameMotion,ACTOR_SCALE} from './motion.js'
 import {Silhouette,HeroOutline,Destination} from './silhouette.js'
 import {drawHeroStar} from './hero-star.js'
 import {riversideRest,cottageWeather} from './riverside-rest.js'
@@ -47,8 +47,6 @@ const sunlight=Float32Array.from({length:1024},(_,i)=>{
 })
 
 const SHADED=128
-// One world-space scale for walkers, warmups and matches at every zoom.
-const ACTOR_SCALE=.68
 export const solid=c=>E.rgb(...color(c))
 const rimLimit=scale=>scale>=DENSITY?SURFACE_STEP*scale/SIN:.28*scale
 export function edges(sun,scale,material,heights,lamps){
@@ -672,7 +670,8 @@ export class View{
       const trackHero=p===life.hero&&!foreground
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
-      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed)
+      const peer=p===life.hero&&!p.actionModel&&!preview&&!p.rest&&!p.walking&&life.speaker
+      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed,peer)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)

@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.17.7** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.18.1** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -13,6 +13,8 @@
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。店门上方挂着横排的 `boutique` 招牌。点店面、在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走进店里。点一楼的成衣架，主角走到架前就能试衣。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
 点开背包，主角会在地图上掀开包盖。菜单从旁边滑入，竖屏时停在脚下。卖货时，主角先递出货物，再接过铜币。播种、浇水、收获和制作都有倒计时。干活时点「停手」或按 Esc，材料和体力都会保留。需要发酵或熔炼的物品，开工后仍要等加工完成。
+
+跟街坊打招呼时，主角会转向对方。有人挥手，有人点头。送礼时，两个人一起伸手，等对方接稳了再松手。28 家店的帮工也各有动作，去溪铁铺要晃筛淘矿砂，到听风小屋要穿线串铃。连续做同一件事，主角会换个姿势。
 
 点钱包或按 B 打开背包。62 种物品各有一张插图，种袋上印着成熟的作物。点星号放进「常用」，也可以按名字搜索，按数量或货值排序。装车前选好件数，明早收到的铜币会显示在按钮上。
 
@@ -134,7 +136,7 @@
 
 ## English
 
-Current version **0.17.7** · [Full changelog](../CHANGELOG.md)
+Current version **0.18.1** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -147,6 +149,8 @@ Look for the red-roofed barn. Tap 农庄 by the energy bar for farm tasks, or �
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Look for the horizontal `boutique` sign above the door. Tap the shop, select it under 商店 on the map or choose 我 → 去服装店 to walk inside. Tap the clothes rack on the ground floor to walk over and try on clothes. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
 Watch your character open the backpack or sell goods on the town map. Menus slide in beside the character, or below them in portrait mode. Sowing, watering, harvesting and crafting each have a countdown. Tap 停手 or press Esc before it ends to keep your supplies and energy. Once started, longer jobs such as smelting still take time in the workshop.
+
+Your character turns toward a neighbor to greet them. You might see a wave or a nod. When you give a gift, both characters reach for it before you let go. The 28 shop jobs now use gestures suited to the task, from rocking a sieve at the smithy to threading wind chimes. Repeat an action and your character changes their stance or grip.
 
 Click the purse or press B to open your backpack. Each of the 62 items has its own illustration. Seed packets show the crop they grow. Star your favourites, search by name or sort by quantity or shipment value. Choose how many to ship to see what you’ll earn the next morning.
 

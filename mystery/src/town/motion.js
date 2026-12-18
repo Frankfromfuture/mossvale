@@ -1,6 +1,8 @@
 import {look} from './wardrobe.js'
 
 const {PI,min,max,sin,cos,atan2,exp}=Math
+// World-space actor size, independent of zoom and pixel density.
+export const ACTOR_SCALE=.68
 const states=new WeakMap()
 const clamp=t=>min(1,max(0,t))
 export const smooth=t=>t*t*(3-2*t)

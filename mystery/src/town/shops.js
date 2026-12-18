@@ -1,3 +1,4 @@
+import {shopAction} from './action-patterns.js'
 import {craftMotion} from './hero-gestures.js'
 import {openInn} from './river-desk.js'
 import {openBoutique} from './boutique-ui.js'
@@ -60,15 +61,15 @@ export class TownUI extends Panels{
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera(),'',false,'photo')+this.btn('翻回忆册',()=>slow.album())
       if(id==='wood')a+=this.btn('给咖啡馆挑木桌',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
-      if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'),'',false,'eat')
+      if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'),'',false,'drink')
       if(id==='books')a+=this.btn('坐下看书',()=>slow.start('read'))
-      if(id==='bath')a+=this.btn('慢慢泡一会儿',()=>slow.start('bath'))
+      if(id==='bath')a+=this.btn('慢慢泡一会儿',()=>slow.start('bath'),'',false,'rest')
       if(b.job){
         html+=para(b.desc)
         a+=this.once('work-'+id,icon(b.reward)+b.job,()=>{
           life.add(b.reward);life.time(20)
           return b.result+'　'+title(b.reward)+' +1'
-        },({sawyer:'saw',forge:'forge',loom:'sew',nursery:'plant',dairy:'collect',seedhouse:'pack',fieldlab:'harvest',kiln:'make',print:'make',nets:'sew',jamhouse:'cook',sugar:'grind'})[id]||'help')
+        },shopAction(b))
         if(id==='lodge')a+=this.btn('睡到天亮',()=>{life.time(mod(420-s.minutes,1440)||1440);this.close()},'',false,'rest')
         if(['go','luthier','studio','tea','ice','sails'].includes(id)){
           const kind={go:'chess',luthier:'band',studio:'sketch',tea:'teaTable',ice:'bonfire',sails:'dance'}[id]
@@ -98,17 +99,17 @@ export class TownUI extends Panels{
           life.time(mod(1215-s.minutes,1440))
           if(climate(s)===0&&life.once('stars')){life.add('star');this.done('大熊座升起来了。你照着星空画了一张星图。')}
           else this.show(climate(s)===0?'星图已收好。':'云挡住了星光，可以去天气栏等个晴夜。')
-        });break
+        },'',false,'look');break
         case 'books':a+=this.once('read','翻一本河岸志',()=>{life.time(25);s.wallet+=3;return '书页夹着旧船票和 3 枚铜币。船票上写着“北岸免费换乘”。'},'read');break
         case 'station':a+=this.travel(b,stops);break
         case 'boat':a+=this.travel(b,ferry);break
         case 'hall':a+=this.btn('看委托',()=>this.jobs(),'strong')+this.btn('查看预报',()=>this.weather());break
-        case 'post':a+=this.once('mail','整理投递袋',()=>{life.add('paper');life.time(20);s.wallet+=4;return '信件分好了。'+life.people[7].name+'送你一张明信片和 4 枚铜币。'},'note');break
+        case 'post':a+=this.once('mail','整理投递袋',()=>{life.add('paper');life.time(20);s.wallet+=4;return '信件分好了。'+life.people[7].name+'送你一张明信片和 4 枚铜币。'},{key:'note',motion:'sort'});break
         case 'bath':a+=this.once('bath','泡一会儿温泉',()=>{life.time(60);life.add('teaLeaf');return '泡完温泉，窗边的茶壶里还温着薄荷茶。'},'rest');break
         case 'cafe':a+=this.once('cafe','在吧台帮工',()=>{s.wallet+=6;life.time(45);return '洗好一摞咖啡杯，挣了 6 枚铜币。'},'wash');break
         case 'beacon':
-          a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')})
-          a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')});break
+          a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')},'',false,'lamp')
+          a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')},'',false,'lamp');break
       }
       html+=meta(icon('coin')+' 随身铜币 '+s.wallet)+actions(a)
       return {title:spot.name,detail:b.name+(keeper?' · '+keeper.name+'照看':''),html}
@@ -130,7 +131,7 @@ export class TownUI extends Panels{
       const family=this.life.people.filter(p=>p.home===id)
       return this.at(spot,()=>({title:'客厅沙发',detail:b.name,html:head('住在这里的街坊')+
         family.map(p=>this.personRow(p,p.job,'去找',()=>this.app.go(p))).join('')+
-        actions(this.btn('坐一会儿',()=>{this.life.time(15);this.close()}))}))
+        actions(this.btn('坐一会儿',()=>{this.life.time(15);this.close()},'',false,'rest'))}))
     }
     if(spot.kind==='suite'){
       this.at(spot,()=>{
@@ -185,9 +186,9 @@ export class TownUI extends Panels{
     this.at(spot,()=>{
       const side=spot.i===1
       const act=side?this.btn('去'+room.fixtures[0].name,()=>this.app.go(room.fixtures[0]),'strong')+
-          this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))}):
+          this.btn('歇一会儿',()=>{this.life.time(30);this.close();this.app.toast('歇到了 '+clock(this.s.minutes))},'',false,'rest'):
         (game?this.go(game,'去'+game.name):this.btn('看看街坊的心愿',()=>this.jobs()))
-      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act+(id==='cafe'?this.btn('坐下喝咖啡',()=>this.app.slow.start('coffee')):''))}
+      return {title:spot.name,detail:b.name,html:para(side?room.story:b.desc)+actions(act+(id==='cafe'?this.btn('坐下喝咖啡',()=>this.app.slow.start('coffee'),'',false,'drink'):''))}
     })
   }
   gathering(o){
@@ -207,12 +208,12 @@ export class TownUI extends Panels{
         life.s.playing={id:o.id,until:life.s.minutes+35}
         this.app.save();this.close()
         this.app.beep(784,.15);this.app.toast(e.ending+'　好感 +1')
-      },'strong',storm||life.today(o.id)||travelling||!guests.length)
+      },'strong',storm||life.today(o.id)||travelling||!guests.length,'greet')
       if(!storm&&!guests.length&&life.canInvite()&&!life.today(o.id)){
         a=this.btn('约两位街坊来',()=>{
           const pair=life.invitePair(o)
           this.close();this.app.toast(pair.map(p=>p.name).join('和')+'正往这边走。')
-        },'strong')
+        },'strong',false,'invite')
       }
       const note=storm?'等雨雪停了再聚吧。':!guests.length&&!life.canInvite()?'晴天早上七点半到晚上九点，可以约街坊来。灯会当晚去广场碰头。':this.groupState
       return {title:o.name,detail:e.activity,html:para(e.story)+meta(note)+actions(a+this.btn('看其他聚会',()=>this.parks()))}
@@ -243,7 +244,7 @@ export class TownUI extends Panels{
         choice=this.btn(flying?'收线':'放风筝',()=>{
           s.kiteUntil=flying?0:s.minutes+120
           finish(flying?'风筝收好了。':'风筝升起来了，往树梢上看！')
-        },'strong',storm,'reach')
+        },'strong',storm,'kite')
       }else{
         description='格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。'
         choice=this.btn('野餐半小时',()=>{life.time(30);finish('喝完一杯茶，半小时就过去了。')},'strong',false,'eat')+
@@ -263,7 +264,7 @@ export class TownUI extends Panels{
       }
       const harvest=(key,label,n=1)=>{
         description='每天可以来取一次。'
-        a+=this.once(o.id,label,()=>{life.add(key,n);return '收下'+title(key)+' × '+n+'。'},'gather')
+        a+=this.once(o.id,label,()=>{life.add(key,n);return '收下'+title(key)+' × '+n+'。'},{key:'gather',motion:o.kind==='apple'?'pluck':o.kind==='rack'?'boards':'pick'})
       }
       switch(o.kind){
         case 'shells':
@@ -272,11 +273,11 @@ export class TownUI extends Panels{
           a+=this.go(byId.boat,'去船坞');break
         case 'castle':
           description='有人留下半桶湿沙，城堡还缺一个塔尖。'
-          a+=this.once(o.id,'堆一座塔楼',()=>{life.time(12);life.add('shell');return '你在塔尖插了小旗，还从沙里翻出一枚贝壳。'},'make')
+          a+=this.once(o.id,'堆一座塔楼',()=>{life.time(12);life.add('shell');return '你在塔尖插了小旗，还从沙里翻出一枚贝壳。'},{key:'make',motion:'sand'})
           break
         case 'parasol':
           description='遮阳伞下有两把空椅子，正好能看清海上的浮标。'
-          a+=this.btn('躺着看云',()=>this.app.slow.start('nap'))+this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')})+this.go(games[5],'去打沙滩板球')
+          a+=this.btn('躺着看云',()=>this.app.slow.start('nap'),'',false,'rest')+this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')},'',false,'rest')+this.go(games[5],'去打沙滩板球')
           break
         case 'apple':harvest('apple','摘苹果',2);nearGame();break
         case 'rack':harvest('wood','拾边角料',2);break
@@ -300,8 +301,8 @@ export class TownUI extends Panels{
           a+=this.once(o.id,'许个愿',()=>{life.add('shell');return '喷泉边有一枚带着水珠的贝壳。'})+this.btn('看看大家的心愿',()=>this.jobs())+this.btn('等到黄昏',()=>{life.time(mod(1130-s.minutes,1440));this.close()});break
         case 'bench':
           description='现在是 '+clock(s.minutes)+'。坐下歇一会儿？'
-          a+=this.btn('在长椅上坐坐',()=>this.app.slow.start('sit',null,o),'strong')+this.btn('约人来坐',()=>this.app.slow.choose('sit',o))
-          a+=[30,90,180].map(t=>this.btn('休息 '+t+' 分钟',()=>{life.time(t);this.close();this.app.toast('休息到了 '+clock(s.minutes))})).join('');break
+          a+=this.btn('在长椅上坐坐',()=>this.app.slow.start('sit',null,o),'strong',false,'rest')+this.btn('约人来坐',()=>this.app.slow.choose('sit',o))
+          a+=[30,90,180].map(t=>this.btn('休息 '+t+' 分钟',()=>{life.time(t);this.close();this.app.toast('休息到了 '+clock(s.minutes))},'',false,'rest')).join('');break
         case 'lamp':
           description='天黑后会自动亮起。也可以单独控制这盏灯。'
           a+=this.btn('点亮',()=>{s.lamps[o.id]=true;this.close()},'',false,'lamp')+this.btn('熄灯',()=>{s.lamps[o.id]=false;this.close()},'',false,'lamp')+this.btn('自动',()=>{delete s.lamps[o.id];this.close()},'',false,'lamp');break
@@ -331,13 +332,13 @@ export class TownUI extends Panels{
             '元宝翻了个身，露出圆滚滚的白肚皮。':'福宝轻巧地绕了你一圈，用银灰色的尾巴尖扫过你的脚踝。'
           a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return o.name+'钻进花丛，叼着一枝花跑回来。'},'pet')
           a+=this.deal('喂一条鱼',{fish:1},{shell:2},0,'feedFish');break
-        case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'))+this.btn('打水漂',()=>this.app.slow.start('skip'));nearGame();break
+        case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'),'',false,'fish')+this.btn('打水漂',()=>this.app.slow.start('skip'),'',false,'skip');nearGame();break
         case 'bell':nearGame();break
         case 'ferry':nearGame();a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
         case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
       }
-      return {title:o.breed?o.name+' · '+o.breed:o.name,badge:placeArt(o),html:para(description)+actions(a)}
+      return {actionTarget:o,title:o.breed?o.name+' · '+o.breed:o.name,badge:placeArt(o),html:para(description)+actions(a)}
     })
   }
   send(o){

@@ -1,32 +1,12 @@
 import {canvas,W,H} from './vendor/engine.js'
-// Milliseconds of visible motion. The farm owns all simulated time, including
-// overnight growth, processing queues and the clock cost of each finished job.
-const gestures={
-  read:['翻阅','read',350],look:['查看','reach',310],talk:['交谈','talk',490],
-  book:['翻开农事簿','read',590],map:['展开地图','read',530],bag:['打开背包','pack',850],
-  sort:['整理背包','pack',520],dress:['整理衣装','dress',730],eat:['吃东西','eat',950],
-  sell:['交货收款','trade',1020],buy:['付款取货','pay',910],give:['递交物品','give',820],
-  consign:['交给老麦','give',930],ship:['装上货车','give',790],take:['收好物品','receive',750],
-  rest:['休息','rest',790],lamp:['拨动开关','reach',420],place:['摆放物品','give',820],
-  reach:['伸手','reach',560],photo:['举起相机','camera',530],note:['写明信片','write',740],feedFish:['撒下饲料','spread',850]
-}
-const jobs={
-  plant:['松土播种','sow',2200,3],water:['浇水','water',1550],all:['浇遍全田','water',3200,3],
-  feed:['拌入肥料','spread',1700,2],harvest:['收获作物','pick',1950,2],clear:['拔除旧苗','pick',1550],
-  cook:['烹煮','mix',2800,4],knead:['揉面','knead',2350,3],grind:['研磨','mix',2200,4],
-  compost:['堆制腐叶肥','mix',2100,3],forge:['锻造','strike',3100,4],sew:['织布','sew',2800,4],
-  saw:['锯木','saw',2650,4],make:['制作','strike',2450,3],build:['建造','strike',3600,5],
-  mine:['开凿矿石','dig',1750,2],gather:['采集','pick',1700,2],bundle:['捆扎干草','pick',1800,2],
-  collect:['收取出产','pick',1300],hay:['添草料','spread',1450,2],pet:['轻轻抚摸','pet',1250,2],
-  coffee:['冲咖啡','mix',1750,3],wash:['清洗杯子','mix',1800,3],
-  wait:['照看炉火','mix',1800,2],fill:['打水','water',1250],pack:['装袋','pack',1700],
-  help:['帮工','knead',1950,3]
-}
+import {ACTOR_SCALE} from './motion.js'
+import {makeTask,interactWith,turnTo} from './action-patterns.js'
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
 export class HeroActions{
   constructor(ui,view){
     this.ui=ui
     this.view=view
+    this.history=new Map()
     const bar=this.bar=document.createElement('div')
     bar.id='hero-action'
     bar.hidden=true
@@ -154,19 +134,20 @@ export class HeroActions{
     if(!this.ui.open)document.body.classList.remove('map-panel')
     this.ui.app.render()
   }
-  start(key,done){
+  start(input,done,target){
     if(this.current)return
     const {ui,bar}=this,hero=ui.life.hero
-    if(!key||ui.app.atTitle)return done()
-    const job=jobs[key]
-    const [name,motion,ms,cycles=1]=job||gestures[key]
-    const task={motion,u:0,cycles}
+    if(!input||ui.app.atTitle)return done()
+    const {key,name,ms,job,task}=makeTask(input,this.history)
+    const v=this.view(),head=v.heads.get(hero)
+    const encounter=interactWith(hero,target||ui.life.speaker||ui.anchor||(ui.open&&ui.actionTarget),task,ACTOR_SCALE)
     // A pose lives only for this action. Keep the real path, worn clothes,
     // seats, route and save data unchanged until the command commits.
-    const model={...hero,...this.view().fitting?.model,walking:false,rest:null,lantern:false,handwork:task}
-    if(motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null}
+    const model={...hero,...v.fitting?.model,walking:false,rest:null,lantern:false,handwork:task}
+    if(ui.life.speaker&&encounter)model.yaw=encounter.yaw
+    if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null}
     hero.actionModel=model
-    this.current={task,ms,done,hero,yaw:model.yaw}
+    this.current={task,ms,done,hero,yaw:model.yaw,encounter}
     ui.app.release()
     document.body.classList.add('acting')
     bar.dataset.action=key
@@ -174,7 +155,6 @@ export class HeroActions{
     this.label.textContent=name
     this.stop.hidden=this.counter.hidden=!job
     this.previous=null
-    const v=this.view(),head=v.heads.get(hero)
     if(!ui.open&&!v.arrangement){
       const x=head?.sx/W,y=head?.sy/H
       if(!head||x<.2||x>.8||y<.23||y>.76)
@@ -210,14 +190,19 @@ export class HeroActions{
     bar.style.transform='translate('+Math.round(left)+'px,'+Math.round(clamp(top,4,innerHeight-height-4))+'px)'
   }
   tick(now){
-    const {task,ms,hero,yaw}=this.current
+    const {task,ms,hero,yaw,encounter}=this.current
     if(task.u>=1)return this.finish(true)
     const dt=this.previous==null?0:clamp(now-this.previous,0,100)
     this.previous=now
     task.u=Math.min(1,task.u+dt/ms)
-    // Turn just enough to let the hands and tools clear the torso.
-    const turn=Math.atan2(Math.sin(.04-yaw),Math.cos(.04-yaw))
-    hero.actionModel.yaw=yaw+turn*Math.min(1,task.u*4,(1-task.u)*4)
+    // Keep the hands visible when the command came from a menu.
+    const facing=encounter?.yaw??(this.view().fitting?yaw:.04+task.side*.09)
+    hero.actionModel.yaw=turnTo(yaw,facing,task.motion==='greet'?Math.min(.8,task.u):task.u)
+    if(encounter?.pose){
+      const {pose,start}=encounter
+      pose.handwork.u=task.u
+      pose.yaw=turnTo(start,facing+Math.PI,task.u)
+    }
     this.ui.app.advanceMotion(dt/1000)
     this.progress.value=task.u
     if(!this.counter.hidden)this.counter.textContent=(Math.ceil((1-task.u)*ms/100)/10).toFixed(1)+' 秒'
@@ -228,6 +213,8 @@ export class HeroActions{
     if(!active)return
     this.current=null
     delete active.hero.actionModel
+    const pair=active.encounter
+    if(pair?.pose&&pair.partner.actionModel===pair.pose)delete pair.partner.actionModel
     document.body.classList.remove('acting')
     this.bar.hidden=true
     if(!this.ui.open)this.resetFrame()

@@ -26,7 +26,7 @@ const props={
 }
 const games={'tie-break':'racket',frescobol:'racket',cricket:'bat','mini-ramp':'skate',
   'snowball-fight':'throw',balote:'throw','stari-most':'dive',laundry:'fold'}
-const rest={read:'read',paint:'paint',picnic:'eat',tea:'drink',coffee:'drink',home:'drink',bath:'bathe'}
+const rest={read:'read',paint:'paint',picnic:'eat',tea:'drink',coffee:'drink',home:'drink',bath:'bathe',boat:'watch',sit:'relax',skip:'skip',fish:'fish'}
 function activity(p,talking){
   if(talking||p.chatter)return 'talk'
   if(p.walking||p.path?.length||p.flight||p.lantern)return
@@ -53,26 +53,30 @@ function activity(p,talking){
 
 // All joints use the simulation's animation clock. Partners alternate on
 // one beat, while independent gestures keep each resident's own cadence.
-export function activityPose(p,time,talking){
-  if(p.handwork){
-    const {motion,u}=p.handwork
-    if(motion!=='camera'&&motion!=='write')return taskPose(p.handwork)
-    const lift=sin(u*PI)**2
-    return {kind:motion,dip:.04*lift,nod:.07*lift,lean:.05,beat:sin(u*PI*4),lift}
-  }
-  const kind=activity(p,talking)
+export function activityPose(p,time,talking,peer){
+  if(p.handwork)return taskPose(p.handwork)
+  const kind=peer?'talk':activity(p,talking)
   if(!kind)return null
-  const i=p.i||0,t=time*(.94+(i%5)*.036)+i*1.73
+  // A smooth pause and a new emphasis every few beats. Idle workers do
+  // not allocate tasks or roll random choices on the render loop.
+  const i=p.i||0,clock=time*(.94+(i%5)*.036)+i*1.73
+  const t=clock+.18*sin(1.35*clock)+.1*sin(2.19*clock)
+  const phrase=t*.38,emphasis=sin(PI*phrase)**2
+  const accent=emphasis*sin(Math.floor(phrase)*2.4+i)
   const pair=p.chatter?p.chatter.started:p.x<(p.to?.x??0)
   const beat=sin(4.3*t),wave=.5+.5*beat,slow=.5-.5*cos(t*2.05)
   const lift=smooth(Math.max(0,(slow-.17)/.83))
-  const a={kind,item:props[kind],t,beat,wave,slow,lift,dip:0,lean:0,nod:0,sway:0}
+  const a={kind,item:props[kind],t,beat,wave,slow,lift,accent,dip:0,lean:0,nod:0,sway:0,roll:accent*.046,twist:accent*.073}
   switch(kind){
     case 'talk':
-      a.speak=talking||((time%3.6<1.8)===pair)
+      a.speak=!peer&&(talking||((time%3.6<1.8)===pair))
       a.nod=a.speak?.028*beat:.098*max(0,sin(5.1*t))**2
-      a.lean=a.speak?.055*wave:.062
+      a.lean=a.speak?.055*wave:.062+.042*emphasis
       a.mouth=a.speak&&sin(14*t)>0
+      break
+    case 'skip':case 'fish':case 'relax':
+      a.nod=.027+.056*lift;a.lean=.06+.11*lift
+      a.twist+=kind==='skip'?.16*sin(2.05*t):.027*beat
       break
     case 'eat':case 'drink':
       a.nod=lift*(kind==='eat'?.055:-.045)+.024*max(0,sin(11*t))
@@ -109,16 +113,33 @@ export function activityPose(p,time,talking){
 export function activityHands(a,body){
   if(a.kind==='manual')return taskHands(a,body)
   const {right:r,left:l,chest,sh,reach,dot,line}=body
-  const {kind,t,beat:b,wave:w,slow:u,lift:v}=a
+  const {kind,t,beat:b,wave:w,slow:u,lift:v,accent:g}=a
   const put=(hand,f,s,h)=>{hand[0]=chest+f;hand[1]=s;hand[2]=sh+h}
   const rod=(p,x,y,z,radius,col)=>line(p,[p[0]+x,p[1]+y,p[2]+z],radius,col)
   switch(kind){
     case 'talk':
       if(a.speak){
-        put(l,.46+.22*w,reach+.11+.17*b,-.17+.4*w)
-        put(r,.36+.17*u,-reach-.1,-.56+.29*u)
-      }else put(r,.25+.12*u,-.23,-.53+.61*v)
+        put(l,.46+.18*w,reach+.11+.17*b-.21*g,-.17+.38*w-.23*g)
+        put(r,.36+.17*u,-reach-.1+.23*g,-.56+.29*u+.48*max(0,g))
+      }else{
+        put(r,.25+.12*u,-.23+.09*g,-.53+.61*v)
+        put(l,.18+.21*max(0,g),.39,-.74+.32*max(0,g))
+      }
       break
+    case 'relax':
+      put(r,.4,-.27,-.63+.61*max(0,g));put(l,.36,.28,-.58+.51*max(0,-g))
+      break
+    case 'fish':
+      put(r,.52,-.29,-.61+.21*v);put(l,.42,.04,-.55+.15*v+.06*b)
+      break
+    case 'skip':{
+      const phase=t*2.05/(2*PI)%1,flight=max(0,(phase-.45)/.55)
+      put(r,.17+.59*v,-.52+.49*v,-.49+.29*u)
+      put(l,.25,.42,-.62+.16*v)
+      if(phase<=.45)dot(...r,.082,ink)
+      if(flight>0)dot(.76+2.2*flight,-.03,Math.max(.07,(sh-.23)*(1-flight)**3+.14*Math.abs(sin(flight*PI*3))),.067,ink)
+      break
+    }
     case 'eat':
       put(r,.59-.19*v,-.26,-.52+.66*v)
       put(l,.56-.16*v,.28,-.39+.67*v)
@@ -160,11 +181,11 @@ export function activityHands(a,body){
       }
       break
     case 'knead':case 'sift':case 'fold':case 'stack':
-      for(const side of [-1,1])put(side<0?r:l,.41+.26*w,side*(.25+.08*b),-.28-.36*w)
+      for(const side of [-1,1])put(side<0?r:l,.41+.26*w,side*(.25+.08*b)+.135*g,-.28-.36*w+.065*g)
       if(kind==='knead'||kind==='sift')rod(r,0,l[1]-r[1],0,.149,kind==='sift'?0xdfa753:cream)
       break
     case 'hammer':case 'repair':
-      put(r,.49,-.26,.23-.64*w);put(l,.59,.24,-.54)
+      put(r,.49+.093*g,-.26,.23-.64*w+.083*g);put(l,.59,.24,-.54)
       rod(r,.08+.26*w,0,.38-.55*w,.05,wood)
       line([r[0]+.08+.26*w,-.43,r[2]+.38-.55*w],[r[0]+.08+.26*w,-.09,r[2]+.38-.55*w],.101,ink)
       break

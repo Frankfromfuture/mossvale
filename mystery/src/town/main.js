@@ -1,3 +1,4 @@
+import {arrivalAction} from './action-patterns.js'
 import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
 import {HouseUI} from './house-ui.js'
@@ -356,7 +357,7 @@ const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){retu
 const heroActions=new HeroActions(ui,()=>view)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
-ui.app.perform=(kind,done)=>heroActions.start(kind,done)
+ui.app.perform=(kind,done,target)=>heroActions.start(kind,done,target)
 function activateBadge(person,entry){
   if(!entry)return go(person,true)
   const chat=life.conversations.find(({p,q})=>p===person||q===person)
@@ -734,8 +735,8 @@ function animate(now){
     const o=life.update(dt,dx+dy,dy-dx)
     address()
     if(o){
-      const kind=({acre:'look',object:'look',furniture:'look',person:'talk',visitor:'talk',discussion:'talk'})[o.type]
-      if(kind&&!o.steps)ui.app.perform(kind,()=>arrive(o))
+      const kind=arrivalAction(o)
+      if(kind&&!o.steps)ui.app.perform(kind,()=>arrive(o),o)
       else arrive(o)
     }
     if(ui.anchor?.event&&ui.groupState!==ui.outingLabel(ui.anchor))ui.show()
