@@ -1,3 +1,4 @@
+import {tint} from './pack-kit.js'
 // Figure details in the same forward / side / height coordinates as the
 // skeleton. All the pieces share the street's depth buffer, even in the mirror.
 import {mix} from './raster.js'
@@ -137,7 +138,8 @@ export function walkingShoe(style,f,s,heel,toe,side,{shape,line,k}){
 }
 
 export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine}){
-  const {trim,fabric,build:w}=style,span=sh-hip
+  const {kit,build:w}=style,span=sh-hip
+  const trim=kit?tint(kit):style.trim,fabric=kit?mix(trim,hide,[.16,.33,.53][kit.fabric]):style.fabric
   const welt=mix(shirt,hide,.52),canvas=mix(trim,ivory,.24)
   // The pack leans with the spine. Each section sits behind the matching
   // chest/waist section, keeping the upper straps on the shoulders.
@@ -146,6 +148,28 @@ export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,
   shape(0,0,hip,[row(.091,.106,.215),row(.155,.16,.277,hide),row(.219,.166,.283,saddle),
     row(.661,.16,.28,trim),row(.71,.173,.295,fabric),row(.765,.18,.299,ivory),
     row(.856,.175,.29,canvas),row(.898,.115,.23,trim),row(.91,0,0,trim)],.31)
+  if(kit){
+    const at=(u,s=0,d=.17)=>[back+(chest-back)*u-.322*w-d,shift+(sway-shift)*u+s*w,hip+u*span]
+    for(let i=0;i<kit.rank;i++)dot(...at(.32+i*.088,.212,.149),.033,brass)
+    if(kit.pockets||kit.rank>=2)for(const side of sides){
+      line(at(.23,side*.29,.022),at(.55,side*.29,.022),.103,fabric)
+      dot(...at(.56,side*.29,.026),.107,canvas)
+      dot(...at(.5,side*.34,.112),.032,brass)
+    }
+    if(kit.tool){
+      const rod=kit.tool==='rod',end=rod?1.53:1.11
+      line(at(.1,-.25,.08),at(end,-.4,.06),rod?.021:.036,saddle)
+      if(rod)line(at(end,-.4,.06),at(.95,-.51,.07),.01,ivory)
+      else if(kit.tool==='can'){
+        dot(...at(.84,-.41,.12),.15,trim)
+        line(at(.8,-.45,.13),at(.96,-.64,.13),.037,ivory)
+      }else line(at(end,-.34,.06),at(end-.03,-.56,.09),.046,kit.tool==='hoe'?0x748694:0xbac4c4,kit.tool==='axe'?.12:.071)
+    }
+    if(kit.charm){
+      line(at(.77,.24),at(.48,.34,.18),.018,brass)
+      dot(...at(.45,.35,.18),.082,({crystal:0x87f7f2,shell:0xffc6ac,toy:0xe06434})[kit.charm]||brass)
+    }
+  }
   if(fine){
     shape(0,0,hip,[row(.258,.048,.178,null,-.14),row(.299,.065,.202,fabric,-.14),
       row(.474,.069,.202,trim,-.145),row(.516,.067,.206,canvas,-.145),

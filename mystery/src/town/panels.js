@@ -8,7 +8,7 @@ import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
 import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
 import {face} from './wardrobe.js'
-import {remember,greeting} from './company.js'
+import {remember,greeting,giveGift} from './company.js'
 import {attachTalk} from './conversation.js'
 import {Atlas} from './atlas.js'
 import {buildingIcon,categoryIcon} from './landmark-art.js'
@@ -122,7 +122,7 @@ export class Panels{
     this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null;this.savedLines=null
     // Leave the frame in place for the reverse camera move, without input.
-    if(this.layer.classList.contains('close-up'))this.layer.inert=true
+    if(this.layer.matches('.close-up,.trail-open'))this.layer.inert=true
     else this.hideLayer()
     this.stack=[];this.handlers.clear()
     this.app.panelLayout()
@@ -403,11 +403,7 @@ export class Panels{
     const give=k=>say('这份'+title(k)+'送给你。',cold?'我收下了。别多想。':k===w?
       tone('谢谢，我很喜欢'+title(k)+'。','哎，我最喜欢'+title(k)+'了，你怎么知道的？','你可真会挑！一下就挑中我最爱的'+title(k)+'。','连我爱'+title(k)+'这样的事你都记在心里。真好。'):
       tone('谢谢，这份'+title(k)+'我收下了。','谢谢！这份'+title(k)+'我收下啦。','好啊，送我的可不许反悔。','今天最让我高兴的，是你惦记着我。'),'hello',()=>{
-      if(!s.bag[k]||!life.once('gift'+p.id))return
-      const birthday=!guest&&(day(s)-1)%48===p.i*2,affection=Math.min(birthday||k===w?3:1,100-(s.hearts[p.id]||0))
-      life.add(k,-1);life.bond(p,affection)
-      remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
-      return (birthday?'生日礼物　':'')+(affection?'好感 +'+affection:'好感已满')
+      return giveGift(life,p,k)
     })
     const farm=()=>{
       const pass=s.farmGuests.includes(p.id)

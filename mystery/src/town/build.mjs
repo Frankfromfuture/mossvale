@@ -84,7 +84,7 @@ export async function buildTown(dist){
     readFile(path.join(dir,'town-icon.png'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
-  const belongings=await read('belongings.css')
+  const belongings=await read('belongings.css')+'\n'+await read('satchel.css')
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
     .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))

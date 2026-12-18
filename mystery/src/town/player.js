@@ -1,3 +1,4 @@
+import {readKit} from './pack-kit.js'
 import {validName} from '../../shared/town-special.mjs'
 import {options,appearance,colors} from './guest-look.js'
 import {look} from './wardrobe.js'
@@ -19,16 +20,17 @@ export function playerProfile(raw){
   const nameSet=raw?.nameSet===true
   const saved=validName(raw?.name)?raw.name.trim():''
   const name=saved&&(saved!=='旅人'||nameSet)?saved:defaultPlayerName
-  return {name,nameSet,gender:raw?.gender==='女'?'女':'男',
+  return {name,nameSet,pack:readKit(raw?.pack),gender:raw?.gender==='女'?'女':'男',
     age:Number.isInteger(raw?.age)&&raw.age>=1&&raw.age<=110?raw.age:22,outfit}
 }
-export function traveller({name,age,gender,outfit:a}){
+export function traveller({name,age,gender,outfit:a,pack:kit}){
   const base=look({}),red=a.color===12,pack=a.coat===11
   const dress=appearance({age,gender,job:'镇民',traits:[],likes:[]},a)
   const style=dress.style,color=red?0xed4c29:dress.color
   // Presentation only. Keep it on the outfit so copies for activities and
   // the fitting room use the same figure, independent of name or actor index.
   style.traveller=true
+  style.kit=kit
   if(pack)style.coat=base.coat
   style.prop=pack?'pack':null
   style.shoes=footwear[a.shoes]

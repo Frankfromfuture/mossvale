@@ -147,6 +147,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       f=side*.313-.092;s=side*.053
       heel=toe=pose.deck+.046+s*pose.bank
     }
+    const kneel=pose?.kneel||0
+    if(kneel)f+=((side===1?-.42:.49)-f)*kneel
     const foot=[f,s,.12+heel]
     // Find a forward-facing knee between the hip and planted heel. The
     // extra bend on toe-off comes from the changing hip–ankle distance.
@@ -155,6 +157,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     const length=standing?.58-.014*(1-walk):.58
     const bend=Math.sqrt(max(standing?.002:.006,length**2-.25*span*span))/span
     const knee=[back+df*.5+dh*bend,(s+side*stance+shift)*.5,hip-dh*.5+df*bend]
+    if(kneel&&side===1){
+      knee[0]+=(.15-knee[0])*kneel
+      knee[2]+=(.135-knee[2])*kneel
+    }
     bone(foot,knee,.084,.116,coat==='sport'?skin:pants,.022)
     bone(knee,[back+side*twist*.45,.162*w*side+shift,hip],.121,.161*w,pants,.019)
     if(refined){
@@ -256,6 +262,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     if(belt&&!close)dot(back+.264*w,0,hip+.18,.062,gold)
     if(coat==='sailor'||prop==='flag')line([chest+.226,sway,sh-.12],[chest+.27,sway,sh-.313],.056,0xc54838,.037)
   }
+  if(style.kit&&!bed&&coat!=='pack'&&(style.kit.rank||style.kit.pockets||style.kit.tool||style.kit.charm||style.kit.dye||style.kit.fabric))
+    travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine})
   if(close)garmentDetails(style,torso,{line,dot})
   else if(fine&&(belt||suit||long)){
     for(let j=1;j<=3;j++)dot(chest+(back-chest)*j*.176+.245*w,sway*.65,sh-.169*j,.032,prop==='case'?trim:gold)

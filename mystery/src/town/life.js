@@ -332,7 +332,10 @@ export class Life {
   }
   add(k,n=1){
     this.s.bag[k]=(this.s.bag[k]||0)+n
-    if(!this.s.bag[k])delete this.s.bag[k]
+    if(!this.s.bag[k]){
+      delete this.s.bag[k]
+      if(this.s.player?.pack?.charm===k)this.s.player.pack.charm=''
+    }
   }
   change(cost,earn,reward=0){
     const s=this.s

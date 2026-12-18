@@ -122,6 +122,26 @@ export class TownAudio{
     node.start()
     return stop
   }
+  packSound(kind){
+    const a=this.ctx
+    if(!this.s.sound||!this.s.effects||!a||document.hidden)return
+    const noise=kind==='cloth'||kind==='zip'
+    const notes={buckle:[580,390],glass:[1230,1810],coin:[950,1450,1880]}
+    const freqs=notes[kind]||[0],duration=noise?(kind==='zip'?.295:.195):.17
+    for(const [i,hz] of freqs.entries()){
+      const at=a.currentTime+i*.047,g=a.createGain()
+      const src=a.createBufferSource(),buf=a.createBuffer(1,Math.ceil(a.sampleRate*duration),a.sampleRate),data=buf.getChannelData(0)
+      let low=0
+      for(let j=0;j<data.length;j++){
+        const t=j/a.sampleRate,u=t/duration
+        low=low*.78+(Math.random()-.5)*.44
+        data[j]=noise?low*Math.sin(Math.PI*u)*(kind==='zip'?.25+.75*Math.abs(Math.sin(260*t+490*t*t)):.55):
+          (Math.sin(hz*t*6.283)+.34*Math.sin(hz*14*t)+low)*Math.exp(-7*u)*Math.min(1,t*520)
+      }
+      src.buffer=buf;g.gain.value=noise?.25:.054
+      src.connect(g);g.connect(this.effects);src.start(at)
+    }
+  }
   beep(hz,duration=.095){
     const a=this.ctx
     if(!this.s.sound||!this.s.effects||!a||document.hidden)return

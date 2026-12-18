@@ -65,7 +65,7 @@ export function playerScreen(ui){
       ui.layer.querySelector('#my-name').focus()
       return
     }
-    s.player=playerProfile({...draft,nameSet:true,outfit:s.player.outfit})
+    s.player=playerProfile({...draft,nameSet:true,outfit:s.player.outfit,pack:s.player.pack})
     Object.assign(life.hero,traveller(s.player))
     playerBadge(life.hero)
     ui.close();app.render()
@@ -82,7 +82,7 @@ export function playerScreen(ui){
       '<div class="my-buttons">'+ui.btn('取消',()=>ui.close())+ui.btn('保存修改',save,'primary',false,'dress')+'</div>'
   }
   function ready(root){
-    draft.outfit=s.player.outfit
+    draft.outfit=s.player.outfit;draft.pack=s.player.pack
     const show=fittingMirror(root,view,app)
     if(tab!=='look')return show(draft)
     const name=root.querySelector('#my-name')
@@ -107,6 +107,6 @@ export function playerScreen(ui){
     html:'<div class="my-summary"><span>'+icon('coin')+s.wallet+' 铜币</span><span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
     '<div class="setting-tabs">'+ui.btn('个人资料',()=>change('look'),tab==='look'?'current':'')+
     ui.btn('农庄资产',()=>change('assets'),tab==='assets'?'current':'')+'</div>'+
-    (tab==='look'?fitting():statement(s)+'<div class="my-buttons">'+ui.btn('打开背包',()=>ui.bag(),'',false,'bag')+ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>')
+    (tab==='look'?fitting():statement(s)+'<div class="my-buttons">'+ui.btn('打开背包',()=>ui.bag(),'',false,null)+ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>')
   }))
 }

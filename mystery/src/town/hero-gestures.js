@@ -1,3 +1,4 @@
+import {tint} from './pack-kit.js'
 // Paths in the actor's own forward, sideways and up axes. A single normalized
 // clock drives the large view, the street figure and the final transaction.
 import {workHands} from './work-gestures.js'
@@ -62,6 +63,11 @@ export function taskPose(task){
     default:
       a.dip=.058+.064*press;a.lean=.12+.094*stroke;a.nod=.061+.026*follow
   }
+  if(motion==='unpack'){
+    const kneel=ramp(u,.13,.66)
+    return {...a,weight:ramp(u,0,.1),kneel,dip:.565*kneel,lean:.34*kneel,nod:.1*kneel,
+      twist:-.26*sin(PI*ramp(u,.02,.51)),step:0}
+  }
   if(accent){a.twist+=.06*follow;a.roll+=.048*beat;a.step+=.062;a.sway+=.049*beat}
   const amount=weight*strength,turn=amount*side
   a.dip*=amount;a.lean*=amount;a.nod*=amount
@@ -104,6 +110,24 @@ function perform(a,{right:r,left:l,chest,sh,dot,line,height=1}){
   }
   if(w<.04)return
   switch(motion){
+    case 'unpack':{
+      const carry=ramp(u,.07,.46),lower=ramp(u,.31,.68),unclip=ramp(u,.46,.63)
+      const bag=[-.39+1.29*carry,.04+.42*sin(PI*carry),sh-.53-(sh-.79)*lower]
+      const canvas=a.tint?tint(a.tint):pine
+      put(l,bag[0]-chest,bag[1]+.192,bag[2]+.21-sh)
+      put(r,bag[0]-chest+.14,bag[1]-.17,bag[2]+.2-sh+unclip*.14)
+      if(u>.08){
+        bar(bag,0,-.16,0,0,.16,0,.233,canvas)
+        bar(bag,.16,-.13,0,.16,.13,0,.128,leather)
+        bar(bag,0,-.19,.19,0,.19,.19,.102,0x3a2923)
+        bar(bag,.14-.3*unclip,-.17,.2+.26*unclip,.14-.3*unclip,.17,.2+.26*unclip,.103,canvas)
+        for(const s of [-1,1]){
+          bar(bag,.23,s*.126,-.09,.24,s*.126,.22,.036,leather)
+          bead(bag,.266,s*.126,.09,.043,gold)
+        }
+      }
+      break
+    }
     case 'pack':{
       const take=ramp(u,.05,.48),open=ramp(u,.42,.81)
       put(l,-.26+.86*take,.51-.22*take,-.59+.18*take)

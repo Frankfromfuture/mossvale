@@ -3,7 +3,7 @@ import {rise} from './bedtime.js'
 import {tripFacts} from './caravans.js'
 import {closest,roomAt,byId,dist,inPark,eastPark,bank,sand,objects} from './world.js'
 import {day,climate,pathTo,walk} from './life.js'
-import {capacity,items} from './farm.js'
+import {capacity,items,title} from './farm.js'
 import {inFarm} from './highland.js'
 import {endChat} from './smalltalk.js'
 import {residents,pastimes,corners,keepsakes,memoryText} from '../../shared/town-residents.mjs'
@@ -15,6 +15,15 @@ export function corner(life){
 }
 export const homeDetail=s=>s.cottage.frame?'photo':s.cottage.shelf.find(Boolean)||''
 export const memories=(s,p)=>s.friends[p.id]?.events||[]
+export function giveGift(life,p,k){
+  const {s}=life
+  if(!s.bag[k]||!life.once('gift'+p.id))return
+  const birthday=p.type!=='visitor'&&(day(s)-1)%48===p.i*2
+  const affection=Math.min(birthday||k===p.want?3:1,100-(s.hearts[p.id]||0))
+  life.add(k,-1);life.bond(p,affection)
+  remember(life,p,'gift',k);life.record('送给'+p.name+'一份'+title(k)+'。')
+  return (birthday?'生日礼物　':'')+(affection?'好感 +'+affection:'好感已满')
+}
 export function remember(life,p,act,detail='',sms=false){
   const {s}=life,d=day(s)
   const book=s.friends[p.id]??={events:[]}

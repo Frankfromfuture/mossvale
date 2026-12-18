@@ -1,3 +1,4 @@
+import {unfold} from './satchel-camera.js'
 import {canvas,W,H} from './vendor/engine.js'
 import {ACTOR_SCALE} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
@@ -42,6 +43,10 @@ export class HeroActions{
     const panel=ui.layer.firstElementChild
     const entering=open&&!ui.layer.classList.contains('by-hero')
     const sheet=open&&panel.classList.contains('hero-sheet')
+    const bag=open&&panel.classList.contains('trail-bag')
+    const newBag=bag&&!this.satchel
+    ui.layer.classList.toggle('trail-open',bag)
+    this.satchel=null
     const turns=ui.layer.querySelector('.hero-turns')
     ui.layer.classList.toggle('by-hero',open)
     ui.layer.classList.toggle('beside',open&&side)
@@ -49,10 +54,11 @@ export class HeroActions{
     document.body.classList.toggle('map-panel',open)
     this.sheet=null
     if(open){
-      if(sheet)panel.style.transform=''
+      if(sheet||bag)panel.style.transform=''
       const rect=panel.getBoundingClientRect(),z=rect.width/panel.offsetWidth
       v.fitting=turns?.preview
-      if(sheet&&turns){
+      if(bag)unfold(this,panel,side,newBag)
+      else if(sheet&&turns){
         const box=turns.getBoundingClientRect()
         const height=Math.min(316,box.height*.73,(box.width-94)*1.36)
         const x=box.left+box.width/2,y=box.top+box.height/2+height*.45
@@ -111,22 +117,23 @@ export class HeroActions{
       v.workFrame=to
     }
     if(this.sheet)this.alignSheet()
+    if(this.satchel)this.satchel.animate()
     if(!this.current)this.ui.app.render()
   }
   resetFrame(immediate=false){
     const v=this.view()
     if(!v.workFrame)return
-    if(!immediate&&v.workFrame.zoom&&Math.abs(v.workFrame.zoom-v.mapZoom)>.01&&
+    if(!immediate&&v.workFrame.zoom&&(this.satchel||Math.abs(v.workFrame.zoom-v.mapZoom)>.01)&&
         !matchMedia('(prefers-reduced-motion: reduce)').matches){
-      this.slide={start:performance.now(),from:{...v.workFrame},to:this.origin,duration:350,transition:true,closing:true}
+      this.slide={start:performance.now(),from:{...v.workFrame},to:this.origin,duration:this.satchel?910:350,transition:true,closing:true}
       document.body.classList.add('map-panel')
       return
     }
     this.slide=null
-    this.sheet=null
+    this.sheet=this.satchel=null
     if(this.ui.layer.inert){
       this.ui.hideLayer()
-      this.ui.layer.classList.remove('by-hero','beside','close-up')
+      this.ui.layer.classList.remove('by-hero','beside','close-up','trail-open')
     }
     v.workFrame=v.fitting=null
     Object.assign(v,this.camera)
@@ -145,7 +152,7 @@ export class HeroActions{
     // seats, route and save data unchanged until the command commits.
     const model={...hero,...v.fitting?.model,walking:false,rest:null,lantern:false,handwork:task}
     if(ui.life.speaker&&encounter)model.yaw=encounter.yaw
-    if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null}
+    if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null,kit:null}
     hero.actionModel=model
     this.current={task,ms,done,hero,yaw:model.yaw,encounter}
     ui.app.release()

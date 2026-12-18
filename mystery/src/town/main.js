@@ -1,3 +1,4 @@
+import {packTargets} from './satchel-camera.js'
 import {arrivalAction} from './action-patterns.js'
 import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
@@ -235,7 +236,7 @@ function go(b,direct=false,invitation){
     view.follow=true
   }
   if(b.type==='game'&&(b.roof||direct&&!room&&!life.hero.flight))return play(b,direct)
-  if(life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
+  if(!invitation?.packVisit&&life.company?.joined&&b===life.company.person&&dist(b,life.hero)<2.5&&b.level===life.hero.level){
     ui.talk(b,invitation);return
   }
   // After a pan, keep the selected destination in sight until the walker
@@ -260,6 +261,7 @@ function arrive(o){
   toast('')
   const invitation=requestOnArrival?.person===o?requestOnArrival.invitation:null
   requestOnArrival=null
+  if(invitation?.packVisit)return invitation.packVisit(o)
   if(slow.arrive(o))return
   switch(o.type){
     case 'junction':toast('到达'+o.name);save();break
@@ -355,6 +357,8 @@ function play(g,direct=false,participants){
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
+ui.app.packTargets=on=>packTargets(heroActions,on)
+ui.app.packSound=kind=>audio.packSound(kind)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
 ui.app.perform=(kind,done,target)=>heroActions.start(kind,done,target)
@@ -463,7 +467,7 @@ const acts={
 // playback and UI preferences remain direct even during a pause.
 const hudActions={farm:'book',farmLedger:'read',slow:'read',shutter:'photo',
   housePlan:'map',roomLamp:'lamp',people:'read',map:'map',games:'map',
-  jobs:'read',bag:'bag',weather:'look',help:'read'}
+  jobs:'read',weather:'look',help:'read'}
 function activate(action){ui.app.perform(hudActions[action],acts[action])}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('pointerdown',e=>{

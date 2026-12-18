@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.19.1** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.20.10** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -18,7 +18,9 @@
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点钱包或按 B 打开背包。62 种物品各有一张插图，种袋上印着成熟的作物。点星号放进「常用」，也可以按名字搜索，按数量或货值排序。装车前选好件数，明早收到的铜币会显示在按钮上。
+点钱包或按 B，主角会蹲下解开搭扣，双页背包就在眼前展开。点物品看手写纸条，拖到另一件物品上换位。长按拖到自己身上可以吃东西或装备工具，拖到地里播种，交给街坊可以送礼或卖货。把作物和制品交给老麦寄卖，第二天收钱。装车时可以选一件、一组五件或全部。
+
+侧袋装种子、收成、餐饮和常用物品。点放大镜可搜索和排序。每格叠放一种物品，超出的种类会放进暂存袋，点袋口的「暂存」就能换回。在蓝靛服装店可把背包从 16 格逐级扩到 48 格、加双侧袋、换布料或染色。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -138,7 +140,7 @@
 
 ## English
 
-Current version **0.19.1** · [Full changelog](../CHANGELOG.md)
+Current version **0.20.10** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -156,7 +158,9 @@ Your character turns toward a neighbor to greet them. You might see a wave or a 
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Click the purse or press B to open your backpack. Each of the 62 items has its own illustration. Seed packets show the crop they grow. Star your favourites, search by name or sort by quantity or shipment value. Choose how many to ship to see what you’ll earn the next morning.
+Tap the purse or press B to kneel and unfold the backpack on the map. Tap an item to read its note, drag stacks to swap positions, or hold one to reveal the map. Drop food or tools on your character, seeds on a plot, or gifts and goods on a neighbour. Bring crops and crafts to 老麦 for consignment. The next morning you receive the proceeds. Ship one, five or a whole stack at a time.
+
+Side pockets group the contents. Use the magnifier to search or sort. Each slot holds one type of item. Swap extra stacks out of the reserve or visit 蓝靛服装店 to expand from 16 to 48 slots, add two pockets, change fabric or dye the bag.
 
 At 0.5×, characters and streets both appear half as large.
 
