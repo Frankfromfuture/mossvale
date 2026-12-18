@@ -3,6 +3,10 @@
   --ui-scale:.9;
   --accent:#23634e;--deep:#38281f;--cream:#fff8da;--orange:#d8701a;--faint:#f2e6bb;
   --aqua:#66f3e4;--outline:#402719;--rule:#ceaf77;--pen:#644831;
+  --ridge:url("data:image/svg+xml;base64,TOWN_RIDGE");
+  --linen:repeating-linear-gradient(45deg,#895b2708 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(-45deg,#895b2708 0 1px,transparent 1px 4px);
+  --mat:inset 0 0 0 2px #fff5c7,inset 0 0 0 3px #c09658,0 2px #8e5733;
   --page:linear-gradient(156deg,#fffef0,#fff9db 52%,#f4e7b9);
   --timber:linear-gradient(#b37741 0 2px,#89522f 2px,#67391f calc(100% - 3px),#502a18 calc(100% - 3px));
   --bevel:inset 0 2px #ffffe6,inset 0 -3px #dfc187;
@@ -197,7 +201,7 @@
 /* The ribbon follows the activity, while the paper and controls stay familiar. */
 #layer{background:#241a1270;padding-inline:max(var(--left),5vw) max(var(--right),5vw)}
 .dialog.wood{
-  overflow:hidden;padding:0;background:var(--page);border:3px solid var(--outline);
+  overflow:hidden;padding:0;background:var(--linen),var(--page);border:3px solid var(--outline);
   color:var(--deep);border-radius:13px;box-shadow:inset 0 0 0 3px #f3d892,
     inset 0 0 0 4px #caa565,0 4px 0 #754422,0 7px 0 #3d2519,0 13px 22px #21160e55;
   font:700 16px/1.5 var(--ui);filter:none
@@ -212,6 +216,18 @@
   background-size:auto,32px 32px,32px 32px;
   color:#fffbe1;text-shadow:0 2px #20190e45;box-shadow:inset 0 3px #ffffff30,inset 0 -2px #291d1359,0 2px #ebcd83;
   gap:10px;margin:0 0 8px;padding:7px 12px 7px 16px
+}
+.dialog .heading{isolation:isolate}
+.dialog .heading:after{
+  content:"";position:absolute;inset:2px 45px 1px 30%;z-index:-1;pointer-events:none;
+  background:var(--ridge) right bottom/auto 100% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 40%)
+}
+.dialog .heading>:is([data-sticker],.px){
+  filter:drop-shadow(0 2px 1px #26160769)
+}
+.dialog .heading>.px:not([data-sticker]){
+  background:#fff1bd;border-radius:50%;padding:5px;box-shadow:inset 0 0 0 2px #ffefb6,inset 0 0 0 4px #c39653
 }
 .dialog .heading h2{color:inherit;font:800 22px/1.2 var(--ui);letter-spacing:.06em;overflow-wrap:anywhere}
 .dialog .heading h2:after{background:#ffe59b;box-shadow:6px -6px #ffe59b64,-6px 6px #ffe59b64;transform:rotate(45deg);margin-left:20px}
@@ -407,6 +423,121 @@
 .dialog.weather .actions button{padding-inline:2px}
 .dialog .guest-steps{padding-bottom:5px}
 .dialog .guest-tabs{border:0;padding-bottom:3px}
+
+/* The map and directory share a frame but the list scrolls independently. */
+.dialog.cartography .body{padding:7px 16px 18px}
+.dialog.cartography .actions.map-filters{
+  margin:0 0 14px;padding:5px;gap:5px;background:var(--timber);
+  border:2px solid var(--outline);border-radius:9px;box-shadow:0 2px #53321a
+}
+.dialog.cartography .map-filters button,
+.dialog .guest-tabs:is(.roster-tabs,.diary-tabs) button{
+  --rise:2px;--top:#fffde6;--bottom:#f5e2ae;--letter:#50311e;
+  --edge:#81512d;--foot:#b9854a;--shine:#fffef2;font-size:14px
+}
+.dialog.cartography .map-filters button[aria-pressed=true],
+.dialog .guest-tabs:is(.roster-tabs,.diary-tabs) button.chosen{
+  --top:#507bb1;--bottom:#2c528d;--letter:#fffbea;--edge:#243857;
+  --shine:#8ab2cc;--foot:#193858;outline:2px solid #ffda79;outline-offset:-2px
+}
+.dialog.cartography .map-filters button:focus-visible,
+.dialog .guest-tabs:is(.roster-tabs,.diary-tabs) button:focus-visible{outline:3px solid #16b3a7;outline-offset:-3px}
+.dialog.cartography .directory{
+  background:#ebd5a3;border:1px solid #b88a4a;border-radius:9px;padding:7px 6px 7px 8px;
+  box-shadow:inset 0 2px 5px #8b613336,0 1px #fffef7;gap:7px
+}
+.directory input:focus-visible{outline:2px solid #17786e;outline-offset:-1px}
+.dialog.cartography .stops .row{min-height:64px;padding:6px 9px;background:var(--page);box-shadow:var(--bevel)}
+.stops .row b{color:var(--deep)}
+.stops .row :is(b,small){overflow-wrap:anywhere}
+.stops .row em{
+  color:#644627;background:#efdeb0;border-radius:5px;font-size:13px;
+  padding:4px 6px;font-variant-numeric:tabular-nums;box-shadow:inset 0 1px #ddbc7c
+}
+.dialog.cartography .stops .target{
+  background:#dcf8e9;box-shadow:inset 0 0 0 2px var(--aqua);border-color:#227163
+}
+.stops .target em{background:#205f54;box-shadow:none;color:#fffdee}
+.dialog.cartography .stops .venue{border:none;background:#ffefc4}
+@media(max-width:635px){
+  #layer.by-hero:has(>.cartography){--clearance:clamp(134px,16dvh,150px)}
+  .dialog.cartography .body{padding:4px 10px 13px}
+  .dialog.cartography .actions.map-filters{padding:3px;gap:4px 3px;margin-bottom:12px}
+  .dialog.cartography .map-filters button{font-size:clamp(11px,3.3vw,14px)}
+  .dialog.cartography .map-filters button:after{inset:0}
+  .cartography .atlas-key{font-size:13px;gap:5px;min-height:34px;padding-inline:0}
+  .atlas-key:before{width:19px}
+  .atlas-key span{padding:2px 5px}
+  .dialog.cartography .directory{padding:5px}
+  .dialog.cartography .stops .row{padding:5px 6px;gap:5px;min-height:58px}
+}
+
+/* Keep the match lineup compact. Only the main directory uses address cards. */
+.town-roster:not(.match-picker) .body{padding:5px 15px 17px}
+.town-roster:not(.match-picker) .resident-list{gap:11px 9px}
+.town-roster:not(.match-picker) .resident-entry{
+  background:var(--page);border:1px solid #b1854c;border-radius:9px;padding:6px 3px;
+  justify-content:flex-start;gap:2px;box-shadow:var(--mat)
+}
+.town-roster .resident-entry.pinned{
+  background:linear-gradient(#ffde89,#fff1b9);border-color:#b16e1f;box-shadow:inset 0 0 0 2px #f2bb45,0 2px #9d6327
+}
+.town-roster:not(.match-picker) .portrait-window{width:min(93%,clamp(50px,8dvh,74px))}
+.town-roster:not(.match-picker) .portrait-bond{
+  background:#562b25;color:#fff3c8;box-shadow:0 1px #d79c4c;padding:2px 4px 2px 2px;
+  border-radius:5px;-webkit-text-stroke:0;filter:none;left:-4px;top:-3px
+}
+.town-roster:not(.match-picker) .portrait-window>.px{top:-5px;right:-3px}
+.town-roster:not(.match-picker) .portrait-name{font-size:16px;line-height:1.25}
+.town-roster .resident-job{
+  color:#73502f;white-space:normal;overflow-wrap:anywhere;line-height:1.2;text-wrap:balance
+}
+.town-roster .no-visitors{padding:30px 10px;text-align:center;color:var(--pen)}
+.town-roster:not(.match-picker) .resident-entry:focus-visible{
+  outline:3px solid #186c62;outline-offset:1px
+}
+@media(hover:hover){
+  .town-roster:not(.match-picker) .resident-entry:hover{
+    background:#e4fff0;border-color:#167867;box-shadow:inset 0 0 0 2px var(--aqua),0 2px #287364
+  }
+}
+@media(max-width:605px){
+  .town-roster:not(.match-picker) .body{padding:4px 10px 12px}
+  .town-roster:not(.match-picker) .resident-list{gap:8px 5px}
+  .town-roster:not(.match-picker) .portrait-name{font-size:14px}
+  .town-roster:not(.match-picker) .portrait-bond{font-size:11px;padding:1px 3px;top:-3px}
+  .town-roster:not(.match-picker) .portrait-bond .px{width:12px;height:12px}
+}
+.guest-card .guest-banner{
+  background:var(--page);border:1px solid #ad834c;border-radius:10px;box-shadow:var(--mat);
+  clip-path:none;padding:13px 14px;gap:12px
+}
+.guest-card .guest-face{
+  background:var(--ridge) center bottom/auto 52% no-repeat,linear-gradient(#9acbd5,#ffeaab 76%,#91ac68 76%);
+  border:3px solid #70442b;border-radius:50% 50% 8px 8px;box-shadow:inset 0 0 0 2px #ffdd85;
+  overflow:hidden;clip-path:none;flex:none
+}
+.guest-card .guest-banner b{color:var(--deep)}
+.guest-card .guest-banner small{color:var(--pen);text-wrap:pretty}
+.guest-card .resident-bond{
+  color:#82322b;background:#ffe1bc;gap:5px;padding:4px 7px 4px 5px;
+  border:1px solid #efc48c;border-radius:6px;line-height:1.2
+}
+.guest-card .resident-bond i{--mark:#d95a4a;width:55px}
+.guest-card .pocket-totals{
+  padding:9px 3px;background:#ecdfb8;border-radius:7px;clip-path:none;color:var(--pen);
+  box-shadow:inset 0 2px 3px #72532929,0 1px #fffbe8;margin:12px 0 4px
+}
+.guest-agenda .now{
+  color:#19564c;background:#daf4df;border-radius:5px;box-shadow:inset 4px 0 #34846a;border-bottom-color:transparent
+}
+.guest-agenda .now time{color:inherit}
+@media(max-width:450px){
+  .guest-card .guest-banner{padding:9px 10px;gap:9px}
+  .guest-card .resident-bond{font-size:13px;gap:3px;margin-left:5px}
+  .guest-card .resident-bond i{width:33px}
+  .dialog .guest-tabs.diary-tabs button{font-size:13px;padding-inline:2px}
+}
 
 /* Keep the five resident actions on one line, shortening the visible labels
    before removing icons. Screen readers always get the complete action. */

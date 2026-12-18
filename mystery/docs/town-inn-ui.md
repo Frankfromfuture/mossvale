@@ -14,7 +14,7 @@
 | 人物卡 | 彩色页头标明阵营，浅纸面承载人物，数字单独排列 | 蓝色标地图、天气和居民，松绿标农事，赤褐标背包和委托。标题和关闭键固定，内容单独滚动 |
 | 物品状态 | 普通卡片是纸色，选中时出现亮青色描线，预留和停用各有一套样式 | 选中的背包格带青色内沿和箭头。星号留给常用物品，数量留在右上角。空格压暗，装车前可直接看到件数和收入 |
 
-![背包里选中苹果后，可以看见出货价和明早的收入](images/town-inn-ui/desktop-bag.png)
+![0.22.2 初版背包里选中苹果后，可以看见出货价和明早的收入](images/town-inn-ui/desktop-bag.png)
 
 ## 一处取舍
 
@@ -23,6 +23,28 @@
 <p>
   <img src="images/town-inn-ui/mobile-menu.png" alt="手机主菜单" width="300">
   <img src="images/town-inn-ui/mobile-farm.png" alt="手机农事簿" width="300">
+</p>
+
+## 0.22.3 的四处细化
+
+**主角与试衣间**共用一个取景框。人物脚下有八颗菱形，亮起的一颗标出当前方向。拖动人物或点两侧箭头换个角度，再打开衣橱，方向会保留下来。
+
+![主角转身后第二颗菱形亮起](images/town-inn-ui/desktop-player.png)
+
+**背包**里，星号代表常用物品。点苹果，右边的说明卡会列出单价、来源、可做的食物和恢复的体力。手机上这张卡放在物品格下方。
+
+**地图**里，选「商店」会找到 7 处。再搜「蓝靛」，列表里就只剩服装店。图下左侧显示所选地点和距离，右侧显示匹配数量。
+
+<p>
+  <img src="images/town-inn-ui/mobile-bag.png" alt="背包选中苹果" width="300">
+  <img src="images/town-inn-ui/mobile-map.png" alt="地图按商店筛选" width="300">
+</p>
+
+**人物名册**把标星居民放在最前面，姓名下面写职业，左上角显示好感。点开闻舟的资料，浅绿色一行标出他现在的活动。返回名册后，焦点回到闻舟的卡片上。
+
+<p>
+  <img src="images/town-inn-ui/mobile-roster.png" alt="标星的林遥和闻舟排在首行" width="300">
+  <img src="images/town-inn-ui/mobile-resident.png" alt="闻舟的好感和行程" width="300">
 </p>
 
 ## 核对依据

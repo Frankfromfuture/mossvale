@@ -1,9 +1,11 @@
+import {purseStrip} from './player-ui.js'
 import {capacity,crops,items,meal,price,recipes,shippable,title} from './farm.js'
 import {icon} from './sprites.js'
 import {byId} from './world.js'
 
 const seeds=Object.fromEntries(Object.values(crops).map(c=>[c.seed,c]))
 const groups=['全部','常用','种子','收成','餐饮','材料','其他']
+const groupArt=['bag','residentStar','seed','apple','bread','wood','toy']
 const group=k=>seeds[k]?2:crops[k]||['apple','morel','honey','fish','egg','fleece','flower','herb'].includes(k)?3:
   meal(k)||['tea','jam','mayo'].includes(k)?4:['wood','rock','ore','crystal','bar','hay','cloth','flour','water','compost'].includes(k)?5:6
 const uses={
@@ -28,10 +30,10 @@ export function openBag(ui){
     const stock=Object.keys(s.bag).filter(k=>Object.hasOwn(items,k)&&s.bag[k]>0)
     const total=stock.reduce((sum,k)=>sum+s.bag[k],0)
     const value=stock.reduce((sum,k)=>sum+(shippable(k)?s.bag[k]*price(s,k):0),0)
-    const html='<div class="my-summary"><span>'+icon('coin')+s.wallet+' 铜币</span><span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
+    const html=purseStrip(s)+
       '<div class="pack-tools"><input type="search" placeholder="找物品" aria-label="搜索物品" autocomplete="off">'+
       '<select aria-label="背包排序"><option>分类排列</option><option>数量优先</option><option>货值优先</option><option>名称排序</option></select></div>'+
-      '<div class="pack-tabs">'+groups.map((name,i)=>'<button data-group="'+i+'">'+name+'</button>').join('')+'</div>'+
+      '<div class="pack-tabs" role="group" aria-label="物品分类">'+groups.map((name,i)=>'<button data-group="'+i+'">'+icon(groupArt[i])+name+'</button>').join('')+'</div>'+
       '<div class="pack-layout"><div class="pack-list" aria-label="随身物品"></div><div class="pack-details"></div></div>'+
       '<div class="pack-count"><span>'+stock.length+' 种 · '+total+' 件</span><span>可出货物共 '+value+' 铜币</span></div>'+
       '<div class="pack-links">'+ui.btn('野餐篮',()=>app.farm.snack())+ui.btn('出货车',()=>app.farm.book(4))+
@@ -51,10 +53,10 @@ export function openBag(ui){
         amount=Math.max(1,Math.min(amount,n))
         const star=stars.has(k),canShip=shippable(k),v=canShip?price(s,k):0
         const eat=meal(k),full=s.farm.energy>=capacity(s.farm)
-        details.innerHTML='<div class="pack-item">'+icon(k)+'<span><b>'+title(k)+' × '+n+'</b><small>'+
+        details.innerHTML='<div class="pack-item"><div class="item-seal">'+icon(k)+'</div><span><b>'+title(k)+' × '+n+'</b><small>'+
           (canShip?'出货 '+v+' 币 / 件':'杂货店 '+Math.max(1,items[k][1]-1)+' 币 / 件')+'</small></span>'+
-          '<button data-pack="star" aria-label="标为常用" aria-pressed="'+star+'">'+(star?'★':'☆')+'</button></div>'+
-          '<div class="pack-info">'+notes(k)+'</div>'+
+          '<button data-pack="star" aria-label="'+(star?'取消常用':'标为常用')+'" aria-pressed="'+star+'">'+(star?'★':'☆')+'</button></div>'+
+          '<div class="pack-info"><b>'+icon(groupArt[group(k)])+groups[group(k)]+'</b>'+notes(k)+'</div>'+
           (canShip?'<div class="pack-quantity">'+action('less','−','',amount===1)+'<output>'+amount+'</output>'+action('more','+','',amount===n)+action('all','全部','',amount===n)+'</div>'+
             action('ship','装车 '+amount+' 件 · 明早收 '+v*amount+' 币','pack-action primary'):'')+
           '<div class="pack-use">'+(eat?action('eat',full?'体力已满':'吃一份','pack-action',full):'')+

@@ -39,7 +39,8 @@ export class Atlas{
     return '<div class="atlas"><div class="terrain" role="group" aria-label="青苔镇地图，白圈标出建筑，箭头标出主角的位置">'+
       '<img src="'+this.image+'" draggable="false" alt="">'+
       '<svg aria-hidden="true" viewBox="0 0 408 236" stroke-linecap="round">'+buildings(this.art,stops)+'</svg>'+
-      sign+'<span class="you" title="当前位置" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span></div></div>'
+      sign+'<span class="you" title="当前位置" style="'+coords(point(this.art,hero))+'">'+icon('arrow')+'</span></div>'+
+      '<div class="atlas-key"><b></b><span role="status"></span></div></div>'
   }
   link(root,stops,{category='',query=''}){
     const picture=root.querySelector('.terrain')
@@ -52,9 +53,12 @@ export class Atlas{
     const points=[...markers.keys(),farmIndex].map(i=>[i,...point(this.art,stops[i].place)])
     const entries=rows.map(row=>row.closest('.venue')||row)
     const terms=rows.map((row,i)=>[...stops[i].tags,row.querySelector('b').textContent,row.querySelector('small')?.textContent].join(' ').toLowerCase())
-    let last=-1
+    const caption=root.querySelector('.atlas-key b'),count=root.querySelector('.atlas-key span')
+    let last=null
     const focus=i=>{
       if(i===last)return
+      const row=rows[i]
+      caption.textContent=row?row.querySelector('b').textContent+' · '+row.querySelector('em').textContent:'箭头标出你的位置'
       rows[last]?.classList.remove('target')
       markers.get(last)?.classList.remove('selected')
       last=i
@@ -64,16 +68,19 @@ export class Atlas{
     const update=()=>{
       const q=search.value.trim().toLowerCase()
       filters.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.category===category)))
+      let total=0
       entries.forEach((entry,i)=>{
         const stop=stops[i]
         const match=!category||stop.building===category||stop.tags.includes(category)
         entry.hidden=!match||!terms[i].includes(q)
+        if(!entry.hidden)total++
       })
       markers.forEach((dot,i)=>{
         dot.classList.toggle('dim',entries[i].hidden)
         dot.classList.toggle('match',!!(category||q)&&!entries[i].hidden)
       })
       const first=entries.findIndex(entry=>!entry.hidden)
+      count.textContent=(category==='建筑'?'全部建筑':category||'全部')+' · '+total+' 处'
       list.querySelector('p').hidden=first>=0
       list.scrollTop=0
       focus(q||category?first:-1)

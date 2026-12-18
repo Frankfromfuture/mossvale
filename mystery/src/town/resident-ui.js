@@ -294,13 +294,13 @@ export class ResidentUI{
           last={p,star,scroll:ui.layer.querySelector('.body').scrollTop}
           this.open(p)
         }
-        return '<button class="resident-entry" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+(score===null?'':'，好感度 '+score)+
+        return '<button class="resident-entry'+(star?' pinned':'')+'" data-resident="'+p.id+'" aria-label="'+p.name+(star?'，已标星':'')+(score===null?'':'，好感度 '+score)+
           '" title="'+escape(p.name+' · '+subtitle+' · '+where(life,p))+'"'+ui.bind(open)+'>'+
           portrait(p,score,star)+'<small class="resident-job">'+escape(subtitle)+'</small></button>'
       }).join('')+'</div>'
     }
     const portraits=()=>{
-      if(visiting)return group(life.visitors,'来客')
+      if(visiting)return group(life.visitors,'来客')||'<p class="no-visitors">今天还没有来客。</p>'
       const starred=[],others=[]
       for(const p of life.people){
         if(life.starred(p))starred.push(p)
@@ -334,7 +334,9 @@ export class ResidentUI{
     ui.push(()=>{
       const d=p.profile||residentDraft(p)
       const recent=memories(life.s,p).slice(0,3)
-      const bond='<span class="resident-bond">'+icon('heart')+(life.s.hearts[p.id]||0)+(life.s.favours[p.id]===1?'　有约':'')+'</span>'
+      const score=life.s.hearts[p.id]||0
+      const bond='<span class="resident-bond">'+icon('heart')+'好感 '+score+
+        '<i aria-hidden="true" style="--level:'+score+'%"></i>'+(life.s.favours[p.id]===1?'有约':'')+'</span>'
       const b=p.book,relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
       const [code,,moving]=action(life,p)
       return {title:'居民资料',badge:'people',kind:'guest-card',

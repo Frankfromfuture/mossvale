@@ -7,6 +7,13 @@ import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
 import {capacity,items,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
 
+export function purseStrip(s){
+  const max=capacity(s.farm),energy=s.farm.energy
+  return '<div class="my-summary purse-strip">'+
+    '<span>'+icon('coin')+s.wallet+' 铜币</span>'+
+    '<span>'+icon('leaf')+'体力 '+energy+' / '+max+'<i aria-hidden="true" style="--level:'+100*energy/max+'%"></i></span></div>'
+}
+
 const count=lines=>lines.reduce((sum,n)=>sum+n,0)
 const measure=(key,label,value)=>'<div>'+icon(key)+'<span>'+label+'<b>'+value+'</b></span></div>'
 function statement(s){
@@ -107,9 +114,9 @@ export function playerScreen(ui){
     caption();update()
   }
   ui.push(()=>({title:'我',kind:'my-profile hero-sheet',badge:'leaf',ready,
-    html:'<div class="my-summary"><span>'+icon('coin')+s.wallet+' 铜币</span><span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
-    '<div class="setting-tabs">'+ui.btn('个人资料',()=>change('look'),tab==='look'?'current':'')+
-    ui.btn('农庄资产',()=>change('assets'),tab==='assets'?'current':'')+'</div>'+
+    html:purseStrip(s)+
+    '<div class="setting-tabs">'+ui.btn(icon('book')+'个人资料',()=>change('look'),tab==='look'?'current':'')+
+    ui.btn(icon('farm')+'农庄资产',()=>change('assets'),tab==='assets'?'current':'')+'</div>'+
     (tab==='look'?fitting():statement(s)+'<div class="my-buttons">'+ui.btn('打开背包',()=>ui.bag(),'',false,null)+ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>')
   }))
 }

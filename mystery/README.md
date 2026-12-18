@@ -1,12 +1,14 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.22.2** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.22.3** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-看一眼上方的昼夜刻度，就知道离日落还有多久。每格一小时，点刻度可以查天气。背包里，青色边框和小箭头标出选中的物品，旁边列着用途和单价。
+看一眼上方的昼夜刻度，就知道离日落还有多久。每格一小时，点刻度可以查天气。背包里的分类配有图标，青色边框和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
 
-主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。打开「我」或试衣间，人物框随镜头展开，框里就是地图上的主角。拖动主角或点左右箭头，可以从八个方向看穿搭。转到背面，能看到旅行包的翻盖、搭扣和外袋。关闭时人物框收起，镜头回到原处。
+在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
+
+主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。打开「我」或试衣间，人物框随镜头展开，框里就是地图上的主角。拖动主角或点左右箭头，可以从八个方向看穿搭。取景框下方的菱形刻度会跟着转向。转到背面，能看到旅行包的翻盖、搭扣和外袋。关闭时人物框收起，镜头回到原处。
 
 把地图拉近到 2×，能看清小满帽子上的信封、闻舟马甲上的表链和顾宁白大褂上的红十字。25 位村民沿用各自的身形、发型和步态。1× 时能看到衣服的轮廓和手脚动作，0.5× 远景沿用简化造型。
 
@@ -140,11 +142,13 @@
 
 ## English
 
-Current version **0.22.2** · [Full changelog](../CHANGELOG.md)
+Current version **0.22.3** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-The time bar at the top shows one hour per notch. Tap it to check the weather. A turquoise border and arrow mark the selected item in your backpack. The details show its uses and unit price.
+The time bar at the top shows one hour per notch. Tap it to check the weather. Backpack categories now have icons. A turquoise border and arrow mark the selected item. Tap it to see its price, source and uses.
+
+The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Open your profile or the fitting room and a frame unfolds around your character as the camera moves in. Drag your character or tap the arrows to see your outfit from eight angles. The frame retracts as the camera returns to the previous view. Turn around to see the flap, clasp and outer pocket on your travel pack.
 
