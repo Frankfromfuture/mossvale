@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.22.3** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.22.4** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -43,7 +43,7 @@
 
 [在线玩青苔镇](https://www.iambrizo.com/mossvale/) · [本地试玩](http://127.0.0.1:4331/town.html)
 
-主菜单的木招牌下，绿色按钮进入小镇，浅色按钮打开玩法和设置。第一次来，主菜单会随机映出晴天早晨的一角。你可能正对着喷泉，也可能看见桥头的街摊。点「开始游戏」，镜头从眼前的街景移到主角身边。下次来，画面从上次离开的地方缓缓平移，点「继续游戏」就能回到主角身边。游戏设置里可以「返回主菜单」。
+木招牌下有三枚浅纸色按钮。点带小三角的那枚进镇，另外两枚可以查看玩法和调整设置。第一次来，主菜单会随机映出晴天早晨的一角。你可能正对着喷泉，也可能看见桥头的街摊。点「开始游戏」，镜头从眼前的街景移到主角身边。下次来，画面从上次离开的地方缓缓平移，点「继续游戏」就能回到主角身边。游戏设置里可以「返回主菜单」。
 
 这台设备的浏览器会自动保存一份进度，连同相册、街坊回忆和比赛成绩一起留在本地。换设备或浏览器，存档各自独立。
 
@@ -235,7 +235,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.22.3** · [Full changelog](CHANGELOG.md)
+Current version **0.22.4** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -271,7 +271,7 @@ Open Game settings → Test mode and enter the passcode. Select a building, furn
 
 At dusk, follow the red banners along Riverside Avenue to the square. Green banners mark the road north to the farm. Two lanterns light the south gate, and low amber lights line the garden paths. Under each copper cap, one pane of glass glows a little brighter than the other. Your shadow turns as you pass a lamp. Between two lamps, you may see a second, fainter shadow. After rain, streaks of gold run along the paving stones.
 
-Under the wooden sign, the green button takes you into town. The two cream buttons open the guide and settings. Your first visit opens on a sunny morning, with a street scene chosen at random. You might see the fountain or the stalls near the bridge. Tap 开始游戏 and the camera glides over to your character. On your next visit, the view pans slowly from the spot where you left off. Tap 继续游戏 to glide back to your character. To return to the menu, open 游戏设置 and choose 返回主菜单.
+Three cream buttons sit below the wooden sign. The one with a small triangle takes you into town. The other two open the guide and settings. Your first visit opens on a sunny morning, with a street scene chosen at random. You might see the fountain or the stalls near the bridge. Tap 开始游戏 and the camera glides over to your character. On your next visit, the view pans slowly from the spot where you left off. Tap 继续游戏 to glide back to your character. To return to the menu, open 游戏设置 and choose 返回主菜单.
 
 Each browser on each device keeps one local save, including your photos, memories with residents and high scores.
 

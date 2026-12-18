@@ -16,10 +16,6 @@
 .dialog:is(.my-profile,.inventory) h3:before,.dialog:is(.my-profile,.inventory) h3:after{display:none}
 .my-summary{display:flex;gap:14px;justify-content:space-between;margin-bottom:10px;font-size:15px}
 .my-summary span,.my-buttons,.my-caption,.my-gender{display:flex;align-items:center;gap:6px}
-.my-gender [aria-pressed=true],.my-buttons button.primary,.inventory .primary,.purchase{
-  background:linear-gradient(#3c8864,#235b43);color:#fffde5;box-shadow:inset 0 2px #ffffff38,inset 0 -3px #194533;
-  text-shadow:0 1px #193624
-}
 .my-editor,.my-caption span{min-width:0}
 /* The two ledgers read the same wallet and stamina. */
 .purse-strip,.inventory .purse-strip{
@@ -45,10 +41,10 @@
 .my-profile .setting-tabs .px{width:23px;height:23px}
 .my-caption{
   gap:12px;margin:6px 0 12px;padding:6px 12px;background:var(--ridge) right bottom/auto 88% no-repeat,
-    linear-gradient(105deg,#fff6cf,#edd19a);box-shadow:var(--mat);border:1px solid #a57942;border-radius:8px
+    linear-gradient(105deg,#fff9df,#f2e2b9);border:1px solid var(--rule);border-radius:6px
 }
 .my-caption span:last-child{position:relative;text-shadow:0 1px #fffbe4,0 0 6px #fff6ce}
-.my-caption b{font-size:20px;line-height:1.25}
+.my-caption b{font-size:18px;line-height:1.25}
 .my-caption .my-portrait{
   display:grid;place-items:center;flex:none;border:2px solid #8a552c;border-radius:50% 50% 14% 14%;
   background:linear-gradient(#8fc6ca 60%,#8bb578 60%);box-shadow:0 1px #fffce4;overflow:hidden
@@ -56,40 +52,29 @@
 .hero-turns{
   grid-area:actor;position:relative;min-height:0;min-width:0;margin:5px 14px 12px;
   display:flex;align-items:center;justify-content:space-between;padding:0 10px;
-  cursor:grab;touch-action:none;border:4px solid #4b2c19;border-radius:12px;
-  box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 2px #ffe29a,inset 0 0 0 7px #985832,
-    inset 0 0 0 8px #ffcf7d,inset 0 0 0 10px #41281e,inset 0 6px 19px 7px #24161b80
+  cursor:grab;touch-action:none;border:1px solid #997341;border-radius:8px;
+  box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 3px #ffefa899,inset 0 3px 14px #24161b40
 }
 .beside .hero-turns{margin:15px 0 15px 15px;padding-inline:13px}
-.hero-turns:before{
-  content:"";position:absolute;inset:0;pointer-events:none;
-  --pin:radial-gradient(circle,#fff2bc 1px,#eaae50 2px,#573a26 3px,transparent 3.5px);
-  background:var(--pin) top left,var(--pin) top right,var(--pin) bottom left,var(--pin) bottom right;
-  background-size:12px 12px;background-repeat:no-repeat
-}
 .turn-dial{
   position:absolute;left:50%;bottom:6px;display:flex;gap:7px;padding:5px 11px;
-  translate:-50% 0;background:#45291ef5;border:1px solid #d5a45a;border-radius:6px;pointer-events:none
+  translate:-50% 0;background:#45291eb8;border:1px solid #ffe7a15c;border-radius:6px;pointer-events:none
 }
 .turn-dial i{width:6px;height:6px;rotate:45deg;background:#a78252}
 .turn-dial .lit{background:#fff1a8;box-shadow:0 0 0 1px #ffe9a7,0 0 6px #ffe398}
 .hero-turns:active{cursor:grabbing}
 .hero-turns button{
-  width:46px;height:46px;border-radius:50%;background:var(--page);color:var(--deep);
-  font:700 30px/1 system-ui;border:2px solid #53331c;box-shadow:var(--bevel),0 3px #71431f
+  width:46px;height:46px;border-radius:50%;background:#fffbe3e8;color:#654320;
+  font:600 25px/1 system-ui;box-shadow:inset 0 0 0 3px #fff9d9,inset 0 0 0 4px #d4bf88,var(--paper-shadow)
 }
-.hero-turns button:active{transform:translateY(2px)}
+@media(hover:hover){.hero-turns button:hover{background:#ffefb6}}
 .my-caption b,.my-caption small{display:block;overflow-wrap:anywhere}
 .my-caption small{font-size:13px;color:var(--pen)}
 .my-portrait .face{background:none}
 .my-id{display:grid;gap:12px;grid-template-columns:1fr 1fr}
 .my-id>label:first-child{grid-column:1/-1}
 .my-wardrobe{display:flex;gap:8px;margin-top:18px}
-.my-wardrobe button{
-  flex:1;min-height:50px;font-size:16px;border-radius:7px;
-  color:#1e543f;background:linear-gradient(#edfad9,#cce5b7);border:1px solid #77985f;box-shadow:inset 0 2px #ffffffa8,0 2px #638352
-}
-.my-wardrobe button:last-child{background:linear-gradient(#fff0bf,#ffda8e);color:#784321;border-color:#b47b32;box-shadow:inset 0 2px #fff8d9,0 2px #996029}
+.my-wardrobe button{flex:1;min-height:50px;font-size:16px}
 .my-wardrobe .px{width:27px;height:27px}
 .my-editor{font-size:14px;color:var(--pen)}
 .dialog:is(.my-profile,.inventory) :is(input,select),.my-gender{
@@ -101,7 +86,6 @@
 [data-name-error]{color:#a33123;margin-top:5px}
 .my-buttons{justify-content:flex-end;gap:9px;margin-top:15px;padding-top:10px;border-top:1px dashed var(--rule)}
 .my-buttons button,.inventory .pack-action{border-radius:7px;min-height:44px;padding:5px 18px}
-.my-buttons button:not(.primary),.inventory .pack-action:not(.primary){color:var(--deep);background:var(--page);border:1px solid var(--rule);box-shadow:var(--bevel)}
 .my-totals,.my-holdings,.my-skills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .my-totals>div,.my-holdings>div,.my-skills>div{
   display:flex;align-items:center;gap:9px;padding:10px;background:#fffced;border:1px solid #ddc592;border-radius:8px;
@@ -147,46 +131,43 @@
 .dialog.inventory .pack-tools input{padding-left:12px}
 .dialog :is(.pack-tools,.my-id,.boutique-shelf) :is(input,select):focus-visible{outline:2px solid #118477;outline-offset:-1px}
 .dialog.inventory .pack-tools select{width:128px}
-.pack-tabs{margin:8px 0 12px;gap:2px;padding:4px;background:var(--timber)}
-.pack-tabs button{gap:4px;background:var(--page);box-shadow:var(--bevel)}
+.pack-tabs{margin:8px 0 12px;gap:2px;padding:3px 0;border-bottom:1px solid var(--rule)}
+.pack-tabs button{gap:4px}
 .pack-tabs button .px{width:24px;height:24px}
-.inventory .pack-tabs button[aria-pressed=true]{
-  background:#984725;color:#fffde6;box-shadow:inset 0 0 0 2px #ffd987,inset 0 -4px #75301a
-}
 .pack-tabs button,.pack-links button{flex:1;min-height:40px;font-size:15px;border-radius:6px;color:var(--pen)}
 .pack-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:start;gap:12px}
 .pack-list{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-content:start;align-items:start;max-height:min(40dvh,391px);
-  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b47843 #603b24;
-  background:var(--linen),#805033;padding:6px;border-radius:9px;box-shadow:inset 0 2px 4px #32180eb8
+  overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b89357 transparent;
+  background:#d9bc7a40;padding:6px;border-radius:6px;box-shadow:inset 0 1px 3px #70471621
 }
 .pack-slot,.pack-blank{
-  position:relative;min-width:0;min-height:0;width:100%;aspect-ratio:1;border:2px solid #d7bc84;border-radius:9px;background:var(--page);
+  position:relative;min-width:0;min-height:0;width:100%;aspect-ratio:1;border:1px solid var(--rule);border-radius:6px;background:#fffbe5;
   box-shadow:var(--bevel);flex-direction:column;gap:0;justify-content:flex-end;padding:4px 2px 6px
 }
-.pack-blank{background:var(--linen),#d9b682;box-shadow:inset 0 2px 5px #57301059;border:1px dashed #f4d49c}
+.pack-blank{background:#d7b8742e;box-shadow:none;border:1px dashed var(--rule)}
 .pack-slot .px{width:min(68%,54px);height:auto;aspect-ratio:1;min-height:0;margin:auto;filter:drop-shadow(0 2px 0 #7a573134)}
-.pack-slot b,.pack-slot i{position:absolute;right:2px;top:2px;border-radius:5px;background:#533622;color:#fff9da;font-size:12px;padding:1px 4px}
+.pack-slot b,.pack-slot i{position:absolute;right:2px;top:2px;border-radius:5px;background:#ebd7a3;color:#5c3816;font-size:12px;padding:1px 4px}
 .pack-slot i{right:auto;left:2px;color:#99420c;background:#ffdf84;font-style:normal}
 .pack-slot span{font-size:14px;line-height:1.1;overflow-wrap:anywhere}
 /* Inside edges stay visible when the first and last slots touch the scroll viewport. */
 .pack-slot[aria-pressed=true],.rack-list button[aria-pressed=true]{
-  border-color:#17786e;background:linear-gradient(#ddfff1,#bdecd9);box-shadow:inset 0 0 0 3px var(--aqua),inset 0 -5px #6bcdb6
+  border-color:#598966;background:#eaf4dc;box-shadow:inset 0 0 0 1px #629570
 }
-.pack-slot[aria-pressed=true] b{background:#165e53}
+.pack-slot[aria-pressed=true] b{background:#c4dfb8;color:#1b503e}
 .pack-slot[aria-pressed=true]:after{
   content:"";position:absolute;right:3px;top:43%;width:8px;height:13px;background:#195e52;clip-path:polygon(100% 0,0 50%,100% 100%)
 }
 .dialog :is(.pack-slot,.rack-list button,.pack-tabs button):focus-visible{outline:2px dashed var(--deep);outline-offset:-5px}
 .pack-details{
-  background:var(--page);border:2px solid #a47742;border-radius:9px;box-shadow:var(--mat);padding:13px;min-width:0;align-self:stretch;
+  background:#fffef099;border:1px solid var(--rule);border-radius:7px;box-shadow:var(--mat);padding:13px;min-width:0;align-self:stretch;
   display:flex;flex-direction:column;gap:8px
 }
-.pack-item{gap:10px;padding-bottom:10px;border-bottom:1px dashed #bf8c49}
+.pack-item{gap:10px;padding-bottom:10px;border-bottom:1px dashed #cfaf75}
 .item-seal{
   display:grid;place-items:center;flex:none;width:76px;aspect-ratio:1;border-radius:50%;border:2px solid #b78036;
   background:repeating-conic-gradient(#fff5ba 0deg 12deg,#f8db93 12deg 24deg);
-  box-shadow:inset 0 0 0 3px #fffcd7,inset 0 0 0 4px #dea95b,0 2px #9e652c
+  box-shadow:inset 0 0 0 3px #fffcd7,inset 0 0 0 4px #dea95b
 }
 .pack-item .px{width:80%;height:80%;filter:drop-shadow(0 3px 0 #9c682b26)}
 .pack-item span{flex:1;overflow-wrap:anywhere;line-height:1.35;font-size:17px}
@@ -204,7 +185,7 @@
 .pack-info p{margin:0;font:600 14px/1.6 var(--ui);color:var(--pen);overflow-wrap:anywhere}
 .pack-quantity{justify-content:center;gap:5px}
 .pack-quantity button,.pack-quantity output{min-width:41px;line-height:40px;font-size:17px;text-align:center}
-.pack-quantity button{background:var(--faint);color:var(--deep);box-shadow:var(--bevel);border-radius:7px;min-height:40px}
+.pack-quantity button{min-height:40px}
 .pack-quantity button:last-child{margin-left:auto;font-size:14px;padding-inline:10px}
 .pack-use button{flex:1}
 .inventory .pack-action{padding:4px 6px;font-size:15px;min-height:41px}
@@ -212,11 +193,7 @@
 .pack-empty .px{display:block;margin:0 auto 8px;width:54px;height:54px}
 .pack-count{justify-content:space-between;margin:9px 0;color:var(--pen);font-size:14px}
 .pack-links{border-top:1px solid #e5d6ba;padding-top:7px}
-.pack-links button{color:var(--pen);background:#f1e2b6;box-shadow:inset 0 -2px #dec184}
-.pack-quantity button:active,.inventory .pack-action:active,.pack-links button:active{translate:0 2px}
-@media(hover:hover){
-  .pack-slot:hover,.pack-links button:hover,.my-buttons button:hover,.pack-details button:hover{filter:brightness(.95)}
-}
+@media(hover:hover){.pack-slot:hover{background:#fff2ba}}
 @container(max-width:630px){
   .pack-layout{grid-template-columns:1fr;gap:8px}
   .pack-list{max-height:min(26dvh,247px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
@@ -271,8 +248,7 @@
 .boutique-shelf{min-width:0}
 .rack-tools{margin:0 0 9px}
 .rack-tools>div{gap:4px}
-.rack-tools button{color:var(--pen);background:var(--faint);min-height:41px;padding:4px 12px;border-radius:12px;white-space:nowrap}
-.rack-tools [aria-pressed=true]{background:#225748;color:#fffbe7}
+.rack-tools button{min-height:41px;padding:4px 12px;white-space:nowrap}
 .rack-list{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:6px;max-height:351px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c3996f transparent}
 .rack-list button{
   flex-direction:column;gap:1px;min-width:0;height:115px;font-size:15px;line-height:1.35;background:var(--page);border:2px solid #d7bc84;
@@ -290,9 +266,8 @@
 }
 .shop-checkout span{color:var(--pen);font-size:15px;line-height:1.4}
 .purchase{border-radius:7px;padding:8px 15px;min-height:46px;min-width:168px;flex:none}
-.purchase:disabled{background:#e7dfc8;color:#715f4e;box-shadow:none;text-shadow:none;filter:none;opacity:1}
 @media(hover:hover){
-  .my-wardrobe button:hover,.rack-list button:hover,.purchase:not(:disabled):hover,.rack-tools button:hover{filter:brightness(.96)}
+  .rack-list button:hover{filter:brightness(.96)}
 }
 @media(max-width:1000px){
   .dialog.boutique .body{padding:3px 12px 0}

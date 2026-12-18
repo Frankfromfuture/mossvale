@@ -77,11 +77,12 @@ export async function buildTown(dist){
   const [html,css,engineLicense,lighting]=await Promise.all(['index.html','style.css','vendor/LICENSE','vendor/PIXELCORE-LICENSE'].map(read))
   const license=engineLicense+'\n'+lighting
   const theme=await readFile(path.join(dir,'town-theme.m4a'))
-  const [symbols,controls,stickers,farmSticker,logo,opening,icon,sign,ridge]=await Promise.all([
+  const [symbols,controls,stickers,farmSticker,logo,opening,icon,sign,ridge,buttonInk]=await Promise.all([
     read('vendor/phosphor.css'),read('pocket.css'),readFile(path.join(dir,'town-stickers.webp')),
     readFile(path.join(dir,'town-farm-sticker.webp')),
     readFile(path.join(dir,'town-logo.webp')),readFile(path.join(dir,'town-opening.webp')),
-    readFile(path.join(dir,'town-icon.png')),readFile(path.join(dir,'town-sign.svg')),readFile(path.join(dir,'town-ridge.svg'))
+    readFile(path.join(dir,'town-icon.png')),readFile(path.join(dir,'town-sign.svg')),readFile(path.join(dir,'town-ridge.svg')),
+    readFile(path.join(dir,'town-button.svg'))
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const belongings=await read('belongings.css')
@@ -90,6 +91,7 @@ export async function buildTown(dist){
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css.replace('TOWN_SIGN',()=>sign.toString('base64')),symbols,
     controls.replace('TOWN_RIDGE',()=>ridge.toString('base64'))
+      .replace('TOWN_BUTTON',()=>buttonInk.toString('base64'))
       .replace('TOWN_STICKERS',()=>stickers.toString('base64'))
       .replace('TOWN_FARM_STICKER',()=>farmSticker.toString('base64')),belongings].join('\n'))
   const result=await build({
