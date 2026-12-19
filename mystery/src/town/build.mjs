@@ -85,7 +85,9 @@ export async function buildTown(dist){
     readFile(path.join(dir,'town-icon.png')),readFile(path.join(dir,'town-sign.svg')),readFile(path.join(dir,'town-ridge.svg')),
     read('town-button.svg')
   ])
-  const matteButton=buttonInk.replace(/<path id="paper-highlight"[^>]*\/>/,'')
+  const matteButton=buttonInk
+    .replace(/<path id="paper-highlight"[^>]*\/>/,'')
+    .replace('stroke="#95662b" stroke-opacity=".38"','stroke="#fff"')
   const {version}=JSON.parse(await read('../../package.json'))
   const belongings=await read('belongings.css')
   let folio=await read('folio.css')
