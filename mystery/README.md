@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.22.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.22.5** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-看一眼上方的昼夜刻度，就知道离日落还有多久。每格一小时，点刻度可以查天气。背包里的分类配有图标，青色边框和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
+左上角能看到时间和铜币，点铜币就能翻开背包。上方的细线上，每个圆点代表一小时，点它可以查天气。底部的快捷图标直接浮在街景上。背包里，苔绿色边线和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
 
 在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
 
@@ -142,11 +142,11 @@
 
 ## English
 
-Current version **0.22.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.22.5** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-The time bar at the top shows one hour per notch. Tap it to check the weather. Backpack categories now have icons. A turquoise border and arrow mark the selected item. Tap it to see its price, source and uses.
+The clock and your coins sit in the top left. Tap the coins to open your bag. Each dot along the line at the top marks an hour. Tap the line to check the weather. Shortcut icons float over the street at the bottom of the screen. In your bag, a moss-green outline and an arrow mark the selected item. Tap it to see its price, source and uses.
 
 The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
