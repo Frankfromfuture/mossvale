@@ -86,6 +86,11 @@ export async function buildTown(dist){
   ])
   const {version}=JSON.parse(await read('../../package.json'))
   const belongings=await read('belongings.css')
+  let folio=await read('folio.css')
+  for(const art of ['folio','bridge','sprig','corners']){
+    const asset=await readFile(path.join(dir,'town-'+art+'.svg'),'base64')
+    folio=folio.replace('TOWN_'+art.toUpperCase(),()=>asset)
+  }
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
     .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
@@ -93,7 +98,7 @@ export async function buildTown(dist){
     controls.replace('TOWN_RIDGE',()=>ridge.toString('base64'))
       .replace('TOWN_BUTTON',()=>buttonInk.toString('base64'))
       .replace('TOWN_STICKERS',()=>stickers.toString('base64'))
-      .replace('TOWN_FARM_STICKER',()=>farmSticker.toString('base64')),belongings].join('\n'))
+      .replace('TOWN_FARM_STICKER',()=>farmSticker.toString('base64')),belongings,folio].join('\n'))
   const result=await build({
     entryPoints:[path.join(dir,'main.js')],bundle:true,format:'iife',target:'es2022',write:false,
     minify:true,charset:'utf8',loader:{'.woff2':'binary','.txt':'text'},banner:{js:'/*! Pixel Plays engine.js\n'+license+'*/'},

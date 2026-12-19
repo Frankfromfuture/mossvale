@@ -1,0 +1,203 @@
+/* The paper and the two ornaments stay on the window while its body scrolls. */
+#layer.by-hero:not(.close-up){
+  background:linear-gradient(#192c4121,#17293d70 44%,#17273f7a)
+}
+#layer.by-hero.beside:not(.close-up){
+  background:linear-gradient(90deg,#192c4138 16%,#17293d7a 49%,#14273b74)
+}
+#layer>.dialog{
+  --leaf-band:linear-gradient(105deg,#236044,#29775a 64%,#226349);
+  --sprig:url("data:image/svg+xml;base64,TOWN_SPRIG");
+  --card:linear-gradient(167deg,#fffdeb,#fff7d5 78%,#f9ecbb);
+  --rule:#b693506b;--ink:#3f2c20;--pen:#65452d;--cream:#fff5cf;
+  --flecks:radial-gradient(ellipse 1.5px 1px at 12% 32%,#b8792720,transparent),
+    radial-gradient(ellipse 2px 1px at 66% 76%,#b879271c,transparent),
+    radial-gradient(ellipse 1px 1px at 39% 14%,#99530d1f,transparent);
+  position:relative;isolation:isolate;border:0;border-radius:15px;padding:11px 12px 21px;
+  background:var(--flecks),radial-gradient(ellipse at 51% 45%,#fffde5 13%,#fff8d6 64%,#f0dda5);
+  background-size:31px 29px,47px 37px,37px 51px,cover;
+  box-shadow:0 4px #936537,0 7px #32261b85,0 12px 28px #09142255
+}
+#layer>.dialog::after{
+  content:"";position:absolute;inset:0;z-index:4;pointer-events:none;
+  border:39px solid transparent;border-image:url("data:image/svg+xml;base64,TOWN_FOLIO") 42 / 39px
+}
+#layer>.dialog::before{
+  content:"";position:absolute;bottom:2px;left:50%;translate:-50% 0;z-index:5;pointer-events:none;
+  width:122px;height:24px;background:url("data:image/svg+xml;base64,TOWN_BRIDGE") center/contain no-repeat
+}
+#layer>.dialog>.body{margin-inline:2px;padding:4px 9px 10px;scrollbar-color:#c19a58 transparent}
+#layer>.game-settings>.body{margin-inline:0}
+#layer>.inventory>.body{padding-bottom:4px}
+#layer>.dialog>.heading{
+  position:relative;isolation:isolate;margin:0 0 5px;border-radius:28px 28px 3px 3px;
+  background:linear-gradient(90deg,#dfc6895e,#fffce0 37% 63%,#dfc6895e);
+  box-shadow:inset 0 -3px #d6b976,inset 0 -5px #fffee59e,0 2px #fffbe5
+}
+#layer .heading:after{
+  content:"";position:absolute;inset:0 5px 3px;z-index:-2;pointer-events:none;
+  background:var(--ridge) right bottom/auto 92% no-repeat;opacity:.35;
+  mask-image:linear-gradient(90deg,transparent 56%,#000 86%,#000 92%,transparent)
+}
+#layer .heading:not(:has(.back)):before{
+  content:"";position:absolute;top:0;left:12px;z-index:-1;width:38px;height:48px;
+  background:var(--leaf-band);box-shadow:inset 0 0 0 3px #e2c584,inset 0 0 0 4px #ffeeba;
+  clip-path:polygon(0 0,100% 0,100% 88%,50% 100%,0 88%)
+}
+#layer .heading>:is([data-sticker],.px){translate:0 -3px;filter:drop-shadow(0 1px 1px #25191355)}
+#layer .heading h2{
+  font:900 23px/1.15 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  text-align:center;letter-spacing:.055em;overflow-wrap:anywhere;color:#402c22;text-shadow:0 2px #fffce0
+}
+#layer .heading h2:before,#layer .heading h2:after{
+  display:inline-block;vertical-align:middle;content:"";width:clamp(36px,8vw,84px);height:22px;
+  background:var(--sprig) center/contain no-repeat;margin:0 13px 4px 0
+}
+#layer .heading h2:after{scale:-1 1;margin:0 0 4px 12px}
+#layer .heading :is(.back,.cross){
+  position:relative;color:#4f3221;
+  background:var(--card) center/30px 30px no-repeat
+}
+#layer .heading :is(.back,.cross):before{
+  display:block;inset:auto;width:30px;height:30px;border-radius:5px;
+  border:1px solid #b49159;background:none;box-shadow:inset 0 0 0 2px #fffdec,inset 0 0 0 3px #dfc688,0 2px #84562654
+}
+#layer .heading [data-symbol]{width:18px;height:18px}
+#layer .dialog h3{
+  color:#4d3522;gap:7px;letter-spacing:.025em;margin-block:12px 6px;
+  font:800 17px/1.45 "PingFang SC","Microsoft YaHei",system-ui,sans-serif
+}
+#layer .dialog h3:first-child{margin-top:0}
+#layer .dialog h3:before{
+  content:"";display:block;flex:none;width:8px;height:8px;margin-inline:4px;rotate:45deg;
+  background:#538557;box-shadow:0 0 0 2px #fff8d8,0 0 0 3.5px #c4a261;border-radius:1px
+}
+#layer .dialog h3:after{
+  content:"";display:block;height:1px;flex:1;background:linear-gradient(90deg,var(--rule) 75%,transparent)
+}
+
+/* The dark green strip names the subject. It never covers the live camera. */
+#layer .hero-turns{
+  border:2px solid #bb9458;border-radius:14px 14px 7px 7px;
+  box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 3px #fff6ca,inset 0 0 20px #24161b66
+}
+#layer :is(.guest-banner,.my-caption,.farm-ledger .my-summary,.farmstrip){
+  background:var(--ridge) right bottom/auto 95% no-repeat,var(--leaf-band);color:#fffbde;
+  box-shadow:inset 0 -2px #10392152,0 2px #c8a65c75;border:0;border-radius:7px
+}
+#layer :is(.guest-banner,.my-caption) b{color:#fffbe2;text-shadow:0 1px #193d2f}
+#layer :is(.guest-banner,.my-caption) small{color:#fdf1c0;text-shadow:0 1px #193d2f}
+#layer .my-caption span:last-child{text-shadow:none}
+#layer :is(.my-portrait,.guest-face){border:2px solid #fff7d8;box-shadow:0 1px 2px #123d2e70}
+#layer .farm-ledger .my-summary{padding:8px 12px}
+#layer .farmstrip{margin-bottom:5px}
+#layer .purse-strip{margin-block:0 4px}
+#layer .purse-strip span{background:#f4dfa454;box-shadow:none;color:#54371b;padding-block:2px}
+#layer :is(.my-totals,.my-holdings,.my-skills)>div{
+  background:transparent;border:0;border-right:1px solid var(--rule);border-radius:0
+}
+#layer :is(.my-totals,.my-holdings,.my-skills)>div:last-child{border-right:0}
+#layer :is(.my-totals,.my-skills){background:linear-gradient(90deg,transparent,#ecd59961 10% 90%,transparent)}
+#layer .my-totals b{color:#996011}
+#layer .my-holdings{border-block:1px solid var(--rule);margin-top:3px}
+#layer .my-projects{padding-inline:6px}
+#layer .farmbook :is(.field,.farmdays span){border-radius:5px}
+#layer .farmbook .field:not(.wet,.ripe,.dry,.future){background:var(--card);border-color:var(--rule)}
+#layer .farmnav{border-bottom:1px solid var(--rule);padding-bottom:4px}
+
+/* A light keyline for regular keys, enamel for the action, orange brackets for the selection. */
+#layer .dialog :is(.yard-entries,.farmlot) button{
+  min-height:41px;background:var(--card);border:1px solid transparent;border-image:var(--paper-edge);
+  box-shadow:var(--paper-shadow);border-radius:6px;color:#593816
+}
+#layer .dialog :is(.actions,.guest-options,.guest-pages,.my-wardrobe,.my-buttons,.pack-links,.pack-quantity,.pack-use,.yard-entries,.farmlot) button:disabled,
+#layer .dialog :is(.purchase,.pack-action):disabled{
+  color:#827450;background:#e7dcbb;border-image:none;border:1px solid #d4c69c;box-shadow:inset 0 0 0 2px #f5edcf;opacity:.8
+}
+#layer .dialog :is(.actions:not(.map-filters),.my-buttons,.yard-entries,.guest-options,.farmlot) button:is(.strong,.primary):enabled,
+#layer .dialog :is(.purchase,.pack-action.primary):enabled{
+  color:#fffcdf;background:linear-gradient(105deg,#b95618,#d07724 45%,#bb5415);
+  box-shadow:inset 0 0 0 2px #c06421,inset 0 0 0 3.5px #ffe3a4,0 1px 0 #8e481a;
+  border:1px solid #b95a17;border-radius:6px;text-shadow:0 1px #964611;font-weight:800
+}
+#layer .dialog :is(.row,.moments button,.print,.resident-entry,.pack-slot,.pack-details,.atlas){
+  background:var(--card);border:1px solid var(--rule);border-radius:6px;box-shadow:0 2px #bb914836
+}
+#layer .dialog :is(.resident-entry.pinned,.pack-slot[aria-pressed=true],.rack-list button[aria-pressed=true],.row.target,.guest-agenda .now){
+  border:1px solid transparent;border-image:url("data:image/svg+xml;base64,TOWN_CORNERS") 12 / 12px;
+  background:#ffefba;box-shadow:none;color:#6f3613
+}
+#layer .dialog .pack-slot[aria-pressed=true] b{color:#fff9da;background:#bf5c1b}
+#layer :is(.pack-slot,.rack-list button)[aria-pressed=true]{position:relative}
+#layer :is(.pack-slot,.rack-list button)[aria-pressed=true]:after{
+  content:"";position:absolute;right:6px;top:44%;width:8px;height:13px;background:#c3631d;
+  clip-path:polygon(100% 0,0 50%,100% 100%)
+}
+#layer .dialog :is(.stops .target em,.pack-info b){background:var(--leaf-band);color:#fffbd8}
+#layer .dialog .atlas{border-radius:9px;padding:5px 5px 0}
+#layer .atlas-key{background:var(--leaf-band);margin:4px -2px 3px;padding:3px 7px;color:#fffbd8;border-radius:3px;min-height:33px}
+#layer .atlas-key span{color:#ffecb2}
+#layer .cartography .actions.map-filters{margin-bottom:7px}
+#layer .cartography .directory,#layer .pack-list{
+  box-shadow:inset 0 0 0 2px #d7b86e66;background:#ebd29352;border:none;border-radius:7px
+}
+#layer .pack-item{border-bottom:1px solid var(--rule)}
+#layer .pack-count:before{content:"";flex:1;height:1px;background:var(--rule)}
+#layer .pack-count span:first-child{order:-1}
+#layer .pack-links{border:none;padding:0}
+@container(min-width:631px){
+  .pack-details{padding:6px 9px;gap:4px}
+  .pack-info p+p{margin-top:1px;padding-top:1px}
+  .pack-count{margin-block:3px}
+  .pack-item{padding-bottom:6px}
+  .item-seal{width:50px}
+  .pack-info p{line-height:1.42}
+  .pack-slot,.pack-blank{aspect-ratio:1.16}
+  .pack-slot .px{width:min(65%,50px)}
+}
+@container(min-width:316px) and (max-width:630px){
+  .pack-list{height:min(23dvh,164px)}
+  .pack-slot,.pack-blank{aspect-ratio:1.14}
+  .pack-slot .px{width:min(62%,39px)}
+  .pack-layout{gap:6px}
+  .pack-details{padding-block:5px;gap:4px}
+  .item-seal{width:45px}
+}
+@media(hover:hover){
+  #layer .dialog :is(.row,.resident-entry,.moments button,.print,.pack-slot,.yard-entries button):enabled:hover{background-color:#ffedac;background-image:none}
+  #layer .dialog :is(.heading button,.strong,.primary,.purchase):enabled:hover{filter:brightness(1.09)}
+}
+@media(max-width:660px){
+  #layer>.dialog{padding-inline:10px}
+  #layer>.dialog>.body{padding:3px 5px 10px}
+  #layer .heading h2{font-size:19px;letter-spacing:.02em}
+  #layer .heading h2:before,#layer .heading h2:after{margin-inline:6px;width:32px}
+  #layer .cartography .actions.map-filters{gap:2px;margin-bottom:5px;padding:0 0 3px}
+  #layer .cartography .actions.map-filters button{min-height:48px;padding:2px 0 4px;gap:1px}
+  #layer .cartography .actions.map-filters .category-art{width:24px;height:24px}
+  #layer .cartography .gazette{gap:6px}
+  #layer .cartography .atlas{width:min(100%,40dvh);justify-self:center}
+  #layer .cartography .directory{gap:5px}
+  #layer .farm-ledger .my-summary,#layer .farmstrip{font-size:13px;padding:7px}
+  #layer .my-holdings{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
+  #layer .my-holdings>div{flex-direction:column;padding:5px 2px;gap:3px;text-align:center}
+  #layer .my-holdings>div:last-child{grid-column:auto}
+  #layer .my-skills>div:nth-child(even){border-right:0}
+  #layer .hero-sheet .setting-tabs{margin:0 0 4px}
+  #layer .hero-sheet .my-caption{padding-block:2px;margin:0 0 5px}
+  #layer .my-id>*{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px}
+  #layer .my-id :is(.my-gender,input,select){margin-top:0}
+  #layer .my-wardrobe{margin-top:5px}
+  #layer .hero-sheet .my-buttons{margin-top:5px;padding:4px 0 0}
+  #layer .hero-sheet :is(.my-buttons,.my-wardrobe) button{min-height:42px}
+  #layer .dialog h3{margin-block:8px 5px;font-size:16px}
+}
+@media(max-width:365px){
+  #layer .heading h2:before,#layer .heading h2:after{display:none}
+}
+@media(max-height:510px){
+  #layer>.dialog{height:100%}
+  #layer>.dialog>.heading{height:46px}
+  #layer .heading h2{font-size:18px}
+  #layer .heading:not(:has(.back)):before{height:41px}
+}

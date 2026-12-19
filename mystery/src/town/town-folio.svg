@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="144" height="144" viewBox="0 0 144 144">
+  <!-- The four corners keep their shape when the paper is stretched between the 42px cuts. -->
+  <defs>
+    <g id="fern" fill="#c1a155">
+      <path d="M11 28V14q0-4 4-4h12l-4 4-4-2-1 5-5 2 2 4z"/>
+      <path d="M15 24q1-8 9-9-2 7-9 9m7-9 5-4h5q-3 4-10 4m-7 7q0 8-4 11v-6z"/>
+      <path d="m14 35 1 2 2 1-2 1-1 2-1-2-2-1 2-1zm23-24 3 2-3 2-3-2z"/>
+    </g>
+    <g id="seed" fill="#c8aa5e">
+      <path d="M11 106v9q4 1 4 5h5q5 0 5 5v4q5 0 6 4h7" fill="none" stroke="#c8aa5e" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M17 133q-8-2-6-10 7 2 6 10m1-5q-3-7 4-7 0 6-4 7m1 5q1-5 7-3-1 4-7 3"/>
+      <circle cx="12" cy="119" r="1.5"/><circle cx="30" cy="131" r="1.4"/>
+    </g>
+  </defs>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="1" y="1" width="142" height="142" rx="15" stroke="#926132" stroke-width="2"/>
+    <rect x="4" y="4" width="136" height="136" rx="12" stroke="#fff6c7" stroke-width="5"/>
+    <path stroke="#d5b973" stroke-width="3.3" d="M7 36 6.7 17Q7 7 18 7l16-.3 75 .3 18-.2q11 1 10 12l.3 18-.3 71 .2 18q-.2 11-10 11l-17 .2H34L18 137q-11 .3-11-10l-.3-18Z"/>
+    <path stroke="#e2cb8d" stroke-width="1.9" d="M11 103V41Q11 11 42 11h60q31 0 31 30v62m-92 30h62"/>
+    <path stroke="#fffde7" stroke-width="1.3" d="M13 103V41Q14 13 42 13h60q28 0 29 28v62m-90 28h62"/>
+  </g>
+  <use xlink:href="#fern"/><use xlink:href="#fern" transform="translate(144) scale(-1 1)"/>
+  <use xlink:href="#seed"/><use xlink:href="#seed" transform="translate(144) scale(-1 1)"/>
+</svg>

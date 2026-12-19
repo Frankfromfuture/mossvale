@@ -247,14 +247,7 @@
   color:#5b4027;text-shadow:none;box-shadow:none;
   gap:7px;margin:0 0 6px;padding:4px 9px 4px 16px
 }
-.dialog .heading{isolation:isolate}
-.dialog .heading:after{
-  content:"";position:absolute;inset:4px 50px 1px 35%;z-index:-1;pointer-events:none;
-  background:var(--ridge) right bottom/auto 96% no-repeat;opacity:.39;
-  mask-image:linear-gradient(90deg,transparent,#000 48%)
-}
 .dialog .heading>:is([data-sticker],.px){width:29px;height:29px;filter:none}
-.dialog .heading h2{font:600 18px/1.25 var(--ui);letter-spacing:.03em;overflow-wrap:anywhere}
 .dialog :is(.back,.cross):before{display:none}
 .dialog .heading :is(.back,.cross){
   width:44px;height:44px;clip-path:none;border-radius:5px;color:var(--pen);background:none;
@@ -284,8 +277,6 @@
   .dialog :is(.row,.moments button,.print):hover{background:#ffeeb3;box-shadow:none}
 }
 @media(max-width:420px){
-  .dialog .heading{padding:2px 5px 2px 12px;gap:6px}
-  .dialog .heading h2{font-size:17px}
   .dialog .heading>:is([data-sticker],.px){width:26px;height:26px}
   .dialog .moments button{font-size:14px}
 }
@@ -414,13 +405,12 @@
   --paper-fill:#eee6d0;--paper-shadow:none;filter:none;opacity:.62
 }
 
-/* Categories read as a line of illustrations. Only the active one carries ink below it. */
+/* Categories share a single line of illustrations. */
 .dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button{
   border:0;border-radius:4px;background:none;box-shadow:none;clip-path:none;color:var(--pen);text-shadow:none
 }
 .dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button:is([aria-pressed=true],.current,.chosen,.strong){
-  color:#245849;background:linear-gradient(0deg,#b6d4a55c,transparent);
-  box-shadow:inset 0 -2px #598966
+  background:var(--leaf-band);color:#fffbe4;box-shadow:inset 0 -2px #184c37a6,inset 0 1px #f6edb756
 }
 .dialog button:focus-visible,.words button:focus-visible,#town-title nav button:focus-visible{
   outline:2px solid #167568;outline-offset:1px
@@ -884,16 +874,16 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
 
 /* Page changes replace content, never the viewport reservation or the title row. */
 #layer.by-hero{
-  padding-block:max(var(--top),clamp(98px,16dvh,152px)) var(--base);
+  padding-block:max(var(--top),clamp(64px,10dvh,100px)) var(--base);
   background:transparent
 }
 #layer.by-hero.beside{padding:var(--top) max(var(--right),3vw) var(--base) max(var(--left),clamp(180px,21vw,300px))}
 #layer>.dialog{
-  width:min(100%,866px);height:min(100%,756px);
+  width:min(100%,866px);height:min(100%,612px,84dvh);
   min-height:0;max-height:100%;max-width:100%;margin:0
 }
 #layer>.dialog>.heading{
-  height:56px;flex:none;min-width:0;padding:3px 7px;
+  height:54px;flex:none;min-width:0;padding:0 6px 2px;
   display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:3px
 }
 #layer .heading>:is(.back,.cross,[data-sticker],.px){justify-self:center}

@@ -48,12 +48,12 @@
   background:linear-gradient(#8fc6ca 60%,#8bb578 60%);box-shadow:0 1px #fffce4;overflow:hidden
 }
 .hero-turns{
-  grid-area:actor;position:relative;min-height:0;min-width:0;margin:5px 14px 12px;
+  grid-area:actor;position:relative;min-height:0;min-width:0;margin:4px 7px 6px;
   display:flex;align-items:center;justify-content:space-between;padding:0 10px;
   cursor:grab;touch-action:none;border:1px solid #997341;border-radius:8px;
   box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 3px #ffefa899,inset 0 3px 14px #24161b40
 }
-.beside .hero-turns{margin:5px 0 15px 15px;padding-inline:13px}
+.beside .hero-turns{margin:5px 0 5px 6px;padding-inline:13px}
 .turn-dial{
   position:absolute;left:50%;bottom:6px;display:flex;gap:7px;padding:5px 11px;
   translate:-50% 0;background:#45291eb8;border:1px solid #ffe7a15c;border-radius:6px;pointer-events:none
@@ -106,7 +106,7 @@
   .my-profile .my-buttons{margin-top:10px}
   .my-id{gap:7px}
   .my-wardrobe{margin-top:12px}
-  .my-profile .my-buttons:last-child{position:sticky;bottom:-12px;padding-block:4px 8px;background:var(--cream)}
+  .my-profile .my-buttons:last-child{padding-block:4px 8px}
   .my-caption .face{width:40px;height:48px}
   .my-caption{margin:5px 0 8px;padding:5px 9px}
   .my-wardrobe button{font-size:15px;min-height:45px}
@@ -127,13 +127,13 @@
 .dialog.inventory .pack-tools input{padding-left:12px}
 .dialog :is(.pack-tools,.my-id,.boutique-shelf) :is(input,select):focus-visible{outline:2px solid #118477;outline-offset:-1px}
 .dialog.inventory .pack-tools select{width:128px}
-.pack-tabs{margin:8px 0 12px;gap:2px;padding:3px 0;border-bottom:1px solid var(--rule)}
+.pack-tabs{margin:4px 0 6px;gap:2px;padding:2px 0;border-bottom:1px solid var(--rule)}
 .pack-tabs button{gap:4px}
 .pack-tabs button .px{width:24px;height:24px}
 .pack-tabs button,.pack-links button{flex:1;min-height:40px;font-size:15px;border-radius:6px;color:var(--pen)}
 .pack-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:start;gap:12px}
 .pack-list{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;align-content:start;align-items:start;height:min(40dvh,391px);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;align-content:start;align-items:start;height:min(39dvh,314px);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b89357 transparent;
   background:#d9bc7a40;padding:6px;border-radius:6px;box-shadow:inset 0 1px 3px #70471621
 }
@@ -147,13 +147,6 @@
 .pack-slot i{right:auto;left:2px;color:#99420c;background:#ffdf84;font-style:normal}
 .pack-slot span{font-size:14px;line-height:1.1;overflow-wrap:anywhere}
 /* Inside edges stay visible when the first and last slots touch the scroll viewport. */
-.pack-slot[aria-pressed=true],.rack-list button[aria-pressed=true]{
-  border-color:#598966;background:#eaf4dc;box-shadow:inset 0 0 0 1px #629570
-}
-.pack-slot[aria-pressed=true] b{background:#c4dfb8;color:#1b503e}
-.pack-slot[aria-pressed=true]:after{
-  content:"";position:absolute;right:3px;top:43%;width:8px;height:13px;background:#195e52;clip-path:polygon(100% 0,0 50%,100% 100%)
-}
 .dialog :is(.pack-slot,.rack-list button,.pack-tabs button):focus-visible{outline:2px dashed var(--deep);outline-offset:-5px}
 .pack-details{
   background:#fffef099;border:1px solid var(--rule);border-radius:7px;box-shadow:var(--mat);padding:13px;min-width:0;align-self:stretch;
@@ -187,17 +180,17 @@
 .inventory .pack-action{padding:4px 6px;font-size:15px;min-height:41px}
 .pack-empty{margin:auto;text-align:center;font-size:15px;color:var(--pen)}
 .pack-empty .px{display:block;margin:0 auto 8px;width:54px;height:54px}
-.pack-count{justify-content:space-between;margin:9px 0;color:var(--pen);font-size:14px}
+.pack-count{justify-content:space-between;margin:5px 0;color:var(--pen);font-size:14px}
 .pack-links{border-top:1px solid #e5d6ba;padding-top:7px}
 @media(hover:hover){.pack-slot:hover{background:#fff2ba}}
 @container(max-width:630px){
   .pack-layout{grid-template-columns:1fr;gap:8px}
-  .pack-list{height:min(26dvh,247px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pack-list{height:min(23dvh,180px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
   .pack-slot span{font-size:12px}
   .pack-slot{padding-bottom:4px}
   .pack-slot .px{width:min(68%,45px)}
   .pack-slot b,.pack-slot i{font-size:11px}
-  .pack-tabs{margin:6px 0 8px;padding:3px}
+  .pack-tabs{margin:4px 0 6px;padding:2px}
   .pack-tabs button{flex-direction:column;gap:2px;padding:3px 0 5px;font-size:14px}
   .pack-list{padding:4px}
   .pack-tabs button .px{width:20px;height:20px}
