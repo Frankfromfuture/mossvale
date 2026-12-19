@@ -481,9 +481,10 @@ function activate(action){acts[action]()}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
 document.addEventListener('click',e=>{
   if(!title.hidden&&!title.contains(e.target))return
-  const action=e.target.closest('[data-act]:enabled')?.dataset.act
+  const button=e.target.closest('[data-act]:enabled'),action=button?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
-  if((view||!title.hidden)&&action&&acts[action]&&!ui.open&&!editor.busy){
+  if((view||!title.hidden)&&action&&acts[action]&&!editor.busy){
+    if(ui.open&&(!ui.shortcuts.includes(button)||!ui.switchShortcut(button)))return
     const clockControl=action==='speed'||action==='rate'
     if(editor.selected&&!clockControl)editor.clear()
     if(s.speed&&mini&&!clockControl&&!['again','exit'].includes(action))leaveGame(true)
@@ -512,9 +513,12 @@ window.addEventListener('keydown',e=>{
   if(ui.open){
     if(c==='Escape')ui.back()
     if(c==='Tab'){
-      const els=[...ui.layer.querySelectorAll('button:not([disabled]),a,input:not([hidden]),select,textarea'),version.querySelector('a')]
-      if(els.length&&(document.activeElement===els[e.shiftKey?0:els.length-1])){
-        e.preventDefault();els[e.shiftKey?els.length-1:0].focus()
+      const els=[...ui.layer.querySelectorAll('button:enabled,a,input:enabled,select:enabled,textarea:enabled'),
+        ...ui.shortcuts,version.querySelector('a')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible')
+      if(els.length){
+        e.preventDefault()
+        const current=els.indexOf(document.activeElement)
+        els[(current+(e.shiftKey?-1:1)+els.length)%els.length].focus()
       }
     }
     return

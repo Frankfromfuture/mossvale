@@ -39,12 +39,6 @@
   background:var(--ridge) right bottom/auto 92% no-repeat;opacity:.35;
   mask-image:linear-gradient(90deg,transparent 56%,#000 86%,#000 92%,transparent)
 }
-#layer .heading:not(:has(.back)):before{
-  content:"";position:absolute;top:0;left:12px;z-index:-1;width:38px;height:48px;
-  background:var(--leaf-band);box-shadow:inset 0 0 0 3px #e2c584,inset 0 0 0 4px #ffeeba;
-  clip-path:polygon(0 0,100% 0,100% 88%,50% 100%,0 88%)
-}
-#layer .heading>:is([data-sticker],.px){translate:0 -3px;filter:drop-shadow(0 1px 1px #25191355)}
 #layer .heading h2{
   font:900 23px/1.15 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   text-align:center;letter-spacing:.055em;overflow-wrap:anywhere;color:#402c22;text-shadow:0 2px #fffce0
@@ -199,5 +193,4 @@
   #layer>.dialog{height:100%}
   #layer>.dialog>.heading{height:46px}
   #layer .heading h2{font-size:18px}
-  #layer .heading:not(:has(.back)):before{height:41px}
 }

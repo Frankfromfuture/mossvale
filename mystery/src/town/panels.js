@@ -55,17 +55,36 @@ const invitations={
   skip:['去河边打水漂吧？','好，去试试。','好，咱们比比谁扔得远。','好啊，可别想让我让着你。','走，我把最趁手的石子留给你。'],
   boat:['一起去坐船吗？','好，请先上船。','好啊，我来划第一程。','上船！累了就换我划。','嗯，你靠着歇会儿，桨交给我。']
 }
+// A detail page keeps its parent shortcut until another section takes over.
+const sectionActions={
+  'hero-sheet':'me',inventory:'bag','farm-ledger':'farmLedger',farmbook:'farmLedger',
+  'town-roster':'people','guest-card':'people','slow-page':'slow',quests:'jobs',cartography:'map',handbook:'help'
+}
 export class Panels{
   constructor(life,app){
     this.life=life;this.s=life.s;this.app=app;this.layer=$('layer')
     this.stack=[];this.seq=0;this.handlers=new Map()
     this.speech=$('speech')
+    this.shortcuts=[...document.querySelectorAll('.shortcuts button[data-act]')]
     const select=e=>{
       if(e.target===this.layer){this.dismiss();return}
       const key=e.target.closest('[data-ui]')?.dataset.ui
       if(key){this.app.beep(570,.052);this.handlers.get(+key)?.()}
     }
     for(const root of [this.layer,this.speech])root.addEventListener('click',select)
+  }
+  markShortcut(action){
+    for(const button of this.shortcuts){
+      if(button.dataset.act===action)button.setAttribute('aria-current','page')
+      else button.removeAttribute('aria-current')
+    }
+  }
+  switchShortcut(button){
+    if(button.matches('[aria-current="page"]')){this.close();return false}
+    // Replace the stack in place. show() retires the old screen and its listeners.
+    if(this.life.speaker)this.close()
+    else this.stack.length=0
+    return true
   }
   disposeScreen(){this.cleanScreen?.();this.cleanScreen=null}
   get open(){return !this.layer.hidden&&!this.layer.inert}
@@ -115,6 +134,7 @@ export class Panels{
   }
   go(b,label){return this.btn(label||'去'+b.name,()=>this.app.go(b))}
   close(){
+    this.markShortcut(null)
     const wasTalking=!!this.life.speaker
     this.disposeScreen()
     this.dialogue?.dispose();this.dialogue=null
@@ -135,6 +155,7 @@ export class Panels{
     this.stack.pop()
     if(this.life.speaker&&this.stack.length===1){
       this.anchor=this.life.speaker
+      this.markShortcut(null)
       this.layer.hidden=true;this.layer.replaceChildren()
       this.app.panelLayout()
       this.show()
@@ -155,7 +176,7 @@ export class Panels{
     this.disposeScreen();this.handlers.clear()
     const screen=this.stack.at(-1)()
     this.actionTarget=screen.actionTarget
-    const {title,html,big,detail,heart,badge='leaf',kind=''}=screen
+    const {title,html,big,detail,heart,kind=''}=screen
     if(this.anchor){
       this.dialogue?.dispose();this.dialogue=null
       this.speech.classList.toggle('town-talk',!!this.life.speaker)
@@ -168,11 +189,11 @@ export class Panels{
       this.app.refresh()
       return
     }
-    const badgeArt=['map','people','tea','jobs','park','beach','games','bag','settings'].includes(badge)
-      ?'<span data-sticker="'+badge+'"></span>':icon(badge)
+    const action=kind.split(' ').map(k=>sectionActions[k]).find(Boolean)
+    if(action||this.stack.length===1)this.markShortcut(action)
     const back=this.stack.length>1?'<button class="back" aria-label="返回"'+this.bind(()=>this.back(),null)+'><span data-symbol="back"></span></button>':''
-    this.layer.innerHTML='<section class="dialog wood '+(big?'big ':'')+kind+'" role="dialog" aria-modal="true" aria-labelledby="panelTitle">'+
-      '<div class="heading">'+back+badgeArt+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.dismiss(),null)+'><span data-symbol="close"></span></button></div>'+
+    this.layer.innerHTML='<section class="dialog wood '+(big?'big ':'')+kind+'" role="dialog" aria-modal="'+this.app.atTitle+'" aria-labelledby="panelTitle">'+
+      '<div class="heading">'+back+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.dismiss(),null)+'><span data-symbol="close"></span></button></div>'+
       '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
     this.cleanScreen=screen.ready?.(this.layer)
     this.layer.inert=false;this.layer.hidden=false;$('hover').hidden=true

@@ -1,10 +1,10 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.22.9** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.22.10** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-左上角的两张纸签分别显示日期和天气时刻。时间右边的两条深色读数显示体力和铜币。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。小镇各页共用一张带麦穗和石桥的短笺。切页和滚动时，标题和关闭键留在原处。苔绿色标出当前分类，橙色角标圈出选中的物品。点一件物品，可以看单价、来源和用途。
+左上角的两张纸签分别显示日期和天气时刻。时间右边的两条深色读数显示体力和铜币。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。菜单居中偏上，底部八个入口始终可点。金色上箭头标出当前页面。点另一个图标直接切页，再点当前图标就能收起菜单。标题和关闭键保持原位。苔绿色标出当前分类，橙色角标圈出选中的物品。点一件物品，可以看单价、来源和用途。
 
 在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
 
@@ -142,11 +142,11 @@
 
 ## English
 
-Current version **0.22.9** · [Full changelog](../CHANGELOG.md)
+Current version **0.22.10** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-Two paper slips in the top left show the date, weather and time. Energy and coins appear beside the clock. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Town menus share a shorter paper frame decorated with wheat and a stone bridge. The title and close button stay put as you switch pages or scroll. Moss green marks the current category. Orange corners mark the selected item. Tap it to see its price, source and uses.
+Two paper slips in the top left show the date, weather and time. Energy and coins appear beside the clock. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Town menus sit just above the center of the screen, leaving all eight shortcuts within reach. A gold arrow points up from the active icon. Tap another icon to switch pages or tap the active one to close the menu. The title and close button stay put. Moss green marks the current category. Orange corners mark the selected item. Tap it to see its price, source and uses.
 
 The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
