@@ -12,8 +12,17 @@ import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from
 
 const stops=[byId.station,...objects.filter(o=>o.kind==='stop')]
 const ferry=objects.filter(o=>o.kind==='ferry')
+function choices(interactions,goods){
+  return (interactions?actions(interactions):'')+
+    (goods?'<div class="actions wares" role="group" aria-label="购买">'+goods+'</div>':'')
+}
 export class TownUI extends Panels{
-  shop(list){return list.map(k=>this.deal(icon(k)+title(k)+' · '+items[k][1]+' 币',{}, {[k]:1},-items[k][1])).join('')}
+  purchase(key,name=title(key),price=items[key][1],energy){
+    const label=icon(key)+'<span>买'+name+'</span><b class="price">'+price+' 币</b>'+
+      (energy?'<small>体力 +'+energy+'</small>':'')
+    return this.deal(label,{},{[key]:1},-price)
+  }
+  shop(list){return list.map(k=>this.purchase(k)).join('')}
   market(){
     this.push(()=>({title:'卖给杂货店',badge:'coin',html:meta('手头有 '+this.s.wallet+' 枚铜币。每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
       const price=Math.max(1,items[k][1]-1)
@@ -46,7 +55,7 @@ export class TownUI extends Panels{
     const {life,s}=this
     this.at(spot,()=>{
       const id=b.id,recipe=recipes[id]
-      let html=''
+      let html='',goods=''
       const keeper=life.keepers.get(id)
       let a=keeper?this.go(keeper,'找'+keeper.name):''
       const slow=this.app.slow
@@ -54,14 +63,14 @@ export class TownUI extends Panels{
       if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
       if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('布置农场',()=>this.app.yard.open())+this.btn('吃饭',()=>this.bag('餐饮'))+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('去床边',()=>farm.sleep(),'strong')
-      if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
+      if(id==='nursery'||id==='dairy')goods+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
       if(id==='loom'||id==='canteen')a+=this.btn('厨房与工坊',()=>farm.book(2))
       if(id==='lens')a+=this.btn('拿起相机',()=>slow.camera(),'',false,'photo')+this.btn('翻回忆册',()=>slow.album())
       if(id==='wood')a+=this.btn('给咖啡馆挑木桌',()=>slow.decorate('table'))
       if(id==='post')a+=this.btn('寄照片',()=>slow.album())
-      if(id==='cafe')a+=this.btn('坐下喝咖啡',()=>slow.start('coffee'),'',false,'drink')
+      if(id==='cafe')a=this.btn('坐下喝咖啡',()=>slow.start('coffee'),'',false,'drink')+a
       if(id==='books')a+=this.btn('坐下看书',()=>slow.start('read'))
       if(id==='bath')a+=this.btn('慢慢泡一会儿',()=>slow.start('bath'),'',false,'rest')
       if(b.job){
@@ -77,13 +86,13 @@ export class TownUI extends Panels{
         }
       }
       if(b.menu){
-        html+=para(b.desc)+head(b.sign+' · 今日菜单')
+        html+=para(b.desc)
+        goods+=head(b.sign+' · 今日菜单')+meta('点单后放进背包，随时可以享用。体力 '+s.farm.energy+' / '+capacity(s.farm))
         for(const [key,name,price,energy] of b.menu){
-          a+=this.deal(icon(key)+name+' · '+price+' 币 · 体力 +'+energy,{},{[key]:1},-price)
+          goods+=this.purchase(key,name,price,energy)
         }
-        html+=meta('点单后放进背包，随时可以享用。体力 '+s.farm.energy+' / '+capacity(s.farm))
         a+=this.btn('吃点东西',()=>this.bag('餐饮'))
-      }else if(goodsAt[id])a+=this.shop(goodsAt[id])
+      }else if(goodsAt[id])goods+=this.shop(goodsAt[id])
       if(['bread','fish','clinic'].includes(id))a+=this.btn('回家做饭',()=>farm.goHome('meal'))
       if(recipe){
         const [cost,k,label]=recipe
@@ -112,8 +121,7 @@ export class TownUI extends Panels{
           a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')},'',false,'lamp')
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')},'',false,'lamp');break
       }
-      html+=meta(icon('coin')+' 随身铜币 '+s.wallet)+actions(a)
-      return {title:spot.name,detail:b.name+(keeper?' · '+keeper.name+'照看':''),html}
+      return {title:spot.name,badge:placeArt(b),detail:b.name+(keeper?'（'+keeper.name+'照看）':''),html:html+choices(a,goods)}
     })
   }
   furniture(room,spot){
@@ -232,8 +240,8 @@ export class TownUI extends Panels{
   object(o){
     if(o.kind==='bell')return this.challenge(playSites.get(o))
     const {life,s}=this
-    this.push(()=>{
-      let description='',a=''
+    this.at(o,()=>{
+      let description='',a='',goods=''
       const nearGame=()=>{
         const g=playSites.get(o)
         description=g.help
@@ -249,7 +257,8 @@ export class TownUI extends Panels{
           nearGame();break
         case 'box':
           description='挑一位街坊寄张明信片。每个邮筒每天收一次信。'
-          a+=this.btn('寄照片',()=>this.app.slow.album())+this.btn('选收件人',()=>this.send(o),'strong',life.today(o.id))+this.go(byId.post,'去买明信片');break
+          a+=this.btn('寄照片',()=>this.app.slow.album())+this.btn('选收件人',()=>this.send(o),'strong',life.today(o.id))
+          goods+=this.go(byId.post,'去买明信片');break
         case 'board':description='告示栏上钉着街坊们的字条。';a+=this.btn('街坊的心愿',()=>this.jobs(),'strong')+this.btn('查看天气',()=>this.weather())+this.btn('比赛场地',()=>this.games());break
         case 'spring':
           description=s.festival?'沿河的灯笼都扎好了，傍晚来看看吧。':'水底亮闪闪的，躺着一层许愿币。'
@@ -269,9 +278,9 @@ export class TownUI extends Panels{
         case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'),'',false,'fish')+this.btn('打水漂',()=>this.app.slow.start('skip'),'',false,'skip');nearGame();break
         case 'ferry':nearGame();a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
-        case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
+        case 'stall':description='早市还在，挑点今天用得上的。';goods+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
       }
-      return {actionTarget:o,title:o.breed?o.name+' · '+o.breed:o.name,badge:placeArt(o),html:para(description)+actions(a)}
+      return {title:o.breed?o.name+' · '+o.breed:o.name,html:para(description)+choices(a,goods)}
     })
   }
   send(o){

@@ -18,6 +18,11 @@
 
 ## 按钮和标题
 
+柜台、家具和街边物件共用[手绘粗框](../src/town/town-interaction.svg)。苔绿色标题栏里写物件名、店名和照看人。上排放交谈、休息和帮工，下排放商品和单价，两排之间画一条横虚线。只有一类操作时省去虚线。余额留在顶部，购买后在框内显示花费。
+
+![桥头咖啡馆的吧台](images/town-inn-ui/desktop-cafe.png)
+![手机上的三桥杂货店](images/town-inn-ui/mobile-shop.png)
+
 鼠标移到建筑或物件上，名称会出现在一张浅色纸签上。手机上按住物件也能查看。纸签和菜单按钮共用金棕色内线，名称沿用菜单标题的未来荧黑。
 
 ![麦浪寄卖行的名称纸签](images/town-inn-ui/desktop-object-label.png)
