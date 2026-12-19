@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.11** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.12** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -26,6 +26,8 @@
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。店门上方挂着横排的 `boutique` 招牌。点店面、在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走进店里。点一楼的成衣架，主角走到架前就能试衣。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
 点功能图标就能打开菜单。点「我」时，镜头直接拉到主角近景，周围仍是所在街道或房间。卖货时，主角先递出货物，再接过铜币。播种、浇水、收获和制作都有倒计时。干活时点「停手」或按 Esc，材料和体力都会保留。需要发酵或熔炼的物品，开工后仍要等加工完成。
+
+点开「我」，拖动主角转身。近看时，帽缝顺着帽顶弯下来，脸颊、袖子和背包上的明暗也随着转身自然变化。
 
 跟街坊打招呼时，主角会转向对方。有人挥手，有人点头。送礼时，两个人一起伸手，等对方接稳了再松手。28 家店的帮工也各有动作，去溪铁铺要晃筛淘矿砂，到听风小屋要穿线串铃。连续做同一件事，主角会换个姿势。
 
@@ -241,7 +243,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.11** · [Full changelog](CHANGELOG.md)
+Current version **0.24.12** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -260,6 +262,8 @@ Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the form
 Menu icons open immediately. Tap 我 to see your character up close in the current street or room. Sowing, watering, harvesting and crafting each have a countdown. Tap 停手 or press Esc before it ends to keep your supplies and energy. Once started, longer jobs such as smelting still take time in the workshop.
 
 Your character turns toward a neighbor to greet them. You might see a wave or a nod. When you give a gift, both characters reach for it before you let go. The 28 shop jobs now use gestures suited to the task, from rocking a sieve at the smithy to threading wind chimes. Repeat an action and your character changes their stance or grip.
+
+Open “Me” and drag to turn your character. Up close, the seams curve over the cap and the light shifts smoothly across the cheeks, sleeves and backpack as you turn.
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 

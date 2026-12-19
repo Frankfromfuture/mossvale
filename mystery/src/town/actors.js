@@ -29,20 +29,25 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const close=resident&&!bed&&k>=2.1
   const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
   const tilt=bed?bed.tilt:sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
-  const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt)
+  const rounded=!!style.traveller
+  const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt,rounded)
   const P=(f,s,h)=>{
     const up=h*height
     const forward=tilt?f*tilt.c+(up-tilt.pivot)*tilt.s:lying?1.45-up:f
     const rise=tilt?tilt.pivot+(up-tilt.pivot)*tilt.c-f*tilt.s:lying?f+.44:up
     return [x+(fx*forward-fy*s)*k,y+(fy*forward+fx*s)*k,z+rise*k]
   }
-  const dot=(f,s,h,r,c)=>E.sphere(...P(f,s,h),r*k,color(c),'solid')
+  const dot=(f,s,h,r,c)=>{
+    const at=P(f,s,h)
+    if(rounded)return taperedStroke(at,at,r*k,r*k,color(c),0,true)
+    E.sphere(...at,r*k,color(c),'solid')
+  }
   // Taper the limbs around the joints. Short bones only need one
   // sample per screen pixel, with the same two endpoints for shadows.
   function bone(a,b,r,end,c,fullness=0){
     const from=P(...a),to=P(...b),paint=color(c)
     E.pendingShadows.push(from,r*k,to,end*k)
-    if(refined)return taperedStroke(from,to,r*k,end*k,paint,fullness*k)
+    if(refined)return taperedStroke(from,to,r*k,end*k,paint,fullness*k,rounded)
     const dx=to[0]-from[0],dy=to[1]-from[1],dz=to[2]-from[2]
     const spacing=max(1.04/E.S,Math.min(r,end)*k*.68)
     const n=Math.ceil(Math.hypot(dx,dy,dz)/spacing)||1
@@ -53,7 +58,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   }
   // A single band of small overlapping samples is enough for a buckle or strap.
   function line(a,b,r,c,end=r){
-    if(refined)return taperedStroke(P(...a),P(...b),r*k,end*k,color(c))
+    if(refined)return taperedStroke(P(...a),P(...b),r*k,end*k,color(c),0,rounded)
     const df=b[0]-a[0],ds=b[1]-a[1],dh=b[2]-a[2]
     const n=Math.ceil(Math.hypot(df,ds,dh)/max(.075,Math.min(r,end)*.82))||1
     for(let i=0;i<=n;i++){
@@ -161,7 +166,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       knee[0]+=(.15-knee[0])*kneel
       knee[2]+=(.135-knee[2])*kneel
     }
-    bone(foot,knee,.084,.116,coat==='sport'?skin:pants,.022)
+    bone(foot,knee,.084,rounded?.121:.116,coat==='sport'?skin:pants,rounded?.014:.022)
     bone(knee,[back+side*twist*.45,.162*w*side+shift,hip],.121,.161*w,pants,.019)
     if(refined){
       walkingShoe(style,f,s,heel,toe,side,{shape,line,k})
@@ -389,7 +394,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       gesture(elbow,base[0]+df*.5+u*radius,base[1]+ds*.5+v*radius,base[2]+dh*.5+h*radius,gripWeight)
     }
     bone(base,elbow,(refined?.119:.132)*w,.103,shirt,.014)
-    bone(elbow,hand,.097,.068,sleeve?skin:shirt,.016)
+    bone(elbow,hand,rounded?.103:.097,.068,sleeve?skin:shirt,rounded?.009:.016)
     if(sport?.band){
       const point=u=>base.map((v,j)=>v+(elbow[j]-v)*u)
       bone(point(.42),point(.58),.144*w,.138*w,sport.band)
@@ -453,8 +458,11 @@ function headModel(style,f,s,h,tools){
   const long=cut==='long',bob=cut==='bob'||cut==='flower'||long
   // Cheek, brow and jaw have different widths. Hair wraps around the ear
   // and stops at the temples, with room underneath a close-fitting cap.
-  shape(f,s,h,[
-    [-.289,.12,r*.49,null,.066],[-.217,.211,r*.795,skin,.041],
+  const jaw=style.traveller?[
+    [-.304,0,0,null,.062],[-.29,.114,r*.452,skin,.059],[-.26,.166,r*.64,skin,.05],
+    [-.217,.211,r*.795,skin,.041],[-.146,.248,r*.925,skin,.025]
+  ]:[[-.289,.12,r*.49,null,.066],[-.217,.211,r*.795,skin,.041]]
+  shape(f,s,h,[...jaw,
     [-.068,.274,r*1.015,skin,.014],[.092,.28,r,skin],[.214,.231,r*.84,skin],
     [.293,0,0,skin,-.025]])
   const back=front=>front<.38?locks:null

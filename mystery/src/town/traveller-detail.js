@@ -75,26 +75,36 @@ export function modelFace(style,r,{dot,line,fine,closed,mouth,k}){
   dot(.279,0,-.057,.028,mix(skin,ivory,.19))
   if(close)line([.285,-.015,-.077],[.285,.014,-.077],.012,shadow)
   if(mouth||smile==='laugh'||smile==='grin'){
-    line([.251,-.026,-.148],[.251,.026,-.148],.038,0x883d36)
-    if(close)line([.286,-.032,-.138],[.286,.032,-.138],smile==='grin'?.021:.014,ivory)
+    const front=style.traveller?.268:.251
+    line([front,-.026,-.148],[front,.026,-.148],.038,0x883d36)
+    if(close)line([front+.035,-.032,-.138],[front+.035,.032,-.138],smile==='grin'?.021:.014,ivory)
   }else if(!beard||beard==='chin'){
     const lip=mix(skin,0x652538,.76),corner=smile==='calm'?-.146:-.126
-    for(const side of sides)line([.256,0,-.146],[.252,side*.062,corner],.015,lip,.012)
+    for(const side of sides){
+      if(style.traveller){
+        // Follow the rounded jaw out to the corners of the smile.
+        const mid=[.275,side*.035,-.146+(corner+.146)*.28]
+        line([.275,0,-.146],mid,.014,lip,.013)
+        line(mid,[corner===-.146?.267:.273,side*.065,corner],.013,lip,.01)
+      }else line([.256,0,-.146],[.252,side*.062,corner],.015,lip,.012)
+    }
   }
 }
 
-export function travelCap({hatColor:c,seam,trim,prop},{shape,line,dot,k,fine}){
+export function travelCap({hatColor:c,seam,trim,prop,traveller},{shape,line,dot,k,fine}){
   const piping=mix(c,seam,.55)
   // Raise the centre of the brim above the sight line of the town camera.
-  shape(0,0,0,[[.153,.322,.327],[.198,.342,.344,seam],[.251,.338,.34,c],
-    [.352,.301,.306,c,-.012],[.429,.225,.229,c,-.024],[.47,.126,.13,c,-.027],[.479,0,0,c,-.027]])
+  const crown=[[.153,.322,.327],[.198,.342,.344,seam],[.251,.338,.34,c],
+    [.352,.301,.306,c,-.012],[.429,.225,.229,c,-.024],[.47,.126,.13,c,-.027],[.479,0,0,c,-.027]]
+  shape(0,0,0,crown)
   shape(.29,0,.219,[[-.025,.188,.269],[-.001,.205,.274,seam],
     [.014,.192,.261,c],[.028,0,0,c]],.22,.16)
   dot(-.027,0,.48,.033,seam)
   if(!fine)return .53
   if(k>=2.1){
     for(const side of sides){
-      const row=[[-.028,0,.478],[.124,side*.162,.432],[.187,side*.224,.354],[.213,side*.264,.227]]
+      const row=traveller?crown.slice(1).map(([z,rf,rs,,offset=0])=>
+        [offset+rf*Math.SQRT1_2,side*rs*Math.SQRT1_2,z]):[[-.028,0,.478],[.124,side*.162,.432],[.187,side*.224,.354],[.213,side*.264,.227]]
       for(let n=1;n<row.length;n++)line(row[n-1],row[n],.011,piping)
       dot(-.122,side*.299,.288,.016,seam)
     }
