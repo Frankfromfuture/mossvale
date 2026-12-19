@@ -319,7 +319,7 @@ export class ResidentUI{
       return group(starred,'已标星的居民')+group(others,'居民，按好感度从高到低排列')
     }
     ui.push(()=>({
-      title:'人物名册',big:true,badge:'people',kind:'town-roster'+(!visiting&&life.people.length===25?' five-across':''),
+      title:'人物名册',big:true,badge:'people',kind:'town-roster',
       html:'<div class="guest-tabs roster-tabs">'+[life.people,life.visitors].map((list,i)=>
         ui.btn((i?'来客':'居民')+' · '+list.length,()=>{last=null;visiting=!!i;ui.show()},!!i===visiting?'chosen':'')).join('')+
         '</div>'+portraits(),

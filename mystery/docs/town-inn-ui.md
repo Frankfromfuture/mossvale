@@ -68,12 +68,13 @@
   <img src="images/town-inn-ui/mobile-map.png" alt="地图按商店筛选" width="300">
 </p>
 
-**人物名册**去掉外方框，保留拱形头像、星标和好感。点开石叔的资料，最前面的绿框显示他正在做什么，后面依次是工作处、日薪和住处。桌面上四项排成一行，手机上分两行。返回名册后，焦点回到石叔的头像上。
+**人物名册**的居民和来客共用一套网格。宽屏每行六人，屏幕宽度在 605 像素及以下时每行四人。星标居民单独排在最上方，头像和下方的居民按列对齐。点开石叔的资料，最前面的绿框显示他正在做什么，后面依次是工作处、日薪和住处。桌面上四项排成一行，手机上分两行。返回名册后，焦点回到石叔的头像上。
 
 ![桌面上的石叔资料栏](images/town-inn-ui/desktop-resident-line.png)
 
 <p>
-  <img src="images/town-inn-ui/mobile-roster.png" alt="标星的林遥和闻舟排在首行" width="300">
+  <img src="images/town-inn-ui/mobile-roster.png" alt="居民名册每行四人" width="300">
+  <img src="images/town-inn-ui/mobile-visitors.png" alt="来客与居民的头像逐列对齐" width="300">
   <img src="images/town-inn-ui/mobile-resident.png" alt="石叔的状态、工作处、日薪和住处" width="300">
 </p>
 
