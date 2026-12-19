@@ -900,15 +900,7 @@ export class View{
       const hand=this.project(p.x+.32,p.y-.29,this.height(p)+.82)
       glow(Math.round(hand.sx),Math.round(hand.sy),Math.round(17*k),.78)
     }
-    if(night>.12&&!this.room&&!shelter(sky)){
-      for(let i=0;i<13;i++){
-        const x=p.x+5*Math.sin(i*11.7)+.48*Math.sin(tick*.6+i),y=p.y+4*Math.cos(i*9.3)+.37*Math.sin(tick+i)
-        if(bank(x,y)>4&&y> -32&&Math.abs(x)<37)continue
-        const q=this.project(x,y,.79+.3*Math.sin(i+tick))
-        glow(Math.round(q.sx),Math.round(q.sy),Math.ceil(k*2),fadeBetween(.12,.31,night)*(.72+.4*Math.cos(i+tick*2)))
-      }
-    }
-    this.ambient.particles(tick,beat,sky,night)
+    this.ambient.particles(tick,beat,sky,night,time)
     this.air.sky(this,tick,sky,night)
     this.outline.draw()
     this.heroOutline.draw()

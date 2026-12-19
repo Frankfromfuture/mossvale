@@ -1,7 +1,7 @@
 import {parkShift} from './survey.js'
 import * as E from './vendor/engine.js'
 import {relative} from './placement.js'
-import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore} from './world.js'
+import {byId,houses,trees,objects,gatherings,clamp,hash,mod,pond,sand,shore,bank,ground} from './world.js'
 import {color} from './court.js'
 import {raining,shelter} from './life.js'
 import {fadeBetween} from './daylight.js'
@@ -240,6 +240,17 @@ export function lampReflection(view,o,tick,night){
   }
 }
 
+const clearings=[[-46-parkShift,-5,24],[-42-parkShift,4,13],[-45-parkShift,-13,14],[-8.9,-4,6],[8.7,4,6],[-16,8,5],[-2,23,7]]
+// Sparse patches on the banks and outskirts. The camera only culls these
+// world positions; entering a patch never resets its flight or light cycle.
+const patches=clearings.map(([x,y,n])=>[x,y,Math.ceil(n/4)])
+for(let i=-10;i<=10;i++)for(let j=-16;j<=6;j++){
+  const x=(i+hash(i,j+51))*7.5,y=(j+hash(j,i+93))*7.5
+  if(bank(x,y)>4&&y> -32&&Math.abs(x)<37)continue
+  if(ground(x,y)<-.1||clearings.some(([u,v])=>Math.hypot(x-u,y-v)<5))continue
+  patches.push([x,y,1])
+}
+
 export class Ambient{
   constructor(){
     this.tracks=[]
@@ -402,10 +413,40 @@ export class Ambient{
     this.footprints(t,life,sky)
     for(const cat of cats)if(this.near(cat.x,cat.y,.44))drawCat(view,t,cat)
   }
+  fireflies(t,night,fleck){
+    const strength=fadeBetween(.12,.42,night),radius=clamp(Math.round(this.k),1,3)
+    const swarm=(x,y,n,lamp)=>{
+      const seed=Math.floor(hash(Math.round(x*100),Math.round(y*100))*0x7fffffff)
+      for(let j=0;j<n;j++){
+        const id=seed+7919*j,phase=hash(id,7)*2*PI
+        // Independent dark intervals. Vary the duration each cycle,
+        // keeping the same smooth path even while the light is out.
+        const period=6.5+hash(id,11)*4,clock=t+hash(id,23)*period
+        const cycle=Math.floor(clock/period),age=clock-cycle*period
+        const duration=period*(.36+.32*hash(id,cycle+37))
+        if(age>=duration)continue
+        const fade=fadeBetween(0,.94,age)*fadeBetween(0,1.17,duration-age)
+        const beat=t*(.61+.35*hash(id,5))+phase
+        const light=fade*strength*(.78+.21*sin(beat*2.6))*(lamp?Math.min(1,lamp.powerNow*1.6):1)
+        if(light<.026)continue
+        const d=lamp ? .68+hash(id,17)*1.02 : .52+hash(id,17)*(n===1?1.2:2.94)
+        const angle=phase+.46*sin(.53*beat)
+        const u=x+cos(angle)*d+.34*sin(beat),v=y+sin(angle)*d+.3*cos(beat*1.16)
+        const z=(lamp?.z??1.46)*(.41+.43*hash(id,19))+.26*sin(beat*1.51)+.1*cos(beat*.74)
+        fleck(u,v,z,citron,light,radius)
+      }
+    }
+    for(const [x,y,n] of patches)if(this.near(x,y,1,5))swarm(x,y,n)
+    for(const lamp of this.view.lamps.visible){
+      if(lamp.window||!lamp.visible||lamp.group==='porch')continue
+      const n=1+Math.floor(hash(lamp.i,91)*(lamp.group==='garden'?2:3))
+      swarm(lamp.x,lamp.y,n,lamp)
+    }
+  }
   // Translucent particles are composited after edge shading. All positions are
   // world coordinates and use the same depth test as geometry.
-  particles(t,beat,sky,night){
-    if(this.k<.45||E.STILL)return
+  particles(t,beat,sky,night,time){
+    if(this.k<.45)return
     const view=this.view,wind=gust(t,sky)
     const fleck=(x,y,z,c,a,r=0)=>{
       const p=view.project(x,y,z)
@@ -418,6 +459,8 @@ export class Ambient{
         E.pix[i]=E.rgb(E.lerp(b&255,c&255,f),E.lerp(b>>8&255,c>>8&255,f),E.lerp(b>>16&255,c>>16&255,f))
       }
     }
+    if(night>.12&&!view.room&&!view.openRoom&&!shelter(sky))this.fireflies(E.STILL?0:time,night,fleck)
+    if(E.STILL)return
     const h=mod(this.minutes,1440)/60
     if(view.wet>0&&sky!==3){
       const wet=view.wet
@@ -463,20 +506,16 @@ export class Ambient{
         fleck(x,y,(1-f)*tree.h+.07,j%3?rose:white,.91*(1-night*.55),this.k>=1.35&&j%2?1:0)
       }
     }
-    for(const [x,y,n] of [[-46-parkShift,-5,24],[-42-parkShift,4,13],[-45-parkShift,-13,14],[-8.9,-4,6],[8.7,4,6],[-16,8,5],[-2,23,7]]){
+    if(night>.18)return
+    for(const [x,y,n] of clearings){
       if(!this.near(x,y,1,8))continue
-      for(let j=0;j<n;j++){
+      for(let j=0;j<n;j+=5){
         const a=j*2.4+x,d=1.22+hash(j,y)*3.31
         const u=x+cos(a)*d+sin(t*.87+a),v=y+sin(a)*d+cos(1.08*t+j)
         const h=.92+.49*sin(t*1.44+a)+.21*cos(t*2.8+j)
-        if(night>.18){
-          const glow=.57+.43*sin(t*2.9+j*3.7)
-          fleck(u,v,h,citron,glow*night,glow>.6?2:1)
-        }else if(j%5===0){
-          const wing=.12+.09*sin(t*9+j)
-          for(const m of [-1,1])fleck(u+m*wing,v,h+.09,j%2?white:E.rgb(255,178,31),.95)
-          fleck(u,v,h,E.INK,.9)
-        }
+        const wing=.12+.09*sin(t*9+j)
+        for(const m of [-1,1])fleck(u+m*wing,v,h+.09,j%2?white:E.rgb(255,178,31),.95)
+        fleck(u,v,h,E.INK,.9)
       }
     }
   }
