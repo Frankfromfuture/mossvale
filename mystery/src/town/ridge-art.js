@@ -186,6 +186,15 @@ export function drawSite(A,o,i,pot,crate){
         A.tuft(x+n*.45+.13-v*.22,y+k*.35,.189,.061+.048*v,v>.47?0xe39b56:0x935232,.34,.57)
       }
     }
+  }else if(kind==='timber'){
+    A.round(x,y,0,.44,.34,0x794329,9,.32)
+    A.round(x,y,.34,.31,.025,0xf7c579,9)
+    A.round(x,y,.37,.19,.01,0xbf753c,8)
+    A.round(x,y,.38,.12,.01,0xf2b564,7)
+    for(let j=0;j<5;j++){
+      const u=j*1.26+i
+      A.tuft(x+.47*Math.cos(u),y+.47*Math.sin(u),.1,.137,j%2?0x85a93c:0x517733,.74)
+    }
   }else if(id==='lode')cave(A,x,y)
   else if(o.market)stand(A,o,pot,crate)
   else if(id==='hayloft')hayloft(A,x,y,pot)

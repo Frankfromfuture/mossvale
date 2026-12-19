@@ -161,7 +161,7 @@ export class Overhead{
     }
     if(!this.ui.anchor&&!view.room&&!view.game){
       for(const o of sites){
-        if(o.kind==='soil'||o.extra&&!scene.s.farm.care[o.id]&&!scene.s.farm.stock[o.id]||dist(o,scene.hero)>(o.market?2.8:7))continue
+        if(o.kind==='soil'||o.kind==='timber'&&dist(o,scene.hero)>2.25||o.extra&&!scene.s.farm.care[o.id]&&!scene.s.farm.stock[o.id]||dist(o,scene.hero)>(o.market?2.8:7))continue
         if(!scene.s.farm.built[o.id]&&['hive','fold','coop','press','glass','orchard'].includes(o.id)&&dist(o,scene.hero)>3.8)continue
         add(o,'prop',o.name)
       }

@@ -285,7 +285,7 @@ export class TownUI extends Panels{
         case 'herb':harvest('herb','采薄荷');break
         case 'bin':
           description='看看有没有能再用的木板。'
-          a+=this.once(o.id,'分拣回收物',()=>{life.add('wood');s.wallet+=2;return '挑出一份木料，领了 2 枚铜币。'},'sort');break
+          a+=this.once(o.id,'分拣回收物',()=>{life.add('wood');s.wallet+=2;return '挑出一份木材，领了 2 枚铜币。'},'sort');break
         case 'well':case 'pump':
           description='井水清凉，可以浇地，也能泡茶。'
           a+=this.deal('装两壶水',{},{water:2},0,'fill');break

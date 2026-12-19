@@ -3,21 +3,23 @@
 // displaces a purchase. x and y refer to the north-west tile after rotation.
 export const columns=8,rows=6,unit=1.5
 export const prices=[0,80,180,360]
+export const floorWood=[0,8,12,16]
+// Name, coins, width, depth, wood.
 export const stock={
-  meal:['松木餐桌',26,2,2],
-  bed:['花格木床',32,2,1],
-  tv:['胡桃木电视',38,2,1],
-  sofa:['松绿沙发',24,2,1],
-  desk:['靠窗书桌',19,2,1],
-  chair:['藤椅',8,1,1],
-  books:['藏书架',22,2,1],
-  chest:['樱桃木斗柜',16,2,1],
-  lamp:['琥珀落地灯',12,1,1],
-  flowers:['雏菊陶盆',6,1,1],
-  palm:['散尾葵',10,1,1],
-  rug:['织花地毯',14,2,2],
-  globe:['星图地球仪',18,1,1],
-  screen:['竹编屏风',15,2,1]
+  meal:['松木餐桌',26,2,2,4],
+  bed:['花格木床',32,2,1,3],
+  tv:['胡桃木电视',38,2,1,2],
+  sofa:['松绿沙发',24,2,1,2],
+  desk:['靠窗书桌',19,2,1,3],
+  chair:['藤椅',8,1,1,1],
+  books:['藏书架',22,2,1,4],
+  chest:['樱桃木斗柜',16,2,1,3],
+  lamp:['琥珀落地灯',12,1,1,1],
+  flowers:['雏菊陶盆',6,1,1,1],
+  palm:['散尾葵',10,1,1,1],
+  rug:['织花地毯',14,2,2,1],
+  globe:['星图地球仪',18,1,1,1],
+  screen:['竹编屏风',15,2,1,2]
 }
 export const floorNames=['一楼','二楼','三楼','四楼']
 export const size=p=>{

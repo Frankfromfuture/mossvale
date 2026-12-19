@@ -235,7 +235,7 @@ export class Panels{
         街边:objects.filter(o=>!transport(o)&&o.kind!=='cat'),
         交通:[...junctions,...objects.filter(transport)],
         聚会:[parkGate,windPark,...gatherings,koi],
-        北坡:[farmStop,...objects.filter(o=>o.kind==='cat'),...sites.filter(o=>o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
+        北坡:[farmStop,...objects.filter(o=>o.kind==='cat'),...sites.filter(o=>o.kind==='timber'?o.id==='pine0':o.kind!=='soil'||o.i%halfBeds===5),games[7],...buildings.filter(o=>o.y< -57)],
         集市:[...market,byId.fairhall],
         餐饮:buildings.filter(o=>buildingType.get(o.id)==='餐饮'),
         游乐场:games
@@ -481,6 +481,7 @@ export class Panels{
       head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+
       inTown(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在村民身上或头顶气泡上，村民会停下来，画面上方显示姓名和好感度。游客的气泡是淡蓝色的。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点「农场」去露珠农庄。白色小圆圈标出建筑，点上方的分类按钮找建筑或小游戏。按 G 直接看地图里的游乐场，Esc 返回。')+
+      head('后山伐木')+para('从山脚田向东走，或在农场账本点「后山松林」。点选成松，走到树旁锯木。树桩两天后发芽，四天长成幼松，七天后又能砍。新建设施、加盖楼层、买家具都要花金币和木材。挪动、旋转和收纳免费。')+
       head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('在地图里搜「风铃公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+

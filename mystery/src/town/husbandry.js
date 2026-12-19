@@ -6,7 +6,7 @@ import {mix} from './raster.js'
 import {color} from './court.js'
 import {relative} from './placement.js'
 import {sites,site,fieldCount,marketFlags} from './highland.js'
-import {crops,harvestable,activeField,dateOf,farmDay} from './farm.js'
+import {crops,harvestable,activeField,dateOf,farmDay,treeState} from './farm.js'
 
 const straw=0xf5b940,beam=0x984f2b,slate=0x265969,white=0xffefc1,inky=0x392634,red=0xcb4424
 export function farmScene(view,s,t,night){
@@ -22,6 +22,30 @@ export function farmScene(view,s,t,night){
     if(o.removed)return false
     const q=view.project(o.x,o.y)
     return q.sx>-65*k&&q.sy>-48*k&&q.sx<E.W+65*k&&q.sy<E.H+h*21*k
+  }
+  // Keep the stump in the terrain and draw only living growth in the depth buffer.
+  function pine(o){
+    const {x,y}=o,{stage}=treeState(s,o)
+    const hit=(z,r)=>view.playTargets.push({g:o,...view.project(x,y,z),r:r*E.S*k})
+    hit(.27,.46)
+    if(!stage)return
+    const h=stage===1?.86:stage===2?2.16:o.h,r=h*.252
+    const bark=stage===3?.44:.16,tip=Math.sin(x*1.7+t*1.3)*.055
+    box(x,y,.34,bark,bark,h*.7,0x864828)
+    const leaf=stage===1?[0x649837,0x98c947,0xc8e751]:[0x215843,0x347951,0x519952,0x81b959]
+    for(let i=0;i<leaf.length;i++){
+      const a=i/(leaf.length-1),z=.35+h*(.32+.6*a),w=r*(1-.68*a)
+      const u=x+tip*a
+      dot(u,y,z,w*.83,leaf[i],'rough')
+      for(let j=0;j<7;j++){
+        const angle=j*.9+i*1.7
+        dot(u+Math.cos(angle)*w*.68,y+Math.sin(angle)*w*.68,z-w*.19,w*.46,leaf[i],'rough')
+      }
+      if(stage===3&&i===0)dot(x+.38,y+.38,.99,.12,0xf7b93f)
+      if(!night)E.castShadow(...point(x+view.sun.x*z,y+view.sun.y*z,0),w*k)
+      hit(z,w)
+    }
+    if(stage===3)hit(.9,.36)
   }
   function plant(x,y,b,i){
     const c=crops[b.key],ripe=harvestable(b),a=ripe?1:(b.growth+1)/(c.days+1)
@@ -107,6 +131,7 @@ export function farmScene(view,s,t,night){
   }
   for(const o of sites){
     if(!seen(o))continue
+    if(o.kind==='timber'){pine(o);continue}
     const {x,y,id,i}=o
     if(o.kind==='soil'){
       const b=f.soil[i]

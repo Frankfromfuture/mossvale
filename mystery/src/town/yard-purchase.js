@@ -1,6 +1,7 @@
 import {newStock,yardStock,yardLimit,tierOf} from './yard-kit.js'
 import {projects,items,farmDay} from './farm.js'
 import {site} from './highland.js'
+import {shortage} from './materials.js'
 import {placementError,yardPieces} from './yard-world.js'
 
 export function nextId(f){
@@ -9,14 +10,16 @@ export function nextId(f){
 export function readyPrice(kind){
   if(newStock[kind])return newStock[kind].price
   const [,price,cost]=projects[kind]
-  // The ready-made option includes the full bill of materials.
-  return price+Object.entries(cost).reduce((sum,[k,n])=>sum+n*items[k][1],0)
+  // Craftspeople supply the other materials. Wood comes from the player.
+  return price+Object.entries(cost).reduce((sum,[k,n])=>sum+(k==='wood'?0:n*items[k][1]),0)
 }
+export const readyWood=kind=>newStock[kind]?.wood??projects[kind][2].wood
 export const adding=(f,p)=>p.tier>tierOf(f,p.id)
 export const buying=(f,p)=>newStock[p.kind]?!f.yard[p.id]:!!projects[p.kind]&&!f.built[p.id]
-export function quote(f,p){
-  if(adding(f,p))return Math.ceil(readyPrice(p.kind)*(p.tier===2?.6:.9))
-  return buying(f,p)?readyPrice(p.kind):0
+export function quote(f,p,price=readyPrice){
+  if(p.stored)return 0
+  if(adding(f,p))return Math.ceil(price(p.kind)*(p.tier===2?.6:.9))
+  return buying(f,p)?price(p.kind):0
 }
 export function checkPlacement(f,p,grid){
   const def=yardStock[p.kind],old=f.yard[p.id]
@@ -37,13 +40,13 @@ export function checkPlacement(f,p,grid){
 export function purchase(s,p,grid){
   const f=s.farm,error=checkPlacement(f,p,grid)
   if(error)return {error}
-  const fee=p.stored?0:quote(f,p)
-  if(fee>s.wallet)return {error:'还差 '+(fee-s.wallet)+' 枚铜币'}
+  const fee=quote(f,p),wood=quote(f,p,readyWood),lack=shortage(s,fee,wood)
+  if(lack)return {error:lack}
   const next={...f,yard:{...f.yard,[p.id]:p.stored?{...f.yard[p.id],stored:true}:{...p,stored:false}}}
   if(buying(f,p)){
     next.built={...f.built,[p.id]:farmDay(s)}
     if(newStock[p.kind]?.animal||p.kind==='coop'||p.kind==='fold')
       next.care={...f.care,[p.id]:{days:0,love:0,fed:false}}
   }
-  return {next,fee}
+  return {next,fee,wood}
 }

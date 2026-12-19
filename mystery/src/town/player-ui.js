@@ -52,6 +52,7 @@ export function farmLedger(ui){
     return {title:'农场账本',badge:'farm',kind:'my-profile farm-ledger',
       html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
         '<span>'+icon('stamina')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
+        ui.row('后山松林','木材 '+(s.bag.wood||0)+' 份','去伐木',()=>app.farm.forest(),icon('wood'))+
         '<div class="yard-entries">'+ui.btn(icon('farm')+'布置农场',()=>app.yard.open(),'strong')+
         ui.btn(icon('house')+'布置农舍',()=>app.house.open())+'</div>'+statement(s)+'<div class="my-buttons">'+ui.btn('去麦浪寄卖行',()=>app.farm.toCounter())+ui.btn('寄卖与订单',()=>app.farm.book(4))+
         ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>'}

@@ -1,6 +1,6 @@
 import {yardGoods,yieldOf,tierOf,batchSlots} from './yard-kit.js'
 import {diningRooms} from './dining.js'
-import {fieldCount,halfBeds} from './highland.js'
+import {fieldCount,halfBeds,timberTrees} from './highland.js'
 import {items as basics} from '../../shared/town-residents.mjs'
 
 export const seasons='春夏秋冬'
@@ -40,13 +40,13 @@ export const projects={
   furrows:['开北垄',12,{wood:2},'两片田各开 3 块，共 18 块菜畦'],
   coop:['蛋鸡小舍',18,{wood:3},'带两只小母鸡回家，喂食后隔天收蛋'],
   press:['酿造台',25,{wood:3,rock:2},'同时做两批果露、酱料或布匹'],
-  can:['长嘴壶',14,{bar:1},'一次浇完所有菜畦，只费 2 点体力'],
+  can:['长嘴壶',14,{wood:1,bar:1},'一次浇完所有菜畦，只费 2 点体力'],
   hive:['蜂箱',20,{wood:3,flower:2},'每两天收蜜，花期产量翻倍'],
   fold:['绵羊棚',32,{wood:4,rock:3},'领养小羊，连续喂两天剪毛'],
   orchard:['果园',26,{wood:2,compost:2},'每两天结苹果，秋季多结两颗'],
   terrace:['开南垄',24,{rock:4,wood:3},'两片田共开满 24 块菜畦','furrows'],
   pick:['铜镐',24,{bar:2,wood:1},'凿石更省力，每次多得一份石料'],
-  sprinkler:['引泉水车',40,{bar:2,rock:5},'每天清晨自动浇灌，播种后立即补水','can'],
+  sprinkler:['引泉水车',40,{wood:3,bar:2,rock:5},'每天清晨自动浇灌，播种后立即补水','can'],
   glass:['玻璃暖房',56,{wood:5,bar:2,crystal:1},'增添两块全年保温的苗床，自动浇水','terrace']
 }
 export const recipes={
@@ -56,7 +56,7 @@ export const recipes={
   jam:[{apple:2},90,1,'press'],cloth:[{fleece:2},180,1,'press']
 }
 export const bundles=[
-  ['修林间驿道',{wood:5,rock:5,ore:2},'矿洞和林场往返免费，林场多出一块木料'],
+  ['修林间驿道',{wood:5,rock:5,ore:2},'矿洞和林场往返免费，林场多出一块木材'],
   ['摆满长桌',{bread:2,fish:1,egg:2,honey:1},'全镇街坊好感各加 1，每天多 8 点体力'],
   ['点亮夜市',{cloth:1,crystal:2,juice:1,prize:1},'集市亮起花灯，卖货多得两成，夜间也有摊贩']
 ]
@@ -82,6 +82,7 @@ export const calendarName=d=>dateOf(d).season+' '+dateOf(d).date+' 日'
 export function startFarm(s){
   if(s.farm){
     const f=s.farm
+    f.felled??={}
     f.consignment??={}
     f.sold??={}
     f.shopStock??={}
@@ -99,7 +100,7 @@ export function startFarm(s){
   }
   const {season}=dateOf(countDay(s.minutes)),first=suggested(season)[0]
   s.farm={energy:36,soil:[allotment('wheat',1),allotment(first.key,1),allotment('wheat',0,true),...Array.from({length:fieldCount+2-3},()=>({}))],
-    built:{},xp:{farm:0,mine:0,forest:0,care:0},gifts:{},stock:{},care:{},orders:0,album:{},consignment:{},sold:{},shopStock:{},receipts:[],crates:[],income:0,depth:0,medals:[],choice:'wheat'}
+    built:{},felled:{},xp:{farm:0,mine:0,forest:0,care:0},gifts:{},stock:{},care:{},orders:0,album:{},consignment:{},sold:{},shopStock:{},receipts:[],crates:[],income:0,depth:0,medals:[],choice:'wheat'}
   for(const [k,n] of Object.entries({[first.seed]:3,seed:4,compost:2,hay:2}))s.bag[k]=(s.bag[k]||0)+n
 }
 export function rainOn(s){
@@ -152,6 +153,16 @@ export function advanceFarm(life,from,end,isWet){
 export const products={coop:'egg',fold:'fleece',hive:'honey',orchard:'apple'}
 export const meal=k=>energy[k]||0
 export const farmDay=s=>countDay(s.minutes)
+export const logging={energy:4,minutes:25,regrow:7}
+// A single day stamp per root survives sleeping, season changes and reloads.
+export function treeState(s,tree){
+  const f=s.farm,cut=f.felled[tree.id]
+  const age=cut==null?logging.regrow:Math.max(0,farmDay(s)-cut)
+  const left=Math.max(0,logging.regrow-age)
+  const stage=!left?3:age>=4?2:age>=2?1:0
+  return {stage,left,label:['树桩','新芽','幼松','成松'][stage],
+    wood:left?0:3+Number(tree.h>=4.25)+Number(level(f.xp.forest)>=2)}
+}
 // Bought goods cannot be resold endlessly at the same day's premium.
 export function shopPrice(s,k){
   return crops[k]||['wood','rock','apple','bread','flower','herb','hay','compost','soup','pie'].includes(k)?Math.max(items[k][1],price(s,k)):items[k][1]
@@ -240,7 +251,7 @@ export class Homestead{
   build(id){
     const [name,fee,cost,,need]=projects[id],{life,f}=this
     if(f.built[id]||need&&!f.built[need])return fail('先完成前一项工程。')
-    if(!life.change(cost,{},-fee))return fail('还缺一些材料或铜币。')
+    if(!life.change(cost,{},-fee))return fail('还缺一些材料或金币。')
     f.built[id]=this.d
     if(id==='coop'||id==='fold')f.care[id]={days:0,love:0,fed:false}
     if(id==='sprinkler')rainOn(this.s)
@@ -318,6 +329,17 @@ export class Homestead{
     const {f}=this,v=Math.min(meal(k),capacity(f)-f.energy)
     if(!v||!this.life.change({[k]:1},{}))return fail('体力已经满了。')
     f.energy+=v;return ok('吃了'+title(k)+'，恢复 '+v+' 点体力。')
+  }
+  fell(id){
+    const tree=timberTrees.find(o=>o.id===id),{hero}=this.life
+    if(!tree||tree.removed||Math.hypot(hero.x-tree.x,hero.y-tree.y)>2)return fail('先走到松树旁。')
+    const {wood,left}=treeState(this.s,tree)
+    if(left)return fail('这棵松树还要长 '+left+' 天。')
+    if(this.f.energy<logging.energy)return fail('吃点东西，恢复体力再来。')
+    this.f.felled[id]=this.d
+    this.life.add('wood',wood)
+    this.work(logging.energy,logging.minutes,'forest')
+    return ok('木材 +'+wood+'，背包里共有 '+this.s.bag.wood+' 份。')
   }
   forage(id){
     const {f,life}=this,wood=id==='grove',fee=wood?4:2

@@ -1,4 +1,5 @@
-import {HouseUI,btn} from './house-ui.js'
+import {shortage,saveBuild} from './materials.js'
+import {HouseUI,btn,bill,balance} from './house-ui.js'
 import {canvas,W,H,S} from './vendor/engine.js'
 import {canvasXY} from './frame.js'
 import {Art,X} from './raster.js'
@@ -7,12 +8,11 @@ import {showInterior} from './cottage.js'
 import {paintFacility,projectsOnMap} from './farm-buildings.js'
 import {drawSite} from './ridge-art.js'
 import {pot,crate} from './scenery.js'
-import {icon} from './sprites.js'
-import {sites,site,ridgeTag} from './highland.js'
+import {sites,site,ridgeTag,farmBounds} from './highland.js'
 import {projects} from './farm.js'
-import {newStock,yardStock,stockNote,stockName,footprint,yardLimit} from './yard-kit.js'
+import {newStock,yardStock,stockNote,stockName,footprint,yardLimit,yardWest,yardNorth,yardSouth} from './yard-kit.js'
 import {yardGrid,snapped,yardPieces,contains,placementError,syncYard,routesOpen,needsDoor} from './yard-world.js'
-import {buying,adding,checkPlacement,purchase,nextId,quote,readyPrice} from './yard-purchase.js'
+import {buying,adding,checkPlacement,purchase,nextId,quote,readyPrice,readyWood} from './yard-purchase.js'
 
 const shelves=[
   ['禽畜栏',['hen','duck','goose','quail','sheep']],
@@ -46,7 +46,7 @@ function sample(p){
 }
 const label=p=>newStock[p.kind]?stockName(p):site[p.id].name
 const equivalent=(a,b)=>a&&a.x===b.x&&a.y===b.y&&a.turn===b.turn&&a.tier===b.tier&&!a.stored
-const zones=[{x:1,y:-82},{x:6,y:-100}]
+const zones=[{x:1,y:-82},{x:6,y:-100},{x:23,y:-99}]
 const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 
 export class YardUI extends HouseUI{
@@ -107,7 +107,7 @@ export class YardUI extends HouseUI{
     if(g.moving){
       this.move(at.x-g.dx,at.y-g.dy)
     }else if(!this.panFrame){
-      const focus={x:clamp(this.focus.x+g.at.x-at.x,-16,15),y:clamp(this.focus.y+g.at.y-at.y,-116,-65)}
+      const focus={x:clamp(this.focus.x+g.at.x-at.x,yardWest,farmBounds.ridgeEast),y:clamp(this.focus.y+g.at.y-at.y,yardNorth,yardSouth)}
       this.panFrame=requestAnimationFrame(()=>{
         this.panFrame=null
         if(this.active){this.focus=focus;this.redraw()}
@@ -170,23 +170,23 @@ export class YardUI extends HouseUI{
       const {kind,id}=p,model=sample(p),{w,d}=footprint(p)
       const built=projects[kind]&&f.built[id]
       const selected=owned?this.draft?.id===id:this.draft?.kind===kind
-      const fee=owned?'':built?'已建':icon('coin')+readyPrice(kind)
+      const fee=owned?w+'×'+d:built?'已建':bill(readyPrice(kind),readyWood(kind))
       const name=owned?label(p):yardStock[kind].name||projects[kind][0]
       return btn((owned?'pick-':'buy-')+id,'<img alt="" src="'+model.href+'"><span><b>'+name+
-        '</b><small>'+fee+' '+w+'×'+d+'</small></span>',selected)
+        '</b><small>'+fee+'</small></span>',selected)
     }).join('')||'<span>收起的设施会放在这里，重新摆放免费。</span>'
     list.scrollLeft=scroll
   }
   tools(){
-    const p=this.draft,f=this.farm,coins=this.ui.s.wallet,tools=this.dock.querySelector('.piece-tools')
+    const p=this.draft,f=this.farm,tools=this.dock.querySelector('.piece-tools')
     if(!p){
       tools.innerHTML='<b>点设施或拖动布置，拖空地移动地图</b>'
       return
     }
     const def=yardStock[p.kind],old=this.original
-    const {w,d}=footprint(p),cost=quote(f,p),buy=buying(f,p),expand=adding(f,p)
+    const {w,d}=footprint(p),cost=quote(f,p),wood=quote(f,p,readyWood),buy=buying(f,p),expand=adding(f,p)
     this.error=checkPlacement(f,p,this.tiles)
-    const issue=this.error||(cost>coins?'还差 '+(cost-coins)+' 币':'')
+    const issue=this.error||shortage(this.ui.s,cost,wood)
     const note=newStock[p.kind]?stockNote(p):p.kind==='press'?'可同时加工 '+(1+p.tier)+' 批':
       expand?'每次多收 1 份':projects[p.kind]?.[3]||'可免费移动'
     const title=(buy&&newStock[p.kind]?def.name:label(p))+(def.expand?' · '+p.tier+' 级':'')
@@ -195,11 +195,11 @@ export class YardUI extends HouseUI{
     tools.innerHTML='<b'+(issue?' class="warning"':'')+'>'+title+'　'+w+'×'+d+'　'+(issue||note)+'</b><div>'+
       btn('rotate','旋转')+(def.expand&&!buy&&!old?.stored&&(p.tier<3||expand)?btn('extend',expand?'撤销加盖':'加盖',expand):'')+
       (store?btn('store','收起'):'')+btn('cancel','取消')+
-      btn('apply',action+(cost?' · '+cost+' 币':''),true,!!issue||!buy&&equivalent(old,p))+'</div>'
+      btn('apply',action+(cost?' '+bill(cost,wood):''),true,!!issue||!buy&&equivalent(old,p))+'</div>'
   }
   render(reset=false){
     this.pieces=yardPieces(this.farm)
-    this.bar.innerHTML='<span>'+icon('coin')+this.ui.s.wallet+'</span>'+btn('zone-0','屋后田')+btn('zone-1','山脚田')+
+    this.bar.innerHTML=balance(this.ui.s)+btn('zone-0','屋后田')+btn('zone-1','山脚田')+btn('zone-2','后山')+
       btn('minus','−')+btn('plus','＋')+btn('done','完成',true)
     this.catalogue(reset)
     this.tools()
@@ -273,15 +273,10 @@ export class YardUI extends HouseUI{
     this.redraw()
     ui.app.perform(p.stored?'take':result.fee?'build':'place',()=>this.apply(p,result))
   }
-  async apply(p,{next,fee}){
-    const {ui}=this,{s,life}=ui,f=this.farm
+  async apply(p,{next,fee,wood}){
+    const {ui}=this,{life}=ui,f=this.farm
     const previous={...f},append=newStock[p.kind]&&!f.yard[p.id]
-    if(!life.change({},{},-fee))return ui.app.toast('铜币还不够。')
-    Object.assign(f,next)
-    if(!ui.app.save()){
-      Object.assign(f,previous);s.wallet+=fee
-      return ui.app.toast('存档空间不足，铜币已退回。')
-    }
+    if(!saveBuild(ui,fee,wood,()=>Object.assign(f,next),()=>Object.assign(f,previous)))return
     this.busy=true
     this.draft=null
     this.dock.querySelector('.piece-tools').textContent='正在更新农场…'

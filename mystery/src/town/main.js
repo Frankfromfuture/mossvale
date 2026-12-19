@@ -82,7 +82,7 @@ function listen(){
 }
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
-  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.farm.energy,capacity(s.farm),!!s.note,Object.values(s.favours).join()].join('|')
+  const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.bag.wood||0,s.farm.energy,capacity(s.farm),!!s.note,Object.values(s.favours).join()].join('|')
   if(key===clockKey)return
   clockKey=key
   const scene=(night?'night':h<8||h>=17?'dusk':'day')+sky
@@ -105,8 +105,12 @@ function refresh(){
   $('farm-toggle').setAttribute('aria-label','体力 '+stamina+'，查看农事簿')
   $('wallet').textContent=Number(s.wallet)
   const coins=$('wallet').parentElement
-  coins.title='铜币 '+s.wallet+'，查看农场账本'
+  coins.title='金币 '+s.wallet+'，查看农场账本'
   coins.setAttribute('aria-label',coins.title)
+  const timber=$('timber')
+  timber.textContent=s.bag.wood||0
+  timber.parentElement.title='木材 '+timber.textContent+'，查看后山松林'
+  timber.parentElement.setAttribute('aria-label',timber.parentElement.title)
   if(ui.open){
     const forecast=ui.layer.querySelector('.almanac b')
     if(forecast)forecast.textContent=time
@@ -472,7 +476,7 @@ function finishEntry(){
 }
 const acts={
   enterTown,
-  farm:()=>ui.app.farm.book(),farmLedger:()=>farmLedger(ui),
+  timber:()=>ui.app.farm.forest(),farm:()=>ui.app.farm.book(),farmLedger:()=>farmLedger(ui),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
   rate:cycleRate,

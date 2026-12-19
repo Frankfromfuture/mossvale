@@ -63,7 +63,7 @@ export const houses=[
  ['beacon','白石灯塔',-24,22,3.5,3.5,7.8,0xf5e6cb,0xb2382a,'一行小字刻在旋梯上。“河里起雾，就替我点灯。”'],
  ['fish','鲈鱼食堂',-11,23,6,4.4,4.5,0xabc4c2,0x8d4532,'灶上炖着鱼汤，墙上记着本月钓到的最大一条鱼。'],
  ['bath','暖泉浴场',15,23,6.5,4.6,3.8,0xf1cea5,0x3f6069,'换衣篮里叠着晒得蓬松的白毛巾。'],
- ['boat','小舟船坞',25,22,5.5,4.6,3.4,0xb58154,0x69584a,'木料上画着弧线，正好够做一条小船。']
+ ['boat','小舟船坞',25,22,5.5,4.6,3.4,0xb58154,0x69584a,'木材上画着弧线，正好够做一条小船。']
 ].map(([id,name,x,y,w,d,h,wall,roof,desc],i)=>{
   x=lot(x);y=id==='mill'?-24:lot(y)
   const scale=(id==='beacon'?7:Math.min(9,Math.max(7.5,Math.round((w+1.95)*2)*.5)))/13.5
@@ -129,7 +129,7 @@ export const ocean=(x,y)=>y>43&&y>shore(x)
 const oldRidge=x=>-66+1.35*Math.sin(x*.27)+1.03*Math.sin(x*.12)-.44*Math.cos(x*.54)
 export function foothill(x){
   // Round off the two shoulders of the northern pasture below the ridgeline.
-  const side=Math.abs(x+2),t=clamp((39-side)/18,0,1)
+  const side=Math.max(-x-2,x-13),t=clamp((39-side)/18,0,1)
   return oldRidge(x)-29*clamp((72-Math.abs(x))/18,0,1)-27*t*t*(3-2*t)
 }
 export function riverside(x,y){
@@ -267,7 +267,7 @@ const fixtures=[
  ['stall','果蔬摊',-4.7,1.6,.85],['stall','河鲜摊',5.2,1.1,.84],
  ['stop','北山站牌',1,-19,.4],['stop','南岸站牌',-4,26,.42],['stop','广场站牌',2.8,3,.4],
  ['bell','码头铜钟',24,7,.53],['cat','福宝',-5.64,2.51,.37,'银渐层'],
- ['rack','木料堆',-30,-5.5,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
+ ['rack','木材堆',-30,-5.5,.72],['wild','野花坡',22,-19,.66],['wild','河岸花丛',-11,7.6,.6],
  ['bench','灯塔长椅',-17.45,24,.61],['pump','手压水泵',9.8,25.5,.41],
  ['bin','回收箱',-12,3.95,.4],['box','河畔邮筒',.8,26.95,.43],
  ['herb','薄荷丛',-21.5,-12.6,.58],['herb','薄荷丛',28,-10,.58],
@@ -543,7 +543,7 @@ for(let i=0;i<1450;i++){
 // Keep tree trunks and crowns off the new gate, crop beds and stands.
 for(let i=trees.length-1;i>=0;i--){
   const t=trees[i]
-  const pasture=t.y< -89.5&&t.x>farmBounds.west-2&&t.x<farmBounds.east+2
+  const pasture=t.y< -89.5&&t.x>farmBounds.west-2&&t.x<farmBounds.ridgeEast+2
   if(pasture||t.y< -89&&onField(t.x,t.y,2.2)||market.some(s=>dist(t,s)<3.35))trees.splice(i,1)
 }
 for(const [x,y,h,kind='fir'] of [
@@ -556,7 +556,7 @@ for(const [x,y,h,kind='fir'] of [
 const belt=random(973)
 for(let i=0;i<510;i++){
   const x=belt()*65-34,y=-94-belt()*30
-  if(edge(x,y)<.71||Math.abs(x)<17.8&&y>farmBounds.north-1.3||onField(x,y,2.7)||
+  if(edge(x,y)<.71||x>farmBounds.west-1.7&&x<farmBounds.ridgeEast+1.7&&y>farmBounds.north-1.3||onField(x,y,2.7)||
      street(x,y)<.94||trees.some(t=>dist(t,{x,y})<2.12))continue
   trees.push({x,y,r:.38,h:3.2+belt()*2.75,kind:'fir'})
 }

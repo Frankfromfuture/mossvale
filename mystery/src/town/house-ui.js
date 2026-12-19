@@ -1,6 +1,7 @@
 import {canvas,W,H,S,COS,OX} from './vendor/engine.js'
 import {canvasXY,roomScreenRect} from './frame.js'
-import {stock,columns,rows,unit,floorNames,prices,reserved,occupies,rearrange} from './farm-house.js'
+import {shortage,saveBuild} from './materials.js'
+import {stock,floorWood,columns,rows,unit,floorNames,prices,reserved,occupies,rearrange} from './farm-house.js'
 import {farmPlan} from './farm-plan.js'
 import {byId} from './world.js'
 import {showInterior} from './cottage.js'
@@ -36,6 +37,8 @@ const sections=[
   ['装饰',['flowers','palm','rug','globe']],
   ['储藏间',[]]
 ]
+export const bill=(fee,wood)=>'<span class="materials" aria-label="'+fee+' 金币，'+wood+' 木材">'+icon('coin')+fee+icon('wood')+wood+'</span>'
+export const balance=s=>bill(s.wallet,s.bag.wood||0)
 export const btn=(act,text,selected=false,disabled=false)=>'<button data-plan="'+act+'"'+(selected?' class="chosen"':'')+
   (disabled?' disabled':'')+'>'+text+'</button>'
 const part=(id,tag='div')=>{
@@ -209,10 +212,10 @@ export class HouseUI{
     const pocket=this.category===sections.length-1
     this.dock.querySelector('nav').innerHTML=sections.map(([name],i)=>btn('group-'+i,name,this.category===i)).join('')
     const product=(kind,i=-1)=>{
-      const [name,cost,w,d]=stock[kind]
+      const [name,cost,w,d,wood]=stock[kind]
       const chosen=this.draft?.index===i&&this.draft.piece.kind===kind
       return btn(i<0?'buy-'+kind:'take-'+i,thumbnail(kind)+'<span><b>'+name+'</b><small>'+
-        (i<0?icon('coin')+cost:'已购')+'　'+w+'×'+d+'</small></span>',chosen)
+        (i<0?bill(cost,wood):'已购 · '+w+'×'+d)+'</small></span>',chosen)
     }
     list.innerHTML=pocket?this.home.items.map((p,i)=>p.level<0?product(p.kind,i):'').join('')||
       '<span>点屋里的家具选「收起」，再到别的楼层摆放。</span>':sections[this.category][1].map(k=>product(k)).join('')
@@ -228,30 +231,32 @@ export class HouseUI{
     this.draft={piece,index}
   }
   render(reset=false,dragging=false){
-    const {level,home,draft,ui}=this,coins=ui.s.wallet
+    const {level,home,draft,ui}=this
     this.trial=draft?rearrange(home,draft.index,draft.piece):{house:home}
     this.plan=farmPlan({...byId.farmstead},this.trial.house||home)
-    const cost=prices[home.levels],next=floorNames[home.levels]
+    const cost=prices[home.levels],logs=floorWood[home.levels],next=floorNames[home.levels]
     const buying=draft?.index===-1
-    const paid=draft&&stock[draft.piece.kind][1]
+    const [,paid,,,wood]=buying?stock[draft.piece.kind]:[]
     const tools=this.dock.querySelector('.piece-tools')
     if(!dragging){
       const tabs=floorNames.slice(0,home.levels).map((t,i)=>btn('floor-'+i,t,i===level,this.busy)).join('')
-      this.bar.innerHTML='<span>'+icon('coin')+coins+'</span><div>'+tabs+'</div>'+
+      this.bar.innerHTML=balance(ui.s)+'<div>'+tabs+'</div>'+
         (cost?btn('expand','加盖'+next,false,this.busy):'')+btn('done','完成',true,this.busy)
       this.catalogue(reset)
     }
     let controls=''
     if(this.busy)controls='<b>正在布置农舍…</b>'
     else if(this.expanding){
-      controls='<b>加盖'+next+' · '+cost+' 枚铜币</b>'+btn('build',coins<cost?'还差 '+(cost-coins)+' 币':'确认建造',true,coins<cost)+btn('cancel','取消')
+      const issue=shortage(ui.s,cost,logs)
+      controls='<b>加盖'+next+' · '+bill(cost,logs)+'</b>'+btn('build',issue||'确认建造',true,!!issue)+btn('cancel','取消')
     }else if(draft){
       const {piece,index}=draft,[name]=stock[piece.kind]
       const label=this.trial.error||name+' · '+piece.turn*90+'°'
-      const confirm=buying?coins<paid?'还差 '+(paid-coins)+' 币':'买下 · '+paid+' 币':'放置'
+      const issue=buying&&shortage(ui.s,paid,wood)
+      const confirm=buying?issue||'买下 '+bill(paid,wood):'放置'
       controls='<b>'+label+'</b>'+btn('rotate','旋转 90°')+
         (index>=3&&home.items[index].level>=0?btn('store','收起'):'')+
-        btn('place',confirm,true,!!this.trial.error||buying&&coins<paid)+btn('cancel','取消')
+        btn('place',confirm,true,!!this.trial.error||!!issue)+btn('cancel','取消')
     }else controls='<b>从下方挑家具，或点屋里的家具移动</b>'
     tools.innerHTML=controls
     this.ui.app.render()
@@ -267,7 +272,7 @@ export class HouseUI{
     }
     if(action==='build'){
       const n=this.home.levels
-      if(this.expanding&&prices[n])this.commit({...this.home,levels:n+1},prices[n],'加盖了'+floorNames[n]+'。',n)
+      if(this.expanding&&prices[n])this.commit({...this.home,levels:n+1},prices[n],floorWood[n],'加盖了'+floorNames[n]+'。',n)
       return
     }
     const [mode,id]=action.split('-')
@@ -280,34 +285,31 @@ export class HouseUI{
     }else if(mode==='buy')this.choose(id)
     else if(mode==='take')this.choose(this.home.items[id].kind,+id)
     else if(this.draft){
-      const {index,piece}=this.draft,[name,cost]=stock[piece.kind]
+      const {index,piece}=this.draft,[name,cost,,,wood]=stock[piece.kind]
       if(action==='rotate')piece.turn=(piece.turn+1)%4
       if(action==='place'&&this.trial.house){
-        return this.commit(this.trial.house,index<0?cost:0,'摆好了'+name+'。')
+        return this.commit(this.trial.house,index<0?cost:0,index<0?wood:0,'摆好了'+name+'。')
       }
       if(action==='store'&&index>=3){
         const items=this.home.items.slice()
         items[index]={...items[index],level:-1}
-        return this.commit({...this.home,items},0,name+'已收进储藏间。')
+        return this.commit({...this.home,items},0,0,name+'已收进储藏间。')
       }
     }
     this.render(mode==='group')
   }
-  commit(house,cost,message,level=this.level){
+  commit(house,cost,wood,message,level=this.level){
+    const issue=shortage(this.ui.s,cost,wood)
+    if(issue)return this.ui.app.toast(issue)
     const motion=house.levels!==this.home.levels?'build':house.items.some((item,i)=>item.level<0&&this.home.items[i]?.level>=0)?'take':'place'
-    this.ui.app.perform(motion,()=>this.apply(house,cost,message,level))
+    this.ui.app.perform(motion,()=>this.apply(house,cost,wood,message,level))
   }
-  async apply(house,cost,message,level){
+  async apply(house,cost,wood,message,level){
     const {ui}=this,{life,s}=ui
     if(this.busy)return
     if(!s.speed)return ui.app.toast('恢复播放后就能动工。')
-    if(!life.change({},{},-cost))return ui.app.toast('铜币还不够。')
     const prev=this.home
-    s.farm.house=house
-    if(!ui.app.save()){
-      s.wallet+=cost;s.farm.house=prev
-      return ui.app.toast('存档空间不足，铜币已退回。')
-    }
+    if(!saveBuild(ui,cost,wood,()=>{s.farm.house=house},()=>{s.farm.house=prev}))return
     this.busy=true;this.draft=null;this.expanding=false
     this.level=level
     if(prev.levels!==house.levels)this.render()

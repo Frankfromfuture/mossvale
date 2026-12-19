@@ -613,7 +613,6 @@ export class View{
       E.box(x-.042*k,y-.042*k,1.34*k,x+.042*k,y+.042*k,2.48*k,color(0x624938))
       E.box(x,y,2.06*k,x+.69*k,y+.04*k,2.48*k,color(0xe5482e))
     }
-    this.playTargets.length=0
     if(!this.room&&!this.game)for(const cat of cats){
       if(Math.abs(cat.x-this.cx)<55&&Math.abs(cat.y-this.cy)<55)
         this.playTargets.push({g:cat,...this.project(cat.x,cat.y,catSize*(cat.nap?.26:.48)),r:(cat.calico?7:6)*k})
@@ -813,6 +812,7 @@ export class View{
     if(this.plane?.art?.neon&&!(this.cut===1&&this.cache.detail))lightBar(this,E,tick)
     this.cover=this.openRoom?(this.cutaway??=new Cutaway()).begin(this,W,H):null
     this.ambient.draw(this,life,tick,beat,sky,night)
+    this.playTargets.length=0
     farmScene(this,s,tick,night)
     const to=life.target
     if(to&&!this.hideMarker){

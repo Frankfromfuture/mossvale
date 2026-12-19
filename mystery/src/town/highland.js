@@ -32,10 +32,10 @@ export const pathLights=[
 export const farmEntry={x:-4,y:-78.5,name:'露珠农庄',id:'farm'}
 // The south gate stays on the old street. A second strip of equal depth
 // continues up the valley, with a gate directly onto the snowfield.
-export const farmBounds={west:-16.1,east:15.6,south:-64.45,north:-116.15}
+export const farmBounds={west:-16.1,east:15.6,south:-64.45,north:-116.15,ridgeEast:31.28,ridgeSouth:-90.9}
 export function inFarm(x,y){
-  const {west,east,south,north}=farmBounds
-  return x>=west&&x<=east&&y>=north&&y<=south
+  const {west,east,south,north,ridgeEast,ridgeSouth}=farmBounds
+  return x>=west&&y>=north&&y<=south&&x<=(y<=ridgeSouth?ridgeEast:east)
 }
 export const snowfield={x:-24,y:-96}
 export const upperEntry={x:-4,y:-94.5,name:'山脚田',id:'farm'}
@@ -47,7 +47,7 @@ export const beds=Array.from({length:fieldCount},(_,i)=>({
 export const upperRoads=[
   [-17.5,-92,11.5,-92,.83],[-17.5,-94,-17.5,-92,.86],[-20,-94,-17.5,-94,.86],
   [-11.5,-106,-11.5,-89,.65],[3.5,-109,3.5,-89,.84],[9.5,-93,9.5,-89,.71],
-  [-11.5,-106,3.5,-106,.64],[3.5,-109,9,-109,.85]
+  [-11.5,-106,3.5,-106,.64],[3.5,-109,16.5,-109,.85],[16.5,-109,16.5,-92,.59],[11.5,-92,16.5,-92,.59]
 ]
 const marketIds=['seedbar','trade','parade','bistro']
 const markers=[
@@ -63,15 +63,21 @@ const markers=[
   const market=marketIds.includes(id)
   return {id,name,kind:id,type:'acre',x,y,r,market,z:market||id==='hayloft'?3.6:1.9,door:{x,y:y+r+.64}}
 })
-export const sites=[...beds,...markers]
+// The roots are permanent landmarks. The crown is drawn from the save's game day.
+export const timberTrees=Array.from({length:12},(_,i)=>{
+  const row=Math.floor(i/4),x=18.5+i%4*3.5+(row%2)*.7,y=-106.4-row*3.8+(i%2)*.48
+  return {id:'pine'+i,name:'后山松 · '+(i+1)+' 号',type:'acre',kind:'timber',
+    x,y,r:.38,z:1.25,h:3.7+(i*7%5)*.28,door:{x,y:y+1.16}}
+})
+export const sites=[...beds,...markers,...timberTrees]
 export const site=Object.fromEntries(sites.map(o=>[o.id,o]))
 export const market=marketIds.map(id=>site[id])
 export const marketFlags=[[28.5,-74.8,45],[28.5,-68.2,45],[18.7,-61.6,29.7]]
 export const ridgeTag=600
-export const districtName=o=>o.id==='snowball-fight'?'农庄西门':o.x<-16?'萤石谷':o.x>16?'风谷集':o.y< -91?'山脚田':'露珠农庄'
-const {west,east,north}=farmBounds
+export const districtName=o=>o.kind==='timber'||o.x>15.6&&inFarm(o.x,o.y)?'后山':o.id==='snowball-fight'?'农庄西门':o.x<-16?'萤石谷':o.x>16?'风谷集':o.y< -91?'山脚田':'露珠农庄'
+const {west,east,north,ridgeEast,ridgeSouth}=farmBounds
 export const rails=[[-15.5,-64.45,10],[-6.6,-64.45,5],[1.6,-64.45,3],[5,-64.45,19],
-  [west,north,57],[west,north,40,true],[west,-90.3,21,true],[east,north,68,true],
+  [west,north,86],[west,north,40,true],[west,-90.3,21,true],[ridgeEast,north,46,true],[east,ridgeSouth,29],[east,ridgeSouth,23,true],
   [5.6,-106.5,18],[5.6,-106.5,18,true],[5.6,-93.45,18],[5.6,-94.8,3,true],
   [west,-75.1,19,true],[east,-75.1,19,true],[-44,-67.1,6]]
 export const posts=rails.flatMap(([x,y,n,along])=>Array.from({length:n},(_,j)=>({x:x+(along?0:j*.56),y:y+(along?j*.56:0),r:.16})))

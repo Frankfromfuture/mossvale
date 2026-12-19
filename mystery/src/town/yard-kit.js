@@ -1,18 +1,23 @@
+import {farmBounds} from './highland.js'
+
+export const yardEast=y=>Math.floor(y<=farmBounds.ridgeSouth?farmBounds.ridgeEast:farmBounds.east)
+export const yardNorth=Math.ceil(farmBounds.north),yardSouth=Math.floor(farmBounds.south)
+export const yardWest=Math.ceil(farmBounds.west)
 // One yard cell is one world unit. Original facilities keep their old IDs,
 // including the indices of all 24 beds. A purchase owns its own permanent ID.
-const pen=(name,price,w,d,days,count,product='egg')=>({name,price,w,d,days,count,product,animal:true,expand:true})
+const pen=(name,price,wood,w,d,days,count,product='egg')=>({name,price,wood,w,d,days,count,product,animal:true,expand:true})
 export const newStock={
-  hen:pen('蛋鸡栏',16,3,3,1,2),
-  duck:pen('绿头鸭栏',20,4,3,1,2),
-  goose:pen('白鹅栏',25,4,4,1,3),
-  quail:pen('鹌鹑栏',12,3,2,1,1),
-  sheep:pen('绵羊栏',32,4,4,2,1,'fleece'),
-  silo:{name:'青贮草仓',price:22,w:3,d:3,product:'hay',expand:true},
-  mill:{name:'风车磨坊',price:42,w:4,d:4,product:'flour',expand:true},
-  fence:{name:'白木篱笆',price:3,w:2,d:1},
-  flowers:{name:'雏菊花圃',price:4,w:2,d:1},
-  paving:{name:'石板路',price:1,w:1,d:1,flat:true},
-  cedar:{name:'雪松',price:6,w:2,d:2}
+  hen:pen('蛋鸡栏',16,3,3,3,1,2),
+  duck:pen('绿头鸭栏',20,4,4,3,1,2),
+  goose:pen('白鹅栏',25,5,4,4,1,3),
+  quail:pen('鹌鹑栏',12,2,3,2,1,1),
+  sheep:pen('绵羊栏',32,5,4,4,2,1,'fleece'),
+  silo:{name:'青贮草仓',price:22,wood:4,w:3,d:3,product:'hay',expand:true},
+  mill:{name:'风车磨坊',price:42,wood:6,w:4,d:4,product:'flour',expand:true},
+  fence:{name:'白木篱笆',price:3,wood:1,w:2,d:1},
+  flowers:{name:'雏菊花圃',price:4,wood:1,w:2,d:1},
+  paving:{name:'石板路',price:1,wood:1,w:1,d:1,flat:true},
+  cedar:{name:'雪松',price:6,wood:1,w:2,d:2}
 }
 const plot=(w,d,expand=false)=>({w,d,expand})
 export const originalStock={
@@ -49,7 +54,7 @@ export function restoreYard(raw,originals){
 }
 export function inBounds(p){
   const {w,d}=footprint(p)
-  return p.x-w/2>=-16&&p.x+w/2<=15&&p.y-d/2>=-116&&p.y+d/2<=-65
+  return p.x-w/2>=yardWest&&p.x+w/2<=yardEast(p.y+d/2)&&p.y-d/2>=yardNorth&&p.y+d/2<=yardSouth
 }
 export const batchSlots=f=>f.built.press?1+tierOf(f,'press'):1
 export function stockNote(p){

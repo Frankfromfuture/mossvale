@@ -1,6 +1,6 @@
-import {sites,site,farmEntry,upperEntry,posts,pathLights,farmGate} from './highland.js'
+import {sites,site,farmEntry,upperEntry,timberTrees,posts,pathLights,farmGate} from './highland.js'
 import {byId,objects,trees,inside,ground,street,closest,route,dist,refreshYard} from './world.js'
-import {originalStock,newStock,footprint,front,inBounds,restoreYard,stockName} from './yard-kit.js'
+import {originalStock,newStock,footprint,front,yardEast,yardNorth,yardSouth,yardWest,inBounds,restoreYard,stockName} from './yard-kit.js'
 
 const originalCount=sites.length
 const original=new Map()
@@ -59,16 +59,23 @@ export function contains(p,x,y,margin=0){
   const {w,d}=footprint(p)
   return Math.abs(p.x-x)<w/2+margin&&Math.abs(p.y-y)<d/2+margin
 }
-const obstacles=[...posts,...farmGate,...pathLights,...objects.filter(o=>o.kind!=='cat'),...trees]
-const arrivals=[farmEntry,upperEntry,{x:2.25,y:-83.87}]
+const obstacles=[...timberTrees,...posts,...farmGate,...pathLights,...objects.filter(o=>o.kind!=='cat'),...trees]
+const arrivals=[farmEntry,upperEntry,...timberTrees.map(t=>t.door),{x:2.25,y:-83.87}]
 function protectedCell(x,y,flat){
   if(ground(x,y)<0||inside(byId.farmstead,x,y,.55))return true
   if(!flat&&(street(x,y)<.16||arrivals.some(o=>Math.abs(o.x-x)<1&&Math.abs(o.y-y)<1)))return true
   return obstacles.some(o=>!o.removed&&Math.abs(x-o.x)<o.r+.38&&Math.abs(y-o.y)<o.r+.38)
 }
+// Row widths differ above the new eastern fence. Index only the actual farm tiles.
+const rows=[]
+let offset=0
+for(let y=yardNorth;y<yardSouth;y++){
+  rows.push({y,start:offset,end:yardEast(y+1)})
+  offset+=yardEast(y+1)-yardWest
+}
 export function yardGrid(){
   const tiles=[]
-  for(let y=-116;y< -65;y++)for(let x=-16;x<15;x++){
+  for(const {y,end} of rows)for(let x=yardWest;x<end;x++){
     const u=x+.5,v=y+.5
     tiles.push({x,y,lock:protectedCell(u,v,true)?2:protectedCell(u,v,false)?1:0})
   }
@@ -90,11 +97,11 @@ export function placementError(p,pieces,grid){
   }
   for(let j=0;j<d;j++)for(let i=0;i<w;i++){
     const x=Math.floor(p.x-w/2+i+.5),y=Math.floor(p.y-d/2+j+.5)
-    if((grid[(y+116)*31+x+16]?.lock??2)>(flat?1:0))return '避开房屋、道路和围栏'
+    if((grid[rows[y-yardNorth].start+x-yardWest]?.lock??2)>(flat?1:0))return '避开房屋、道路和围栏'
   }
   if(needsDoor(p)){
     const at=doorAt(p)
-    if(at.x< -15.8||at.x>15.2||at.y< -115.7||at.y> -64.8||inside(byId.farmstead,at.x,at.y,.35)||
+    if(at.x<yardWest+.2||at.x>yardEast(at.y)+.2||at.y<yardNorth+.3||at.y>yardSouth+.2||inside(byId.farmstead,at.x,at.y,.35)||
       pieces.some(o=>p.id!==o.id&&solid(o)&&contains(o,at.x,at.y,.29))||
       obstacles.some(o=>!o.removed&&dist(o,at)<o.r+.3))return '入口不通，试试旋转'
   }
@@ -103,7 +110,7 @@ export function placementError(p,pieces,grid){
 // Test the real half-unit navigation grid before spending anything.
 export function routesOpen(){
   const start=closest(farmEntry)
-  for(const o of [byId.farmstead,upperEntry,...permanent,...sites.slice(originalCount)]){
+  for(const o of [byId.farmstead,upperEntry,...timberTrees,...permanent,...sites.slice(originalCount)]){
     if(o.removed||o.extra&&!needsDoor(o))continue
     const goal=o.door||o,at=closest(goal)
     if(dist(at,goal)>.94||dist(start,at)>.01&&!route(start,at).length)return false

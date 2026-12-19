@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.23.4** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.4** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -117,7 +117,11 @@
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
-新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以花 80、180、360 枚铜币依次加盖二楼、三楼和四楼。旧农庄保留二楼。点「布置」，地板上就会出现格线。从地图下方挑选 14 款家具和摆件，点格子试摆，或直接拖动屋里的家具。每次可旋转 90°，确认购买后才扣钱。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
+山脚田向东多了 400 格地，北边长着 12 棵松树。点顶栏的木材图标可以查看松林，也可以直接点树，走到树旁再砍。每棵花 4 点体力和 25 分钟，能得 3～4 份木材。采集升到 2 级后，每棵多得 1 份。留下的树桩第 2 天发芽，第 4 天长成幼松，第 7 天又能砍。
+
+新建农场设施、加盖和添置家具要花金币和木材。比如，蛋鸡栏要 16 金币和 3 份木材，藤椅要 8 金币和 1 份木材。旧存档的木料直接计入木材。已经买过的物品可以免费挪动、旋转、收起和重新摆放。
+
+新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以依次加盖二楼、三楼和四楼。三层各需 80、180、360 金币，另加 8、12、16 份木材。旧农庄保留二楼。点「布置」，地板上就会出现格线。从地图下方挑选 14 款家具和摆件，点格子试摆，或直接拖动屋里的家具。每次可旋转 90°，确认购买后才扣金币和木材。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
 
 点电视收看 MOSSVALE 电视台的十条头条新闻。DeepSeek 联网搜索近期报道，Flash 挑选国内外要闻。点标题可读原文，时间按北京时间显示。
 
@@ -235,7 +239,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.23.4** · [Full changelog](CHANGELOG.md)
+Current version **0.24.4** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -338,7 +342,11 @@ Riverside Avenue follows the north bank. Stone bridges lead out of town through 
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
 
-A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins in order. Existing farms keep the second floor. Tap 布置 to show the grid on the actual floor. Pick from 14 items in the bottom tray, tap a tile or drag a piece across the room, then rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
+The eastern hillside adds 400 farm tiles, with 12 pines along the upper edge. Tap the wood icon to check the grove, or tap a tree and walk over to saw it. A tree costs 4 energy and 25 game minutes to cut and yields 3–4 wood, plus one from gathering level 2. Stumps sprout after two days, become saplings after four and reach maturity after seven.
+
+New facilities, upgrades and furniture cost coins and wood. A hen pen costs 16 coins and 3 wood. A chair costs 8 coins and 1 wood. Existing wood and purchases carry over. Moving, rotating, storing and placing owned items remain free.
+
+A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins plus 8, 12 and 16 wood, respectively. Existing farms keep the second floor. Tap 布置 to show the grid on the actual floor. Pick from 14 items in the bottom tray, tap a tile or drag a piece across the room, then rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
 
 Tap the TV for ten headlines on MOSSVALE TV. DeepSeek Web Search finds recent coverage and Flash selects major stories from China and around the world. Each headline links to its source. Times are shown in Beijing time.
 
