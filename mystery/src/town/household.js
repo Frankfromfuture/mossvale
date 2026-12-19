@@ -1,4 +1,5 @@
 import {byId,objects,rooms,place,dist,hash,closest,roomAt} from './world.js'
+import {mealMotionSpeed} from './motion.js'
 import {manner} from './resident-actions.js'
 import {crowd,penalty} from './crowding.js'
 import {shopPrice,title,farmOffer,buyFromFarm} from './farm.js'
@@ -68,7 +69,7 @@ function begin(s,p,kind,people){
 // the hands, so a conversation, pause or reload keeps the current beat.
 export function kitchenStep(p,e,stage){
   const seed=hash(p.book.day*100+p.i,{early:1,lunch:2,dinner:3}[e.kind])
-  const pace=(.9+.2*seed)/manner(p).tempo
+  const pace=(.9+.2*seed)/manner(p).tempo/mealMotionSpeed
   const span=({rinse:4.8,prep:3.2,cook:5.6,serve:9,wash:5.6})[stage]*pace
   const wait=stage==='serve'&&e.kind==='dinner'&&p.kin?39:0
   return Object.assign(e,{stage,span,left:span+wait,seed})

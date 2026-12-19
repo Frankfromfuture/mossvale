@@ -10,6 +10,7 @@ import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,
 import {settleCats,saveCats,roam} from './farm-cat.js'
 import {shift,workCounter,guestService} from './river-inn.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
+import {mealMotionSpeed} from './motion.js'
 import {bedFor,tuckIn,rise} from './bedtime.js'
 import {practiceSpot} from './practice.js'
 import {station} from './household.js'
@@ -521,6 +522,9 @@ export class Life {
     for(const step of p.path){length+=dist(from,step);from=step}
     const reserve=stage==='pick'&&p.atHome?48:stage==='rinse'?34:stage==='prep'?28:12
     p.pace=clamp(1.6*length/Math.max(1,next-t-reserve),2.46+p.i%5*.17,stage?4.6:3.95)
+    // Speed up only the short trips between the sink, board, hob and table.
+    if((stage==='prep'||stage==='cook'||stage==='serve'||stage==='wash')&&roomAt(p)?.house===dest)
+      p.pace*=mealMotionSpeed
   }
   stand(all=false){
     this.appointment=null

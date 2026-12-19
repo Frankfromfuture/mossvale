@@ -1,7 +1,7 @@
 import {canvas,W,H} from './vendor/engine.js'
 import {bedMotionSpeed} from './bedtime.js'
 import {homeMeal,sampleMeal} from './mealtime.js'
-import {ACTOR_SCALE} from './motion.js'
+import {ACTOR_SCALE,mealMotionSpeed} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
 // Menu navigation has no action timer. World interactions can still use
@@ -121,7 +121,8 @@ export class HeroActions{
       document.body.classList.add('dining')
     }
     hero.actionModel=model
-    this.current={task,ms:model.meal?.ms??ms,done,hero,yaw:model.yaw,encounter,rest:input.rest}
+    const rate=model.meal||key==='eat'?mealMotionSpeed:1
+    this.current={task,ms:(model.meal?.ms??ms)/rate,done,hero,yaw:model.yaw,encounter,rest:input.rest}
     ui.app.release()
     document.body.classList.add('acting')
     bar.hidden=!job

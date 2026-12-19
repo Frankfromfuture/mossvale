@@ -3,6 +3,9 @@ import {look} from './wardrobe.js'
 const {PI,min,max,sin,cos,atan2,exp}=Math
 // World-space actor size, independent of zoom and pixel density.
 export const ACTOR_SCALE=.68
+// Only active meal motions use this rate. Keep travel to the house,
+// queueing, conversation and the farm clock on their own schedules.
+export const mealMotionSpeed=2
 const states=new WeakMap()
 const clamp=t=>min(1,max(0,t))
 export const smooth=t=>t*t*(3-2*t)

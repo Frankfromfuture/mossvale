@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.25** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.26** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -118,7 +118,7 @@
 
 街坊也有各自的睡前和起床习惯。岑爷爷扶着床沿慢慢起身，冬仔伸个懒腰，弯腰拿起滑板。每天起身的快慢、在床边坐多久，都会有些变化。
 
-主角只在露珠农舍睡觉、做饭。点自家的床，可以小睡半小时，也可以睡到明早七点。背着包时，上床用 3 秒，起床用 2.7 秒。主角把背包放在床边，坐下，转身躺好，拉起被子才闭眼。醒来时先睁眼，掀开被子坐起来，双脚落地后再拿起背包，背好、理平肩带。点松木餐桌，选「现做现吃」，主角会放下背包，洗菜、切菜、下锅，再端到桌边坐下吃。饭后收好碗筷，洗完碗再背上包。想把饭带出门，选「做好收起」。在外面打开农事簿，点「回家睡觉」或「回家做饭」，主角会自己走到床边或餐桌旁。
+主角只在露珠农舍睡觉、做饭。点自家的床，可以小睡半小时，也可以睡到明早七点。背着包时，上床用 3 秒，起床用 2.7 秒。主角把背包放在床边，坐下，转身躺好，拉起被子才闭眼。醒来时先睁眼，掀开被子坐起来，双脚落地后再拿起背包，背好、理平肩带。点松木餐桌，选「现做现吃」，主角会放下背包，洗菜、切菜、下锅，再端到桌边坐下吃。饭后收好碗筷，洗完碗再背上包。全程约 10 秒。街坊做饭、吃饭和洗碗的动作也加快了一倍，晚饭时照常等家人入座。想把饭带出门，选「做好收起」。在外面打开农事簿，点「回家睡觉」或「回家做饭」，主角会自己走到床边或餐桌旁。
 
 新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以依次加盖二楼、三楼和四楼。三层各需 80、180、360 金币，另加 8、12、16 份木材。旧农庄保留二楼。点「布置」，地板上就会出现格线。从地图下方挑选 14 款家具和摆件，点格子试摆，或直接拖动屋里的家具。每次可旋转 90°，确认购买后才扣金币和木材。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
 
@@ -154,7 +154,7 @@
 
 ## English
 
-Current version **0.24.25** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.26** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -267,7 +267,7 @@ New facilities, upgrades and furniture cost coins and wood. A hen pen costs 16 c
 
 Neighbors have their own bedtime and morning routines. Grandpa Cen braces himself on the mattress as he gets up. Dongzai stretches before picking up his skateboard. Their pace and the time they linger on the edge of the bed vary from day to day.
 
-Your character sleeps and cooks only at Dewdrop Farm. Tap your own bed to nap for half an hour or sleep until 7 a.m. With a backpack, getting into bed takes 3 seconds and getting up takes 2.7 seconds. Your character sets the backpack beside the bed, sits down, lies back and pulls the quilt up before closing their eyes. On waking, they open their eyes, fold the quilt back, sit up and step out of bed before picking up the backpack and adjusting the straps. At the pine table, choose 现做现吃 to set down your pack, rinse and chop the ingredients, cook and sit down to eat. Clear the table and wash the dishes before putting your pack back on. Choose 做好收起 to save the serving for later. When you’re out, choose 回家睡觉 or 回家做饭 in the farm journal to walk straight to the bed or table.
+Your character sleeps and cooks only at Dewdrop Farm. Tap your own bed to nap for half an hour or sleep until 7 a.m. With a backpack, getting into bed takes 3 seconds and getting up takes 2.7 seconds. Your character sets the backpack beside the bed, sits down, lies back and pulls the quilt up before closing their eyes. On waking, they open their eyes, fold the quilt back, sit up and step out of bed before picking up the backpack and adjusting the straps. At the pine table, choose 现做现吃 to set down your pack, rinse and chop the ingredients, cook and sit down to eat. Clear the table and wash the dishes before putting your pack back on. The whole routine takes about 10 seconds. Residents cook, eat and wash up at twice their previous speed, with time to wait for family at dinner. Choose 做好收起 to save the serving for later. When you’re out, choose 回家睡觉 or 回家做饭 in the farm journal to walk straight to the bed or table.
 
 A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins plus 8, 12 and 16 wood, respectively. Existing farms keep the second floor. Tap 布置 to show the grid on the actual floor. Pick from 14 items in the bottom tray, tap a tile or drag a piece across the room, then rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
 

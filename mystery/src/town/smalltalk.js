@@ -1,6 +1,7 @@
 // A local exchange, separate from the player's private dialogue.
 import {byId,dist,roomAt,canWalk,closest} from './world.js'
 import {affinityTier} from '../../shared/town-affinity.mjs'
+import {mealMotionSpeed} from './motion.js'
 import {befriend} from './livelihood.js'
 
 const everyday=[
@@ -197,7 +198,7 @@ function familySuppers(life,sky,random){
     if(!seated(q)||p.home!==q.home||p.level!==q.level)continue
     for(const who of [p,q]){
       who.book.familyMeal={day:who.book.day,other:who.kin.other}
-      who.book.errand.left=8
+      who.book.errand.left=8/mealMotionSpeed
     }
     if(life.s.smallTalk!==false)begin(life,p,q,Math.floor(life.s.minutes),sky,random)
   }
