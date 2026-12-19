@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.9** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.10** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -22,7 +22,7 @@
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点底部的「背包」或按 B，直接打开物品格。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。挑好数量可以查看寄卖估价。点「去寄卖行」，主角走到柜台后再确认交货。
+点底部的「背包」或按 B，直接打开物品格。背包里每种物品占一格，所有物品都能直接查看。选中食物，点名称下方的「吃一份」就能恢复体力。「餐饮」里也能找到可直接吃的瓜果蔬菜。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。挑好数量可以查看寄卖估价。点「去寄卖行」，主角走到柜台后再确认交货。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -148,7 +148,7 @@
 
 ## English
 
-Current version **0.24.9** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.10** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -170,7 +170,7 @@ Your character turns toward a neighbor to greet them. You might see a wave or a 
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Tap 背包 in the bottom row or press B to open your inventory immediately. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, estimated value or name. Choose a quantity and tap 去寄卖行 to walk to the consignment counter. Confirm the handover there.
+Tap 背包 in the bottom row or press B to open your inventory immediately. Each square holds one type of item. Select food and tap 吃一份 under its name to restore energy. The 餐饮 tab also lists edible fruit and vegetables. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, estimated value or name. Choose a quantity and tap 去寄卖行 to walk to the consignment counter. Confirm the handover there.
 
 At 0.5×, characters and streets both appear half as large.
 

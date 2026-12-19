@@ -104,7 +104,7 @@
   min-height:41px;background:var(--card);border:1px solid transparent;border-image:var(--paper-edge);
   box-shadow:var(--paper-shadow);border-radius:6px;color:#593816
 }
-#layer .dialog :is(.actions,.guest-options,.guest-pages,.my-wardrobe,.my-buttons,.pack-links,.pack-quantity,.pack-use,.yard-entries,.farmlot) button:disabled,
+#layer .dialog :is(.actions,.guest-options,.guest-pages,.my-wardrobe,.my-buttons,.pack-quantity,.pack-use,.yard-entries,.farmlot) button:disabled,
 #layer .dialog :is(.purchase,.pack-action):disabled{
   color:#827450;background:#e7dcbb;border-image:none;border:1px solid #d4c69c;box-shadow:inset 0 0 0 2px #f5edcf;opacity:.8
 }
@@ -138,7 +138,6 @@
 #layer .pack-item{border-bottom:1px solid var(--rule)}
 #layer .pack-count:before{content:"";flex:1;height:1px;background:var(--rule)}
 #layer .pack-count span:first-child{order:-1}
-#layer .pack-links{border:none;padding:0}
 @container(min-width:631px){
   .pack-details{padding:6px 9px;gap:4px}
   .pack-info p+p{margin-top:1px;padding-top:1px}

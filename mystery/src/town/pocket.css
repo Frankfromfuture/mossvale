@@ -401,7 +401,7 @@
 }
 :is(.dialog,.words) :is(.actions,.guest-options,.guest-tabs,.guest-pages,.talk-ink) button:before{display:none}
 #town-title nav button,#indoors.wood button,#camera-bar.wood [data-act=shutter],
-:is(.dialog,.words) :is(.actions,.guest-options,.guest-pages,.talk-ink,.my-buttons,.my-wardrobe,.pack-quantity,.pack-use,.pack-links) button,
+:is(.dialog,.words) :is(.actions,.guest-options,.guest-pages,.talk-ink,.my-buttons,.my-wardrobe,.pack-quantity,.pack-use) button,
 .dialog :is(.pack-action,.purchase){
   color:#513820;text-shadow:none;background:var(--paper-fill,#fffbe2);
   border:1px solid transparent;border-image:var(--paper-edge);border-radius:5px;clip-path:none;
@@ -427,7 +427,7 @@
 }
 @media(hover:hover){
   #town-title nav button:enabled:hover,
-  :is(.dialog,.words) :is(.actions,.guest-options,.guest-pages,.talk-ink,.my-buttons,.my-wardrobe,.pack-quantity,.pack-use,.pack-links) button:enabled:hover,
+  :is(.dialog,.words) :is(.actions,.guest-options,.guest-pages,.talk-ink,.my-buttons,.my-wardrobe,.pack-quantity,.pack-use) button:enabled:hover,
   .dialog :is(.pack-action,.purchase):enabled:hover{
     --paper-fill:#fff6c5;--paper-shadow:0 0 7px #e6b64c99;filter:none
   }

@@ -1,6 +1,6 @@
 import {yardGoods,newStock,stockName,stockNote,tierOf,batchSlots} from './yard-kit.js'
 import {craftMotion} from './hero-gestures.js'
-import {treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,energy,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
+import {treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,timberTrees,fieldCount,halfBeds,site,beds} from './highland.js'
 import {byId,objects,dist,fields} from './world.js'
 import {icon} from './sprites.js'
@@ -86,7 +86,7 @@ export class FarmUI {
     const all=f.built.can?this.act('all','浇遍全田',()=>game.tend(0,'all'),true,!dry):''
     const switcher=actions(this.btn('屋后田',()=>select(false),north?'':'strong')+
       this.btn('山脚田',()=>select(true),north?'strong':'')+this.ride(north?upperEntry:farmEntry,'去田边',false))
-    return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong')+this.btn(icon('wood')+'后山伐木',()=>this.forest()))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
+    return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong')+this.btn(icon('wood')+'后山伐木',()=>this.forest()))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.ui.bag('餐饮'))+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
       this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。地图上点空地会播'+(crops[f.choice]||crops.wheat).name+'。在这里选种、浇水或施肥。')
   }
   bed(i){
@@ -107,7 +107,7 @@ export class FarmUI {
         html+=available.map(v=>this.row(v.key,v.name+' × '+s.bag[v.seed],v.days+' 天成熟'+(v.again?'，每 '+v.again+' 天再收':''),'播种',()=>this.run(()=>game.tend(i,'plant',v.key,raining(climate(s)))),f.energy?'plant':null)).join('')||para('手边没有合适的种子了。')
         html+=actions(this.ride(site.seedbar,'去种子摊')+(!b.rich?act('施肥','feed'):''))
       }
-      if(f.energy<4)html+=actions(this.btn('吃点东西',()=>this.snack()))
+      if(f.energy<4)html+=actions(this.btn('吃点东西',()=>this.ui.bag('餐饮')))
       return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html,beds[i])
     })
   }
@@ -159,13 +159,7 @@ export class FarmUI {
       const ready=this.stocked(cost)&&(!time||f.crates.length<batchSlots(f))
       return this.row(k,title(k)+(n>1?' × '+n:'')+(time?' · '+time+' 分':''),this.needs(cost),locked?'建酿造台':time?'开工':'制作',()=>locked?this.project(need):this.run(()=>game.cook(k)),locked?'read':ready?craftMotion(k):null)
     }).join('')
-    return actions(this.btn('吃点东西',()=>this.snack(),'strong')+queue+wait)+head('厨房与工坊')+meta('材料栏显示背包数量和所需数量。')+list
-  }
-  snack(){
-    this.ui.push(()=>{
-      const rows=Object.entries(energy).filter(([k])=>this.s.bag[k]).map(([k,n])=>this.row(k,title(k)+' × '+this.s.bag[k],'体力 +'+n,'吃一份',()=>this.run(()=>this.game.eat(k)),'eat')).join('')
-      return this.screen('野餐篮','bread',(rows||para('篮子空了，去集市买点吃的吧。'))+actions(this.ride(site.bistro,'去野餐摊')))
-    })
+    return actions(this.btn('吃点东西',()=>this.ui.bag('餐饮'),'strong')+queue+wait)+head('厨房与工坊')+meta('材料栏显示背包数量和所需数量。')+list
   }
   forest(){
     const {s,ui,life}=this
@@ -301,7 +295,7 @@ export class FarmUI {
       }).join('')
       return this.screen('萤石洞 · '+floor+' 层','crystal',meta('从下往上挖，相邻石块会露出纹理。石阶在最上排。每过三层，升降机就能到达下一层。')+
         '<div class="mineshaft">'+cells+'</div>'+meta('普通矿石消耗 '+Math.max(1,3-(f.built.pick?1:0)-(level(f.xp.mine)>=2?1:0))+' 点体力。碎石多花 2 点，泉水补 6 点。')+
-        actions(this.btn('吃点东西',()=>this.snack())+this.btn('打造铜镐',()=>this.project('pick'))+this.ride(farmEntry,'回农庄',false)))
+        actions(this.btn('吃点东西',()=>this.ui.bag('餐饮'))+this.btn('打造铜镐',()=>this.project('pick'))+this.ride(farmEntry,'回农庄',false)))
     })
   }
   quote(p){

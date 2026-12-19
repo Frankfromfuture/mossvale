@@ -53,7 +53,7 @@ export class TownUI extends Panels{
       const farm=this.app.farm
       if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
-      if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('布置农场',()=>this.app.yard.open())+this.btn('吃饭',()=>farm.snack())+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
+      if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('布置农场',()=>this.app.yard.open())+this.btn('吃饭',()=>this.bag('餐饮'))+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
@@ -82,7 +82,7 @@ export class TownUI extends Panels{
           a+=this.deal(icon(key)+name+' · '+price+' 币 · 体力 +'+energy,{},{[key]:1},-price)
         }
         html+=meta('点单后放进背包，随时可以享用。体力 '+s.farm.energy+' / '+capacity(s.farm))
-        a+=this.btn('吃点东西',()=>farm.snack())
+        a+=this.btn('吃点东西',()=>this.bag('餐饮'))
       }else if(goodsAt[id])a+=this.shop(goodsAt[id])
       if(recipe){
         const [cost,k,label]=recipe

@@ -319,7 +319,7 @@ export class Panels{
     this.push(()=>({title:title(k)+' × '+(this.s.bag[k]||0),badge:k,kind:'inspect',html:'<div class="specimen">'+icon(k)+'</div>'+head('哪里能找到')+para(items[k][2])+(make?para('材料　'+costText(make[0])):'')+meta('杂货店收购价 '+Math.max(1,items[k][1]-1)+' 枚铜币')+
       actions((b?this.go(b):'')+(make?Object.keys(make[0]).map(a=>this.btn('找'+title(a),()=>this.item(a))).join(''):'')+this.go(byId.shop,'去卖东西'))}))
   }
-  bag(){openBag(this)}
+  bag(tab){openBag(this,tab)}
   talk(p,invitation){
     const {s,life,app}=this,w=p.want,guest=p.type==='visitor',cold=p.profile?.tie==='仇人'
     const tone=(...lines)=>lines[affinityTier(s.hearts[p.id])]

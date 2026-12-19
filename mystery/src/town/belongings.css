@@ -122,7 +122,7 @@
 }
 
 .dialog.inventory{container-type:inline-size}
-.pack-tools,.pack-tabs,.pack-links,.pack-count,.pack-item,.pack-use,.pack-quantity{display:flex;gap:7px;align-items:center}
+.pack-tools,.pack-tabs,.pack-count,.pack-item,.pack-use,.pack-quantity{display:flex;gap:7px;align-items:center}
 .pack-tools input{flex:1}
 .dialog.inventory .pack-tools input{padding-left:12px}
 .dialog :is(.pack-tools,.my-id,.boutique-shelf) :is(input,select):focus-visible{outline:2px solid #118477;outline-offset:-1px}
@@ -130,7 +130,7 @@
 .pack-tabs{margin:4px 0 6px;gap:2px;padding:2px 0;border-bottom:1px solid var(--rule)}
 .pack-tabs button{gap:4px}
 .pack-tabs button .px{width:24px;height:24px}
-.pack-tabs button,.pack-links button{flex:1;min-height:40px;font-size:15px;border-radius:6px;color:var(--pen)}
+.pack-tabs button{flex:1;min-height:40px;font-size:15px;border-radius:6px;color:var(--pen)}
 .pack-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:start;gap:12px}
 .pack-list{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;align-content:start;align-items:start;height:min(39dvh,314px);
@@ -181,7 +181,6 @@
 .pack-empty{margin:auto;text-align:center;font-size:15px;color:var(--pen)}
 .pack-empty .px{display:block;margin:0 auto 8px;width:54px;height:54px}
 .pack-count{justify-content:space-between;margin:5px 0;color:var(--pen);font-size:14px}
-.pack-links{border-top:1px solid #e5d6ba;padding-top:7px}
 @media(hover:hover){.pack-slot:hover{background:#fff2ba}}
 @container(max-width:630px){
   .pack-layout{grid-template-columns:1fr;gap:8px}
@@ -208,7 +207,6 @@
   .pack-details .pack-action{font-size:14px;text-wrap:balance}
   .pack-details [data-pack=consign]{font-size:13px;padding-inline:3px}
   .pack-count{margin:6px 0}
-  .pack-links{padding-top:4px}
 }
 @container(max-width:315px){
   .pack-tabs button{font-size:12px}

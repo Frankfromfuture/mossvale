@@ -1,7 +1,6 @@
 import {purseStrip} from './player-ui.js'
 import {capacity,crops,items,meal,price,recipes,consignable,title} from './farm.js'
 import {icon} from './sprites.js'
-import {byId} from './world.js'
 
 const seeds=Object.fromEntries(Object.values(crops).map(c=>[c.seed,c]))
 const groups=['全部','常用','种子','收成','餐饮','材料','其他']
@@ -23,9 +22,10 @@ function notes(k){
   return lines.map(t=>'<p>'+t+'</p>').join('')
 }
 const action=(id,label,cls='',disabled=false)=>'<button type="button" data-pack="'+id+'" class="'+cls+'"'+(disabled?' disabled':'')+'>'+label+'</button>'
-export function openBag(ui){
+export function openBag(ui,tab='全部'){
   const {s,app}=ui,stars=new Set(Array.isArray(s.starredItems)?s.starredItems.filter(k=>Object.hasOwn(items,k)):[])
-  let category=0,order=0,query='',selected='',amount=1,scroll=0
+  const foodTab=groups.indexOf('餐饮')
+  let category=Math.max(0,groups.indexOf(tab)),order=0,query='',selected='',amount=1,scroll=0
   function screen(){
     const stock=Object.keys(s.bag).filter(k=>Object.hasOwn(items,k)&&s.bag[k]>0)
     const total=stock.reduce((sum,k)=>sum+s.bag[k],0)
@@ -35,9 +35,7 @@ export function openBag(ui){
       '<select aria-label="背包排序"><option>分类排列</option><option>数量优先</option><option>货值优先</option><option>名称排序</option></select></div>'+
       '<div class="pack-tabs" role="group" aria-label="物品分类">'+groups.map((name,i)=>'<button data-group="'+i+'">'+icon(groupArt[i])+name+'</button>').join('')+'</div>'+
       '<div class="pack-layout"><div class="pack-list" aria-label="随身物品"></div><div class="pack-details"></div></div>'+
-      '<div class="pack-count"><span>'+stock.length+' 种 · '+total+' 件</span><span>寄卖估价 '+value+' 铜币</span></div>'+
-      '<div class="pack-links">'+ui.btn('野餐篮',()=>app.farm.snack())+ui.btn('寄卖行',()=>app.farm.toCounter())+
-      ui.go(byId.shop,'杂货店')+ui.btn('足迹',()=>ui.log())+'</div>'
+      '<div class="pack-count"><span>'+stock.length+' 种 · '+total+' 件</span><span>寄卖估价 '+value+' 铜币</span></div>'
     function ready(root){
       const find=q=>root.querySelector(q),list=find('.pack-list'),details=find('.pack-details')
       const search=find('.pack-tools input'),sort=find('.pack-tools select')
@@ -56,15 +54,18 @@ export function openBag(ui){
         details.innerHTML='<div class="pack-item"><div class="item-seal">'+icon(k)+'</div><span><b>'+title(k)+' × '+n+'</b><small>'+
           (canConsign?'寄卖 '+v+' 币 / 件':'杂货店 '+Math.max(1,items[k][1]-1)+' 币 / 件')+'</small></span>'+
           '<button data-pack="star" aria-label="'+(star?'取消常用':'标为常用')+'" aria-pressed="'+star+'">'+(star?'★':'☆')+'</button></div>'+
+          (eat?action('eat',full?'体力已满':'吃一份','pack-action primary',full):'')+
           '<div class="pack-info"><b>'+icon(groupArt[group(k)])+groups[group(k)]+'</b>'+notes(k)+'</div>'+
           (canConsign?'<div class="pack-quantity">'+action('less','−','',amount===1)+'<output>'+amount+'</output>'+action('more','+','',amount===n)+action('all','全部','',amount===n)+'</div>'+
-            action('consign','去寄卖行 · 约 '+v*amount+' 币','pack-action primary'):'')+
-          '<div class="pack-use">'+(eat?action('eat',full?'体力已满':'吃一份','pack-action',full):'')+
+            action('consign','去寄卖行 · 约 '+v*amount+' 币',eat?'pack-action':'pack-action primary'):'')+
+          '<div class="pack-use">'+
           (seeds[k]?action('field','去田里','pack-action'):'')+action('source','查看来源','pack-action')+'</div>'
       }
       function update(reset=false){
         for(const tab of tabs)tab.setAttribute('aria-pressed',String(+tab.dataset.group===category))
-        const visible=stock.filter(k=>(!category||(category===1?stars.has(k):group(k)===category))&&title(k).includes(query.trim())).sort(compare[order])
+        // Edible crops appear in both the harvest and food tabs.
+        const matches=k=>!category||category===1&&stars.has(k)||group(k)===category||category===foodTab&&meal(k)>0
+        const visible=stock.filter(k=>matches(k)&&title(k).includes(query.trim())).sort(compare[order])
         if(!visible.includes(selected)){selected=visible[0]||'';amount=1}
         list.innerHTML=visible.map(k=>'<button class="pack-slot" data-item="'+k+'" aria-pressed="'+(selected===k)+'">'+
           icon(k)+'<span>'+title(k)+'</span><b>×'+s.bag[k]+'</b>'+(stars.has(k)?'<i>★</i>':'')+'</button>').join('')+
