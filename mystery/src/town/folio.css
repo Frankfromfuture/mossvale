@@ -194,3 +194,34 @@
   #layer>.dialog>.heading{height:46px}
   #layer .heading h2{font-size:18px}
 }
+
+/* The address book keeps the portrait arches and gold stars on open paper. */
+#layer>.dialog:is(.town-roster:not(.match-picker),.guest-card)::after{content:none}
+#layer>.dialog:is(.town-roster:not(.match-picker),.guest-card){
+  box-shadow:0 3px #b08b53,0 9px 24px #15212b50
+}
+#layer .town-roster:not(.match-picker) .resident-list .resident-entry{
+  background:none;border:0;box-shadow:none
+}
+#layer .town-roster:not(.match-picker) .pinned .portrait-name{color:#985010}
+.resident-facts{
+  display:grid;grid-template-columns:fit-content(35%) repeat(3,max-content);
+  align-items:center;justify-content:space-between;gap:8px;
+  margin:11px 0;color:var(--deep);font-size:16px;line-height:1.45
+}
+.resident-facts>span{display:flex;align-items:center;gap:7px;min-width:0}
+.resident-facts small{color:var(--pen);white-space:nowrap}
+.resident-status{
+  justify-self:start;max-width:100%;padding:4px 11px 4px 8px;
+  color:#285338;background:#e6edc3;border:1.5px solid #82955d;border-radius:6px;
+  box-shadow:inset 0 0 0 2px #fffce2
+}
+.resident-status .action-art{height:20px;width:auto;flex:none}
+.resident-status b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@container(max-width:660px){
+  .resident-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px;margin:9px 0;font-size:14px}
+  .resident-facts>span{gap:5px;overflow-wrap:anywhere}
+  .resident-facts small{font-size:13px}
+  .resident-status{padding:4px 7px}
+  .resident-status b{white-space:normal}
+}

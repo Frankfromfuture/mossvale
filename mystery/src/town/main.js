@@ -112,6 +112,7 @@ function refresh(){
   timber.parentElement.title='木材 '+timber.textContent+'，查看后山松林'
   timber.parentElement.setAttribute('aria-label',timber.parentElement.title)
   if(ui.open){
+    ui.app.residents.updateStatus()
     const forecast=ui.layer.querySelector('.almanac b')
     if(forecast)forecast.textContent=time
     const farmClock=ui.layer.querySelector('.farmstrip span')

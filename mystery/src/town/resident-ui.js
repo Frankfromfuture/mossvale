@@ -59,9 +59,17 @@ function jobField(job){
   return '<label class="guest-field">职业<select data-field="job">'+choices.map(name=>
     '<option'+(job===name?' selected':'')+'>'+escape(name)+'</option>').join('')+'</select></label>'
 }
+const incomeLabel=c=>c.income==='工资'?'日薪':c.income
 function terms(p){
   const c=contract(p)
-  return byId[p.work].name+' · '+c.shift+' · '+(c.income==='工资'?'日薪':c.income)+' '+c.rate+' 币'
+  return byId[p.work].name+' · '+c.shift+' · '+incomeLabel(c)+' '+c.rate+' 币'
+}
+function residentFacts(p){
+  const c=contract(p)
+  const field=(name,value)=>'<span><small>'+name+'</small>'+escape(value)+'</span>'
+  return '<div class="resident-facts">'+
+    '<span class="resident-status" data-status-for="'+p.id+'"></span>'+
+    field('工作处',byId[p.work].name)+field(incomeLabel(c),c.rate+' 币')+field('住处',byId[p.home].name)+'</div>'
 }
 function dayHint(d){
   return terms(townPerson(d))
@@ -327,6 +335,18 @@ export class ResidentUI{
       }
     }))
   }
+  updateStatus(){
+    const badge=this.ui.layer.querySelector('[data-status-for]')
+    if(!badge)return
+    const p=this.life.people.find(person=>person.id===badge.dataset.statusFor)
+    if(!p)return
+    const [code,verb,moving]=action(this.life,p)
+    const key=code+'-'+!!moving
+    if(badge.title===verb&&badge.dataset.action===key)return
+    badge.title=verb
+    badge.dataset.action=key
+    badge.innerHTML=actionIcon(code,moving)+'<b>'+escape(verb)+'</b>'
+  }
   open(p){
     const {ui,life}=this
     if(p.type==='visitor')return this.visitorCard(p)
@@ -338,9 +358,8 @@ export class ResidentUI{
       const bond='<span class="resident-bond">'+icon('heart')+'好感 '+score+
         '<i aria-hidden="true" style="--level:'+score+'%"></i>'+(life.s.favours[p.id]===1?'有约':'')+'</span>'
       const b=p.book,relative=p.kin&&life.people.find(q=>q.id===p.kin.other)
-      const [code,,moving]=action(life,p)
-      return {title:'居民资料',badge:'people',kind:'guest-card',
-        html:banner(d,p,bond)+meta(terms(p)+(p.branch?' · 兼管'+byId[p.branch[0]].name:''))+meta('住处　'+byId[p.home].name+(p.home===p.work?' · 在家工作':' · 二楼卧室')+'　·　'+actionIcon(code,moving)+escape(where(life,p)))+
+      return {title:'居民资料',badge:'people',kind:'guest-card',ready:()=>this.updateStatus(),
+        html:banner(d,p,bond)+residentFacts(p)+
         (relative?'<div class="grid">'+ui.row(escape(relative.name),p.kin.relation+' · 同住','交情 '+b.links[relative.id],()=>this.open(relative),face(relative))+'</div>':'')+
         '<div class="actions resident-profile-tools">'+this.star(p)+
           ui.btn(icon('pencil')+'<span>编辑<span class="extra">人物</span></span>',()=>this.edit(p))+

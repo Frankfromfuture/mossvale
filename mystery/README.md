@@ -1,12 +1,12 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.4** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.5** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
 左上角的两张纸签分别显示日期和天气时刻。时钟右边并排显示铜币和体力。金币侧面是深金色，币面压着一个手写的 M。暖杏色弯臂表示体力。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。菜单居中偏上，顶栏和底部八个入口都能直接点。点体力打开农事簿，点铜币打开农场账本。菜单打开时，小镇时钟按所选流速走，主角停在原地。点准星收起菜单，镜头回到主角身边。金色上箭头标出当前页面。点另一个图标直接切页，再点当前图标就能收起菜单。标题和关闭键保持原位。苔绿色标出当前分类，橙色角标圈出选中的物品。点一件物品，可以看单价、来源和用途。
 
-在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
+在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在最前面。点开头像，先看他正在做什么，再看工作处、日薪和住处。下方可以翻看今天的行程。
 
 主角默认叫 Frankie。点「我」可以改名字、性别和年龄。鼠标移到村民身上或头顶气泡上，村民会停下来。画面上方会显示姓名、小红心和好感度。移开鼠标，村民继续走。打开「我」或试衣间，人物框随镜头展开，框里就是地图上的主角。拖动主角或点左右箭头，可以从八个方向看穿搭。取景框下方的菱形刻度会跟着转向。转到背面，能看到旅行包的翻盖、搭扣和外袋。关闭时人物框收起，镜头回到原处。
 
@@ -146,13 +146,13 @@
 
 ## English
 
-Current version **0.24.4** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.5** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
 Two paper slips in the top left show the date, weather and time. Coins and energy sit side by side next to the clock. Each coin has a deep gold edge and a hand-drawn M stamped into its face. A flexed arm in warm apricot tones shows energy. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Menus sit between the clock and the eight shortcuts. Both bars stay active. Tap energy for farm chores or coins for the farm ledger. The town clock keeps running at the selected speed while your character stays put. Tap the crosshair to close the menu and return to your character. A gold arrow points up from the active icon. Tap another icon to switch pages or tap the active one to close the menu. The title and close button stay put. Moss green marks the current category. Orange corners mark the selected item. Tap it to see its price, source and uses.
 
-The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
+The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first. Open a portrait to see what the villager is doing, where they work, their daily pay and where they live. Today’s plans appear below. The eight diamonds in the profile and fitting room track your character’s direction.
 
 Your character starts as Frankie. Open 我 to edit your name, gender and age. Hover over a villager or their activity bubble to pause them. Their name, a small heart and the friendship score appear at the top of the screen. Move the pointer away to let them continue. Open your profile or the fitting room and a frame unfolds around your character as the camera moves in. Drag your character or tap the arrows to see your outfit from eight angles. The frame retracts as the camera returns to the previous view. Turn around to see the flap, clasp and outer pocket on your travel pack.
 
