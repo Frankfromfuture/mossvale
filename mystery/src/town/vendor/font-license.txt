@@ -5,6 +5,12 @@ Copyright (c) 2026, yzdnn (https://github.com/yzdnn),
 Copyright (c) 1990-2015, Keitarou Hiraki, Font Silo. (http://hp.vector.co.jp/authors/VA000874/),
 Copyright (c) 2014-2022, 自家製フォント工房 (http://jikasei.me/font/kh-dotfont/)
 
+Mossvale Headline • WOFF2 subset of Glow Sans SC Condensed ExtraBold v0.93 (未来荧黑).
+https://github.com/welai/glow-sans/releases/tag/v0.93
+
+Glow Sans (c) 2021 Project Welai
+Copyright (c) 2020, Celestial Phineas
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
 https://openfontlicense.org

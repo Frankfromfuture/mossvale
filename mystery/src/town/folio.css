@@ -40,7 +40,7 @@
   mask-image:linear-gradient(90deg,transparent 56%,#000 86%,#000 92%,transparent)
 }
 #layer .heading h2{
-  font:900 23px/1.15 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  font:800 23px/1.15 "Mossvale Headline","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   text-align:center;letter-spacing:.055em;overflow-wrap:anywhere;color:#402c22;text-shadow:0 2px #fffce0
 }
 #layer .heading h2:before,#layer .heading h2:after{

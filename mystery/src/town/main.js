@@ -16,6 +16,7 @@ import {TownAudio} from './town-audio.js'
 import {buildingIcon} from './landmark-art.js'
 import {icon,weatherIcon,gameArt} from './sprites.js'
 import font from './vendor/town.woff2'
+import headlineFont from './vendor/town-headline.woff2'
 import fontNotice from './vendor/font-license.txt'
 import {Overhead} from './overhead.js'
 import {canvas,W} from './vendor/engine.js'
@@ -33,9 +34,13 @@ import {$} from './panels.js'
 
 // Both builds embed the complete typeface, including glyphs for custom names.
 if(window.FontFace){
-  const face=new FontFace('Mossvale Autumn',font)
-  document.fonts.add(face)
-  face.load().catch(()=>document.fonts.delete(face))
+  for(const face of [
+    new FontFace('Mossvale Autumn',font),
+    new FontFace('Mossvale Headline',headlineFont,{weight:'800'})
+  ]){
+    document.fonts.add(face)
+    face.load().catch(()=>document.fonts.delete(face))
+  }
 }
 // One slot in this browser's local storage. Older saves keep their original photo keys.
 const slot='mossvale.pixel-town.v1'

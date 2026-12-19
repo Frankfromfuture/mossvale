@@ -490,7 +490,7 @@ export class Panels{
       head('时间与存档')+para('点右上角的三角暂停，再点双竖线继续。旁边的数字在 1×、2×、3× 之间切换。暂停时也能选好速度。从主菜单继续游戏，镜头回到主角身边就会自动播放。点时钟调整时间和天气。点准星回到身边，点齿轮调整地图缩放。比赛时街坊照常出门，按 Esc 可随时离场。')+
       para('进度、照片、街坊回忆和比赛成绩都自动保存在这台设备的浏览器里。换设备或浏览器会有一份独立存档。')+
       meta('Mossvale · '+$('town-version').firstElementChild.textContent+'　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
-      actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','秋叶圆体 16 · OFL',this.app.fontNotice]].map(([label,title,notice])=>
+      actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','游戏字体 · OFL',this.app.fontNotice]].map(([label,title,notice])=>
         this.btn(label,()=>this.push(()=>({title,badge:'book',html:'<p class="credits" lang="en">'+esc(notice)+'</p>'})))).join(''))}))
   }
   challenge(g){this.app.play(g)}
