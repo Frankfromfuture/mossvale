@@ -198,9 +198,17 @@ export class SlowLife{
         '<button data-reset>恢复默认</button></div></section>'+
         '<section id="game-api" hidden>'+apiPane()+'</section>'+
         '<section id="game-test" hidden></section>'+
-        (ui.app.atTitle?'':actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
+        (ui.app.atTitle?'':'<div class="camera-scales" role="group" aria-label="地图缩放">'+
+          [['wide','远景 0.5×',.5],['normal','漫游 1×',1],['detail','近看 2×',2]].map(([mode,label,k])=>
+            '<button data-scale="'+mode+'" aria-pressed="'+(ui.app.mapZoom===k)+'">'+label+'</button>').join('')+
+          '</div>'+actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
         ui.app.editor.pane(root.querySelector('#game-test'))
+        const scales=root.querySelectorAll('[data-scale]')
+        for(const button of scales)button.onclick=()=>{
+          ui.app.zoom(button.dataset.scale)
+          for(const other of scales)other.setAttribute('aria-pressed',String(button===other))
+        }
         const tabs=root.querySelectorAll('.setting-tabs button')
         function selectTab(id){
           for(const item of tabs){

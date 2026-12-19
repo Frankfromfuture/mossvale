@@ -47,7 +47,7 @@
 #hover.resident-hud small{display:flex;align-items:center;gap:4px;color:#973b3e;font-size:15px}
 #hover.resident-hud .px{width:17px;height:17px}
 
-/* The rail runs to the edge of the screen. Its three hit areas respect the safe inset. */
+/* The rail runs to the edge of the screen. The controls respect the safe inset. */
 #town-hud{
   --cell:clamp(47px,5.6vw,70px);--gap:clamp(4px,.9vw,15px);
   --rail-top:env(safe-area-inset-top,0px);
@@ -64,7 +64,7 @@
 #town-hud button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:7px}
 .town-bar{
   position:fixed;inset:0 0 auto;z-index:2;display:grid;align-items:start;
-  grid-template-columns:158px minmax(0,1fr) 148px;
+  grid-template-columns:158px 124px minmax(0,1fr) 188px;
   padding:var(--rail-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
   height:calc(var(--rail-top) + 32px);
   background:repeating-linear-gradient(178deg,#fbdb8f0a 0 1px,transparent 1px 5px),
@@ -87,30 +87,36 @@
 #vista{width:14px;height:14px}
 .calendar-leaf strong{font-size:22px;letter-spacing:.5px;line-height:1}
 #date{font-size:23px}
+/* Two counters share the height of the paper calendar. */
+.town-stats{
+  display:grid;align-content:start;gap:4px;padding:2px 0 0 13px;
+  font:700 15px/1 var(--ui);font-variant-numeric:tabular-nums
+}
+.town-stats .coin-count,#town-hud #farm-toggle{
+  display:flex;align-items:center;justify-content:flex-start;
+  gap:7px;padding-right:6px;min-height:0;height:23px;border-radius:4px;
+  background:linear-gradient(97deg,#28201aee,#1f1915e0);
+  box-shadow:0 1px 1px #2e1c1642,inset 0 1px #17131488;text-shadow:0 1px #140e10
+}
+.town-stats svg{width:27px;height:27px;flex:none;margin-left:-5px;filter:drop-shadow(0 1px 1px #24181277)}
+#farm-toggle{color:#5cfcff}
+.coin-count{color:#ffe66d}
+#wallet,#energy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #town-hud #day-track{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;
-  padding:0 clamp(6px,1.4vw,26px);gap:clamp(6px,1vw,18px);min-width:0
+  min-width:0;display:flex;padding:0 clamp(12px,1.7vw,32px) 14px
 }
-.watch{
-  display:grid;align-items:center;
-  grid-template-columns:20px repeat(6,minmax(0,1fr));gap:clamp(2px,.34vw,6px)
+.hours{
+  position:relative;width:100%;height:9px;border-radius:3px;
+  background:linear-gradient(#241810,#4a301f);box-shadow:inset 0 2px #23150c8a,0 1px #d4a76191
 }
-.pennon{
-  position:relative;align-self:start;display:flex;justify-content:center;height:27px;padding-top:4px;
-  color:#795332;background:linear-gradient(98deg,#372318,#4c311f 54%,#2e1d14);
-  clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)
+.hours:before,.hours:after{content:"";position:absolute;left:0;border-radius:inherit}
+.hours:before{
+  inset-block:1px;width:var(--day-progress);
+  background:linear-gradient(#edcb82,#c59549);box-shadow:inset 0 1px #fff6bf70
 }
-.pennon [data-symbol]{width:15px;height:15px}
-.watch:has(.elapsed,.now) .pennon{color:#5e3c1e;background:linear-gradient(105deg,#f8edbf,#e4c782 58%,#ffedbd)}
-.watch:nth-child(2) .pennon i{clip-path:inset(0 0 27%)}
-.watch:nth-child(2) .pennon:after{content:"";position:absolute;top:15px;background:currentColor;width:13px;height:2px}
-.watch>i{
-  height:7px;background:linear-gradient(#241810,#4a301f);border-radius:2px;
-  box-shadow:inset 0 2px #23150c8a,0 1px #d4a76170
-}
-.watch .elapsed{background:linear-gradient(#c29b61,#d9b77c);box-shadow:inset 0 1px #8d693b,0 1px #ecc98b42}
-.watch .now{
-  height:10px;background:#fff339;box-shadow:inset 0 0 3px #ffb400,0 0 3px 2px #ffb006,0 0 10px 3px #ef8d04
+.hours:after{
+  top:50%;left:var(--day-progress);translate:-50% -50%;width:14px;height:10px;
+  background:#fff339;box-shadow:inset 0 0 3px #ffb400,0 0 3px 2px #ffb006,0 0 10px 3px #ef8d04
 }
 .controls{
   position:relative;display:flex;justify-content:center;padding-inline:6px;
@@ -123,72 +129,57 @@
 }
 .controls>button svg{width:17px;height:17px}
 #pace .px{width:19px;height:19px}
-#zoom-toggle[aria-expanded=false]+#scales{display:none}
-#zoom-toggle[aria-expanded=true]:before{background:#ffdc80}
-.controls #scales{
-  position:absolute;top:calc(100% + 5px);right:4px;display:flex;flex-direction:row;gap:3px;
-  padding:4px;width:max-content;background:var(--cream);border-radius:6px;box-shadow:var(--lift);
-  color:var(--deep);font:700 14px/1.1 var(--ui);pointer-events:auto
-}
-#scales button{min-width:54px;padding:2px 6px;gap:2px;clip-path:none;white-space:nowrap}
-#scales [aria-pressed=true]{background:#e2ebbf;color:#245849;box-shadow:inset 0 -2px #568051;text-shadow:none}
-#scales [data-symbol]{width:19px;height:19px}
-.town-stats{
-  position:fixed;top:calc(var(--rail-top) + 57px);left:var(--left);
-  display:flex;align-items:center;gap:11px
-}
-.town-stats button{gap:4px;font-size:15px}
-.town-stats [data-sticker]{width:38px}
-.purse [data-icon] .px{width:19px;height:19px}
-#wallet{font-size:17px;color:#69390b;max-width:7ch;overflow:hidden;text-overflow:ellipsis;padding:2px}
-#town-hud :is(#wallet,#farm-toggle>span:last-child){
-  paint-order:stroke fill;-webkit-text-stroke:2.5px #fff9df;text-shadow:0 1px 2px #fff9df,0 2px 3px #432a1d6b
-}
-.night #town-hud :is(#wallet,#farm-toggle>span:last-child){
-  color:#fff4d1;-webkit-text-stroke-color:#292033;text-shadow:0 1px 2px #171329
-}
-.night #town-hud #energy{color:#ffdf87}
-.side-help [data-symbol]{
-  width:var(--cell);height:var(--cell);background-color:#215e48;scale:.74;
-  filter:drop-shadow(0 0 1px #fff8d7) drop-shadow(0 1px 2px #fff8d7)
-}
-.night #town-hud .side-help [data-symbol]{background-color:#ffefb8}
-@media(max-width:720px){
-  .town-bar{grid-template-columns:126px minmax(0,1fr) 132px;height:calc(var(--rail-top) + 38px)}
+#rate{font:800 15px/1 var(--ui)}
+.controls [data-symbol=focus]{width:19px;height:19px}
+.camera-scales{display:flex;gap:5px;margin:12px 0;padding-top:12px;border-top:1px solid var(--rule)}
+.camera-scales button{min-height:44px;flex:1;font-size:15px}
+@media(max-width:760px){
+  .town-bar{grid-template-columns:120px 100px minmax(0,1fr) 176px}
   .controls{padding:0}
   #town-hud #sky{gap:3px;padding-left:1px;padding-bottom:3px}
   .calendar-leaf{grid-template-rows:19px 26px}
   .calendar-leaf strong,#date{font-size:18px}
   .calendar-leaf>span{font-size:12px;gap:2px}
-  #town-hud #day-track{padding:0 5px;gap:4px}
-  .watch{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;grid-template-rows:21px 10px}
-  .pennon{grid-column:1/-1;justify-self:center;width:15px;height:19px;padding-top:2px}
-  .pennon [data-symbol]{width:12px;height:12px}
-  .watch:nth-child(2) .pennon:after{top:12px;width:10px;height:1px}
-  .watch>i{height:5px}
-  .watch .now{height:7px;box-shadow:0 0 3px 1px #ffac03}
-  .town-stats{top:calc(var(--rail-top) + 50px)}
+  #vista{width:13px;height:13px}
+  .town-stats{padding:2px 6px 0 10px;font-size:14px;gap:3px}
+  .town-stats .coin-count,#town-hud #farm-toggle{height:21px;gap:4px}
+  .town-stats svg{width:24px;height:24px}
 }
-@media(max-width:360px){
-  .town-bar{grid-template-columns:106px minmax(0,1fr) 132px}
+@media(max-width:580px){
+  .town-bar{
+    grid-template-columns:min(30vw,126px) minmax(0,1fr) min(45vw,176px);
+    grid-template-rows:49px 16px;height:calc(var(--rail-top) + 65px)
+  }
+  #town-hud #day-track{grid-area:2/1/3/-1;min-height:20px;padding:0 11px 5px}
+  .hours{height:6px}
+  .hours:after{width:10px;height:7px}
+  .controls{height:48px;align-items:center;box-shadow:none;background:none}
+  #town-hud .controls>button{min-width:0;flex:1;height:46px}
+  .controls>button:before{inset:9px max(3px,(100% - 28px)/2)}
+  .town-stats{padding-inline:10px 4px;width:min(100%,115px)}
+}
+@media(max-width:365px){
   .calendar-leaf strong,#date{font-size:16px}
-  .watch{gap:0}
+  .calendar-leaf>span{gap:1px;font-size:11px}
+  .town-stats{font-size:12px}
+  .town-stats svg{width:21px;height:21px}
 }
 
-/* Keep the version link clear on smaller desktop windows. */
-.shortcuts,.shortcuts>div{display:flex;gap:var(--gap);align-items:center}
+/* Eight equal hit areas. A short screen leaves room for the version link below. */
 .shortcuts{
-  position:absolute;bottom:0;left:max(226px,50% - 3.5 * var(--cell) - 3 * var(--gap));
-  width:max-content;isolation:isolate
+  display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:var(--gap);align-items:end;
+  position:absolute;bottom:0;left:50%;translate:-50% 0;
+  width:min(100%,8 * var(--cell) + 7 * var(--gap));isolation:isolate
 }
-.shortcuts button{width:var(--cell);flex-direction:column;gap:0}
-.shortcuts :is([data-sticker],.my-sticker){
-  width:var(--cell);aspect-ratio:1;filter:drop-shadow(0 2px 2px #2e1e1bac)
+#town-hud .shortcuts button{width:100%;min-width:0;flex-direction:column;gap:0}
+.shortcuts :is([data-sticker],.my-sticker,.guide-art){
+  width:100%;height:auto;aspect-ratio:1;filter:drop-shadow(0 2px 2px #2e1e1bac)
 }
 .shortcuts [data-sticker]{scale:.96}
+.guide-art{scale:.89}
 .shortcuts b{
   z-index:1;white-space:nowrap;font-size:15px;line-height:17px;
-  margin-top:calc(var(--cell) * -.08);padding:2px 4px 3px;
+  margin-top:calc(var(--cell) * -.08);padding:2px 0 3px;
   color:#fff9df;paint-order:stroke fill;-webkit-text-stroke:3px #38271e;
   text-shadow:0 2px 2px #241710,0 0 3px #241710
 }
@@ -201,9 +192,9 @@
 #town-hud button:focus-visible,.dialog button:focus-visible{outline:3px solid var(--aqua);outline-offset:-2px}
 #town-hud .shortcuts button:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
 @media(hover:hover){
-  .town-stats button:hover,.town-bar button:hover{filter:brightness(1.1)}
+  .town-bar button:hover{filter:brightness(1.1)}
   .controls>button:hover:before{background:#ffeb99}
-  .shortcuts button:hover :is([data-sticker],.my-sticker,[data-symbol]){
+  .shortcuts button:hover :is([data-sticker],.my-sticker,.guide-art){
     filter:drop-shadow(0 0 4px #ffed9a) drop-shadow(0 2px 2px #39211699)
   }
   .shortcuts button:hover b{color:#ffdf86}
@@ -213,24 +204,28 @@
   .shortcuts button{transition:transform .14s}
   .shortcuts button:hover{transform:translateY(-2px)}
 }
-@media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
-  #town-hud{display:block;--cell:clamp(44px,min(14vw,7.6dvh),59px);--gap:clamp(5px,1.15dvh,11px)}
-  .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:94px}
-  .shortcuts>div{flex-direction:column}
-  .shortcuts b{font-size:clamp(12px,3.7vw,14px);line-height:clamp(13px,4.2vw,16px);padding:1px 4px 2px}
-  #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 120px);top:calc(var(--top) + 99px)}
+@media(max-width:960px){
+  #town-hud{--cell:clamp(44px,11.5vw,58px);--gap:clamp(0px,calc((100vw - 372px) / 7),9px)}
+  #town-hud::after{height:calc(var(--base) + 180px)}
+  .shortcuts{bottom:46px}
+  .shortcuts b{font-size:clamp(12px,3.5vw,14px);line-height:16px}
+  #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 24px)}
+  #hover.resident-hud{top:calc(var(--top) + 68px)}
+  #town-hud:has(#activity[hidden])~#toast{bottom:calc(var(--base) + 128px)}
 }
 @media(max-width:580px){
   #indoors [data-icon]{display:none}
   #indoors button{padding-inline:5px}
 }
 @media(max-height:540px) and (max-width:960px){
-  #town-hud{--cell:clamp(32px,9.6dvh,43px);--gap:3px}
-  .shortcuts{padding-top:42px}
-  .town-stats{left:calc(var(--left) + 53px);top:calc(var(--rail-top) + 54px)}
-  .town-stats [data-sticker]{width:32px}
-  .shortcuts b{font-size:11px;line-height:12px;margin-top:-8px;padding:1px 5px 2px}
-  #indoors{max-width:calc(100vw - 140px)}
+  #town-hud{--cell:clamp(34px,10dvh,43px);--gap:3px}
+  .shortcuts b{font-size:12px;line-height:13px}
+}
+@media(min-width:641px) and (max-width:960px) and (orientation:landscape){
+  #town-hud{--cell:clamp(40px,6vw,54px);--gap:4px}
+  .shortcuts{bottom:0}
+  #town-version .repo-url{display:none}
+  #town-version .repo-short{display:inline}
 }
 
 /* The heading shares the paper surface with the content. */
@@ -420,10 +415,10 @@
 }
 
 /* Categories read as a line of illustrations. Only the active one carries ink below it. */
-.dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools) button{
+.dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button{
   border:0;border-radius:4px;background:none;box-shadow:none;clip-path:none;color:var(--pen);text-shadow:none
 }
-.dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools) button:is([aria-pressed=true],.current,.chosen,.strong){
+.dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button:is([aria-pressed=true],.current,.chosen,.strong){
   color:#245849;background:linear-gradient(0deg,#b6d4a55c,transparent);
   box-shadow:inset 0 -2px #598966
 }
@@ -436,7 +431,7 @@
   .dialog :is(.pack-action,.purchase):enabled:hover{
     --paper-fill:#fff6c5;--paper-shadow:0 0 7px #e6b64c99;filter:none
   }
-  .dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools) button:enabled:hover{
+  .dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button:enabled:hover{
     background-color:#e6c36d30
   }
 }
@@ -629,11 +624,6 @@
   #camera-bar{bottom:calc(var(--base) + 44px)}
 }
 
-#farm-toggle small{display:block;color:#1c503a;font:700 12px/1.3 var(--ui);padding-top:2px}
-#farm-toggle small:after{
-  content:"";display:block;height:4px;margin-top:2px;border-radius:2px;
-  background:linear-gradient(to right,#348358 var(--charge),#cfaa69 var(--charge));box-shadow:0 0 0 1px #fff6d5ab
-}
 .farmbook .body{padding:5px 17px 19px}
 .farmbook .body>p,.farmbook .meta{line-height:1.55;margin:9px 0}
 .farmstrip,.farmstrip span,.farmlot,.farmspec{display:flex;align-items:center}
@@ -673,17 +663,6 @@
 .farmbook .vein.near{box-shadow:inset 0 0 0 2px #fed783;background:#8e6048}
 @media(hover:hover){
  .farmbook :is(.field,.near,.farmlot button):hover{box-shadow:inset 0 0 0 2px #41977d}
-}
-@media(min-width:370px) and (max-width:767px) and (min-height:610px) and (orientation:portrait){
-  #town-hud{--cell:clamp(44px,11.5vw,58px);--gap:clamp(4px,1.6vw,10px)}
-  #town-hud::after{height:calc(var(--base) + 200px)}
-  #town-hud:has(#activity[hidden]) .shortcuts{
-    inset:auto 0 54px;justify-content:center;padding:0;width:max-content;margin:auto
-  }
-  #town-hud:has(#activity[hidden]) .shortcuts>div{flex-direction:row}
-  #hover.resident-hud{top:calc(var(--top) + 100px)}
-  #town-hud:has(#activity[hidden])~#toast{bottom:calc(var(--base) + 130px)}
-  #indoors:not([hidden]){max-width:calc(100vw - 20px);top:calc(var(--top) + 99px)}
 }
 @media(max-width:510px){
  .farmbook .body{padding:5px 10px 14px}
@@ -726,18 +705,13 @@
   #prompt{font-size:13px}
   #sport .px{width:25px;height:25px}
   #activity:has(#again:not([hidden])) #sport{display:none}
-  /* Pull the two shortcut columns above the players on portrait courts. */
-  #town-hud:has(#activity:not([hidden])) .shortcuts{
-    --cell:clamp(33px,10vw,44px);--gap:1px;padding-top:92px;justify-content:center
-  }
-  #town-hud:has(#activity:not([hidden])) .shortcuts>div{flex-direction:row}
-  #town-hud:has(#activity:not([hidden])) .shortcuts button{min-width:0}
-  #town-hud:has(#activity:not([hidden])) .shortcuts b{font-size:11px;line-height:13px;padding:1px 3px}
+  #town-hud:has(#activity:not([hidden])) .shortcuts{--cell:min(10vw,44px);--gap:1px;bottom:42px}
+  #town-hud:has(#activity:not([hidden])) .shortcuts b{font-size:12px;line-height:14px}
 }
 @media(max-height:590px){
-  #activity{bottom:0;max-width:calc(100% - 234px);padding:3px 5px 3px 9px;gap:5px}
+  #activity{bottom:0;max-width:calc(100% - 165px);padding:3px 5px 3px 9px;gap:5px}
   #activity #sport,#activity #gameName{display:none}
-  #town-hud:has(#activity:not([hidden])) .shortcuts{padding-top:46px;--cell:32px}
+  #town-hud:has(#activity:not([hidden])) .shortcuts{bottom:54px;--cell:35px}
   #town-hud:has(#activity:not([hidden])) .shortcuts b{display:none}
 }
 
@@ -754,7 +728,7 @@
 #layout-tools{position:fixed;z-index:4;left:50%;transform:translateX(-50%);bottom:calc(var(--base) + 8px);display:flex;align-items:center;justify-content:center;gap:10px;max-width:calc(100vw - 14px);width:max-content;padding:6px 7px 6px 15px;background:var(--cream);color:var(--deep);box-shadow:var(--lift);border:2px solid var(--deep);border-radius:22px;font:700 15px/1.4 var(--ui);text-align:center}
 #layout-tools button:hover,#game-test button:hover{filter:brightness(.92)}
 #layout-tools.busy:before{content:"";position:absolute;inset:-100vh -100vw;cursor:wait}
-body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle),body:has(#activity:not([hidden])) #layout-tools,body:has(#layer:not([hidden])) #layout-tools,body:has(#speech:not([hidden])) #layout-tools,body[data-mode] #layout-tools{display:none}
+body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,.town-stats),body:has(#activity:not([hidden])) #layout-tools,body:has(#layer:not([hidden])) #layout-tools,body:has(#speech:not([hidden])) #layout-tools,body[data-mode] #layout-tools{display:none}
 @media(max-width:735px){
   #layout-tools{flex-direction:column;gap:6px;padding:8px;bottom:calc(var(--base) + 59px)}
   body:has(#layout-tools:not([hidden])) #toast{bottom:calc(var(--base) + 158px)}

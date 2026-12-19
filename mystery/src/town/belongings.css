@@ -1,14 +1,13 @@
 /* The profile shortcut shows the player's current portrait. */
-.my-sticker{display:grid;place-items:center;width:var(--cell);aspect-ratio:1}
-.my-sticker .face{width:67%;height:auto;filter:drop-shadow(0 0 1px #fff9de)}
-@media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
-  .shortcuts{left:0}
-  #town-hud:has(#activity:not([hidden])) .shortcuts{--cell:min(9.5vw,43px)}
+.my-sticker{display:grid;place-items:center}
+#my-face{
+  width:76%;aspect-ratio:1;display:grid;align-items:end;justify-items:center;overflow:hidden;
+  border-radius:48% 48% 34% 34%;border:2px solid #442521;
+  background:linear-gradient(145deg,#b4edee 32%,#91d6d9 33% 64%,#5ba593 65%);
+  box-shadow:0 0 0 2px #fffefa,inset 0 0 0 2px #fff7c9
 }
-@media(max-height:590px) and (max-width:960px){
-  #town-hud .shortcuts{--cell:min(10vw,8dvh);--gap:2px}
-  #town-hud .shortcuts button{min-height:0}
-  #town-hud:has(#activity:not([hidden])) .shortcuts{--cell:min(9vw,32px)}
+.my-sticker .face{
+  width:82%;height:auto;filter:drop-shadow(1px 0 #4a2722) drop-shadow(-1px 0 #4a2722) drop-shadow(0 -1px #4a2722)
 }
 .dialog:is(.my-profile,.inventory) .body{padding:4px 18px 18px}
 .dialog:is(.my-profile,.inventory) h3{font-size:16px;margin:12px 0 5px;letter-spacing:0}

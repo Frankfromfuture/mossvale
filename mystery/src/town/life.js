@@ -20,6 +20,7 @@ import {smallTalk,endChat} from './smalltalk.js'
 import {openBook,current,rollDay,payroll,attend,befriend} from './livelihood.js'
 import {weather,residents,originalCount} from '../../shared/town-residents.mjs'
 export {weather,items,title,residents}
+export const clockRates=[1,2,3]
 export const raining=sky=>sky===2||sky===4
 export const shelter=sky=>sky===3||raining(sky)
 export const clock=t=>[Math.floor(mod(t,1440)/60),Math.floor(mod(t,60))].map(i=>String(i).padStart(2,'0')).join(':')
@@ -117,7 +118,9 @@ export class Life {
     s.hearts=Object.fromEntries(Object.entries(s.hearts||{}).map(([id,n])=>
       [id,clamp(Math.round(Number(n)||0)*scale,0,100)]))
     settleCats(s)
-    s.speed=s.speed===0?0:1 // Earlier saves can have accelerated clocks.
+    // Only explicitly selected rates survive reloads, not legacy speed values.
+    if(!clockRates.includes(s.clockRate))s.clockRate=1
+    s.speed=s.speed===0?0:s.clockRate
     this.conversations=[]
     const priorFarm=!!s.farm||s.interior?.id==='farmstead'
     startFarm(s)
@@ -630,7 +633,7 @@ export class Life {
     }
   }
   stepTown(dt){
-    if(this.s.speed)this.time(dt*1.6)
+    if(this.s.speed)this.time(dt*1.6*this.s.speed)
   }
   update(dt,dx=0,dy=0){
     if(!this.s.speed)return null

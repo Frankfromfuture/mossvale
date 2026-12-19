@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.22.7** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.22.8** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-左上角的两张纸签分别显示日期和天气时刻。木条上每格一小时，金色亮格指向当前时段。点纸签或时间轴看天气，点纸签下的铜币翻开背包。背包、地图、主角和居民资料共用一套固定窗口，切页时关闭键留在原处，内容长了可以上下滚动。背包里，苔绿色边线和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
+左上角的两张纸签分别显示日期和天气时刻。时间右边的两条深色读数显示体力和铜币。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。背包、地图、主角和居民资料共用一套固定窗口，切页时关闭键留在原处，内容长了可以上下滚动。背包里，苔绿色边线和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
 
 在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
 
@@ -21,7 +21,7 @@
 
 把地图拉近到 2×，能看清小满帽子上的信封、闻舟马甲上的表链和顾宁白大褂上的红十字。25 位村民沿用各自的身形、发型和步态。1× 时能看到衣服的轮廓和手脚动作，0.5× 远景沿用简化造型。
 
-红顶农舍是农场的标记。点体力条旁的「农庄」翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
+红顶农舍是农场的标记。点左上角的体力值翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
 
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。店门上方挂着横排的 `boutique` 招牌。点店面、在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走进店里。点一楼的成衣架，主角走到架前就能试衣。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
@@ -31,7 +31,7 @@
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点钱包或按 B，主角会在原地卸下背包，蹲下解开搭扣。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
+点底部的「背包」或按 B，主角会在原地卸下背包，蹲下解开搭扣。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -53,7 +53,7 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-右上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。点右上角中间的叠页图标，选择远景、漫游、近看，或点「回到身边」。底部依次是我、地图、居民、生活、委托、农场和玩法。左下角显示版本号和 GitHub 链接。
+右上角从左到右是播放与暂停、时间流速、回到身边、设置。点三角暂停，再点双竖线继续。点旁边的数字可以在 1×、2×、3× 之间切换。暂停时也能选择流速，恢复后按选好的速度走。点准星回到主角身边，点齿轮可调整地图缩放。底部从左到右是我、背包、农场、居民、生活、委托、地图、玩法。左下角显示版本号和 GitHub 链接。
 
 第一次点击或按键后，背景音乐响起。点右上角的齿轮，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
@@ -235,11 +235,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.22.7** · [Full changelog](CHANGELOG.md)
+Current version **0.22.8** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-Two paper slips in the top left show the date, weather and time. Each mark on the wooden rail represents one hour. The current hour glows gold. Tap the slips or rail to check the weather, or tap the coins below to open your bag. Your bag, profile, map and resident records share a fixed frame. The close button stays put as you switch pages or scroll. In your bag, a moss-green outline and an arrow mark the selected item. Tap it to see its price, source and uses.
+Two paper slips in the top left show the date, weather and time. Energy and coins appear beside the clock. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Your bag, profile, map and resident records share a fixed frame. The close button stays put as you switch pages or scroll. In your bag, a moss-green outline and an arrow mark the selected item. Tap it to see its price, source and uses.
 
 The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
@@ -247,7 +247,7 @@ Your character starts as Frankie. Open 我 to edit your name, gender and age. Ho
 
 Zoom in to 2× to see the envelope on Xiaoman’s cap, the watch chain on Wen Zhou’s vest and the red cross on Gu Ning’s coat. All 25 villagers keep their own builds, hairstyles and walks. At 1×, clothes and gestures stay clear. The 0.5× overview uses simpler models.
 
-Look for the red-roofed barn. Tap 农庄 by the energy bar for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
+Look for the red-roofed barn. Tap your energy total for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
 
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Look for the horizontal `boutique` sign above the door. Tap the shop, select it under 商店 on the map or choose 我 → 去服装店 to walk inside. Tap the clothes rack on the ground floor to walk over and try on clothes. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
@@ -257,7 +257,7 @@ Your character turns toward a neighbor to greet them. You might see a wave or a 
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Tap the purse or press B to watch your character kneel and unbuckle the backpack. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
+Tap 背包 in the bottom row or press B to watch your character kneel and unbuckle the backpack. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -279,7 +279,7 @@ Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The play icon in the upper right means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. Tap the stacked pages in the upper right to change the zoom level or return to your character. The bottom row has seven shortcuts for your profile, the map, residents, daily life, errands, the farm ledger and the guide. The version and GitHub link stay in the lower left.
+The four controls in the upper right let you pause or resume, change the clock speed, return to your character and open settings. Tap the number to cycle through 1×, 2× and 3×. You can choose a speed while paused. The clock resumes at that speed. Tap the gear to change the map zoom. From left to right, the bottom row opens your profile, bag, farm ledger, residents, daily life, errands, map and guide. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the gear in the upper right and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 

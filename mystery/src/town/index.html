@@ -52,39 +52,62 @@
       <span class="calendar-leaf"><span id="season"></span><strong id="date"></strong></span>
       <span class="calendar-leaf"><span><i id="vista" aria-hidden="true"></i><span id="forecast"></span></span><strong id="clock"></strong></span>
     </button>
-    <button data-act="weather" id="day-track" aria-label="查看今日时刻与天气" title="天气与时间"></button>
+    <div class="town-stats">
+      <button data-act="farm" id="farm-toggle" title="体力 · 农事簿 F">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <path fill="#0989a8" stroke="#123947" stroke-width="1.5" d="M16 30C1 30 1 14 10 8L8 2q5 0 8 5 3-5 9-5l-2 7c9 8 5 21-7 21Z"/>
+          <path fill="#29e4ee" d="M16 26C5 26 3 14 11 9L10 4q4 2 6 6 3-5 7-6l-2 6c8 5 5 16-5 16Z"/>
+          <path fill="#b5ffff" d="M8 15q1-5 6-4-3 1-4 5z"/>
+          <path fill="none" stroke="#145969" stroke-width="2" stroke-linecap="round" d="M12 17v1m8-1v1m-6 3q2 2 4 0"/>
+        </svg>
+        <span id="energy"></span>
+      </button>
+      <span class="coin-count" title="铜币">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="17" r="14" fill="#ad581e" stroke="#643615" stroke-width="1.5"/>
+          <circle cx="16" cy="14.5" r="13" fill="#ffdd3d" stroke="#e5931e" stroke-width="1.5"/>
+          <circle cx="16" cy="15" r="9.6" fill="#ffca24" stroke="#ffb51d" stroke-width="1.5"/>
+          <path d="M8.5 12 13 15l3-6 3 6 4.5-3-2 8h-11Z" fill="#b66c17"/>
+          <path d="M6 11q2-6 10-7" fill="none" stroke="#fff594" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <span id="wallet"></span>
+      </span>
+    </div>
+    <button data-act="weather" id="day-track" aria-label="查看今日时刻与天气" title="天气与时间">
+      <span class="hours" aria-hidden="true"></span>
+    </button>
     <div class="controls">
       <button id="pace" data-act="speed"></button>
-      <button id="zoom-toggle" data-act="zoomMenu" aria-label="镜头" aria-expanded="false" aria-controls="scales">
-        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h10v14H3a1 1 0 0 1-1-1V5q0-1 1-1m12 0 6 1q2 .4 1.5 2l-3 12q-.4 1-1.6.7L15 19z"/></svg>
-      </button>
-      <div role="group" aria-label="地图缩放与定位" class="scales" id="scales">
-        <button id="wide" data-act="wide" aria-pressed="false" aria-label="远景 0.5×"><span>远景</span> 0.5×</button>
-        <button id="normal" data-act="normal" aria-pressed="true" aria-label="漫游 1×"><span>漫游</span> 1×</button>
-        <button id="detail" data-act="detail" aria-pressed="false" aria-label="近看 2×"><span>近看</span> 2×</button>
-        <button data-act="focus" title="回到身边"><span data-symbol="focus"></span>回到身边</button>
-      </div>
+      <button id="rate" data-act="rate">1×</button>
+      <button data-act="focus" title="回到身边" aria-label="回到身边"><span data-symbol="focus"></span></button>
       <button id="settings" data-act="settings" aria-label="游戏设置" title="游戏设置">
         <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M10 1h4l.7 3 2 .85 2.6-1.6 2.5 3-1.6 2.4.7 1.7 2.6.65v3.5l-3 .6-.75 1.8 1.55 2.35-2.8 2.6-2.4-1.5-1.6.65-.8 2.6H10l-.8-2.8-1.8-.8-2.6 1.4-2.6-2.8L4 16.2l-.8-1.9L.6 14v-4l2.8-.6.8-1.8-1.6-2.5L5.5 2.5 8 4l1.5-.6ZM12 8.3a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 1 0 0-7.8"/></svg>
       </button>
     </div>
   </header>
-  <div class="town-stats">
-    <button class="purse" data-act="bag" title="背包"><span data-sticker="bag"></span><span data-icon="coin" aria-hidden="true"></span><span id="wallet"></span></button>
-    <button data-act="farm" id="farm-toggle" aria-label="农庄与体力" title="农事簿 F"><span data-sticker="farm"></span><span>农庄<small id="energy"></small></span></button>
-  </div>
   <nav class="shortcuts" aria-label="小镇快捷入口">
-    <div>
-      <button data-act="me" title="我的资料与农庄资产"><span class="my-sticker" id="my-face"></span><b>我</b></button>
-      <button data-act="map"><span data-sticker="map"></span><b>地图</b></button>
-      <button data-act="people"><span data-sticker="people"></span><b>居民</b></button>
-      <button data-act="slow"><span data-sticker="tea"></span><b>生活</b><i id="maildot" hidden></i></button>
-      <button data-act="jobs"><span data-sticker="jobs"></span><b>委托</b><i id="dot" hidden></i></button>
-    </div>
-    <div>
-      <button data-act="farmLedger" title="农场资产与经营统计"><span data-sticker="farm"></span><b>农场</b></button>
-      <button class="side-help" data-act="help"><span data-symbol="help"></span><b>玩法</b></button>
-    </div>
+    <button data-act="me" title="我的资料与农庄资产"><span class="my-sticker"><span id="my-face"></span></span><b>我</b></button>
+    <button data-act="bag" class="purse" title="背包 B"><span data-sticker="bag"></span><b>背包</b></button>
+    <button data-act="farmLedger" title="农场资产与经营统计"><span data-sticker="farm"></span><b>农场</b></button>
+    <button data-act="people"><span data-sticker="people"></span><b>居民</b></button>
+    <button data-act="slow"><span data-sticker="tea"></span><b>生活</b><i id="maildot" hidden></i></button>
+    <button data-act="jobs"><span data-sticker="jobs"></span><b>委托</b><i id="dot" hidden></i></button>
+    <button data-act="map"><span data-sticker="map"></span><b>地图</b></button>
+    <button data-act="help" title="玩法指南">
+      <svg class="guide-art" aria-hidden="true" viewBox="0 0 64 64" fill="none" stroke-linejoin="round" stroke-linecap="round">
+        <path d="M32 17Q19 8 6 15L3 49q14-4 25 3h9q10-7 24-3l-4-34q-12-6-25 2Z" fill="#236864" stroke="#fffef1" stroke-width="6"/>
+        <g stroke="#43231c" stroke-width="2.3">
+          <path d="M32 17Q19 8 6 15L3 49q14-4 25 3h9q10-7 24-3l-4-34q-12-6-25 2Z" fill="#359791"/>
+          <path d="M32 18Q19 9 9 15L6 45q13-4 26 4 13-8 26-4l-3-30q-12-5-23 3Z" fill="#e8bb77"/>
+          <path d="M32 16Q21 7 10 12L8 41q13-3 24 6 12-9 24-6l-2-29q-11-5-22 4Z" fill="#fff6ce"/>
+          <path d="M32 16v30" stroke="#b98547"/>
+          <path d="M42 12v11l4-3 4 2V10Z" fill="#ec5746" stroke-width="1.6"/>
+        </g>
+        <path d="M20 28q-7-1-7-8 7 0 7 8m0-2q1-8 8-8-1 7-8 8m0 0v5" fill="#83c555" stroke="#316349" stroke-width="1.6"/>
+        <path d="m14 34 12 2m12-5 12-2m-12 7 10-2" stroke="#b9743f" stroke-width="2.8"/>
+        <path d="m55 31 2 5 5 2-5 2-2 6-2-6-5-2 5-2Z" fill="#ffdc44" stroke="#703616" stroke-width="1.6"/>
+      </svg><b>玩法</b>
+    </button>
   </nav>
   <section id="activity" aria-labelledby="gameName" hidden>
     <span id="sport"></span>

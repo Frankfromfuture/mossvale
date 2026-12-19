@@ -24,7 +24,7 @@ import {Opening,randomPan,drawStill} from './opening.js'
 import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
-import {Life,day,clock,weather,climate} from './life.js'
+import {Life,day,clock,weather,climate,clockRates} from './life.js'
 import {syncFarmhouse,canStand,floorPoint,roomAt,byId,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade,contestFor} from './arcade.js'
@@ -80,16 +80,6 @@ function listen(){
   audio.apply()
   audio.ambience?.update(life,climate(s))
 }
-// Six hour marks per pennant. Only the state of the marks changes as time passes.
-const hourMarks=[]
-for(const symbol of ['moon','sun','sun','moon']){
-  const watch=document.createElement('span')
-  watch.className='watch'
-  watch.setAttribute('aria-hidden','true')
-  watch.innerHTML='<span class="pennon"><i data-symbol="'+symbol+'"></i></span>'
-  for(let i=0;i<6;i++)hourMarks.push(watch.appendChild(document.createElement('i')))
-  $('day-track').append(watch)
-}
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
   const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.farm.energy,capacity(s.farm),!!s.note,Object.values(s.favours).join()].join('|')
@@ -109,30 +99,16 @@ function refresh(){
   const description=season+'季'+date+'日，'+time+'，'+weather[sky]+'，查看天气与时间'
   $('sky').setAttribute('aria-label',description)
   $('day-track').setAttribute('aria-label',description)
-  const hour=Math.floor(h)
-  for(const [i,mark] of hourMarks.entries()){
-    mark.classList.toggle('elapsed',i<hour)
-    mark.classList.toggle('now',i===hour)
-  }
-  $('energy').textContent=s.farm.energy+' / '+capacity(s.farm)
-  $('farm-toggle').style.setProperty('--charge',s.farm.energy/capacity(s.farm)*100+'%')
+  $('day-track').style.setProperty('--day-progress',h/24*100+'%')
+  const stamina=s.farm.energy+'/'+capacity(s.farm)
+  $('energy').textContent=stamina
+  $('farm-toggle').setAttribute('aria-label','体力 '+stamina+'，查看农事簿')
   $('wallet').textContent=Number(s.wallet)
-  $('wallet').closest('button').setAttribute('aria-label','背包，'+s.wallet+' 枚铜币')
+  $('wallet').parentElement.title='铜币 '+s.wallet
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
 let hoverPoint
-const zoomToggle=$('zoom-toggle')
-function closeZoomMenu(){
-  if(zoomToggle.getAttribute('aria-expanded')!=='true')return
-  if($('scales').contains(document.activeElement))zoomToggle.focus({preventScroll:true})
-  zoomToggle.setAttribute('aria-expanded','false')
-}
-function syncZoom(){
-  zoomToggle.title='地图缩放与定位，当前 '+view.mapZoom+'×'
-  zoomToggle.setAttribute('aria-label',zoomToggle.title)
-  for(const [id,k] of Object.entries(zoomStops))$(id).setAttribute('aria-pressed',String(k===view.mapZoom))
-}
 function clearHover(){
   life.hovered=null
   hoverPoint=null
@@ -151,7 +127,6 @@ function showHover(hit,e){
   label.hidden=false
 }
 function release(){
-  closeZoomMenu()
   clearHover()
   keys.clear();pointers.clear();mini?.cancel()
   canvas.style.cursor='grab';toast('')
@@ -160,10 +135,20 @@ const zoomStops={wide:.5,normal:1,detail:2}
 function syncPace(){
   const paused=!s.speed,button=$('pace')
   button.innerHTML=icon(paused?'pause':'play')
-  button.title=paused?'已暂停，点击播放':'一倍速播放中，点击暂停'
+  button.title=paused?'已暂停，点击播放':s.clockRate+' 倍速播放中，点击暂停'
+  const rate=$('rate')
+  rate.textContent=s.clockRate+'×'
+  rate.title='时间流速 '+rate.textContent+'，点击切换'
+  rate.setAttribute('aria-label',rate.title)
   button.setAttribute('aria-label',button.title)
   heads.layer.inert=$('indoors').inert=$('speech').inert=paused
   lastFrame=nextFrame=0
+}
+function cycleRate(){
+  s.clockRate=clockRates[(clockRates.indexOf(s.clockRate)+1)%clockRates.length]
+  if(s.speed)setSpeed(s.clockRate)
+  else syncPace()
+  save()
 }
 function setSpeed(speed){
   if(speed===s.speed)return
@@ -172,14 +157,12 @@ function setSpeed(speed){
   syncPace()
 }
 function zoom(mode){
-  closeZoomMenu()
   clearHover()
   const k=zoomStops[mode]
   if(!k||view.mapZoom===k)return
   view.mapZoom=k
   // Redraw the depth and hit buffers with the camera. The viewport stays put.
   view.draw(life,elapsed,0,mini)
-  syncZoom()
   $('hover').hidden=true
   if(!slow.mode)heads.update(view,life)
 }
@@ -191,7 +174,6 @@ function stepZoom(direction){
 }
 let cameraMoved=false
 function focus(){
-  closeZoomMenu()
   clearHover();view.focus(life.hero)
   cameraMoved=!s.speed
 }
@@ -330,7 +312,6 @@ function leaveGame(here=false){
     view.returnPoint=null
     view.follow=false;view.followAt=null
   }else view.mapZoom=streetZoom
-  syncZoom()
   $('activity').hidden=true;$('indoors').hidden=!room
   cameraMoved=!s.speed
   address();save();refresh();canvas.focus({preventScroll:true})
@@ -370,13 +351,13 @@ function play(g,direct=false,participants){
     }
   }
   if(direct&&g.fixture){mini.down();mini.up()}
-  view.mapZoom=g.roof?view.roofZoom:2;syncZoom()
+  view.mapZoom=g.roof?view.roofZoom:2
   $('indoors').hidden=true;$('activity').hidden=false
   $('sport').innerHTML=icon(gameArt[g.i]);$('gameName').textContent=g.name
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},get mapZoom(){return view.mapZoom},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
 ui.app.packSound=kind=>audio.packSound(kind)
 ui.app.panelLayout=()=>heroActions.layout()
@@ -467,10 +448,9 @@ function finishEntry(){
   title.inert=false
   $('stage').inert=false
   // Start the clock only after the title camera reaches the player.
-  s.speed=1
+  s.speed=s.clockRate
   syncPace()
   view.layout(view.mapZoom===.5)
-  syncZoom()
   $('town-hud').hidden=false
   editor.render()
   address()
@@ -488,29 +468,26 @@ const acts={
   farm:()=>ui.app.farm.book(),farmLedger:()=>farmLedger(ui),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
-  zoomMenu:()=>zoomToggle.setAttribute('aria-expanded',String(zoomToggle.getAttribute('aria-expanded')!=='true')),
-  normal:()=>zoom('normal'),wide:()=>zoom('wide'),detail:()=>zoom('detail'),
+  rate:cycleRate,
   housePlan:()=>ui.app.house.open(),roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   me:()=>playerScreen(ui),help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
   exit:leaveGame,again:()=>{if(mini)play(mini.game)},
-  speed:()=>{setSpeed(s.speed?0:1);refresh();save()},
+  speed:()=>{setSpeed(s.speed?0:s.clockRate);refresh();save()},
   settings:()=>slow.settings(),apiSettings:()=>slow.settings({initialTab:'game-api'})
 }
 // Icons and their keyboard shortcuts open the same view immediately.
 function activate(action){acts[action]()}
 for(const el of document.querySelectorAll('[data-icon]'))el.innerHTML=icon(el.dataset.icon)
-document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#zoom-toggle,#scales'))closeZoomMenu()
-},{passive:true})
 document.addEventListener('click',e=>{
   if(!title.hidden&&!title.contains(e.target))return
   const action=e.target.closest('[data-act]:enabled')?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if((view||!title.hidden)&&action&&acts[action]&&!ui.open&&!editor.busy){
-    if(editor.selected&&!zoomStops[action]&&action!=='zoomMenu')editor.clear()
-    if(s.speed&&mini&&!zoomStops[action]&&!['zoomMenu','speed','again','exit'].includes(action))leaveGame(true)
-    if(ui.anchor&&!zoomStops[action]&&action!=='speed'&&action!=='zoomMenu')ui.close()
+    const clockControl=action==='speed'||action==='rate'
+    if(editor.selected&&!clockControl)editor.clear()
+    if(s.speed&&mini&&!clockControl&&!['again','exit'].includes(action))leaveGame(true)
+    if(ui.anchor&&!clockControl)ui.close()
     beep(587,.064)
     activate(action)
   }
@@ -524,7 +501,6 @@ window.addEventListener('keydown',e=>{
   if(editor.busy)return
   const c=e.code
   if(!e.repeat)audio.unlock()
-  if(c==='Escape'&&zoomToggle.getAttribute('aria-expanded')==='true'){closeZoomMenu();return}
   if(c==='Enter'&&version.contains(e.target))return
   if(slow.mode){
     if(e.repeat)return
@@ -798,12 +774,11 @@ function animate(now){
   if(now-lastSave>6000){lastSave=now;save()}
 }
 window.addEventListener('resize',()=>{
-  closeZoomMenu()
   if(!view)return drawStill(still,firstPan,photo)
   if(opening){opening.layout();return}
   if(view?.arrangement)return view.arrangement.resize()
   clearHover();view.layout(view.mapZoom===.5)
-  if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
+  if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom}
   view.draw(life,elapsed,0,mini)
   if(ui.open||heroActions.current)heroActions.layout()
   else if(!slow.mode)heads.update(view,life)
