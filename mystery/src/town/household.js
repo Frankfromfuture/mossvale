@@ -1,8 +1,13 @@
 import {byId,objects,rooms,place,dist,hash,closest,roomAt} from './world.js'
 import {crowd,penalty} from './crowding.js'
-import {shopPrice,title} from './farm.js'
+import {shopPrice,title,farmOffer,buyFromFarm} from './farm.js'
 
-export const recipes={turnip:'萝卜汤',tomato:'炖番茄',fish:'香煎河鱼',bread:'烤面包',apple:'烤苹果'}
+export const recipes={turnip:'萝卜汤',tomato:'炖番茄',fish:'香煎河鱼',bread:'烤面包',apple:'烤苹果',
+  wheat:'麦粥',pea:'甜豌豆汤',berry:'浆果碗',melon:'蜜瓜拼盘',corn:'煮玉米',squash:'南瓜汤',cabbage:'炒雪松菜',
+  egg:'煎蛋',morel:'煎羊肚菌',flour:'面饼',honey:'蜂蜜吐司',jam:'果酱面包',mayo:'拌沙拉',
+  pie:'蜂蜜麦饼',omelet:'菌菇煎蛋',stew:'丰收炖菜',juice:'果露',soup:'鱼汤',teaLeaf:'薄荷茶',tea:'茶'}
+// Supplies bought for work do not count as meals in the pantry.
+const supplies={裁缝:['cloth','fleece'],木匠:['wood','bar'],花匠:['flower','crocus','compost'],果农:['compost'],船工:['wood','cloth'],画师:['cloth','crystal'],养蜂人:['flower','crocus'],矿工:['bar','rock']}
 const vendors=[...objects.filter(o=>o.kind==='stall'),byId.shop,byId.bread]
 const fresh=['turnip','tomato','apple']
 function list(s,p,shop){
@@ -11,7 +16,28 @@ function list(s,p,shop){
 }
 // Choose an affordable stop on the way home. Count walkers as well as
 // people at the counter, and hold the address through checkout and reload.
-function market(s,p,people){
+function market(s,p,people,kind,need){
+  const f=s.farm
+  if(!byId.oven.removed){
+    // Prefer current consignments, then yesterday's stock. Subtract other
+    // shoppers' plans without charging them or locking the owner's goods.
+    for(const shelf of [f.consignment,f.shopStock]){
+      const choices=Object.keys(shelf).filter(k=>recipes[k]||kind==='shop'&&(p.want===k||supplies[p.job]?.includes(k)))
+      const first=choices.indexOf(p.want)
+      if(first>0)choices.unshift(...choices.splice(first,1))
+      for(const key of choices){
+        const {unit,n}=farmOffer(s,key)
+        if(unit>p.book.coins)continue
+        let available=n
+        for(const q of people){
+          const e=q.book?.errand
+          if(q!==p&&q.book?.day===p.book.day&&q.activity===e?.kind&&e?.vendor==='oven'&&e.key===key&&
+            (e.stage==='pick'||e.stage==='pay'))available-=e.need
+        }
+        if(available>0)return {vendor:'oven',key,need:Math.min(available,recipes[key]?need:1,Math.floor(p.book.coins/unit))}
+      }
+    }
+  }
   const home=byId[p.home],seed=p.book.day*100+p.i
   let best=Infinity,order
   for(const shop of vendors){
@@ -31,8 +57,8 @@ function begin(s,p,kind,people){
   const b=p.book,stock=Object.keys(recipes).find(k=>b.stock[k]>0)
   const portions=Object.values(b.stock).reduce((n,v)=>n+v,0)
   const need=kind==='shop'?Math.max(0,2-portions):Number(!stock)
-  const order=need&&market(s,p,people)
-  if(order)return {kind,...order,need,stage:'pick',left:4}
+  const order=need&&market(s,p,people,kind,need)
+  if(order)return {kind,need,...order,stage:'pick',left:4}
   if(kind!=='shop'&&stock)return {kind,key:stock,stage:'prep',left:4}
   return {kind,stage:'empty',task:need?'钱不够，回家休息':'整理家中存粮'}
 }
@@ -47,13 +73,13 @@ export function household(s,p,row,people){
     b.errand=begin(s,p,kind,people)
   }
   const e=b.errand
-  if(row.active?.stage===e.stage)return row.active
+  if(row.active?.stage===e.stage&&row.active.key===e.key&&row.active.vendor===e.vendor)return row.active
   const buying=e.stage==='pick'||e.stage==='pay'
   const item=e.key&&title(e.key)
   if(kind==='shop'&&e.vendor)row.place=place(e.vendor)
   const task={pick:'挑选'+item,pay:'结账买'+item,store:'收好'+item,rest:'在家歇脚',prep:'准备'+item,
     cook:'做'+recipes[e.key],serve:'吃'+recipes[e.key],empty:e.task}[e.stage]
-  return row.active={kind,phase:row.phase,atHome:row.atHome,cheap:row.cheap,stage:e.stage,task,place:buying?place(e.vendor):byId[p.home]}
+  return row.active={kind,key:e.key,vendor:e.vendor,phase:row.phase,atHome:row.atHome,cheap:row.cheap,stage:e.stage,task,place:buying?place(e.vendor):byId[p.home]}
 }
 
 export function station(p,people){
@@ -85,10 +111,25 @@ export function workAtStation(s,p,minutes,postEntry,people){
   if(e.stage==='store')e.stage='rest'
   else if(e.stage==='pick')Object.assign(e,{stage:'pay',left:2})
   else if(e.stage==='pay'){
-    const price=shopPrice(s,e.key),n=Math.min(e.need,Math.floor(b.coins/price))
+    let n,amount
+    const local=p.to===byId.oven
+    if(local){
+      const sale=buyFromFarm(s,p,e.key,e.need)
+      if(!sale){
+        // A lot may have been reclaimed or sold during the walk.
+        b.errand=begin(s,p,e.kind,people)
+        return false
+      }
+      n=sale.n;amount=sale.amount
+    }else{
+      const price=shopPrice(s,e.key)
+      n=Math.min(e.need,Math.floor(b.coins/price))
+      amount=n*price
+    }
     if(n){
-      b.stock[e.key]=(b.stock[e.key]||0)+n
-      postEntry(p,s.minutes,'买了'+title(e.key)+' × '+n+' · '+p.to.name,-price*n)
+      if(recipes[e.key])b.stock[e.key]=(b.stock[e.key]||0)+n
+      else b.mood=Math.min(100,b.mood+6)
+      postEntry(p,s.minutes,(local?'买了你寄卖的':'买了')+title(e.key)+' × '+n+' · '+p.to.name,-amount)
     }
     if(e.kind==='shop')b.done.shop=true
     Object.assign(e,{stage:n?e.kind==='shop'?'store':'prep':'empty',paid:n,left:4,task:'钱不够，回家休息'})

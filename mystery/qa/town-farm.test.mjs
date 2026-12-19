@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {Life,day} from '../src/town/life.js'
 import {site,sites,beds,farmBounds,market,upperEntry,fieldCount} from '../src/town/highland.js'
-import {houses,rooms,closest,route,dist,objects,fields} from '../src/town/world.js'
+import {houses,byId,rooms,closest,route,dist,objects,fields} from '../src/town/world.js'
 import {Homestead,harvestable,activeField,unlocked,capacity,projects,seam,dig,chamber} from '../src/town/farm.js'
 import {raiseBuildings} from '../src/town/farm-buildings.js'
 import {Art} from '../src/town/raster.js'
@@ -47,10 +47,14 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   assert.equal(arrived,site.soil0)
   const farm=new Homestead(s0),{s,f}=farm,ok=r=>assert.ok(r.ok,r.msg)
   ok(farm.tend(0,'harvest'));ok(farm.tend(0,'plant','wheat'));ok(farm.tend(0,'water'))
-  ok(farm.ship('wheat',2));ok(farm.forage('grove'));ok(farm.build('coop'));ok(farm.care('coop','feed'))
-  const after=s.wallet+f.shipping.wheat.amount
+  assert.equal(site.ship,undefined)
+  const counter=rooms[byId.oven.i].fixtures[0]
+  Object.assign(s0.hero,counter.door)
+  s0.locate()
+  ok(farm.consign('wheat',2));ok(farm.forage('grove'));ok(farm.build('coop'));ok(farm.care('coop','feed'))
+  const after=s.wallet+f.consignment.wheat.amount-s.riverInn.balance
   ok(farm.sleep())
-  assert.equal(day(s),2);assert.equal(s.wallet,after);assert.equal(f.energy,capacity(f))
+  assert.equal(day(s),2);assert.equal(s.wallet,after+s.riverInn.balance);assert.equal(f.energy,capacity(f))
   assert.equal(f.stock.coop,2);ok(farm.care('coop','take'));assert.equal(s.bag.egg,2)
   assert.ok(harvestable(f.soil[0]));assert.equal(f.soil[1].growth,1)
   s0.add(farm.order(1).k,farm.order(1).n)
@@ -79,7 +83,7 @@ test('North slope routes, growing seasons, farm accounts and legacy saves',()=>{
   assert.equal(raiseBuildings(art,g.f),true)
   assert.equal(art.additions.size,6)
   const old=structuredClone(g.s)
-  old.townPlan=2;old.hero={x:39.5,y:-70};old.mode=0
+  delete old.interior;old.townPlan=2;old.hero={x:39.5,y:-70};old.mode=0
   old.farm.soil.splice(12,12)
   const glass=structuredClone(old.farm.soil.slice(12))
   const migrated=new Life(old),next=new Homestead(migrated)

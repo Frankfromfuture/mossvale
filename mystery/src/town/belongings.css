@@ -206,7 +206,7 @@
   .pack-quantity button,.pack-quantity output{min-width:22%;line-height:38px;font-size:15px}
   .pack-quantity button:last-child{font-size:13px;padding-inline:4px}
   .pack-details .pack-action{font-size:14px;text-wrap:balance}
-  .pack-details [data-pack=ship]{font-size:13px;padding-inline:3px}
+  .pack-details [data-pack=consign]{font-size:13px;padding-inline:3px}
   .pack-count{margin:6px 0}
   .pack-links{padding-top:4px}
 }

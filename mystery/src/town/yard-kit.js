@@ -16,7 +16,7 @@ export const newStock={
 }
 const plot=(w,d,expand=false)=>({w,d,expand})
 export const originalStock={
-  soil:plot(3,3),well:plot(3,3),porch:plot(1,1),ship:plot(3,2),hayloft:plot(5,4),
+  soil:plot(3,3),well:plot(3,3),porch:plot(1,1),hayloft:plot(5,4),
   coop:plot(4,4,true),fold:plot(5,4,true),glass:plot(5,4,true),press:plot(3,2,true),
   hive:plot(2,2,true),orchard:plot(4,4,true)
 }

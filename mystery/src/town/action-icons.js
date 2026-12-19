@@ -132,7 +132,7 @@ const destinations={
   seedhouse:'seed',lens:'camera',luthier:'music',bluehour:'cocktail',fondue:'cheese',pizzeria:'pizza',quaygrill:'grill',
   board:'files',box:'letter',bench:'sit',apple:'apple',pier:'fish',plot:'seed',stall:'shop',stop:'rail',wild:'flower',
   rack:'hammer',pump:'waves',ferry:'boat',well:'waves',beach:'waves',picnic:'loaf',koi:'fish',parasol:'sit',lamp:'lantern',
-  soil:'seed',ship:'crate',porch:'letter',coop:'breakfast',fold:'sheep',hive:'bee',press:'apple',glass:'seed',
+  soil:'seed',porch:'letter',coop:'breakfast',fold:'sheep',hive:'bee',press:'apple',glass:'seed',
   orchard:'apple',lode:'ore',grove:'pine',glen:'seed',hayloft:'grain',seedbar:'seed',trade:'shop',parade:'flag',bistro:'meal'
 }
 function purpose(life,p,to){

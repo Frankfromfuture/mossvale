@@ -447,7 +447,7 @@ export class Panels{
         button('农庄',()=>say('想来我的农庄看看吗？','我一直想去看看，你打算什么时候出发？','farm'))+
         button('人物资料',()=>this.profile(p))+(guest?button('赶集路线',()=>app.farm.book()):visit(byId[p.visit]))+back()
       return button(actionIcon('chat')+(page==='news'?'再聊聊':'聊天'),chat,'strong talk-main')+
-        (agent?button(actionIcon('cash')+'寄卖',()=>app.farm.consignment(),'talk-main',false,'book'):button(actionIcon('cash')+'销售',sell,'talk-main',false,'bag'))+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main',false,'invite')+
+        (agent?button(actionIcon('cash')+'寄卖',()=>app.farm.toCounter(),'talk-main',false,'book'):button(actionIcon('cash')+'销售',sell,'talk-main',false,'bag'))+button(actionIcon('tea')+'喝茶',()=>invite({act:'tea'}),'talk-main',false,'invite')+
         button('送礼',offerGift,'',false,'bag')+button('散步',()=>invite({act:'walk'}),'',false,'invite')+(guest?'':wish())+button('更多',()=>menu('more'),'more')
     }
     const relation=p.profile?.details?.tie??p.profile?.tie
@@ -475,7 +475,7 @@ export class Panels{
     this.push(()=>({title:'在青苔镇散步',badge:'help',kind:'handbook',html:para('头顶转着金色四角星的是你。走到树后或屋后时，金色轮廓会勾出你的身影。鼠标悬停或按住物件，名称会浮在它上方。金色轮廓勾出全貌，物件旁还有提示圈。轻点目标，走到跟前就能互动。点屋外的街道走出来。街坊头顶的白色气泡显示他们正在做什么。向右的三角表示正在赶路，旁边的图标表示打算做什么。点街坊的动作图标就能聊天，镜头会拉近到 2×。收起气泡后回到 1×。门前的邮筒、路边的长椅和河岸的钓台也都能用。')+
       head('和街坊、来客说话')+para('点人物走到身边，直接打字或选「聊天」。想卖东西就点「销售」，听完报价，再点想卖的那一份。点「喝茶」或「散步」，等对方答应后一起出发。对方还没说完时收起气泡，就会取消这次动作。')+
       head('街坊闲聊')+para('两人聊天时，点任一人头顶的三个点，就能听他们聊什么。点「加入聊天」，走到他们身边再选一句话接上。在「玩法 → 街坊闲聊」里可以翻看话题、开关自动闲聊，或随机挑一对碰面的街坊聊聊。点「居民」选一个人，进「闲聊」就能读到他最近的对话。')+
-      head('北坡的农庄')+para('按 F 或点「农庄」看田地。干活时会显示剩余秒数，点「停手」可取消，材料和体力都会保留。先收麦，播种、浇水，把粮食装上出货车，在农舍睡一觉。穿过屋后田往北是山脚田，出西门就到杉林雪场。往东走到麦浪寄卖行，把作物或手作交给掌柜，第二天收钱。风谷集还可以现卖。每季 12 天，初十有花车。')+inTown(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('生活与邀约')+
+      head('北坡的农庄')+para('按 F 或点「农庄」看田地。干活时会显示剩余秒数，点「停手」可取消，材料和体力都会保留。先收麦，播种、浇水。穿过屋后田往北是山脚田，出西门就到杉林雪场。往东走到麦浪寄卖行，把作物或手作交给掌柜。街坊买菜会先挑你的货，第二天收钱。风谷集还可以现卖。每季 12 天，初十有花车。')+inTown(this.btn('翻开农事簿',()=>this.app.farm.book()))+head('镇上居民')+para('按 N 或 P 打开居民名册。点头像查看日程、编辑资料或标星。星标也会显示在街坊头顶和地图上。')+head('生活与邀约')+
       para('按 L 或点「生活」查看村民发来的短信。点「赴约」，见面后好感度加 1。下方可以回家、去广场、去最近的公园、去海边、去服装店或去酒吧。按 C 拿起相机。')+
       inTown(this.btn('街坊闲聊',()=>this.app.residents.conversations())+this.btn('出去走走',()=>this.app.slow.outings())+this.btn('发呆模式',()=>this.app.slow.quiet()))+
       head('先试试送个苹果')+para('背包里有两个苹果。找'+this.life.people[7].name+'，点“问心愿”，答应帮忙，再交给她一个。办完六件事，河灯就能亮起来。')+

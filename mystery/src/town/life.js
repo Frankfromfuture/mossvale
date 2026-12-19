@@ -373,6 +373,8 @@ export class Life {
     }
     // A skip advances the same walks and arrivals as live play. Stop at
     // six-minute schedule boundaries so meals and shifts cannot be skipped.
+    let farmFrom=old
+    const wetAt=t=>raining(climate(s,t))
     while(s.minutes<end){
       let next=Math.min(end,(Math.floor(s.minutes/6)+1)*6)
       // Don't round every handover at a shared stove up to six minutes.
@@ -381,10 +383,14 @@ export class Life {
       this.advancePeople(next-s.minutes)
       s.minutes=next
       for(const p of this.people)payroll(p,next)
+      if(next%1440===0){
+        advanceFarm(this,farmFrom,next,wetAt)
+        farmFrom=next
+      }
     }
     this.routeNPCs()
     roam(this,n,walk)
-    advanceFarm(this,old,end,t=>raining(climate(s,t)))
+    if(farmFrom<end)advanceFarm(this,farmFrom,end,wetAt)
     for(const crop of Object.values(s.plots)){
       if(crop.watered!=null)continue
       for(let t=Math.floor(old/180)*180;t<=s.minutes;t+=180){

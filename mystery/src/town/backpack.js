@@ -1,5 +1,5 @@
 import {purseStrip} from './player-ui.js'
-import {capacity,crops,items,meal,price,recipes,shippable,title} from './farm.js'
+import {capacity,crops,items,meal,price,recipes,consignable,title} from './farm.js'
 import {icon} from './sprites.js'
 import {byId} from './world.js'
 
@@ -29,20 +29,20 @@ export function openBag(ui){
   function screen(){
     const stock=Object.keys(s.bag).filter(k=>Object.hasOwn(items,k)&&s.bag[k]>0)
     const total=stock.reduce((sum,k)=>sum+s.bag[k],0)
-    const value=stock.reduce((sum,k)=>sum+(shippable(k)?s.bag[k]*price(s,k):0),0)
+    const value=stock.reduce((sum,k)=>sum+(consignable(k)?s.bag[k]*price(s,k):0),0)
     const html=purseStrip(s)+
       '<div class="pack-tools"><input type="search" placeholder="找物品" aria-label="搜索物品" autocomplete="off">'+
       '<select aria-label="背包排序"><option>分类排列</option><option>数量优先</option><option>货值优先</option><option>名称排序</option></select></div>'+
       '<div class="pack-tabs" role="group" aria-label="物品分类">'+groups.map((name,i)=>'<button data-group="'+i+'">'+icon(groupArt[i])+name+'</button>').join('')+'</div>'+
       '<div class="pack-layout"><div class="pack-list" aria-label="随身物品"></div><div class="pack-details"></div></div>'+
-      '<div class="pack-count"><span>'+stock.length+' 种 · '+total+' 件</span><span>可出货物共 '+value+' 铜币</span></div>'+
-      '<div class="pack-links">'+ui.btn('野餐篮',()=>app.farm.snack())+ui.btn('出货车',()=>app.farm.book(4))+
+      '<div class="pack-count"><span>'+stock.length+' 种 · '+total+' 件</span><span>寄卖估价 '+value+' 铜币</span></div>'+
+      '<div class="pack-links">'+ui.btn('野餐篮',()=>app.farm.snack())+ui.btn('寄卖行',()=>app.farm.toCounter())+
       ui.go(byId.shop,'杂货店')+ui.btn('足迹',()=>ui.log())+'</div>'
     function ready(root){
       const find=q=>root.querySelector(q),list=find('.pack-list'),details=find('.pack-details')
       const search=find('.pack-tools input'),sort=find('.pack-tools select')
       const tabs=root.querySelectorAll('[data-group]')
-      const worth=k=>shippable(k)?price(s,k)*s.bag[k]:0
+      const worth=k=>consignable(k)?price(s,k)*s.bag[k]:0
       const compare=[(a,b)=>group(a)-group(b),(a,b)=>s.bag[b]-s.bag[a],(a,b)=>worth(b)-worth(a),(a,b)=>title(a).localeCompare(title(b),'zh-CN')]
       function describe(){
         const k=selected,n=s.bag[k]
@@ -51,14 +51,14 @@ export function openBag(ui){
           return
         }
         amount=Math.max(1,Math.min(amount,n))
-        const star=stars.has(k),canShip=shippable(k),v=canShip?price(s,k):0
+        const star=stars.has(k),canConsign=consignable(k),v=canConsign?price(s,k):0
         const eat=meal(k),full=s.farm.energy>=capacity(s.farm)
         details.innerHTML='<div class="pack-item"><div class="item-seal">'+icon(k)+'</div><span><b>'+title(k)+' × '+n+'</b><small>'+
-          (canShip?'出货 '+v+' 币 / 件':'杂货店 '+Math.max(1,items[k][1]-1)+' 币 / 件')+'</small></span>'+
+          (canConsign?'寄卖 '+v+' 币 / 件':'杂货店 '+Math.max(1,items[k][1]-1)+' 币 / 件')+'</small></span>'+
           '<button data-pack="star" aria-label="'+(star?'取消常用':'标为常用')+'" aria-pressed="'+star+'">'+(star?'★':'☆')+'</button></div>'+
           '<div class="pack-info"><b>'+icon(groupArt[group(k)])+groups[group(k)]+'</b>'+notes(k)+'</div>'+
-          (canShip?'<div class="pack-quantity">'+action('less','−','',amount===1)+'<output>'+amount+'</output>'+action('more','+','',amount===n)+action('all','全部','',amount===n)+'</div>'+
-            action('ship','装车 '+amount+' 件 · 明早收 '+v*amount+' 币','pack-action primary'):'')+
+          (canConsign?'<div class="pack-quantity">'+action('less','−','',amount===1)+'<output>'+amount+'</output>'+action('more','+','',amount===n)+action('all','全部','',amount===n)+'</div>'+
+            action('consign','去寄卖行 · 约 '+v*amount+' 币','pack-action primary'):'')+
           '<div class="pack-use">'+(eat?action('eat',full?'体力已满':'吃一份','pack-action',full):'')+
           (seeds[k]?action('field','去田里','pack-action'):'')+action('source','查看来源','pack-action')+'</div>'
       }
@@ -84,16 +84,14 @@ export function openBag(ui){
         if(id==='star'){
           if(stars.has(k))stars.delete(k);else stars.add(k)
           s.starredItems=[...stars];app.save();update()
-        }else if(id==='ship'){
-          const n=amount;amount=1
-          app.farm.run(()=>app.farm.game.ship(k,n))
-        }else if(id==='eat')app.farm.run(()=>app.farm.game.eat(k))
+        }else if(id==='consign')return app.farm.toCounter(k,amount)
+        else if(id==='eat')app.farm.run(()=>app.farm.game.eat(k))
         else if(id==='source')ui.item(k)
         else if(id==='field')app.farm.book()
         else{amount=id==='all'?s.bag[k]:amount+(id==='more'?1:-1);describe()}
         if(keyboard)find('[data-pack="'+id+'"]:enabled')?.focus({preventScroll:true})
       }
-      const motions={ship:'ship',eat:'eat'}
+      const motions={eat:'eat'}
       details.onclick=e=>{
         const id=e.target.closest('[data-pack]')?.dataset.pack,k=selected
         if(!id||!k)return

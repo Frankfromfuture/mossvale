@@ -201,17 +201,6 @@ export function drawSite(A,o,i,pot,crate){
     A.line([x,y,2.05],[x,y,1],gold,2)
     A.round(x,y,1.1,.25,.51,wood,8,.3)
     canopy(A,x,y,2.71,2.69,1.53,0xc35331)
-  }else if(id==='ship'){
-    for(const j of [-1,1]){
-      A.tuft(x+j*1.05,y,.39,.43,iron,.02)
-      A.tuft(x+j*1.13,y+.13,.39,.23,gold,.12)
-    }
-    A.box(x,y,.46,2.28,1.69,.42,wood)
-    for(const j of [-1,1])crate(A,x+j*.51,y,.8,.84)
-    for(let j=0;j<3;j++)A.box(x,y+.9,.53+j*.21,2.31,.07,.14,0xce8343)
-    A.box(x,y+.94,.84,.77,.05,.47,linen)
-    A.line([x-.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
-    A.line([x+.32,y+.99,1.02],[x,y+.99,.82],0xb94227,2)
   }else if(id==='porch'){
     A.box(x,y,0,.18,.18,1.45,wood);A.box(x,y,1.4,.75,.67,.54,green)
     A.box(x,y,1.94,.89,.78,.1,0xc33826);A.box(x,y+.35,1.67,.51,.05,.11,linen)

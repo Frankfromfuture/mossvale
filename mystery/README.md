@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.22.11** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.23.2** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -12,7 +12,7 @@
 
 把地图拉近到 2×，能看清小满帽子上的信封、闻舟马甲上的表链和顾宁白大褂上的红十字。25 位村民沿用各自的身形、发型和步态。1× 时能看到衣服的轮廓和手脚动作，0.5× 远景沿用简化造型。
 
-红顶农舍是农场的标记。点左上角的体力值翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，已装车的货物逐项显示数量和明早到账的金额。点「出货与订单」可以核对货物或交单。「我」里的「农庄资产」也能查账。
+红顶农舍是农场的标记。点左上角的体力值翻开农事簿，点快捷栏的「农场」打开账本，查看田地、农舍、设施和待收的农产品。经营统计列出累计收入、收获和订单，寄卖清单分列在售和已售的数量、金额。点「寄卖与订单」可以查街坊最近买了什么，也能交单。「我」里的「农庄资产」也能查账。
 
 北山原来的染坊改成了蓝靛服装店，裁缝温棠在这里上班。店门上方挂着横排的 `boutique` 招牌。点店面、在地图的「商店」里选「蓝靛服装店」，或点「我 → 去服装店」，主角会走进店里。点一楼的成衣架，主角走到架前就能试衣。26 款衣服、帽饰、眼镜和鞋履分为日常、精选、匠制、典藏四档，每款 6 到 96 枚铜币。先试穿，选好再买。每件衣服有 13 种颜色，买过就能在「我的衣橱」里免费换色、换穿。旧存档里正穿着的衣物会自动收进衣橱。
 
@@ -22,7 +22,7 @@
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点底部的「背包」或按 B，直接打开物品格。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
+点底部的「背包」或按 B，直接打开物品格。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。挑好数量可以查看寄卖估价。点「去寄卖行」，主角走到柜台后再确认交货。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -60,7 +60,7 @@
 
 新游戏有 25 位村民，分住 21 户。石叔从枫糖作坊去磨坊筛麦，老麦从白绒牧社去麦浪寄卖行开门。每天有 20 人出门上班，另外 5 人在家工作。农庄外的 53 栋建筑各有人照看。打开地图能看到负责人，有些街坊会分时照看两处柜台。
 
-从农庄南门往东走，在麦浪寄卖行点柜台，或找老麦选「寄卖」。粮食、果蔬、点心、布匹和木船都能托他卖。可以交一份，也能把同一种货全交给他。交货时定价，结算前可取回，次日钱直接进钱包。出货车和集市现卖照常开放。
+从农庄南门往东走，在麦浪寄卖行点柜台，或找老麦选「寄卖」。粮食、果蔬、点心、布匹和木船都能托他卖。可以交一份，也能把同一种货全交给他。街坊每天采购时，会先挑你寄卖的食材和用得上的手作。交货时定价，没卖掉的可以取回。打烊后老麦按原价收下余货，第二天一早统一结账。风谷集可以现卖。
 
 居民选「编辑人物 → 日常」可以换工作或搬家。住处只列自家和空房。旧档中住在客房或与其他家庭合住的居民会迁到独立住宅。
 
@@ -112,7 +112,7 @@
 
 点电视收看 MOSSVALE 电视台的十条头条新闻。DeepSeek 联网搜索近期报道，Flash 挑选国内外要闻。点标题可读原文，时间按北京时间显示。
 
-露珠农庄往北扩了一倍。从农舍往山里走，穿过屋后田就到山脚田。两片田一共能种 24 块，草棚每天可以取两捆干草。出西门就是杉林雪场。新玩家从田边出发，老玩家点「农庄」或按 F，再点「回农庄」。收下第一茬麦子，选一包种子播进空地，浇透水。把收成装上出货车，在农舍睡一晚，第二天早上就能拿到钱。想找木料、菌子和矿石，往西去萤石谷。买种子、卖收成或接订单，去农庄东边的风谷集。按 M 打开地图，搜「集市」就能选摊位。攒够材料，可以开新垄，养鸡和羊，建蜂箱、果园、酿造台和玻璃暖房。每季 12 天，初十来会馆参加展会。
+露珠农庄往北扩了一倍。从农舍往山里走，穿过屋后田就到山脚田。两片田一共能种 24 块，草棚每天可以取两捆干草。出西门就是杉林雪场。新玩家从田边出发，老玩家点「农庄」或按 F，再点「回农庄」。收下第一茬麦子，选一包种子播进空地，浇透水。把收成交给麦浪寄卖行，在农舍睡一晚，第二天早上就能拿到钱。想找木料、菌子和矿石，往西去萤石谷。买种子、卖收成或接订单，去农庄东边的风谷集。按 M 打开地图，搜「集市」就能选摊位。攒够材料，可以开新垄，养鸡和羊，建蜂箱、果园、酿造台和玻璃暖房。每季 12 天，初十来会馆参加展会。
 
 白桦诊所的灰色雨棚下是药房入口。进门能看到白瓷地砖、玻璃药柜和带护栏的诊床。
 
@@ -142,7 +142,7 @@
 
 ## English
 
-Current version **0.22.11** · [Full changelog](../CHANGELOG.md)
+Current version **0.23.2** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -154,7 +154,7 @@ Your character starts as Frankie. Open 我 to edit your name, gender and age. Ho
 
 Zoom in to 2× to see the envelope on Xiaoman’s cap, the watch chain on Wen Zhou’s vest and the red cross on Gu Ning’s coat. All 25 villagers keep their own builds, hairstyles and walks. At 1×, clothes and gestures stay clear. The 0.5× overview uses simpler models.
 
-Look for the red-roofed barn. Tap your energy total for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Check total income, harvests and completed orders, then review the quantity and payment due for each item on the truck. Choose 出货与订单 to manage shipments and orders. The same figures appear under 我 → 农庄资产.
+Look for the red-roofed barn. Tap your energy total for farm tasks, or 农场 in the shortcut bar to open the farm ledger. It lists your fields, farmhouse, equipment and produce ready to collect. Review earnings, harvests, orders and how much of each consignment has sold. Choose 寄卖与订单 to see recent purchases or fill an order. The same figures appear under 我 → 农庄资产.
 
 Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the former dye works. Look for the horizontal `boutique` sign above the door. Tap the shop, select it under 商店 on the map or choose 我 → 去服装店 to walk inside. Tap the clothes rack on the ground floor to walk over and try on clothes. Browse 26 outfits, hats, accessories and shoes in four price tiers from 6 to 96 coins. Try them on before buying. Each outfit comes in 13 colours. Open 我的衣橱 to switch or recolour owned clothes for free. Your current outfit carries over from older saves.
 
@@ -164,7 +164,7 @@ Your character turns toward a neighbor to greet them. You might see a wave or a 
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Tap 背包 in the bottom row or press B to open your inventory immediately. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
+Tap 背包 in the bottom row or press B to open your inventory immediately. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, estimated value or name. Choose a quantity and tap 去寄卖行 to walk to the consignment counter. Confirm the handover there.
 
 At 0.5×, characters and streets both appear half as large.
 
@@ -202,7 +202,7 @@ Open 居民 or press N or P to edit any of the 25 residents. Starred residents h
 
 The 25 villagers live in 21 households. Twenty commute to work and five work from home. The map lists who looks after each of the 53 buildings outside the farm. Some villagers split their shifts between two counters.
 
-Head east from the south farm gate to 麦浪寄卖行. Tap the counter or choose 寄卖 when talking to 老麦. Hand over one item or the whole stack of a crop or handmade product. The price is locked in when you hand it over. You can take goods back before settlement. The proceeds go straight into your wallet the next day. The shipping cart and market stalls are still available.
+Head east from the south farm gate to 麦浪寄卖行. Tap the counter or choose 寄卖 when talking to 老麦. Hand over one item or the whole stack of a crop or handmade product. The price is locked in when you hand it over. Villagers look for your produce and handmade goods first when shopping. You can reclaim unsold items until closing. The keeper buys the remainder at the agreed price and pays you the next morning. The market stalls still offer immediate payment.
 
 Choose 编辑人物 → 日常 to change jobs or move into a vacant home. When loading an older save, residents sharing a home with another household or staying in guest accommodation move to private quarters.
 
@@ -249,7 +249,7 @@ A new farmhouse starts with a bed by the window, a TV and a dining table on one 
 
 Tap the TV for ten headlines on MOSSVALE TV. DeepSeek Web Search finds recent coverage and Flash selects major stories from China and around the world. Each headline links to its source. Times are shown in Beijing time.
 
-Dewdrop Farm has doubled in area. Walk north past the original fields to reach the new foothill plots. The two fields have room for 24 beds in all. Pick up two bundles of hay a day from the loft or take the west gate to the snow court. New players start beside the wheat. In an existing save, press F or open 农庄, then choose 回农庄. Harvest your first crop, sow the empty bed and water it. Load the cart and sleep at the farmhouse to collect your earnings in the morning. Head west for timber, mushrooms and ore. To buy seeds, sell produce or fill orders, visit the market just east of the farm. Press M and search for 集市 to find the stalls. Expand your fields, raise hens and sheep, tend bees, plant an orchard and build a processing bench and a glasshouse. Each season lasts twelve days, with a fair on the tenth.
+Dewdrop Farm has doubled in area. Walk north past the original fields to reach the new foothill plots. The two fields have room for 24 beds in all. Pick up two bundles of hay a day from the loft or take the west gate to the snow court. New players start beside the wheat. In an existing save, press F or open 农庄, then choose 回农庄. Harvest your first crop, sow the empty bed and water it. Take your harvest to the consignment counter and collect the proceeds the following morning. Head west for timber, mushrooms and ore. To buy seeds, sell produce or fill orders, visit the market just east of the farm. Press M and search for 集市 to find the stalls. Expand your fields, raise hens and sheep, tend bees, plant an orchard and build a processing bench and a glasshouse. Each season lasts twelve days, with a fair on the tenth.
 
 A grey canopy marks the entrance to Birch Clinic. Inside, white tiles lead to a glass-fronted dispensary and an examination bed with side rails.
 

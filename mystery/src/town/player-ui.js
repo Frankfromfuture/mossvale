@@ -5,7 +5,7 @@ import {playerBadge,fittingMirror} from './hero-view.js'
 import {byId} from './world.js'
 import {openBoutique} from './boutique-ui.js'
 import {icon} from './sprites.js'
-import {capacity,items,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
+import {capacity,items,pending,level,projects,products,title,activeField,harvestable,dateOf,farmDay} from './farm.js'
 
 export function purseStrip(s){
   const max=capacity(s.farm),energy=s.farm.energy
@@ -18,9 +18,10 @@ const count=lines=>lines.reduce((sum,n)=>sum+n,0)
 const measure=(key,label,value)=>'<div>'+icon(key)+'<span>'+label+'<b>'+value+'</b></span></div>'
 function statement(s){
   const f=s.farm,plots=f.soil.filter((_,i)=>activeField(f,i)),planted=plots.filter(b=>b.key)
-  const shipments=[...Object.entries(f.shipping),...Object.entries(f.consignment)]
-  const due=count(shipments.map(([,r])=>r.amount))
-  const cargo=shipments.map(([k,r])=>'<span>'+(r===f.consignment[k]?'寄卖 · ':'装车 · ')+(Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
+  const due=pending(f)
+  const lots=(ledger,status)=>Object.entries(ledger).map(([k,r])=>'<span>'+status+' · '+
+    (Object.hasOwn(items,k)?title(k):'货物')+' × '+Number(r.n)+' · '+Number(r.amount)+' 币</span>').join('')
+  const cargo=lots(f.sold,'已售')+lots(f.consignment,'在售')
   const total=count(Object.values(f.album))
   const owned=Object.keys(projects).filter(k=>f.built[k])
   const goods=[...Object.entries(products).filter(([id])=>f.built[id]),
@@ -33,7 +34,7 @@ function statement(s){
       const n=level(f.xp[id])
       return '<div>'+icon(k)+label+'<strong>'+n+' 级</strong><meter min="0" max="5" value="'+n+'"></meter></div>'
     }).join('')
-  return '<h3>经营统计</h3><div class="my-totals">'+measure('coin','随身铜币',s.wallet)+measure('ship','明早到账',due+' 币')+measure('book','农庄累计收入',f.income+' 币')+'</div>'+
+  return '<h3>经营统计</h3><div class="my-totals">'+measure('coin','随身铜币',s.wallet)+measure('coin','明早到账',due+' 币')+measure('book','农庄累计收入',f.income+' 币')+'</div>'+
     '<div class="my-holdings">'+measure('apple','累计收获',total+' 份')+measure('paper','完成订单',f.orders+' 单')+
     measure('prize','参展',f.medals.length+' / 4 季')+'</div>'+
     (cargo?'<div class="farm-cargo"><b>待结算</b>'+cargo+'</div>':'')+
@@ -52,7 +53,7 @@ export function farmLedger(ui){
       html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
         '<span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
         '<div class="yard-entries">'+ui.btn(icon('farm')+'布置农场',()=>app.yard.open(),'strong')+
-        ui.btn(icon('house')+'布置农舍',()=>app.house.open())+'</div>'+statement(s)+'<div class="my-buttons">'+ui.btn('出货与订单',()=>app.farm.book(4))+
+        ui.btn(icon('house')+'布置农舍',()=>app.house.open())+'</div>'+statement(s)+'<div class="my-buttons">'+ui.btn('去麦浪寄卖行',()=>app.farm.toCounter())+ui.btn('寄卖与订单',()=>app.farm.book(4))+
         ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>'}
   })
 }

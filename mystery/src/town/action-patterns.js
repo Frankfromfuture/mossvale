@@ -7,7 +7,7 @@ export const gestures={
   book:['翻开农事簿','read',590],map:['展开地图','map',530],bag:['打开背包','pack',850],
   sort:['整理背包','sort',520],dress:['整理衣装','dress',730],eat:['吃东西','eat',950],
   sell:['交货收款','trade',1020],buy:['付款取货','pay',910],give:['递交物品','give',820],
-  consign:['交给老麦','give',930],ship:['装上货车','load',790],take:['收好物品','receive',750],
+  consign:['交给老麦','give',930],take:['收好物品','receive',750],
   rest:['休息','rest',790],lamp:['拨动开关','lamp',420],place:['摆放物品','place',820],
   reach:['伸手','reach',560],photo:['举起相机','camera',530],note:['写明信片','write',740],feedFish:['撒下饲料','scatter',850]
 }

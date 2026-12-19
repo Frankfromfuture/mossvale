@@ -33,7 +33,7 @@ const objects={
   apple:'fruit',orchard:'pluck',wild:'prune',herb:'pick',cat:'pet',lamp:'beacon',
   board:'read',box:'sort',shells:'pick',rack:'boards',well:'fill',pump:'fill',
   hive:'hive',fold:'hay',coop:'scatter',soil:'water',plot:'sow',koi:'scatter',duck:'scatter',
-  pond:'scatter',kite:'kite',hayloft:'bundle',bin:'sort',ship:'load',beach:'inspect'
+  pond:'scatter',kite:'kite',hayloft:'bundle',bin:'sort',beach:'inspect'
 }
 const single={pick:'basket',store:'load',prep:'chop',eat:'bite',drink:'drink',read:'read',
   camera:'camera',pour:'pour',cook:'mix',write:'write',fold:'fold',flowers:'flowers',

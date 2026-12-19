@@ -48,7 +48,7 @@ export function postEntry(p,minute,what,amount=0){
   if(b.history.length>18)b.history.pop()
 }
 const count=b=>Object.values(b.stock).reduce((s,n)=>s+n,0)
-const food=['bread','apple','turnip','tomato','fish']
+const food=Object.keys(recipes)
 const restaurants=['fish','pizzeria','fondue','quaygrill','bread']
 const dishes={...menus,fish:['soup'],bread:['bread']}
 const outings=[[0,1,3],[2,4,1],[0,2,3],[4,5,0]]

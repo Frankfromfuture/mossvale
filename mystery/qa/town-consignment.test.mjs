@@ -5,7 +5,7 @@ import {guestHouses} from '../shared/town-visitors.mjs'
 import {profile,residentDraft,homes} from '../shared/town-special.mjs'
 import {cast,rolePrompt} from '../server/town-cast.mjs'
 import {houses,byId,rooms} from '../src/town/world.js'
-import {Homestead,consignable,crops,recipes,price,proceeds} from '../src/town/farm.js'
+import {Homestead,consignable,crops,recipes,price,proceeds,pending} from '../src/town/farm.js'
 import {recipes as craft} from '../src/town/panels.js'
 
 test('店铺分工、住宅楼层、寄卖结算与旧档人物编号',()=>{
@@ -47,18 +47,37 @@ test('店铺分工、住宅楼层、寄卖结算与旧档人物编号',()=>{
   const products=[...new Set([...Object.keys(crops),...Object.keys(recipes),...Object.values(craft).map(row=>row[1])])]
   for(const k of products)assert(consignable(k),k)
   s.bag={wheat:5,cloth:2,toy:1,seed:2}
+  assert(!farm.consign('wheat',1).ok)
+  const counter=rooms[byId.oven.i].fixtures[0]
+  life.visit(counter)
+  let arrived
+  for(let i=0;i<360&&!arrived;i++)arrived=life.update(.05)
+  assert.equal(arrived?.name,counter.name)
+  assert(farm.atCounter())
   const cash=s.wallet
   assert(!farm.consign('seed',1).ok&&!farm.consign('cloth',3).ok&&!farm.consign('wheat',.1).ok)
   assert(farm.consign('wheat',3).ok&&farm.consign('toy',1).ok&&farm.consign('cloth',2).ok)
   assert(farm.reclaim('cloth').ok&&!farm.reclaim('cloth').ok)
-  assert(farm.ship('wheat',1).ok)
-  assert.deepEqual(s.bag,{seed:2,wheat:1,cloth:2})
+  assert.deepEqual(s.bag,{seed:2,wheat:2,cloth:2})
   const due=3*price(s,'wheat')+price(s,'toy'),cart=price(s,'wheat')
   assert.equal(proceeds(s.farm.consignment),due)
   assert.equal(s.wallet,cash)
   const saved=structuredClone(s)
+  saved.bag.wheat--
+  saved.farm.shipping={wheat:{n:1,amount:cart}}
+  saved.farm.yard.ship={kind:'ship',id:'ship',turn:0,tier:1,x:9,y:-105}
   const again=new Life(saved)
-  again.time(1440+420-s.minutes)
+  const f=again.s.farm
+  assert(!('shipping' in f)&&!('ship' in f.yard))
+  assert.equal(f.consignment.wheat.n,4)
+  assert.equal(pending(f),due+cart)
+  again.time(1060-again.s.minutes)
+  assert(f.receipts.some(r=>r.k==='wheat'))
+  assert.equal((f.sold.wheat?.n||0)+(f.consignment.wheat?.n||0),4)
+  assert.equal(pending(f),due+cart)
+  assert(again.people.some(p=>p.book.history.some(h=>h.what.includes('你寄卖的小麦')&&h.amount<0)))
+  again.time(1440+420-again.s.minutes)
+  assert.equal(pending(f),0)
   assert.equal(again.s.wallet,cash+due+cart+again.s.riverInn.balance)
   assert.equal(again.s.farm.income,due+cart)
   assert.equal(proceeds(again.s.farm.consignment),0)
