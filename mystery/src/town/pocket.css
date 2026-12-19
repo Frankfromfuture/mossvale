@@ -36,7 +36,14 @@
 .dialog.wood,#speech>.caption,#speech>.words,
 #indoors.wood,#camera-bar.wood{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
-#hover,#toast{font-size:14px}
+#toast{font-size:14px}
+#hover:not(.resident-hud),.overhead[data-kind=prop]{
+  color:var(--deep);font-family:var(--headline);font-weight:800;
+  background:var(--linen),var(--page);border:1px solid transparent;
+  border-image:var(--paper-edge);border-radius:6px;
+  box-shadow:0 2px #936537,0 4px 7px #291a1840
+}
+#hover:not(.resident-hud){padding:6px 13px;line-height:1.25}
 #hover.resident-hud{
   left:50%;top:calc(var(--top) + 56px);transform:translateX(-50%);display:flex;align-items:center;gap:10px;
   padding:5px 13px;clip-path:none;border:2px solid var(--deep);border-radius:22px;background:var(--cream);

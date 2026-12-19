@@ -88,8 +88,8 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
   #town-title nav button{min-height:44px;margin-bottom:9px;font-size:17px}
   #title-android{margin-top:0;font-size:15px;min-height:38px}
 }
-#hover,#toast,.overhead[data-kind=prop]{
-  color:var(--light);background:#302333f5;clip-path:var(--notch);padding:7px 12px;
+#toast{
+  color:var(--light);background:#302333f5;clip-path:var(--notch);
   box-shadow:inset 0 0 0 2px #2a1a27,inset 0 0 0 3px #c69159;text-shadow:0 2px #241a25
 }
 #hover,#toast{position:fixed;z-index:3;pointer-events:none;max-width:calc(100vw - 20px);font-size:15px}
