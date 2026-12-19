@@ -1,10 +1,12 @@
-// All scene and agenda glyphs use the same 20-unit silhouette and fine nib.
+// Agenda and overhead art share the same activity codes and 20-unit drawing grid.
 // The pale rim leaves the dark ink readable against roofs and night scenery.
 const ivory='#fff1c5',blue='#8bd5ed',navy='#5888bd',red='#f06c52',gold='#ffbf46',
   green='#84c87e',mint='#9ce3c4',rose='#ffabaf',wood='#c88d59',violet='#c7a8e6',ink='#352338'
+export const activityColors={ivory,blue,navy,red,gold,green,mint,rose,wood,violet}
 const path=(d,fill='none')=>'<path d="'+d+'" fill="'+fill+'"/>'
 const dot=(x,y,r,c=ivory)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
 const art=(fill,shape,lines='',details='')=>({
+  fill,shape,lines,details,
   rim:'<path d="'+shape+'" fill="none" stroke="#fff5cc" stroke-width="3.4"/>',
   body:'<g stroke="'+ink+'" stroke-width="1.45">'+path(shape,fill)+
     '<g stroke-width="1.2">'+(lines?path(lines):'')+details+'</g></g>'
@@ -13,7 +15,7 @@ const steam='M6 6Q4 5 6 3M10 6Q8 4 10 2M14 6Q12 5 14 3'
 const cover='M2 4Q6 2 10 5Q14 2 18 4V16Q14 14 10 17Q6 14 2 16Z'
 const paper='M4 3H13L16 6V18H4Z'
 const ball=(fill,seams)=>art(fill,'M18 10a8 8 0 1 1-16 0a8 8 0 1 1 16 0',seams)
-const icons={
+export const icons={
   chat:art(ivory,'M4 3H16Q18 3 18 5V12Q18 14 16 14H10L6 18V14H4Q2 14 2 12V5Q2 3 4 3Z','', [6,10,14].map(x=>dot(x,8.6,.68,ink)).join('')),
   idle:art(green,'M3 13Q1 5 17 2Q19 17 6 16Z','M2 18L13 7M7 13L6 9M10 10L14 11'),
   pin:art(red,'M10 18Q3 11 3 8A7 7 0 1 1 17 8Q17 11 10 18Z','',dot(10,8,2.8,'#fff')),
@@ -86,13 +88,13 @@ export function actionIcon(code,moving=false){
   const {rim,body}=icons[code]||icons.idle
   return moving?svg(30,20,arrow+'<g transform="translate(10 0)">'+rim+body+'</g>'):svg(20,20,rim+body)
 }
-// Leave the same room for the activity on the road. Only the frame grows.
+// Reuse the town's shared SVG definitions. Only the shell widens on a journey.
+export const bubbleWidth=moving=>moving?40:32
+const use=(name,x=0,y=0)=>'<use href="#mv-bubble-'+name+'" x="'+x+'" y="'+y+'"/>'
 export function headIcon(code,moving,visitor=false){
-  const w=moving?30:24,mid=w/2
-  const frame='<path fill="'+(visitor?'#bfe6ff':'#fff')+'" stroke="'+ink+'" stroke-width="1.5" d="M3 1H'+(w-3)+'V3H'+(w-1)+'V16H'+(w-3)+'V18H'+(mid+1)+'L'+(mid-4)+' 23V18H3V16H1V3H3Z"/>'
-  const dots=[7,12,17].map(x=>dot(x,9.5,1.65,ink)).join('')
-  const symbol=code==='chat'?dots:'<g transform="translate('+(moving?10:4)+' 1.5) scale(.8)">'+(icons[code]||icons.idle).body+'</g>'
-  return svg(w,24,frame+(moving?arrow:'')+symbol)
+  const w=bubbleWidth(moving)
+  return svg(w,32,use((visitor?'sky':'cream')+w)+(moving?use('arrow',3,3):'')+
+    use(Object.hasOwn(icons,code)?code:'idle',moving?14:6,3))
 }
 const jobs={
   学生:'book',老师:'teach',上班族:'files',医生:'health',咖啡师:'coffee',画师:'paint',乐手:'music',作家:'write',摄影师:'camera',
@@ -109,7 +111,7 @@ const rest={
 }
 export const restIcon=act=>actionIcon(rest[act]?.[0])
 const events={band:['music','合奏'],teaTable:['tea','品茶'],chess:['chess','下棋'],sketch:rest.paint,dance:['dance','跳舞'],bonfire:['fire','围炉']}
-const stationIcons={pick:'shop',pay:'cash',store:'crate',rest:'sit',prep:'apple',cook:'grill',serve:'meal',empty:'home'}
+const stationIcons={pick:'shop',pay:'cash',store:'crate',rest:'sit',rinse:'apple',wash:'meal',queue:'wait',prep:'apple',cook:'grill',serve:'meal',empty:'home'}
 const scheduled={night:'sleep',sleep:'sleep',early:'breakfast',lunch:'meal',dinner:'soup',shop:'shop',tour:'walk'}
 const interests=[
   [/书|读|故事/,'book'],[/手冲|咖啡/,'coffee'],[/温泉/,'bath'],[/棋|对弈/,'chess'],[/茶/,'tea'],[/爵士/,'radio'],[/听人试琴/,'music'],
@@ -167,9 +169,10 @@ export function action(life,p){
     const verb=p.flight?(p.flight.to>p.flight.from?'上楼':'下楼'):to?.name?'前往'+to.name:'走路'
     if(p.stage&&!p.flight&&life.company?.person!==p&&life.invite!==p.id){
       if(p.stage==='serve')return ['meal','端菜上桌',true]
+      if(p.stage==='wash')return ['meal','把碗筷送回水槽',true]
       if(p.stage==='cook')return ['grill','走到灶台前',true]
-      if(p.stage==='store'||p.stage==='prep'&&p.book.errand?.paid)return ['shop','提菜篮回'+to.name,true]
-      if(p.stage==='prep')return ['apple','去厨房备菜',true]
+      if(p.stage==='store'||p.stage==='rinse'&&p.book.errand?.paid)return ['shop','提菜篮回'+to.name,true]
+      if(p.stage==='prep'||p.stage==='rinse')return ['apple','去厨房备菜',true]
     }
     if(!hero&&p.stroll&&!p.flight&&life.company?.person!==p)
       return [purpose(life,p,to),to.name+' · '+p.task,true]

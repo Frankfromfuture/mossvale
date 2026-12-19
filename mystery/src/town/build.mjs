@@ -1,4 +1,5 @@
 import {build} from 'esbuild'
+import {bubbleArt} from './bubble-art.mjs'
 import {readFile,writeFile,copyFile,mkdir,rm} from 'node:fs/promises'
 import path from 'node:path'
 
@@ -92,6 +93,7 @@ export async function buildTown(dist){
     folio=folio.replace('TOWN_'+art.toUpperCase(),()=>asset)
   }
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
+    .replace('<!--ACTIVITY_BUBBLES-->',bubbleArt)
     .replace('TOWN_FAVICON',()=>icon.toString('base64'))
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css.replace('TOWN_SIGN',()=>sign.toString('base64')),symbols,

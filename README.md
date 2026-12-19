@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.19** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.20** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -101,7 +101,7 @@
 
 在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「玩法 → 发呆模式」，听一阵雨，轻点画面回来。
 
-街坊头顶的白色气泡显示他们正在做什么。赶路时，向右的小三角旁边会显示目的动作，比如吃饭或上课。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
+街坊头顶的圆气泡里有个立体小图标，告诉你他们正在做什么。赶路时，图标左边会多一个红色小箭头。看到箭头和书本，就知道有人正赶去读书。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
 
 在「玩法 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
@@ -145,7 +145,7 @@
 
 镇上 54 栋建筑各有自己的陈设。推开琴行的门，墙边挂着几把木琴，调音台上摊着乐谱。桥头咖啡馆的吧台摆着咖啡机和杯碟。选「近看 2×」可以看清室内细节。河畔小屋保留你选的墙纸、床单、照片和摆件。
 
-镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。北山的山雀旅店楼顶晾着三排衣物。从街上点晒台，主角会走进旅店，沿楼梯上到阳台。到了再点衣物收衣。点楼身或大门只进大堂。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 可以直接查看地图里的游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。村民头顶的行动气泡是白色的，游客的是淡蓝色。鼠标指向村民时，人物轮廓会亮起来，画面保持当前倍率。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。25 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
+镇上有 12 项小游戏。小鸟在屋檐和公园里歇脚，偶尔三两只结伴飞过。听到扑翅声时，留意画面里飞过的鸟，叫声会跟着它从一侧移到另一侧。北山的山雀旅店楼顶晾着三排衣物。从街上点晒台，主角会走进旅店，沿楼梯上到阳台。到了再点衣物收衣。点楼身或大门只进大堂。苹果藏在枝叶间，点树冠就能提篮接果子。钓竿、渡口的小船和码头的钟也都可以直接点。去椰湾东滩打街巷板球，认准两排球门柱和一串彩旗。潮音贝铺搬到了磨坊后街。四口钟顺着码头的砖缝斜排。听完示范，按顺序点钟，小人会依次走到钟前，抬手敲响。收衣时小人抱着衣物走到篮边。打网球时，轻点抛球，再点选落点。滑板下坡时压板加速，速度不够就会顺坡滑回来。你和街坊穿着平时的衣服上场，镜头直接放大到 2×。点场外继续走，按 Esc 回到原来的视角。按 G 可以直接查看地图里的游乐场，八项运动旁的「原作」链接可直达 Pixel Plays。走到门口，屋顶变成半透明。39 栋多层房屋里有木梯，沿着台阶上楼能找到卧室和书桌。夜里可以从居民名册找到回家休息的街坊。村民头顶的行动气泡是暖白色，游客的是浅蓝色。鼠标指向村民时，人物轮廓会亮起来，画面保持当前倍率。风吹过街边，整片树冠顺着风向轻轻弯曲。远景 0.5× 看街区，漫游 1× 逛街，近看 2× 看人物和屋里的陈设。漫游和近看都按实际高差描边，屋顶和树冠少了竖向亮纹。25 位街坊各有身形和步态，走快时步子迈得更大，停下时慢慢收脚。名册和对话里的头像用 40×48 像素画出每个人的眉眼和装束。认一认老路的帽徽、果果的麻花辫和乔木的围裙。地图分段加载，镜头停稳后降低重绘频率。运行 `npm run build` 后，双击 `output/Mossvale-Town.html` 就能离线玩。
 
 0.15.0把《第7号嫌疑人》的问询接进了剧情：先听人物说法，追问来源和细节，再拿着物证回来核对。辩解、改口与交代会随实际问答收入手记；比对桌改为左右摆放物件或口供，摆好后回到人物面前继续问。保留0.14.0的客厅与案情室陈设、双人活动。
 
@@ -247,7 +247,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.19** · [Full changelog](CHANGELOG.md)
+Current version **0.24.20** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -335,7 +335,7 @@ Press C for the camera. Hang a photo in your cottage or send it as a postcard. O
 
 Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 玩法 → 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
-White bubbles show what your neighbors are doing. A right-pointing triangle beside the icon means the character is on the way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
+The little icons in the rounded bubbles show what your neighbors are doing. A red arrow to the left of an icon means they’re on their way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
 Open 玩法 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
 A four-pointed gold star spins above your head. A gold outline traces your character when a tree or building blocks the view. It disappears as soon as you step clear. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.

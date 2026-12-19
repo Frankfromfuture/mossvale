@@ -1,4 +1,4 @@
-import {action,headIcon} from './action-icons.js'
+import {action,bubbleWidth,headIcon} from './action-icons.js'
 import {sites} from './highland.js'
 import {W,H,canvas} from './vendor/engine.js'
 import {inFrame} from './frame.js'
@@ -138,13 +138,13 @@ export class Overhead{
     for(const [person,head] of view.heads){
       if(person===scene.hero||head.sx<0||head.sx>=W||head.foot.sy<0||head.sy>=H)continue
       const p=this.point(person)
-      const [code,verb,moving]=action(scene,person),half=moving?15:12
+      const [code,verb,moving]=action(scene,person),half=bubbleWidth(moving)/2
       const label=person.name+' · '+verb
       p.x=clamp(p.x,half+2,innerWidth-half-2)
-      p.y=clamp(p.y,28,innerHeight)
-      const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<23)
-      while(p.y>51&&taken())p.y-=24
-      if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-30:30),half+2,innerWidth-half-2)
+      p.y=clamp(p.y,32,innerHeight)
+      const taken=()=>occupied.some(v=>Math.abs(v.x-p.x)<v.half+half&&Math.abs(v.y-p.y)<29)
+      while(p.y>=62&&taken())p.y-=30
+      if(taken())p.x=clamp(p.x+(p.x>innerWidth/2?-1:1)*(half+20),half+2,innerWidth-half-2)
       occupied.push({...p,half});visible.add(person.id)
       const button=this.mark(person,p,'action',label,half,code,moving)
       const wish=scene.s.favours[person.id]===1&&scene.s.bag[person.want]
