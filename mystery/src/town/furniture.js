@@ -670,44 +670,39 @@ function corner(a,{x,y},kind,p){
     a.box(x,y+.68,.53,.31,.12,.105,brass)
   }
 }
-// A slate hob with a lidded copper pot, a rinsing basin and a butcher block.
+// A slate hob with an open copper pan, a rinsing basin and a butcher block.
 // Mirror the cooking end toward the cook, keeping the board at the entry.
 function kitchenette(a,{counter,table,tag},p,hand){
   a.id=tag
   const m=fitted(a,counter)
   base(m,p,'counter')
   m.box(0,0,1.31,4.4,2,.11,stone)
-  m.box(-1.62*hand,0,1.43,.93,1.52,.08,iron)
-  m.box(-1.62*hand,0,1.52,.71,1.18,.045,blue)
-  m.line(-1.94*hand,-.66,1.47,-1.94*hand,-.66,2.04,brass)
-  m.line(-1.94*hand,-.66,2.04,-1.56*hand,-.66,2.04,brass)
-  m.box(-.25*hand,0,1.43,1.62,1.72,.1,deep)
-  m.round(-.25*hand,0,1.54,.72,.1,iron)
-  m.round(-.25*hand,0,1.64,.58,.59,0xb95831,.67)
-  for(const d of [-1,1])m.box(-.25*hand+d*.71,0,2,.31,.24,.11,brass)
-  m.round(-.25*hand,0,2.23,.69,.15,brass,.49)
-  m.round(-.25*hand,0,2.38,.14,.15,iron)
-  m.box(1.34*hand,.11,1.43,1.46,1.39,.13,0xe9b170)
+  m.box(1.57*hand,.43,1.43,1.14,.98,.08,iron)
+  m.box(1.57*hand,.43,1.52,.99,.85,.045,blue)
+  m.line(1.04*hand,.83,1.47,1.04*hand,.83,2.04,brass)
+  m.line(1.04*hand,.83,2.04,1.49*hand,.5,2.04,brass)
+  m.box(.31*hand,-.31,1.43,1.32,1.33,.1,deep)
+  m.round(.31*hand,-.43,1.54,.56,.1,iron)
+  m.round(.31*hand,-.43,1.64,.45,.21,0xb95831,.54)
+  for(const d of [-1,1])m.box(.31*hand+d*.56,-.43,1.79,.2,.18,.095,brass)
+  m.round(.31*hand,-.43,1.85,.465,.022,iron)
+  m.box(1.58*hand,-.54,1.43,1.16,.86,.13,0xe9b170)
   for(let i=0;i<3;i++){
-    const x=(.93+.36*i)*hand
-    m.tuft(x,.26,1.76,.23,i===1?0xf9c64a:0xc73a29)
-    m.tuft(x,.22,1.98,.12,green)
+    const x=(-1.79+.45*i)*hand
+    m.tuft(x,.36,1.65,.26,i===1?0xf9c64a:0xc73a29)
+    m.tuft(x,.36,1.89,.115,green)
   }
-  crock(m,1.81*hand,-.57,1.48,p.trim)
-  for(let i=-1;i<=1;i++)m.tuft((1.79+.17*i)*hand,-.57,2.03,.17,green,1.6)
+  crock(m,-1.61*hand,-.45,1.43,p.trim)
+  for(let i=-1;i<=1;i++)m.tuft((-1.61+.17*i)*hand,-.45,1.98,.17,green,1.6)
   a.id=tag+1
   const {x,y}=table
   a.bulbs?.push({kind:'table',at:[x,y,3.5]})
   for(const i of [-1,1])for(const j of [-1,1])a.box(x+i*.69,y+j*.52,.06,.14,.14,1,p.wood)
   a.box(x,y,1.04,1.87,1.53,.15,tint(p.wood,1.42))
   a.box(x,y,1.2,.82,1.57,.04,p.cloth)
-  for(const i of [-1,1]){
-    a.box(x+i*.29,y,1.24,.075,1.55,.025,cream)
-    a.round(x+i*.52,y+.13,1.26,.31,.08,ceramic,12)
-    a.round(x+i*.52,y+.13,1.35,.2,.05,p.accent,10)
-  }
-  a.round(x,y-.41,1.26,.19,.37,p.trim,8,.13)
-  a.tuft(x,y-.41,1.83,.24,0xfed875,.16,1.1)
+  for(const i of [-1,1])a.box(x+i*.29,y,1.24,.075,1.55,.025,cream)
+  a.round(x+.51*hand,y+.36,1.26,.19,.37,p.trim,8,.13)
+  a.tuft(x+.51*hand,y+.36,1.83,.24,0xfed875,.16,1.1)
 }
 // Low cutaway partitions keep the doors, bedside lamps and linen visible.
 // Each bed and its cabinet share the room number used by the desk.
@@ -783,8 +778,13 @@ export function farmFurniture(art,floor){
         break
       case 'meal':
         chair(1.06,1);chair(-1.06,-1)
-        base(m,p,'table');setTable(m,p,false)
-        bloom(m,0,-.45,1.35,cloth)
+        base(m,p,'table')
+        // Leave both ends free for the basin and the hot pan. The runner
+        // stays under the bowl, between the two seats.
+        m.box(0,0,1.31,1.55,2.04,.035,cloth)
+        for(const d of [-1,1])m.box(d*.65,0,1.345,.072,2.03,.017,cream)
+        bloom(m,1.64,-.48,1.31,p.accent)
+        crock(m,1.83,.43,1.31,p.trim)
         break
       case 'tv':
         // Veneered CRT, twin aerial, tuning dials and a tiny mountain test card.

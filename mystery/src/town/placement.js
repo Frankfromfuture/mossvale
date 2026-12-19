@@ -119,7 +119,7 @@ export function registerStreet(objects,posts,trees,palms,sites,houses,rooms){
   for(const b of houses){
     const room=rooms[b.i],points=[room.entry,...room.landings,...room.seats]
     for(const f of room.floors)for(const p of f.fixtures)points.push(p,p.door,p.landing)
-    if(room.kitchen)points.push(room.kitchen.prep,room.kitchen.cook,...room.kitchen.chairs)
+    if(room.kitchen)points.push(room.kitchen.prep,room.kitchen.sink,room.kitchen.cook,...room.kitchen.chairs)
     const fixed=new Map(points.filter(p=>p&&p!==b.door).map(p=>[p,room.local(p)]))
     register(b,'house/'+b.id,b.w,b.d)
     Object.assign(original.get(b),{fixed,roomPlan:room})
@@ -177,7 +177,7 @@ export function registerRooms(rooms){
       if(decor.cabinet)extra(327,'边柜',decor.cabinet)
     }
     for(const [tag,o] of groups){
-      const anchors=o.kind==='kitchen'?[room.kitchen.prep,room.kitchen.cook]:o.kind==='table'?room.kitchen.chairs:[]
+      const anchors=o.kind==='kitchen'?[room.kitchen.prep,room.kitchen.sink,room.kitchen.cook]:o.kind==='table'?room.kitchen.chairs:[]
       register(o,'room/'+b.id+'/'+level+'/'+tag,o.w,o.d,room,level,anchors)
     }
     floor.edited=floorChanged(floor)

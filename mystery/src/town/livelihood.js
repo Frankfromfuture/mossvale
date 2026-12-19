@@ -9,7 +9,7 @@ import {menus} from './dining.js'
 import {crowd,penalty,spreadAgenda,outing,afterMeal} from './crowding.js'
 import {casualPlay} from './practice.js'
 import {habits,stroll} from './stroll.js'
-import {household,workAtStation,recipes} from './household.js'
+import {household,workAtStation,kitchenStep,busy,recipes} from './household.js'
 
 const pay={学生:18,退休:21,暂时休息:16,医生:36,旅店老板:35,站长:32,老师:30,调酒师:31,矿工:32,
   厨师:29,奶酪师:30,披萨师:29,烧烤师:31,守塔人:30,观星人:32,摄影师:29,磨坊主:30,面包师:27,
@@ -199,7 +199,9 @@ export function current(s,p,wet,people){
   // If the stove was busy, finish the meal before the following outing.
   // A later appointment or bedtime still clears an interrupted errand.
   const meal=p.book?.errand?.kind
-  if((meal==='dinner'||meal==='lunch')&&row.kind!==meal&&!p.book.done[meal]&&row.kind!=='sleep'){
+  const tidying=meal&&['serve','wash'].includes(p.book.errand.stage)
+  if((meal==='dinner'||meal==='lunch'||meal==='early'&&tidying)&&row.kind!==meal&&row.kind!=='sleep'&&
+    (!p.book.done[meal]||tidying)){
     const previous=a.rows[a.rows.indexOf(row)-1]
     if(previous?.kind===meal)row=previous
   }
@@ -225,10 +227,11 @@ function meal(s,p,kind){
   const ordered=choice.length?choice[(p.i+b.day)%choice.length]:null
   const cost=ordered?shopPrice(s,ordered):0
   const k=ordered||consume(b,p.stage==='serve'?b.errand.key:null)
+  p.mealDish=k
   p.mealProp=k?(['soup','turnip','tomato'].includes(k)?'cup':'loaf'):null
   if(p.stage==='serve'){
-    b.errand.left=kind==='dinner'&&p.kin?48:8
-    const r=rooms[p.to.i],table=r.world(r.kitchen.table)
+    kitchenStep(p,b.errand,'serve')
+    const r=rooms[p.to.i],table=r.fixtures.find(o=>o.kind==='table')||r.world(r.kitchen.table)
     p.yaw=Math.atan2(table.y-p.y,table.x-p.x)
   }
   if(k)b.full=Math.min(100,b.full+19+(energy[k]||4))
@@ -278,8 +281,11 @@ export function attend(life,p,minutes){
     }
   }
   if(b.done[kind]&&p.stage!=='store'){
-    // Clear the place after eating instead of occupying it until the next outing.
-    if(p.stage==='serve'&&(b.errand.left-=minutes)<=0)b.errand.stage='rest'
+    // Only arriving at the table settles a meal. Returning the dishes to
+    // the sink is another real walk, never a second serving.
+    if(p.stage==='serve'&&(b.errand.left-=minutes)<=0){
+      if(!busy(p,life.townsfolk,'rinse','wash'))kitchenStep(p,b.errand,'wash')
+    }else if(p.stage==='wash')workAtStation(s,p,minutes,postEntry,life.townsfolk)
     return
   }
   if(p.stage&&!workAtStation(s,p,minutes,postEntry,life.townsfolk))return

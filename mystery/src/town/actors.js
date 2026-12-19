@@ -4,6 +4,7 @@ import {look} from './wardrobe.js'
 import {faceExpression} from './portraits.js'
 import {tailor,drawQuilt,taperedStroke} from './tailor.js'
 import {modelFace,travelCap,travelPack,walkingShoe,garmentDetails} from './traveller-detail.js'
+import {mealHands,snackHands} from './tableware.js'
 import {bedLeg} from './bedtime.js'
 import {activityPose,activityHands} from './daily-actions.js'
 import {motion,footfall,smooth} from './motion.js'
@@ -13,9 +14,9 @@ const {sin,cos,abs,max}=Math
 
 const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
 
-// Bedside objects stay in world space after release. Use the character's
+// Personal belongings stay in world space after release. Use the character's
 // own pack, shoulder bag or hand prop, even when their body turns away.
-function bedsideGear(style,shirt,pack,x,y,z,k){
+function placedGear(style,shirt,pack,x,y,z,k){
   const {build,trim}=style,{item,handle}=pack
   const height=item==='pack'?style.height:1,fx=cos(pack.yaw),fy=sin(pack.yaw)
   x+=pack.x*k;y+=pack.y*k;z+=pack.z*k;k*=pack.size
@@ -54,7 +55,7 @@ function bedsideGear(style,shirt,pack,x,y,z,k){
 
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
-export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null,pair=null){
+export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null,pair=null,meal=null){
   const covered=bed?.cover===1&&!bed.pull
   const outfit=look(p)
   let style=outfit
@@ -63,21 +64,22 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     style={...outfit,hat:null,specs:false,prop:null,
       expression:[eyes==='happy'?'round':eyes,slant,bed.closed?'calm':smile,mark]}
   }
-  const wearingPack=!bed||bed.pack?.slip===0
-  if(bed?.pack&&(!wearingPack||!['pack','satchel'].includes(bed.pack.item)))
-    bedsideGear(outfit,p.color,bed.pack,x,y,z,k)
-  const pose=sport||bed||rain?null:activityPose(p,time,talking,peer,pair)
+  const gear=bed?.pack||meal?.pack
+  const wearingPack=(!bed&&!meal)||gear?.slip===0
+  if(gear&&(!wearingPack||!['pack','satchel'].includes(gear.item)))
+    placedGear(outfit,p.color,gear,x,y,z,k)
+  const pose=meal||(sport||bed||rain?null:activityPose(p,time,talking,peer,pair))
   const m=sport?.motion??motion(p,dt,talking,E.STILL,pose?.yaw)
-  const yaw=peer?Math.atan2(peer.y-p.y,peer.x-p.x):bed?.yaw??m.yaw
+  const yaw=meal?.yaw??(peer?Math.atan2(peer.y-p.y,peer.x-p.x):bed?.yaw??m.yaw)
   const {height,build:w,stance,stride,skin,coat,trim,prop}=style
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
   // k is the projected scale. At 0.5× a resident stays below 1.1 even
   // on dense displays. At 1× use the continuous limbs, at 2× add fine trim.
   const resident=p.type==='person',refined=style.traveller||(resident||bed)&&fine
   const close=resident&&!bed&&k>=2.1
-  const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
+  const act=sport||meal?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
   const tilt=bed?bed.tilt:sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
-  const rounded=!!style.traveller||!!bed&&fine
+  const rounded=!!style.traveller||!!(bed||meal)&&fine
   const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt,rounded)
   const P=(f,s,h)=>{
     const up=h*height
@@ -115,16 +117,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     }
   }
 
-  const walk=bed?0:m.walk,run=bed?0:m.run,chat=bed||pose?0:m.chat,play=bed||pose?0:m.play
+  const walk=bed?0:meal?.walk??m.walk,run=bed||meal?0:m.run,chat=bed||pose?0:m.chat,play=bed||pose?0:m.play
   const dance=pose?.dance||0
-  const cycle=m.phase*Math.PI*2,step=cos(cycle-.22)*walk
+  const cycle=(meal?.stride??m.phase)*Math.PI*2,step=cos(cycle-.22)*walk
   const t=time*(.9+stride*.12)+p.i*2.37
   const beat=sin(t*4),idle=(1-walk)*(1-chat)*(1-play)
   const pause=idle*max(0,cos(t*1.36))**3
   const skate=!sport&&!pose&&!bed&&prop==='board',breath=sin((bed?1.6:2.2)*t)*(1-walk)
   // The pelvis settles over one leg. The shoulders counterbalance it,
   // independently of the hand targets on instruments and sports gear.
-  const relaxed=bed||sport||act?0:idle
+  const relaxed=bed||meal||sport||act?0:idle
   const weight=relaxed*(.62*sin(.86*t)+.32)
   const shift=sin(cycle)*(.061-.022*run)*walk+.076*weight
   const roll=.043*step-.038*weight+(pose?.roll||0)
@@ -133,7 +135,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const dip=crouch+walk*(.045+.034*run)*(.94+cos(2*cycle-.83))
   const standing=refined&&!skate&&!bed&&!sport&&!act&&(!pose||pose.kind==='manual')
   const skullRadius=(refined?.336:.29)*k
-  const hip=sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip+(standing?.018*(1-walk):-.035*relaxed)
+  const sit=meal?.sit||0
+  const hip=sit?1.24+(.77*meal.table+.151-1.24)*sit:sport?.seat ? .17 : seated?(p.rest.seat?1.06:.31):1.23-dip+(standing?.018*(1-walk):-.035*relaxed)
   const back=seated?0:skate?-.11:standing?-.018*relaxed:-.054*relaxed
   const lean=bed ? .027*breath*bed.recline : pose||sport ? style.lean*.5+(pose||sport).lean :
     style.lean+(refined?.009:.041)*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
@@ -176,6 +179,16 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       bone(ankle,[1.19,side*.21,.045],.112,.106,style.shoes||ink)
       continue
     }
+    if(sit){
+      const leg=side*stance,forward=.515*sit
+      const ankle=[forward+.037*side,leg*1.08,.14]
+      const knee=[forward+.067,leg,hip-(1-sit)*.507-.035*sit]
+      bone([back,leg,hip],knee,.16,.128,pants)
+      bone(knee,ankle,.128,.1,pants)
+      walkingShoe(style,ankle[0],ankle[1],.02,.025,side,{shape,line,k})
+      E.pendingShadows.push(P(...ankle),.108*k,P(forward+.204,leg,.14),.1*k)
+      continue
+    }
     if(seated){
       const leg=side*stance,bench=!!p.rest.seat
       const knee=[.48,leg,bench?hip:hip+.31],ankle=[bench?.52:1,leg*1.1,.16+(bench?.06*(1+sin(t*2+side)):.0)]
@@ -187,7 +200,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
       }else bone(ankle,[ankle[0]+.19,leg*1.1,.14],.129,.1,style.shoes||ink)
       continue
     }
-    let {forward,heel,toe}=footfall(m,side,scale,sport?.stance??(skate?.32:standing?.045:.075))
+    const gait=meal?.stride!=null?{...m,walk,run,phase:meal.stride}:m
+    let {forward,heel,toe}=footfall(gait,side,scale,sport?.stance??(skate?.32:standing?.045:.075))
     if(pose?.step)forward+=side*pose.step
     if(pose?.kind==='dance'||pose?.kind==='run'){
       const step=side*(pose.dance??pose.beat)
@@ -338,7 +352,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     return [chest+sin(swingBy)*.86,sway+side*(reach+.017),sh+side*roll-cos(swingBy)*(.874-run*.168)]
   }
   let right=swing(-1),left=swing(1)
-  const carrying=(p.stage==='store'||p.stage==='prep')&&p.book.errand?.paid&&p.walking
+  const carrying=(p.stage==='store'||p.stage==='rinse')&&p.book.errand?.paid&&p.walking
   const kitchen=p.stage==='serve'&&p.walking?'tray':carrying?'basket':null
   const daily=kitchen||(!p.walking&&(p.mealProp||stationProps[p.stage]))
   const item=sport||bed?null:pose?pose.item:p.lantern?'lamp':act?({home:'cup',tea:'cup',coffee:'cup',read:'book',paint:'paint',picnic:'loaf'})[act]:rain||play>.5?null:daily||prop
@@ -414,7 +428,11 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
           gesture(hand,chest+.28,side*.217,sh+(style.hat ? .62 : .42),bed.adjust)
       }
     }
-  }else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line,height})
+  }else if(meal)mealHands(meal,{right,left,gesture,chest,sh,jaw,head,sway,dot,line,shape,fine,trim})
+  else if(pose?.motion==='eat'&&pose.food||p.mealDish&&p.mealProp&&
+    (pose?.motion==='bite'||pose?.motion==='drink'))
+    snackHands(pose,p.mealDish||pose.food,{right,left,gesture,chest,sh,jaw,head,sway,dot,line,shape,fine,trim})
+  else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line,height})
   if(act==='fish'){
     line(right,[2.7,-.3,hip+1.72+.16*sin(t*2)],.048,wood)
     line([2.7,-.3,hip+1.72+.16*sin(t*2)],[3.6,-.3,0],.02,cream)

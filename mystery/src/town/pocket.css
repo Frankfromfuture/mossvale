@@ -964,3 +964,13 @@ body.acting :is(#layer,#speech,#furnishings){touch-action:none}
 #hero-action progress::-webkit-progress-bar{background:#dce4d8}
 #hero-action progress::-webkit-progress-value{background:#288865;border-radius:5px}
 #hero-action button{min-width:46px;height:44px;border:2px solid var(--deep);border-radius:14px;background:var(--cream);color:var(--accent);pointer-events:auto;box-shadow:var(--lift)}
+
+/* Preserve the open recipe book and its scroll position behind the meal. */
+body.dining :is(#layer,#town-hud,#town-hud *,#speech){visibility:hidden}
+.meal-options{display:flex;align-items:stretch;gap:5px;margin:5px 0}
+.farmbook .meal-options .row{flex:1;min-width:0;gap:6px}
+.farmbook .meal-options .keep-dish{flex:none;font-size:13px;padding:4px 7px}
+@media(max-width:480px){
+  .farmbook .meal-options .row>.px{width:23px;height:23px}
+  .farmbook .meal-options .row em{font-size:13px}
+}

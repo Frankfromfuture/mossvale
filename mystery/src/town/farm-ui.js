@@ -1,6 +1,6 @@
 import {yardGoods,newStock,stockName,stockNote,tierOf,batchSlots} from './yard-kit.js'
 import {craftMotion} from './hero-gestures.js'
-import {homeSpot,homeRecipes,kitchenFood,treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
+import {homeSpot,homeRecipes,kitchenFood,meal,treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,timberTrees,fieldCount,halfBeds,site,beds} from './highland.js'
 import {homeBed} from './bedtime.js'
 import {byId,objects,dist,fields,rooms} from './world.js'
@@ -172,6 +172,11 @@ export class FarmUI {
       return this.screen(name,k,para(desc+'。')+feed+actions(this.act('collect','收取'+title(k)+' × '+n,()=>game.care(id,'take'),true,!n)+this.ride(site[id],'去看看',false)+this.btn('移动或加盖',()=>ui.app.yard.open(id))),site[id])
     })
   }
+  mealAction(key,mode){
+    const spot=homeSpot(this.life,'meal')
+    if(!spot||!this.s.speed)return mode==='eat'?{key:'eat',food:key}:null
+    return {key:'cook',motion:mode,meal:{spot,key,mode}}
+  }
   kitchen(){
     const {game,f,s}=this
     const queue=f.crates.map((q,i)=>{
@@ -186,13 +191,22 @@ export class FarmUI {
       if(!home&&kitchenFood(k))return this.row(k,name,this.needs(cost),'回家做',()=>this.goHome('meal'))
       const locked=need&&!f.built[need]
       const ready=this.stocked(cost)&&(!time||f.crates.length<batchSlots(f))
+      if(home&&!time&&kitchenFood(k)){
+        const make=(dine)=>this.run(()=>game.cook(k,quick,dine))
+        const store=ready?this.mealAction(k,'store'):null
+        if(!meal(k)||!ready)return this.row(k,name,this.needs(cost),'制作',()=>make(false),store)
+        const gain=Math.max(0,Math.min(meal(k),capacity(f)-f.energy))
+        return '<div class="meal-options">'+this.row(k,name,this.needs(cost)+(gain?' · 体力 +'+gain:' · 体力已满'),
+          '现做现吃',()=>make(true),this.mealAction(k,'dine'))+
+          this.btn('做好收起',()=>make(false),'keep-dish',false,store)+'</div>'
+      }
       return this.row(k,name,this.needs(cost),locked?'建酿造台':time?'开工':'制作',()=>locked?this.project(need):this.run(()=>game.cook(k,quick)),locked?'read':ready?craftMotion(k):null)
     }
     const list=Object.entries(recipes).map(([k,[cost,time,n,need]])=>
       row(k,title(k)+(n>1?' × '+n:'')+(time?' · '+time+' 分':''),cost,time,need)).join('')
     const simple=Object.entries(homeRecipes).map(([k,[cost,name]])=>row(k,name,cost,0,null,true)).join('')
     return actions(this.btn('吃点东西',()=>this.ui.bag('餐饮'),'strong')+queue+wait)+head('厨房与工坊')+
-      (home?meta('在自家餐桌旁备菜。'):actions(this.btn('回家做饭',()=>this.goHome('meal'),'strong')))+list+simple
+      (home?meta('现做现吃会用掉一份。想留着以后吃，点「做好收起」。'):actions(this.btn('回家做饭',()=>this.goHome('meal'),'strong')))+list+simple
   }
   forest(){
     const {s,ui,life}=this

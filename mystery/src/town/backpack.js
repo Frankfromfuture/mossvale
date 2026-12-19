@@ -92,11 +92,10 @@ export function openBag(ui,tab='全部'){
         else{amount=id==='all'?s.bag[k]:amount+(id==='more'?1:-1);describe()}
         if(keyboard)find('[data-pack="'+id+'"]:enabled')?.focus({preventScroll:true})
       }
-      const motions={eat:'eat'}
       details.onclick=e=>{
         const id=e.target.closest('[data-pack]')?.dataset.pack,k=selected
         if(!id||!k)return
-        app.perform(motions[id],()=>use(id,k,e.detail===0))
+        app.perform(id==='eat'?app.farm.mealAction(k,'eat'):null,()=>use(id,k,e.detail===0))
       }
       for(const el of tabs)el.onclick=()=>{
         category=+el.dataset.group;selected='';query=search.value='';update(true)

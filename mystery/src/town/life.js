@@ -378,7 +378,7 @@ export class Life {
     while(s.minutes<end){
       let next=Math.min(end,(Math.floor(s.minutes/6)+1)*6)
       // Don't round every handover at a shared stove up to six minutes.
-      if(next-s.minutes>2&&this.townsfolk.some(p=>p.stage==='cook'||p.stage==='prep'))
+      if(next-s.minutes>2&&this.townsfolk.some(p=>p.stage==='cook'||p.stage==='prep'||p.stage==='rinse'||p.stage==='wash'))
         next=s.minutes+2
       this.advancePeople(next-s.minutes)
       s.minutes=next
@@ -462,7 +462,7 @@ export class Life {
       if(!reset&&stage==='pay'&&p.stage==='pick'&&p.to===goal&&p.activity===kind){
         p.stage=stage;p.task=task;continue
       }
-      p.mealProp=null;p.atHome=atHome;p.cheap=cheap
+      p.mealProp=p.mealDish=null;p.atHome=atHome;p.cheap=cheap
       p.activity=kind;p.phase=phase;p.task=task;p.goal=goal;p.wait=0;p.social=0;p.inside=false;p.friend=''
       this.go(p,goal,stroll,stage)
     }
@@ -509,7 +509,7 @@ export class Life {
       if(peer)free.sort((a,b)=>dist(a,peer.destination)-dist(b,peer.destination))
       const kitchen=rooms[dest.i].kitchen
       if(kitchen&&p.targetLevel===kitchen.level){
-        const reserved=a=>[kitchen.prep,kitchen.cook,...kitchen.chairs].some(b=>dist(a,b)<.8)
+        const reserved=a=>[kitchen.prep,kitchen.sink,kitchen.cook,...kitchen.chairs].some(b=>dist(a,b)<.8)
         free.sort((a,b)=>Number(reserved(a))-Number(reserved(b)))
       }
       p.destination=free[0]||slots[p.i%slots.length]
@@ -519,7 +519,7 @@ export class Life {
     const t=mod(this.s.minutes,1440),next=p.agenda?.rows.find(r=>r.t>t)?.t??1440
     let length=0,from=p
     for(const step of p.path){length+=dist(from,step);from=step}
-    const reserve=stage==='pick'&&p.atHome?48:stage==='prep'?30:12
+    const reserve=stage==='pick'&&p.atHome?48:stage==='rinse'?34:stage==='prep'?28:12
     p.pace=clamp(1.6*length/Math.max(1,next-t-reserve),2.46+p.i%5*.17,stage?4.6:3.95)
   }
   stand(all=false){

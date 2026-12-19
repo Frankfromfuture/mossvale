@@ -11,6 +11,7 @@ import {W,H,S,OX,OY,COS,SIN,pix,zb,groundZ,ground as floor,bakedPix,bakedZ} from
 import {Court,color} from './court.js'
 import {warmup} from './arcade.js'
 import {sandCourt} from './venues.js'
+import {mealPose} from './mealtime.js'
 import {bedPose} from './bedtime.js'
 import {drawActor} from './actors.js'
 import {actorShadows} from './actor-shadows.js'
@@ -651,8 +652,9 @@ export class View{
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
       const sleeper=p.actionModel?.bed?p.actionModel:p
       const bed=sleeper.bed?bedPose(sleeper,ACTOR_SCALE):null
+      const meal=bed?null:mealPose(p.actionModel||p,this.room)
       const workSite=this.arrangement&&p.actionModel?this.arrangement.workSite():null
-      const origin=workSite??bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
+      const origin=workSite??bed??meal??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
       const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(bed?bed.rise:pool?.07:this.height(origin))*k
       const foot=E.project(x,y,z)
       if(foot.sx< -14*sz||foot.sx>W+14*sz||foot.sy< -8*sz||foot.sy>H+39*sz)continue
@@ -662,15 +664,16 @@ export class View{
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
       const preview=p===life.hero&&this.fitting?.model
-      const foreground=!!preview||!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero)
-      const furniture=!bed&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
+      // Keep the table in the depth buffer when a diner walks behind it.
+      const foreground=!meal&&(!!preview||!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero))
+      const furniture=!bed&&!meal&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
       if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)
       else if(furniture)this.cover.beforeActor(this,E,foot,sz)
-      const trackHero=p===life.hero&&!foreground
+      const trackHero=p===life.hero&&!foreground&&!meal
       if(trackHero)this.heroOutline.begin(foot,sz)
       const first=E.pendingShadows.length
       const peer=p===life.hero&&!p.actionModel&&!preview&&!p.rest&&!p.walking&&life.speaker
-      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed,peer,pairs.get(p))
+      const head=drawActor(p.actionModel||preview||p,x,y,z,bed?bed.size*k:sz,time,life.speaker===p,rain&&!p.actionModel,dt,ACTOR_SCALE,null,bed,peer,pairs.get(p),meal)
       this.lamps.actor(this,x,y,z,first,E.pendingShadows.length)
       if(trackHero)this.heroOutline.trace()
       if(furniture)this.cover.afterActor(E)

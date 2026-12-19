@@ -1,4 +1,5 @@
 import {canvas,W,H} from './vendor/engine.js'
+import {homeMeal,sampleMeal} from './mealtime.js'
 import {ACTOR_SCALE} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
@@ -39,6 +40,8 @@ export class HeroActions{
     const {ui}=this,v=this.view()
     if(!v)return
     const bed=this.current?.hero.actionModel?.bed
+    const meal=this.current?.hero.actionModel?.meal
+    if(meal){this.mealFrame(meal);this.draw();return}
     if(bed?.home){this.bedFrame(bed);this.draw();return}
     const open=ui.open&&!ui.app.atTitle
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
@@ -77,6 +80,12 @@ export class HeroActions{
     }
     v.workFrame={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
   }
+  mealFrame(meal){
+    const v=this.view(),unit=v.actorUnit*canvas.getBoundingClientRect().height/H
+    const height=Math.min(273,innerWidth*.42,innerHeight*.39)
+    this.frame(innerWidth*.5,innerHeight*.63,height/(29*unit))
+    v.workFrame.focus=meal.focus
+  }
   bedFrame(bed){
     const v=this.view(),unit=v.actorUnit*canvas.getBoundingClientRect().height/H
     const height=Math.min(285,innerWidth*.58,innerHeight*.49)
@@ -97,6 +106,7 @@ export class HeroActions{
     const {ui,bar}=this,hero=ui.life.hero
     if(!input||ui.app.atTitle||instant.has(input))return done()
     const {key,name,ms,job,task}=makeTask(input,this.history)
+    if(input.food)task.food=input.food
     const v=this.view(),head=v.heads.get(hero)
     const encounter=interactWith(hero,target||ui.life.speaker||ui.anchor||(ui.open&&ui.actionTarget),task,ACTOR_SCALE)
     // A pose lives only for this action. Keep the real path, worn clothes,
@@ -105,8 +115,12 @@ export class HeroActions{
     if(ui.life.speaker&&encounter)model.yaw=encounter.yaw
     if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null,kit:null}
     if(input.berth)model.bed=input.berth
+    if(input.meal){
+      model.meal=homeMeal(ui.life.room,hero,input.meal,task)
+      document.body.classList.add('dining')
+    }
     hero.actionModel=model
-    this.current={task,ms,done,hero,yaw:model.yaw,encounter,rest:input.rest}
+    this.current={task,ms:model.meal?.ms??ms,done,hero,yaw:model.yaw,encounter,rest:input.rest}
     ui.app.release()
     document.body.classList.add('acting')
     bar.hidden=!job
@@ -115,7 +129,8 @@ export class HeroActions{
       this.label.textContent=name
     }
     this.previous=null
-    if(model.bed?.home)this.bedFrame(model.bed)
+    if(model.meal)this.mealFrame(model.meal)
+    else if(model.bed?.home)this.bedFrame(model.bed)
     else if(!ui.open&&!v.arrangement){
       const x=head?.sx/W,y=head?.sy/H
       if(!head||x<.2||x>.8||y<.23||y>.76)
@@ -135,6 +150,10 @@ export class HeroActions{
     // Anchor above the standing height, so the meter stays steady as the
     // shoulders dip. A speech balloon can occupy that space instead.
     const width=bar.offsetWidth,height=bar.offsetHeight
+    if(current.hero.actionModel.meal){
+      bar.style.transform='translate('+Math.round((innerWidth-width)/2)+'px,'+Math.round(innerHeight*.065)+'px)'
+      return
+    }
     const left=clamp(x-width/2,5,innerWidth-width-5)
     let top=Math.min(y-12,feet-40*head.sz*r.height/H)-height
     if(ui.anchor&&!ui.speech.hidden){
@@ -164,6 +183,11 @@ export class HeroActions{
     this.previous=now
     const duration=bed?.home?(bed.waking?5400:ms)*(bed.bag?1:.84):ms
     task.u=Math.min(1,task.u+dt/duration)
+    if(hero.actionModel.meal){
+      const meal=hero.actionModel.meal
+      sampleMeal(meal,task.u)
+      if(this.label.textContent!==meal.label)this.label.textContent=meal.label
+    }
     if(bed?.home){
       bed.t=bed.waking?1-task.u:task.u
       if(bed.t>.95)canvas.style.filter='brightness('+clamp((1-bed.t)*20,0,1)+')'
@@ -188,12 +212,16 @@ export class HeroActions{
     const active=this.current
     if(!active)return
     this.current=null
-    const bed=active.hero.actionModel.bed
+    const {bed,meal}=active.hero.actionModel
     delete active.hero.actionModel
     const pair=active.encounter
     if(pair?.pose&&pair.partner.actionModel===pair.pose)delete pair.partner.actionModel
     document.body.classList.remove('acting')
     this.bar.hidden=true
+    if(meal){
+      document.body.classList.remove('dining')
+      this.layout()
+    }
     if(!this.ui.open)this.resetFrame()
     if(bed?.home)canvas.style.removeProperty('filter')
     // Escape before sleep cancels. Once the day has advanced it just

@@ -99,7 +99,7 @@ export function rise(p,minutes){
 }
 
 // Wrist height above the base of each prop in carry()'s local coordinates.
-const grips={case:.52,lamp:.69,basket:.68,purse:.35,cane:1.25,sack:.102,keys:.38,watch:.38,
+export const grips={case:.52,lamp:.69,basket:.68,purse:.35,cane:1.25,sack:.102,keys:.38,watch:.38,
   book:.014,stack:0,linen:0,loaf:.11,ball:0,wood:.12,rope:.556,flag:.14,cup:0,paint:.2,
   scope:.016,lute:.56,flowers:.22,pan:.07,letter:0}
 

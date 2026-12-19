@@ -43,7 +43,7 @@ const repeats={strike:3,saw:3,grain:3,chop:4,caulk:3,plane:3,prune:2,cut:3,grind
   knead:3,mix:3,sew:3,thread:3,hive:2,rinse:3,beacon:3,lens:3,wash:3,shake:4,write:3,
   music:4,tune:2,drum:3,paint:3,brush:2,sort:2,sift:3,ledger:3,ball:2,grill:2,clock:2}
 const habits=new WeakMap()
-function manner(p){
+export function manner(p){
   const previous=habits.get(p)
   if(previous&&previous.profile===p.profile&&previous.job===p.job)return previous
   const voice=voices[residents[p.i]?.name]

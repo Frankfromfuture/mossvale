@@ -51,9 +51,12 @@ export function floorPlan(b){
   const world=({x,y})=>relative(b,x*scale,y*scale)
   const local=p=>localAt(b,p)
   if(kitchen){
-    kitchen.prep=world({x:-1.87*hand,y:3.65})
-    kitchen.cook=world({x:-3.24*hand,y:2.06})
-    kitchen.chairs=[world({x:3.18*hand,y:3.65}),world({x:3.52*hand,y:1.99}),world({x:1.98*hand,y:3.65})]
+    // Keep all three approaches on the aisle side of the sofa. On a small
+    // cottage's walking grid a point behind the sofa can snap outside.
+    kitchen.sink=world({x:-1.87*hand,y:4.07})
+    kitchen.prep=world({x:-2.45*hand,y:2.33})
+    kitchen.cook=world({x:-3.53*hand,y:2.38})
+    kitchen.chairs=[world({x:3.32*hand,y:3.76}),world({x:3.66*hand,y:2.31}),world({x:2.15*hand,y:3.7})]
   }
   const entry=world({x:0,y:3.4})
   function passable(x,y){

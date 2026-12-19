@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.20** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.21** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -85,7 +85,7 @@
 
 街坊和来客会错开饭点、买菜和出游的时间。想去同一家店的人越多，出门的时间就越分散。店里忙时，有人会换一家，吃完饭的客人也会早点让座。约好见面的朋友仍会一起出发，家人照常同桌吃晚饭。
 
-住宅一楼是客厅和厨房，卧室在二楼。点沙发可以找这户人家，点厨房和餐桌可以看谁在忙晚饭。独立商铺把货物放在楼上，学校、图书馆和车站等地二楼设资料室。旅店和民宿保留客房。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。饭点到了，他们在木案上备菜，到灶前煮汤或煎鱼，再把菜端上桌。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
+住宅一楼是客厅和厨房，卧室在二楼。点沙发可以找这户人家，点厨房和餐桌可以看谁在忙晚饭。独立商铺把货物放在楼上，学校、图书馆和车站等地二楼设资料室。旅店和民宿保留客房。街坊自己出门买菜，在摊前挑好食材、付钱，提着菜篮回家。回家做饭时，街坊先放好随身物件，在水槽洗菜，切好再下锅，端上桌坐下来吃。饭后收碗洗筷，再拿回自己的东西。细心的人切得更细，性子急的几下就切完了。买了什么、花了多少钱、吃了哪道菜，都记在各自的生活账本里。做饭先用存粮，缺食材时再去买。
 
 老路和冬仔是父子，方婶和温棠是母女，乔木和莫笛是兄弟，苏页和七月是姐妹。四家人分别住在风纹织坊、百草香铺、山谷琴行和云影画室。家人之间的交情是 100 分。改住处时，两人一起搬家。晚饭时，一家人会等对方上桌。点开居民资料可以找到家人，在对话里选「更多 → 聊家人」，能听到他们最近聊过的事。
 
@@ -127,7 +127,7 @@
 
 街坊也有各自的睡前和起床习惯。岑爷爷扶着床沿慢慢起身，冬仔伸个懒腰，弯腰拿起滑板。每天起身的快慢、在床边坐多久，都会有些变化。
 
-主角只在露珠农舍睡觉、做饭。点自家的床，可以小睡半小时，也可以睡到明早七点。主角把背包放在床边，坐下，转身躺好，拉起被子才闭眼。醒来时先睁眼，掀开被子坐起来，双脚落地后再拿起背包，背好、理平肩带。点松木餐桌可以做饭。在外面打开农事簿，点「回家睡觉」或「回家做饭」，主角会自己走到床边或餐桌旁。
+主角只在露珠农舍睡觉、做饭。点自家的床，可以小睡半小时，也可以睡到明早七点。主角把背包放在床边，坐下，转身躺好，拉起被子才闭眼。醒来时先睁眼，掀开被子坐起来，双脚落地后再拿起背包，背好、理平肩带。点松木餐桌，选「现做现吃」，主角会放下背包，洗菜、切菜、下锅，再端到桌边坐下吃。饭后收好碗筷，洗完碗再背上包。想把饭带出门，选「做好收起」。在外面打开农事簿，点「回家睡觉」或「回家做饭」，主角会自己走到床边或餐桌旁。
 
 新开的露珠农舍只有一层，窗边是花格木床，旁边放着电视和餐桌。点「布置」或「农庄 → 扩建 → 农舍」，可以依次加盖二楼、三楼和四楼。三层各需 80、180、360 金币，另加 8、12、16 份木材。旧农庄保留二楼。点「布置」，地板上就会出现格线。从地图下方挑选 14 款家具和摆件，点格子试摆，或直接拖动屋里的家具。每次可旋转 90°，确认购买后才扣金币和木材。想把买来的家具搬上楼，先收进储藏间，再到楼上摆放。
 
@@ -247,7 +247,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.20** · [Full changelog](CHANGELOG.md)
+Current version **0.24.21** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -319,7 +319,7 @@ The green and gold HOTEL sign reaches the edge of the rooftop terrace. The hotel
 
 The directory shows current visitors, their spending power, length of stay, interests, gender and age. More stars mean a larger travel budget. In online conversations they draw on their personality, the weather and the places they have visited.
 
-Homes have a living room and kitchen downstairs and a bedroom upstairs. Tap the sofa to find the family or the kitchen to see who’s cooking. Businesses use their upper floors for stock or records. Inns keep their guest rooms. Residents pick out groceries, pay at the stall and carry the basket home. At mealtime they prepare the ingredients, cook at the stove and bring the dish to the table. Their ledgers show what they bought, how much they spent and what they ate.
+Homes have a living room and kitchen downstairs and a bedroom upstairs. Tap the sofa to find the family or the kitchen to see who’s cooking. Businesses use their upper floors for stock or records. Inns keep their guest rooms. Residents pick out groceries, pay at the stall and carry the basket home. At home they put down their belongings, rinse and chop ingredients, cook, then carry the dish to the table and sit down. Each has a favorite hand and a different rhythm. They wash up before collecting their things. Their ledgers show what they bought, how much they spent and what they ate.
 
 Lao Lu and his son Dongzai live at the weaving workshop. Aunt Fang and her daughter Wentang live at the herb shop. Brothers Qiaomu and Modi share a home at the music shop, and sisters Suye and Qiyue live at the art studio. Each pair has a bond of 100. They move together and wait for each other at dinner. Open a resident’s profile to find their relative, or choose 更多 → 聊家人 in conversation to hear what they’ve been talking about.
 
@@ -360,7 +360,7 @@ New facilities, upgrades and furniture cost coins and wood. A hen pen costs 16 c
 
 Neighbors have their own bedtime and morning routines. Grandpa Cen braces himself on the mattress as he gets up. Dongzai stretches before picking up his skateboard. Their pace and the time they linger on the edge of the bed vary from day to day.
 
-Your character sleeps and cooks only at Dewdrop Farm. Tap your own bed to nap for half an hour or sleep until 7 a.m. Your character sets the backpack beside the bed, sits down, lies back and pulls the quilt up before closing their eyes. On waking, they open their eyes, fold the quilt back, sit up and step out of bed before picking up the backpack and adjusting the straps. Tap the pine dining table to cook. When you’re out, choose 回家睡觉 or 回家做饭 in the farm journal to walk straight to the bed or table.
+Your character sleeps and cooks only at Dewdrop Farm. Tap your own bed to nap for half an hour or sleep until 7 a.m. Your character sets the backpack beside the bed, sits down, lies back and pulls the quilt up before closing their eyes. On waking, they open their eyes, fold the quilt back, sit up and step out of bed before picking up the backpack and adjusting the straps. At the pine table, choose 现做现吃 to set down your pack, rinse and chop the ingredients, cook and sit down to eat. Clear the table and wash the dishes before putting your pack back on. Choose 做好收起 to save the serving for later. When you’re out, choose 回家睡觉 or 回家做饭 in the farm journal to walk straight to the bed or table.
 
 A new farmhouse starts with a bed by the window, a TV and a dining table on one floor. Use 布置 inside or 农庄 → 扩建 → 农舍 to add floors two through four for 80, 180 and 360 coins plus 8, 12 and 16 wood, respectively. Existing farms keep the second floor. Tap 布置 to show the grid on the actual floor. Pick from 14 items in the bottom tray, tap a tile or drag a piece across the room, then rotate it in 90° steps before paying. To move a purchase between floors, put it in storage, switch floors and place it again.
 

@@ -322,15 +322,23 @@ export class Homestead{
     }
     return fail('今天的活儿都做完啦。')
   }
-  cook(k,quick=k==='teaLeaf'){
+  cook(k,quick=k==='teaLeaf',dine=false){
     const {f,life,s}=this
     if(kitchenFood(k)&&!homeSpot(life,'meal'))return fail('先回露珠农舍，在餐桌旁做饭。')
     const [cost,time,n,need]=quick?[homeRecipes[k][0],0,1]:recipes[k]
     if(need&&!f.built[need])return fail('先建好'+projects[need][0]+'。')
     if(time&&f.crates.length>=batchSlots(f))return fail('等这一批做好，取出来再开工。')
-    if(!life.change(cost,time?{}:{[k]:n}))return fail('食材或原料还没备齐。')
+    // Commit the ingredients and the one serving together. A cancelled
+    // animation never reaches this point or consumes an older portion.
+    const serve=dine&&!time&&kitchenFood(k)&&meal(k)>0
+    if(!life.change(cost,time||serve?{}:{[k]:n}))return fail('食材或原料还没备齐。')
     if(time)f.crates.push({k,n,until:s.minutes+time})
     if(!quick)this.work(0,10)
+    if(serve){
+      const gain=Math.max(0,Math.min(meal(k),capacity(f)-f.energy))
+      f.energy+=gain
+      return ok('吃完了'+title(k)+'，'+(gain?'恢复 '+gain+' 点体力。':'碗筷也洗好了。'))
+    }
     return ok(title(k)+(time?'已开工，'+time+' 分钟后取货。':'做好了。'))
   }
   collect(i){

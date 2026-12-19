@@ -1,4 +1,5 @@
 import {byId,objects,rooms,place,dist,hash,closest,roomAt} from './world.js'
+import {manner} from './resident-actions.js'
 import {crowd,penalty} from './crowding.js'
 import {shopPrice,title,farmOffer,buyFromFarm} from './farm.js'
 
@@ -57,27 +58,43 @@ function begin(s,p,kind,people){
   const b=p.book,stock=Object.keys(recipes).find(k=>b.stock[k]>0)
   const portions=Object.values(b.stock).reduce((n,v)=>n+v,0)
   const need=kind==='shop'?Math.max(0,2-portions):Number(!stock)
-  const order=need&&market(s,p,people,kind,need)
+  const order=kind!=='early'&&need&&market(s,p,people,kind,need)
   if(order)return {kind,need,...order,stage:'pick',left:4}
-  if(kind!=='shop'&&stock)return {kind,key:stock,stage:'prep',left:4}
+  if(kind!=='shop'&&stock)return kitchenStep(p,{kind,key:stock},'rinse')
   return {kind,stage:'empty',task:need?'钱不够，回家休息':'整理家中存粮'}
 }
+
+// Durations use game minutes. The same clock drives both the station and
+// the hands, so a conversation, pause or reload keeps the current beat.
+export function kitchenStep(p,e,stage){
+  const seed=hash(p.book.day*100+p.i,{early:1,lunch:2,dinner:3}[e.kind])
+  const pace=(.9+.2*seed)/manner(p).tempo
+  const span=({rinse:4.8,prep:3.2,cook:5.6,serve:9,wash:5.6})[stage]*pace
+  const wait=stage==='serve'&&e.kind==='dinner'&&p.kin?39:0
+  return Object.assign(e,{stage,span,left:span+wait,seed})
+}
+
+export const busy=(p,people,...stages)=>people.some(q=>q!==p&&q.home===p.home&&
+  q.book?.errand&&q.activity===q.book.errand.kind&&stages.includes(q.book.errand.stage))
 
 // Only the stage, chosen goods and remaining time go into the save. Rebuild
 // world references here, including if a resident moved to another house.
 export function household(s,p,row,people){
   const {kind}=row,b=p.book
-  if(kind!=='shop'&&!(row.atHome&&(kind==='lunch'||kind==='dinner')))return
+  if(kind==='early'&&!rooms[byId[p.home].i].kitchen)return
+  if(kind!=='shop'&&!(row.atHome&&(kind==='early'||kind==='lunch'||kind==='dinner')))return
   if(b.errand?.kind!==kind){
     if(b.done[kind])return
     b.errand=begin(s,p,kind,people)
   }
   const e=b.errand
+  if(e.stage==='rinse'&&p.stage!=='rinse'&&people.some(q=>q!==p&&q.home===p.home&&
+      (q.stage==='rinse'||q.stage==='wash')))e.stage='queue'
   if(row.active?.stage===e.stage&&row.active.key===e.key&&row.active.vendor===e.vendor)return row.active
   const buying=e.stage==='pick'||e.stage==='pay'
   const item=e.key&&title(e.key)
   if(kind==='shop'&&e.vendor)row.place=place(e.vendor)
-  const task={pick:'挑选'+item,pay:'结账买'+item,store:'收好'+item,rest:'在家歇脚',prep:'准备'+item,
+  const task={pick:'挑选'+item,pay:'结账买'+item,store:'收好'+item,rest:'在家歇脚',queue:'等水槽空出来',rinse:'清洗'+item,prep:'处理'+item,wash:'洗碗筷',
     cook:'做'+recipes[e.key],serve:'吃'+recipes[e.key],empty:e.task}[e.stage]
   return row.active={kind,key:e.key,vendor:e.vendor,phase:row.phase,atHome:row.atHome,cheap:row.cheap,stage:e.stage,task,place:buying?place(e.vendor):byId[p.home]}
 }
@@ -91,11 +108,13 @@ export function station(p,people){
   }
   const room=rooms[to.i],k=room.kitchen
   if(stage==='cook')return k.cook
+  if(stage==='rinse'||stage==='wash')return k.sink
+  if(stage==='prep')return k.prep
   // A person still crossing town must not displace a cook from the hob.
   const others=people.filter(q=>q!==p&&q.to===to&&q.destination&&q.targetLevel===k.level)
   const free=a=>dist(closest(a),closest(k.cook))>.6&&!others.some(q=>dist(closest(q.destination),closest(a))<.7)
-  if(stage==='serve'||p.activity==='early')return k.chairs.find(free)||k.chairs.find(a=>!others.some(q=>q.destination===a))||k.chairs[0]
-  return [k.prep,...room.seats].filter(free).sort((a,b)=>dist(a,k.prep)-dist(b,k.prep))[0]||k.prep
+  if(stage==='serve')return k.chairs.find(free)||k.chairs.find(a=>!others.some(q=>q.destination===a))||k.chairs[0]
+  return room.seats.filter(free).sort((a,b)=>dist(a,k.prep)-dist(b,k.prep))[0]||k.prep
 }
 
 // Time spent travelling and chatting never counts as picking or cooking.
@@ -104,7 +123,11 @@ export function workAtStation(s,p,minutes,postEntry,people){
   if(!e||p.stage==='empty'||p.stage==='serve')return true
   if(p.to.type==='house'?roomAt(p)?.house!==p.to||p.level!==p.targetLevel:dist(p,p.to)>3.25)return false
   const room=rooms[byId[p.home].i]
-  const target=p.stage==='pick'||p.stage==='pay'?p.to:room.world(room.kitchen.counter)
+  if(e.stage==='queue'){
+    if(!busy(p,people,'rinse','wash'))kitchenStep(p,e,'rinse')
+    return false
+  }
+  const target=p.stage==='pick'||p.stage==='pay'?p.to:room.fixtures.find(o=>o.kind==='kitchen')||room.world(room.kitchen.counter)
   p.yaw=Math.atan2(target.y-p.y,target.x-p.x)
   e.left-=minutes
   if(e.left>0)return false
@@ -132,13 +155,15 @@ export function workAtStation(s,p,minutes,postEntry,people){
       postEntry(p,s.minutes,(local?'买了你寄卖的':'买了')+title(e.key)+' × '+n+' · '+p.to.name,-amount)
     }
     if(e.kind==='shop')b.done.shop=true
-    Object.assign(e,{stage:n?e.kind==='shop'?'store':'prep':'empty',paid:n,left:4,task:'钱不够，回家休息'})
+    Object.assign(e,{stage:n?'store':'empty',paid:n,left:4,task:'钱不够，回家休息'})
+    if(n&&e.kind!=='shop')kitchenStep(p,e,'rinse')
+  }else if(e.stage==='rinse'){
+    if(!busy(p,people,'prep'))kitchenStep(p,e,'prep')
   }else if(e.stage==='prep'){
     // The first finished preparation claims this stove, even within a single
     // fast-forward tick. Keep the next person's ingredients on the board.
-    const occupied=people.some(q=>q!==p&&q.to===p.to&&
-      (q.stage==='cook'||q.stage==='prep'&&q.book.errand?.stage==='cook'))
-    if(!occupied)Object.assign(e,{stage:'cook',left:7})
-  }else if(e.stage==='cook')e.stage='serve'
+    if(!busy(p,people,'cook'))kitchenStep(p,e,'cook')
+  }else if(e.stage==='cook')kitchenStep(p,e,'serve')
+  else if(e.stage==='wash')e.stage='rest'
   return false
 }
