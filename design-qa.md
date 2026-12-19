@@ -18,3 +18,14 @@
 - 构建产物与 4331 资源一致，离线文件内嵌相同图标和脚本。17 份正式数据内容与修改时间保持。
 
 final result: passed
+
+## 2026-12-19 · 小镇 0.24.29 物件交互
+
+- 本地参考图 `mystery/qa/town-arch/reference.png` 为 1710×919 的吧台近景。对照时把画面宽度折算为 413 CSS 像素，参考图约为 4.14 倍密度。检查范围是完整交互框及其在场景中的边缘。
+- 电脑版在 1280×840 视口打开桥头咖啡馆，[实测近景](mystery/docs/images/town-inn-ui/desktop-cafe.png)为 413×245，截图按 1 倍 CSS 像素保存，框体约 383×194。拱顶、居中标题、第二行照看人、同排三项互动和虚线均与选稿对应。价格按后续要求移到最右，名称靠左。标题沿用小镇字库。
+- [手机版实测](mystery/docs/images/town-inn-ui/mobile-shop.png)来自 390×844 离线视口，截图 390×443，按 1 倍 CSS 像素保存。三桥杂货店框体约 366×392。六行品名左边缘均为 39.28，售价右边缘均为 356.72，M 金币与顶部图案一致。长品名完整显示。
+- `output/playwright/town-arch/desktop-worked.png` 记录了帮工后提示和按钮位置。`output/playwright/town-arch/mobile-sale.png` 记录了回售时一位和两位数字的对齐。买咖啡、帮工、触摸买麦种和卖小麦的余额变动依次为 −5、+6、−1、+2。浏览器控制台和页面错误均为零，记录见 `mystery/qa/town-arch/report.json`。
+
+本轮首检通过，无需返修。
+
+final result: passed

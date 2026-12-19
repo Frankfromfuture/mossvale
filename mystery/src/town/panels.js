@@ -178,7 +178,8 @@ export class Panels{
     if(this.anchor){
       this.dialogue?.dispose();this.dialogue=null
       this.speech.classList.toggle('town-talk',!!this.life.speaker)
-      const portrait=this.life.speaker?this.portrait(this.life.speaker):icon(screen.badge||placeArt(this.anchor))
+      this.speech.classList.toggle('long-title',!this.life.speaker&&title.length>4)
+      const portrait=this.life.speaker?this.portrait(this.life.speaker):''
       const caption=portrait+'<b>'+title+(detail?'<small>'+esc(detail)+'</small>':'')+'</b>'+(heart!=null?'<em>'+icon('heart')+Number(heart)+'</em>':'')
       this.speech.innerHTML='<div class="caption">'+caption+'<button class="cross" aria-label="收起气泡"'+this.bind(()=>this.close(),null)+'><span data-symbol="close"></span></button></div><div class="words">'+(note?'<div class="note">'+esc(note)+'</div>':'')+html+'</div>'
       this.speech.hidden=false

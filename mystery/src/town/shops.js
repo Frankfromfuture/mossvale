@@ -5,7 +5,7 @@ import {openBoutique} from './boutique-ui.js'
 import {television} from './television.js'
 import {capacity} from './farm.js'
 import {remember} from './company.js'
-import {icon,placeArt} from './sprites.js'
+import {icon} from './sprites.js'
 import {byId,objects,games,playSites,mod,rooms} from './world.js'
 import {title,items,climate,clock,shelter} from './life.js'
 import {Panels,goodsAt,recipes,venues,meta,actions,head,para,grid,costText} from './panels.js'
@@ -16,17 +16,20 @@ function choices(interactions,goods){
   return (interactions?actions(interactions):'')+
     (goods?'<div class="actions wares" role="group" aria-label="购买">'+goods+'</div>':'')
 }
+function pricedItem(label,price,detail=''){
+  return '<span>'+label+'</span>'+(detail?'<small>'+detail+'</small>':'')+
+    '<b class="price" role="img" aria-label="单价 '+price+' 枚金币">'+icon('coin')+'<span>×</span>'+price+'</b>'
+}
 export class TownUI extends Panels{
   purchase(key,name=title(key),price=items[key][1],energy){
-    const label=icon(key)+'<span>买'+name+'</span><b class="price">'+price+' 币</b>'+
-      (energy?'<small>体力 +'+energy+'</small>':'')
+    const label=pricedItem('买'+name,price,energy?'体力 +'+energy:'')
     return this.deal(label,{},{[key]:1},-price)
   }
   shop(list){return list.map(k=>this.purchase(k)).join('')}
   market(){
-    this.push(()=>({title:'卖给杂货店',badge:'coin',html:meta('手头有 '+this.s.wallet+' 枚铜币。每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
+    this.push(()=>({title:'卖给杂货店',kind:'shop-sale',html:meta('每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
       const price=Math.max(1,items[k][1]-1)
-      return this.deal(icon(k)+title(k)+' × '+Number(n)+'　卖 '+price+' 币',{[k]:1},{},price)
+      return this.deal(pricedItem('卖'+title(k),price,'持有 '+Number(n)),{[k]:1},{},price)
     }).join('')||'背包已经空了。')}))
   }
   travel(from,sites){
@@ -121,7 +124,7 @@ export class TownUI extends Panels{
           a+=this.btn('点亮河岸路灯',()=>{for(const obj of objects)if(obj.kind==='lamp')s.lamps[obj.id]=true;life.time(mod(1120-s.minutes,1440));this.close();this.app.toast('两岸的路灯都亮了。')},'',false,'lamp')
           a+=this.btn('恢复自动照明',()=>{s.lamps={};this.done('路灯会在黄昏亮起，天亮熄灭。')},'',false,'lamp');break
       }
-      return {title:spot.name,badge:placeArt(b),detail:b.name+(keeper?'（'+keeper.name+'照看）':''),html:html+choices(a,goods)}
+      return {title:spot.name,detail:b.name+(keeper?'（'+keeper.name+'照看）':''),html:html+choices(a,goods)}
     })
   }
   furniture(room,spot){
@@ -230,7 +233,7 @@ export class TownUI extends Panels{
     })
   }
   picnic(o){
-    this.at(o,()=>({title:o.name,badge:placeArt(o),html:para('格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。')+
+    this.at(o,()=>({title:o.name,html:para('格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。')+
       actions(this.btn('野餐半小时',()=>{
         this.life.time(30)
         const msg='喝完一杯茶，半小时就过去了。'

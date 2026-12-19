@@ -91,8 +91,9 @@ export async function buildTown(dist){
   const {version}=JSON.parse(await read('../../package.json'))
   const belongings=await read('belongings.css')
   let folio=await read('folio.css')
-  for(const art of ['folio','bridge','sprig','corners','interaction']){
-    const asset=await readFile(path.join(dir,'town-'+art+'.svg'),'base64')
+  for(const art of ['folio','bridge','sprig','corners','interaction','apricot']){
+    const ext=art==='interaction'||art==='apricot'?'.webp':'.svg'
+    const asset=await readFile(path.join(dir,'town-'+art+ext),'base64')
     folio=folio.replace('TOWN_'+art.toUpperCase(),()=>asset)
   }
   const page=html.replace('{{TOWN_VERSION}}',version.replace(/\.0$/,''))
