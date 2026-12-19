@@ -232,7 +232,7 @@
 #speech:not(.town-talk):before,#speech:not(.town-talk):after{
   left:clamp(28px,var(--tip),100% - 28px);top:calc(100% - 8px);
   width:27px;height:16px;clip-path:polygon(0 0,100% 0,55% 96%,47% 100%);
-  background:#fdcc50
+  background:#b9822e
 }
 #speech:not(.town-talk):after{width:18px;height:10px;top:calc(100% - 12px);background:#fcf0de}
 /* When the object is above us, follow the slope out to the flat shoulders. */
