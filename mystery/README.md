@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.30** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.31** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -20,7 +20,7 @@
 
 点开「我」，拖动主角转身。近看时，帽缝顺着帽顶弯下来，脸颊、袖子和背包上的明暗也随着转身自然变化。
 
-跟街坊打招呼时，主角会转向对方。有人挥手，有人点头。送礼时，两个人一起伸手，等对方接稳了再松手。28 家店的帮工也各有动作，去溪铁铺要晃筛淘矿砂，到听风小屋要穿线串铃。连续做同一件事，主角会换个姿势。
+跟街坊打招呼时，主角会转向对方。有人挥手，有人点头。送礼时，两个人一起伸手，等对方接稳了再松手。28 家店的帮工也各有动作，去溪铁铺要晃筛淘矿砂，到听风小屋要穿线串铃。主角和街坊的互动、干活动作都加快了一倍。连续做同一件事，手势和站姿还会变。
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
@@ -154,7 +154,7 @@
 
 ## English
 
-Current version **0.24.30** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.31** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -172,7 +172,7 @@ Wen Tang now works as a tailor at 蓝靛服装店, the clothing shop in the form
 
 Menu icons open immediately. Tap 我 to see your character up close in the current street or room. Sowing, watering, harvesting and crafting each have a countdown. Tap 停手 or press Esc before it ends to keep your supplies and energy. Once started, longer jobs such as smelting still take time in the workshop.
 
-Your character turns toward a neighbor to greet them. You might see a wave or a nod. When you give a gift, both characters reach for it before you let go. The 28 shop jobs now use gestures suited to the task, from rocking a sieve at the smithy to threading wind chimes. Repeat an action and your character changes their stance or grip.
+Your character turns toward a neighbor to greet them. You might see a wave or a nod. When you give a gift, both characters reach for it before you let go. The 28 shop jobs now use gestures suited to the task, from rocking a sieve at the smithy to threading wind chimes. Interactions and work gestures now play twice as fast. Each resident keeps their own rhythm, with changes in stance and grip between repetitions.
 
 Open “Me” and drag to turn your character. Up close, the seams curve over the cap and the light shifts smoothly across the cheeks, sleeves and backpack as you turn.
 

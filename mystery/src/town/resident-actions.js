@@ -1,6 +1,6 @@
 import {residents,voices} from '../../shared/town-residents.mjs'
 import {hash} from './world.js'
-import {ACTOR_SCALE,mealMotionSpeed} from './motion.js'
+import {ACTOR_SCALE,interactionMotionSpeed} from './motion.js'
 import {taskPose} from './hero-gestures.js'
 
 // First the main task, then a short related movement between batches. Use
@@ -66,7 +66,7 @@ export function residentPairs(life,time,pairs){
   pairs.clear()
   for(const chat of life.conversations){
     if(!starts.has(chat))starts.set(chat,time)
-    const elapsed=Math.max(0,time-starts.get(chat))
+    const elapsed=Math.max(0,time-starts.get(chat))*interactionMotionSpeed
     pairs.set(chat.p,{other:chat.q,first:true,elapsed})
     pairs.set(chat.q,{other:chat.p,first:false,elapsed})
   }
@@ -189,8 +189,7 @@ export function residentPose(p,kind,time,pair){
 
   // Preserve the time on the shop and kitchen clocks. Quicker characters
   // complete a little more handwork without changing inventory or pay.
-  const dining=kind==='eat'||kind==='drink'&&p.mealProp
-  const pace=time*style.tempo*(dining?mealMotionSpeed:1)/2.84+hash(seed,802)
+  const pace=time*style.tempo/2.84+hash(seed,802)
   const clock=pace+.093*Math.sin(3.1*pace+seed)
   const turn=Math.floor(clock),u=clock-turn
   const alternate=turn%3===Math.floor(hash(seed,88+Math.floor(turn/3))*2)

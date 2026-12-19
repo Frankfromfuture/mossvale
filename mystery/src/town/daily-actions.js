@@ -1,7 +1,7 @@
 import {taskPose,taskHands} from './hero-gestures.js'
 import {residentPose} from './resident-actions.js'
 import {plannedIcon} from './action-icons.js'
-import {smooth} from './motion.js'
+import {smooth,interactionMotionSpeed,mealMotionSpeed} from './motion.js'
 
 const {sin,cos,PI,max}=Math
 const gold=0xffce42,cream=0xffedc8,wood=0xb0713d,ink=0x322840
@@ -50,6 +50,10 @@ export function activityPose(p,time,talking,peer,pair){
   if(p.handwork)return taskPose(p.handwork)
   let kind=peer?'talk':activity(p,talking)
   if(!kind)return null
+  // Scripted handwork already has a normalized progress value. For ambient
+  // actions scale elapsed time before applying the individual's own tempo.
+  const dining=kind==='eat'||kind==='drink'&&p.mealProp
+  time*=dining?mealMotionSpeed:interactionMotionSpeed
   let tempo=1
   if(!talking&&!peer&&(p.type==='person'||p.type==='visitor')){
     const pose=residentPose(p,kind,time,pair)

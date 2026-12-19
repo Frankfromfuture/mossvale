@@ -7,7 +7,7 @@ import {modelFace,travelCap,travelPack,walkingShoe,garmentDetails} from './trave
 import {mealHands,snackHands} from './tableware.js'
 import {bedLeg} from './bedtime.js'
 import {activityPose,activityHands} from './daily-actions.js'
-import {motion,footfall,smooth} from './motion.js'
+import {motion,footfall,smooth,interactionMotionSpeed} from './motion.js'
 
 const ink=0x302536,navy=0x283850,leather=0x68402c,wood=0xb0713d,cream=0xffedc8,gold=0xffcc4f
 const {sin,cos,abs,max}=Math
@@ -434,8 +434,10 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     snackHands(pose,p.mealDish||pose.food,{right,left,gesture,chest,sh,jaw,head,sway,dot,line,shape,fine,trim})
   else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line,height})
   if(act==='fish'){
-    line(right,[2.7,-.3,hip+1.72+.16*sin(t*2)],.048,wood)
-    line([2.7,-.3,hip+1.72+.16*sin(t*2)],[3.6,-.3,0],.02,cream)
+    const bob=time*interactionMotionSpeed*(.9+stride*.12)+p.i*2.37
+    const tip=[2.7,-.3,hip+1.72+.16*sin(bob*2)]
+    line(right,tip,.048,wood)
+    line(tip,[3.6,-.3,0],.02,cream)
     dot(3.6,-.3,.04,.107,0xf05637)
   }
   if(sport){

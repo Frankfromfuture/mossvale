@@ -1,7 +1,7 @@
 import {canvas,W,H} from './vendor/engine.js'
 import {bedMotionSpeed} from './bedtime.js'
 import {homeMeal,sampleMeal} from './mealtime.js'
-import {ACTOR_SCALE,mealMotionSpeed} from './motion.js'
+import {ACTOR_SCALE,interactionMotionSpeed,mealMotionSpeed} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x))
 // Menu navigation has no action timer. World interactions can still use
@@ -121,7 +121,9 @@ export class HeroActions{
       document.body.classList.add('dining')
     }
     hero.actionModel=model
-    const rate=model.meal||key==='eat'?mealMotionSpeed:1
+    // Bedtime has separate entry and wake durations in tick(). A partner
+    // uses this same task progress, so a handover only speeds up once.
+    const rate=model.bed?.home?1:model.meal||key==='eat'?mealMotionSpeed:interactionMotionSpeed
     this.current={task,ms:(model.meal?.ms??ms)/rate,done,hero,yaw:model.yaw,encounter,rest:input.rest}
     ui.app.release()
     document.body.classList.add('acting')

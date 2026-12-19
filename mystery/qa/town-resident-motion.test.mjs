@@ -64,15 +64,15 @@ test('街坊轮流回应，棋友轮流落子，柜台两侧的交接点一致',
     return [p,q].map(who=>frame(who,time,pairs.get(who)))
   }
   sample(0)
-  assert.deepEqual(sample(.72).map(f=>f.pose.speak),[true,false])
-  assert.deepEqual(sample(2.34).map(f=>f.pose.speak),[false,true])
+  assert.deepEqual(sample(.36).map(f=>f.pose.speak),[true,false])
+  assert.deepEqual(sample(1.17).map(f=>f.pose.speak),[false,true])
   life.conversations=[]
   const chess=gatherings.find(o=>o.kind==='chess')
   for(const [i,who] of [p,q].entries())Object.assign(who,{chatter:null,to:chess,activity:'meet',social:1,friend:i?p.name:q.name},chess.event.seats[i])
   const moves=t=>sample(t).map(f=>f.pose.motion)
-  const first=moves(.6)
+  const first=moves(.3)
   assert.ok(first.includes('chess')&&first.includes('ponder'))
-  assert.deepEqual(moves(3.06),first.reverse())
+  assert.deepEqual(moves(1.53),first.reverse())
   const shop=byId.shop,room=rooms[shop.i]
   Object.assign(q,worker(residents[13]),room.seats[0],{social:0})
   Object.assign(p,room.fixtures[0].door,{activity:'shop',stage:'pay',to:shop,social:0})

@@ -1,5 +1,5 @@
 import {byId,objects,rooms,place,dist,hash,closest,roomAt} from './world.js'
-import {mealMotionSpeed} from './motion.js'
+import {interactionMotionSpeed,mealMotionSpeed} from './motion.js'
 import {manner} from './resident-actions.js'
 import {crowd,penalty} from './crowding.js'
 import {shopPrice,title,farmOffer,buyFromFarm} from './farm.js'
@@ -130,7 +130,10 @@ export function workAtStation(s,p,minutes,postEntry,people){
   }
   const target=p.stage==='pick'||p.stage==='pay'?p.to:room.fixtures.find(o=>o.kind==='kitchen')||room.world(room.kitchen.counter)
   p.yaw=Math.atan2(target.y-p.y,target.x-p.x)
-  e.left-=minutes
+  // Both sides of a sale read the buyer's remaining work. The kitchen
+  // already applies its own rate when assigning a station.
+  const shopping=e.stage==='pick'||e.stage==='pay'||e.stage==='store'
+  e.left-=minutes*(shopping?interactionMotionSpeed:1)
   if(e.left>0)return false
   if(e.stage==='store')e.stage='rest'
   else if(e.stage==='pick')Object.assign(e,{stage:'pay',left:2})

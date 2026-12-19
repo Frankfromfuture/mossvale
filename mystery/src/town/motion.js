@@ -3,6 +3,8 @@ import {look} from './wardrobe.js'
 const {PI,min,max,sin,cos,atan2,exp}=Math
 // World-space actor size, independent of zoom and pixel density.
 export const ACTOR_SCALE=.68
+// Interaction and work gestures share a clock, independent of locomotion.
+export const interactionMotionSpeed=2
 // Only active meal motions use this rate. Keep travel to the house,
 // queueing, conversation and the farm clock on their own schedules.
 export const mealMotionSpeed=2
