@@ -20,6 +20,29 @@
 <style>/*TOWN_STYLE*/</style>
 </head>
 <body class="preparing">
+<!-- One set of paints for all copies of the currency and stamina icons. -->
+<svg width="0" height="0" aria-hidden="true" style="position:absolute;pointer-events:none">
+  <defs>
+    <linearGradient id="coin-edge">
+      <stop stop-color="#9a5309"/><stop offset=".24" stop-color="#d08008"/>
+      <stop offset=".47" stop-color="#f4aa13"/><stop offset=".76" stop-color="#cf7906"/><stop offset="1" stop-color="#93480a"/>
+    </linearGradient>
+    <linearGradient id="coin-rim" x2=".25" y2="1">
+      <stop stop-color="#fff98a"/><stop offset=".35" stop-color="#ffdf25"/>
+      <stop offset=".75" stop-color="#ef9e04"/><stop offset="1" stop-color="#ffdc2e"/>
+    </linearGradient>
+    <radialGradient id="coin-gold" cx=".36" cy=".24" r=".83">
+      <stop stop-color="#fff56c"/><stop offset=".64" stop-color="#ffdb20"/><stop offset="1" stop-color="#ffb900"/>
+    </radialGradient>
+    <linearGradient id="arm-forearm" x1=".18" y1=".43" x2=".71" y2=".65">
+      <stop stop-color="#ffd597"/><stop offset=".45" stop-color="#ffa459"/><stop offset="1" stop-color="#e66b38"/>
+    </linearGradient>
+    <radialGradient id="arm-muscle" cx=".41" cy=".17" r=".85">
+      <stop stop-color="#ffe0a4"/><stop offset=".54" stop-color="#ffac61"/>
+      <stop offset=".85" stop-color="#f27940"/><stop offset="1" stop-color="#c34c2a"/>
+    </radialGradient>
+  </defs>
+</svg>
 <img id="opening-still" hidden alt="" src="data:image/webp;base64,TOWN_OPENING">
 <main id="stage" inert>
   <canvas id="c" width="360" height="280" tabindex="0" aria-label="青苔镇。点击街道移动，点人物、建筑或物件，自动走过去互动。单指滑动或鼠标拖动画面。方向键移动，E 与身边的人或物互动。"></canvas>

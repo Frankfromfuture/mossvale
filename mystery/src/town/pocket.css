@@ -89,7 +89,7 @@
 #date{font-size:23px}
 /* Draw the dark strip inside the hit area so the two resources stay easy to tap. */
 .town-stats{
-  --mark-size:36px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  --mark-size:27px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   gap:16px;padding:0 3px 0 20px;min-width:0;
   font:700 17px/1 var(--ui);font-variant-numeric:tabular-nums
 }
@@ -98,13 +98,13 @@
   min-width:0;gap:6px;padding:0 5px 2px 0;text-shadow:0 1px #140e10
 }
 .town-stats button:before{
-  content:"";position:absolute;inset:7px 0 9px;z-index:-1;border-radius:4px;
+  content:"";position:absolute;inset:9px 0 11px;z-index:-1;border-radius:4px;
   background:linear-gradient(97deg,#28201af2,#211810dc);
   box-shadow:0 1px 1px #2e1c1642,inset 0 1px #17131488
 }
-.town-stats [data-icon]{margin-left:-6px}
-.town-stats .px{width:var(--mark-size);height:var(--mark-size);filter:drop-shadow(0 1px 1px #24181277)}
-#farm-toggle{color:#5cfcff}
+.town-stats [data-icon]{margin-left:-4px}
+.town-stats .px{width:var(--mark-size);height:var(--mark-size);filter:drop-shadow(0 1px 1px #28130299)}
+#farm-toggle{color:#ffba7d}
 .coin-count{color:#ffe66d}
 #wallet,#energy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #town-hud #day-track{
@@ -146,7 +146,7 @@
   .calendar-leaf strong,#date{font-size:18px}
   .calendar-leaf>span{font-size:12px;gap:2px}
   #vista{width:13px;height:13px}
-  .town-stats{--mark-size:30px;padding:0 2px 0 12px;font-size:14px;gap:10px}
+  .town-stats{--mark-size:26px;padding:0 2px 0 12px;font-size:14px;gap:10px}
   #town-hud .town-stats button{gap:4px;padding-right:3px}
 }
 @media(max-width:580px){
@@ -163,10 +163,9 @@
   .calendar-leaf strong,#date{font-size:clamp(14px,4vw,18px)}
   .calendar-leaf>span{font-size:clamp(10px,2.8vw,12px)}
   .town-stats{
-    --mark-size:clamp(21px,6.7vw,30px);font-size:clamp(11px,3.26vw,14px);
+    --mark-size:clamp(21px,6.15vw,25px);font-size:clamp(11px,3.26vw,14px);
     align-items:center;padding-inline:7px 1px;gap:6px
   }
-  .town-stats [data-icon]{margin-left:-4px}
   #town-hud .town-stats button{height:46px;gap:2px;padding-right:2px}
   .town-stats button:before{inset:10px 0 12px}
 }
