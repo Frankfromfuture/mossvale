@@ -135,7 +135,8 @@
 }
 .controls>button svg{width:17px;height:17px}
 #pace .px{width:19px;height:19px}
-#rate{font:800 15px/1 var(--headline)}
+#rate{font:800 15px/1 var(--headline);white-space:nowrap;padding-inline:0}
+#rate.wide-zoom{font-size:clamp(11px,3.1vw,13px)}
 .controls [data-symbol=focus]{width:19px;height:19px}
 .camera-scales{display:flex;gap:5px;margin:12px 0;padding-top:12px;border-top:1px solid var(--rule)}
 .camera-scales button{min-height:44px;flex:1;font-size:15px}

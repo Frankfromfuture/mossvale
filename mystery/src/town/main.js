@@ -26,7 +26,7 @@ import {Opening,randomPan,drawStill} from './opening.js'
 import {captureView,lastView,loadPhoto,forgetPhoto} from './last-view.js'
 import {townArt} from './scenery.js'
 import {canvasXY} from './frame.js'
-import {Life,day,clock,weather,climate,clockRates} from './life.js'
+import {Life,day,clock,weather,climate} from './life.js'
 import {syncFarmhouse,canStand,floorPoint,roomAt,byId,dist,mod,places,games,closest,objects,seaside,windPark,rooms} from './world.js'
 import {TownUI} from './shops.js'
 import {Arcade,contestFor} from './arcade.js'
@@ -155,22 +155,23 @@ function syncPace(){
   const paused=!s.speed,button=$('pace')
   button.innerHTML=icon(paused?'pause':'play')
   button.title=paused?'已暂停，点击播放':s.clockRate+' 倍速播放中，点击暂停'
-  const rate=$('rate')
-  rate.textContent=s.clockRate+'×'
-  rate.title='时间流速 '+rate.textContent+'，点击切换'
-  rate.setAttribute('aria-label',rate.title)
   button.setAttribute('aria-label',button.title)
   heads.layer.inert=$('indoors').inert=$('speech').inert=paused
   lastFrame=nextFrame=0
 }
-function cycleRate(){
-  s.clockRate=clockRates[(clockRates.indexOf(s.clockRate)+1)%clockRates.length]
-  if(s.speed)setSpeed(s.clockRate)
-  else syncPace()
-  save()
+function syncZoom(){
+  const button=$('rate')
+  button.textContent=view.mapZoom+'×'
+  button.classList.toggle('wide-zoom',view.mapZoom===.5)
+  button.title='画面缩放 '+button.textContent+'，点击切换'
+  button.setAttribute('aria-label',button.title)
+  for(const el of ui.layer.querySelectorAll('[data-scale]')){
+    el.setAttribute('aria-pressed',String(zoomStops[el.dataset.scale]===view.mapZoom))
+  }
 }
 function setSpeed(speed){
   if(speed===s.speed)return
+  if(speed)s.clockRate=speed
   s.speed=speed
   if(!speed){release();audio.stopVoice?.()}
   syncPace()
@@ -180,16 +181,18 @@ function zoom(mode){
   const k=zoomStops[mode]
   if(!k||view.mapZoom===k)return
   view.mapZoom=k
+  syncZoom()
   // Redraw the depth and hit buffers with the camera. The viewport stays put.
   view.draw(life,elapsed,0,mini)
   $('hover').hidden=true
   if(!slow.mode)heads.update(view,life)
 }
-function stepZoom(direction){
+function stepZoom(direction,cycle=false){
   clearHover()
   const modes=Object.keys(zoomStops)
   const next=modes.findIndex(id=>zoomStops[id]===view.mapZoom)+direction
   if(modes[next])zoom(modes[next])
+  else if(cycle)zoom(modes[0])
 }
 let cameraMoved=false
 function focus(){
@@ -348,6 +351,7 @@ function leaveGame(here=false){
     view.returnPoint=null
     view.follow=false;view.followAt=null
   }else view.mapZoom=streetZoom
+  syncZoom()
   $('activity').hidden=true;$('indoors').hidden=!room
   cameraMoved=!s.speed
   address();save();refresh();canvas.focus({preventScroll:true})
@@ -388,6 +392,7 @@ function play(g,direct=false,participants){
   }
   if(direct&&g.fixture){mini.down();mini.up()}
   view.mapZoom=g.roof?view.roofZoom:2
+  syncZoom()
   $('indoors').hidden=true;$('activity').hidden=false
   $('sport').innerHTML=icon(gameArt[g.i]);$('gameName').textContent=g.name
   canvas.style.cursor='crosshair'
@@ -484,7 +489,7 @@ function finishEntry(){
   $('stage').inert=false
   // Start the clock only after the title camera reaches the player.
   s.speed=s.clockRate
-  syncPace()
+  syncPace();syncZoom()
   view.layout(view.mapZoom===.5)
   $('town-hud').hidden=false
   editor.render()
@@ -503,7 +508,7 @@ const acts={
   timber:()=>ui.app.farm.forest(),farm:()=>ui.app.farm.book(),farmLedger:()=>farmLedger(ui),
   slow:()=>slow.menu(),shutter:()=>slow.shoot(),cancelPhoto:()=>slow.exitMode(),
   minus:()=>stepZoom(-1),plus:()=>stepZoom(1),
-  rate:cycleRate,
+  zoom:()=>stepZoom(1,true),
   housePlan:()=>ui.app.house.open(),roomLamp:toggleRoomLamp,upstairs:()=>stairs(1),downstairs:()=>stairs(-1),outside:exitRoom,
   weather:()=>ui.weather(),people:()=>ui.people(),map:()=>ui.map(),games:()=>ui.games(),
   me:()=>playerScreen(ui),help:()=>ui.help(),jobs:()=>ui.jobs(),bag:()=>ui.bag(),focus,
@@ -519,19 +524,19 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]:enabled'),action=button?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if((view||!title.hidden)&&action&&acts[action]&&!editor.busy){
-    const clockControl=action==='speed'||action==='rate'
+    const inPlace=action==='speed'||action==='zoom'
     if(ui.open){
       if(!ui.controls.includes(button))return
       if(action==='focus')ui.close()
-      else if(!clockControl&&!ui.switchShortcut(button))return
+      else if(!inPlace&&!ui.switchShortcut(button))return
     }
-    if(editor.selected&&!clockControl)editor.clear()
-    if(s.speed&&mini&&!clockControl&&!['again','exit'].includes(action))leaveGame(true)
-    if(ui.anchor&&!clockControl)ui.close()
+    if(editor.selected&&!inPlace)editor.clear()
+    if(s.speed&&mini&&!inPlace&&!['again','exit'].includes(action))leaveGame(true)
+    if(ui.anchor&&!inPlace)ui.close()
     beep(587,.064)
     activate(action)
     // Weather also has its own pause, speed and time-skip buttons.
-    if(clockControl&&ui.open&&ui.layer.querySelector('.weather')){
+    if(action==='speed'&&ui.open&&ui.layer.querySelector('.weather')){
       const top=ui.layer.querySelector('.body').scrollTop
       ui.show()
       ui.layer.querySelector('.body').scrollTop=top
@@ -832,7 +837,7 @@ window.addEventListener('resize',()=>{
   if(opening){opening.layout();return}
   if(view?.arrangement)return view.arrangement.resize()
   clearHover();view.layout(view.mapZoom===.5)
-  if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom}
+  if(mini?.game.roof&&view.mapZoom>view.roofZoom){view.mapZoom=view.roofZoom;syncZoom()}
   view.draw(life,elapsed,0,mini)
   if(ui.open||heroActions.current)heroActions.layout()
   else if(!slow.mode)heads.update(view,life)

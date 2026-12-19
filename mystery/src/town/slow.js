@@ -204,10 +204,8 @@ export class SlowLife{
           '</div>'+actions(ui.btn('返回主菜单',ui.app.returnToTitle))),
       ready:root=>{
         ui.app.editor.pane(root.querySelector('#game-test'))
-        const scales=root.querySelectorAll('[data-scale]')
-        for(const button of scales)button.onclick=()=>{
-          ui.app.zoom(button.dataset.scale)
-          for(const other of scales)other.setAttribute('aria-pressed',String(button===other))
+        for(const button of root.querySelectorAll('[data-scale]')){
+          button.onclick=()=>ui.app.zoom(button.dataset.scale)
         }
         const tabs=root.querySelectorAll('.setting-tabs button')
         function selectTab(id){

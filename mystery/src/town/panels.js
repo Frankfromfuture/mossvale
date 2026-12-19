@@ -6,7 +6,7 @@ import {actionIcon} from './action-icons.js'
 import {junctions} from './avenues.js'
 import {sites,market,farmEntry,districtName,halfBeds} from './highland.js'
 import {byId,objects,houses,parkGate,windPark,koi,gatherings,dist,games,mod} from './world.js'
-import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone} from './life.js'
+import {farmMember,title,items,clock,weather,climate,shelter,raining,day,jobsDone,clockRates} from './life.js'
 import {face} from './wardrobe.js'
 import {remember,greeting,giveGift} from './company.js'
 import {attachTalk} from './conversation.js'
@@ -465,7 +465,7 @@ export class Panels{
         meta(s.mode<0?'下一段预报　'+clock(h)+' '+weather[climate(s,h)]+'　'+clock(h+180)+' '+weather[climate(s,h+180)]:'天气已固定，选“自然变化”恢复预报。')+
         actions(['自然变化',...weather].map((n,i)=>this.btn(icon(i?weatherIcon(i-1):'leaf')+n,()=>{if(raining(climate(s)))s.lastRain=s.minutes;s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'',!s.speed)).join(''))+
         head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(icon(h===21?'moon':h===18.5?'lantern':h===12?'sun':'leaf')+'<span>'+n+'<small>'+clock(h*60)+'</small></span>',()=>{life.time(mod(h*60-s.minutes,1440)||1440);this.close()},'',!s.speed)).join(''))+
-        head('时间流速')+actions([s.clockRate,0].map(n=>this.btn(n?icon('play')+'播放 '+n+'×':icon('pause')+'暂停',()=>{
+        head('时间流速')+actions([...clockRates,0].map(n=>this.btn(n?icon('play')+'播放 '+n+'×':icon('pause')+'暂停',()=>{
           this.app.setSpeed(n);this.close()
         },s.speed===n?'strong':'')).join(''))}
     })
@@ -487,7 +487,7 @@ export class Panels{
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+
       head('沿着南堤逛逛')+para('在地图里搜「椰湾沙滩」，去潮间带捡贝壳。点小旗就能到场开玩，走到桥头还能试试空中翻身。')+
-      head('时间与存档')+para('点右上角的三角暂停，再点双竖线继续。旁边的数字在 1×、2×、3× 之间切换。暂停时也能选好速度。从主菜单继续游戏，镜头回到主角身边就会自动播放。点时钟调整时间和天气。点准星回到身边，点齿轮调整地图缩放。比赛时街坊照常出门，按 Esc 可随时离场。')+
+      head('时间与存档')+para('点右上角的三角暂停，再点双竖线继续。点旁边的数字，在远景 0.5×、漫游 1×、近看 2× 之间切换。暂停时也能缩放。从主菜单继续游戏，镜头回到主角身边就会自动播放。点时钟调整时间流速和天气。点准星回到主角身边。比赛时街坊照常出门，按 Esc 可随时离场。')+
       para('进度、照片、街坊回忆和比赛成绩都自动保存在这台设备的浏览器里。换设备或浏览器会有一份独立存档。')+
       meta('Mossvale · '+$('town-version').firstElementChild.textContent+'　玩法灵感与引擎 <a href="https://github.com/amirmushichge/pixel-plays" target="_blank" rel="noopener noreferrer">Pixel Plays</a> · Amir Mushich 及贡献者')+
       actions([['引擎许可','Pixel Plays · MIT',this.app.license],['字体许可','游戏字体 · OFL',this.app.fontNotice]].map(([label,title,notice])=>

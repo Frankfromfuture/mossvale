@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.13** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.14** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -55,7 +55,7 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-右上角从左到右是播放与暂停、时间流速、回到身边、设置。点三角暂停，再点双竖线继续。点旁边的数字可以在 1×、2×、3× 之间切换。暂停时也能选择流速，恢复后按选好的速度走。点准星回到主角身边，点齿轮可调整地图缩放。底部从左到右是我、背包、农场、居民、生活、委托、地图、玩法。左下角显示版本号和 GitHub 链接。
+右上角从左到右是播放与暂停、画面缩放、回到身边、设置。点三角暂停，再点双竖线继续。点旁边的数字，在远景 0.5×、漫游 1× 和近看 2× 之间循环切换。暂停时也能缩放。点时钟可以调整时间流速。点准星回到主角身边，点齿轮也能选择缩放倍数。底部从左到右是我、背包、农场、居民、生活、委托、地图、玩法。左下角显示版本号和 GitHub 链接。
 
 第一次点击或按键后，背景音乐响起。点右上角的齿轮，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
@@ -243,7 +243,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.13** · [Full changelog](CHANGELOG.md)
+Current version **0.24.14** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -289,7 +289,7 @@ Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The four controls in the upper right let you pause or resume, change the clock speed, return to your character and open settings. Tap the number to cycle through 1×, 2× and 3×. You can choose a speed while paused. The clock resumes at that speed. Tap the gear to change the map zoom. From left to right, the bottom row opens your profile, bag, farm ledger, residents, daily life, errands, map and guide. The version and GitHub link stay in the lower left.
+The four controls in the upper right let you pause or resume, zoom the camera, return to your character and open settings. Tap the number to cycle through 0.5×, 1× and 2×, even while paused. You can also pick a zoom level in settings. Tap the clock to change how fast time passes. From left to right, the bottom row opens your profile, bag, farm ledger, residents, daily life, errands, map and guide. The version and GitHub link stay in the lower left.
 
 The soundtrack starts on your first tap or keypress. Tap the gear in the upper right and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
