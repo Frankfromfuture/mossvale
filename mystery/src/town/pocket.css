@@ -481,7 +481,9 @@
 
 /* Keep the match lineup compact. Only the main directory uses address cards. */
 .town-roster:not(.match-picker) .body{padding:5px 15px 17px}
-.town-roster:not(.match-picker) .resident-list{gap:11px 9px}
+.town-roster:not(.match-picker) .roster-tabs{margin-bottom:8px}
+.town-roster:not(.match-picker) .resident-list{max-width:690px;margin-inline:auto;gap:5px 7px}
+.town-roster:not(.match-picker) .resident-list + .resident-list{margin-top:7px;padding-top:7px}
 .town-roster:not(.match-picker) .resident-entry{
   background:#fffdf0ab;border:1px solid var(--rule);border-radius:9px;padding:6px 3px;
   justify-content:flex-start;gap:2px;box-shadow:var(--mat)
@@ -510,7 +512,7 @@
 }
 @media(max-width:605px){
   .town-roster:not(.match-picker) .body{padding:4px 10px 12px}
-  .town-roster:not(.match-picker) .resident-list{gap:8px 5px}
+  .town-roster:not(.match-picker) .resident-list{gap:4px 5px}
   .town-roster:not(.match-picker) .portrait-name{font-size:14px}
   .town-roster:not(.match-picker) .portrait-bond{font-size:11px;padding:1px 3px;top:-3px}
   .town-roster:not(.match-picker) .portrait-bond .px{width:12px;height:12px}
@@ -532,9 +534,11 @@
 }
 .guest-card .resident-bond i{--mark:#d95a4a;width:55px}
 .guest-card .pocket-totals{
-  padding:9px 3px;background:#ecdfb8;border-radius:7px;clip-path:none;color:var(--pen);
-  box-shadow:inset 0 2px 3px #72532929,0 1px #fffbe8;margin:12px 0 4px
+  padding:6px 3px;background:#ecdfb8;border-radius:7px;clip-path:none;color:var(--pen);
+  box-shadow:inset 0 2px 3px #72532929,0 1px #fffbe8;margin:7px 0 3px
 }
+.guest-card .guest-tabs.diary-tabs{margin-bottom:5px}
+.guest-card .guest-agenda>div{padding-block:5px}
 .guest-agenda .now{
   color:#19564c;background:#daf4df;border-radius:5px;box-shadow:inset 4px 0 #34846a;border-bottom-color:transparent
 }
@@ -549,7 +553,7 @@
 /* Keep the five resident actions on one line, shortening the visible labels
    before removing icons. Screen readers always get the complete action. */
 .guest-card .body{container-type:inline-size}
-.dialog .resident-profile-tools.actions{align-items:center;margin-block:9px 6px;flex-wrap:nowrap}
+.dialog .resident-profile-tools.actions{align-items:center;margin-block:6px;flex-wrap:nowrap}
 .dialog .resident-profile-tools.actions button{padding-inline:8px;white-space:nowrap;flex:none}
 .dialog .resident-profile-tools.actions .strong{min-width:0;flex:0 1 auto}
 .resident-profile-tools .strong span{min-width:0;overflow:hidden;text-overflow:ellipsis}

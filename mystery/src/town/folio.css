@@ -206,10 +206,10 @@
 #layer .town-roster:not(.match-picker) .pinned .portrait-name{color:#985010}
 .resident-facts{
   display:grid;grid-template-columns:fit-content(35%) repeat(3,max-content);
-  align-items:center;justify-content:space-between;gap:8px;
-  margin:11px 0;color:var(--deep);font-size:16px;line-height:1.45
+  align-items:center;justify-content:start;gap:4px clamp(18px,4cqi,36px);
+  margin:7px 0;color:var(--deep);font-size:16px;line-height:1.45
 }
-.resident-facts>span{display:flex;align-items:center;gap:7px;min-width:0}
+.resident-facts>span{display:flex;align-items:center;gap:5px;min-width:0}
 .resident-facts small{color:var(--pen);white-space:nowrap}
 .resident-status{
   justify-self:start;max-width:100%;padding:4px 11px 4px 8px;
@@ -219,8 +219,8 @@
 .resident-status .action-art{height:20px;width:auto;flex:none}
 .resident-status b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @container(max-width:660px){
-  .resident-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 9px;margin:9px 0;font-size:14px}
-  .resident-facts>span{gap:5px;overflow-wrap:anywhere}
+  .resident-facts{grid-template-columns:minmax(0,2fr) minmax(0,3fr);column-gap:8px;margin:6px 0;font-size:14px}
+  .resident-facts>span{overflow-wrap:anywhere}
   .resident-facts small{font-size:13px}
   .resident-status{padding:4px 7px}
   .resident-status b{white-space:normal}
