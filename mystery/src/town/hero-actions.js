@@ -106,7 +106,7 @@ export class HeroActions{
     if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null,kit:null}
     if(input.berth)model.bed=input.berth
     hero.actionModel=model
-    this.current={task,ms,done,hero,yaw:model.yaw,encounter}
+    this.current={task,ms,done,hero,yaw:model.yaw,encounter,rest:input.rest}
     ui.app.release()
     document.body.classList.add('acting')
     bar.hidden=!job
@@ -152,15 +152,22 @@ export class HeroActions{
   }
   tick(now){
     const {task,ms,hero,yaw,encounter}=this.current
-    if(task.u>=1)return this.finish(true)
+    const bed=hero.actionModel.bed
+    if(task.u>=1){
+      if(!bed?.home||bed.waking)return this.finish(true)
+      if(!this.current.rest())return this.finish(false)
+      bed.waking=true
+      task.u=0
+      this.previous=null
+    }
     const dt=this.previous==null?0:clamp(now-this.previous,0,100)
     this.previous=now
-    const bed=hero.actionModel.bed
-    const skip=bed?.home&&!bed.bag ? .165 : 0
-    task.u=Math.min(1,task.u+dt/(ms*(1-skip)))
+    const duration=bed?.home?(bed.waking?5400:ms)*(bed.bag?1:.84):ms
+    task.u=Math.min(1,task.u+dt/duration)
     if(bed?.home){
-      bed.t=skip+(1-skip)*task.u
+      bed.t=bed.waking?1-task.u:task.u
       if(bed.t>.95)canvas.style.filter='brightness('+clamp((1-bed.t)*20,0,1)+')'
+      else if(bed.waking&&canvas.style.filter)canvas.style.removeProperty('filter')
     }
     // Keep the hands visible when the command came from a menu.
     const facing=encounter?.yaw??(this.view().fitting?yaw:.04+task.side*.09)
@@ -181,18 +188,17 @@ export class HeroActions{
     const active=this.current
     if(!active)return
     this.current=null
-    const sleeping=active.hero.actionModel.bed?.home
+    const bed=active.hero.actionModel.bed
     delete active.hero.actionModel
     const pair=active.encounter
     if(pair?.pose&&pair.partner.actionModel===pair.pose)delete pair.partner.actionModel
     document.body.classList.remove('acting')
     this.bar.hidden=true
     if(!this.ui.open)this.resetFrame()
-    if(commit)active.done()
-    if(sleeping){
-      canvas.style.removeProperty('filter')
-      if(commit)canvas.animate?.([{filter:'brightness(0)'},{filter:'brightness(1)'}],{duration:320})
-    }
+    if(bed?.home)canvas.style.removeProperty('filter')
+    // Escape before sleep cancels. Once the day has advanced it just
+    // skips the remaining movement, without running the settlement again.
+    if(commit||bed?.waking)active.done()
     this.ui.app.render()
   }
 }

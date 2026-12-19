@@ -6,7 +6,7 @@ import {playerProfile,traveller} from './player.js'
 import {appearance,overrides} from './guest-look.js'
 import {remember,letters,together,releaseFriend} from './company.js'
 import {loadHouse} from './farm-house.js'
-import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,random} from './world.js'
+import {syncFarmhouse,oldFrontage,landScale,districtPoint,rooms,roomAt,entrance,byId,objects,gatherings,fields,closest,floorPath,floorPoint,canStand,dist,clamp,mod,hash,random} from './world.js'
 import {settleCats,saveCats,roam} from './farm-cat.js'
 import {shift,workCounter,guestService} from './river-inn.js'
 import {checkIns,visitPlan,guestArrival} from './caravans.js'
@@ -247,7 +247,7 @@ export class Life {
       Object.assign(p,at)
       p.level=p.bedroom;p.rise=rooms[p.to.i].floors[p.level].z
       p.path=[];p.inside=true;p.walking=false
-      tuckIn(p,3.2)
+      tuckIn(p,Infinity) // Restore a resident already asleep at this address.
     }
   }
   savePositions(){
@@ -479,7 +479,10 @@ export class Life {
     const home=enter&&dest.id===p.home&&stage!=='pick'&&stage!=='pay'&&
       (p.atHome||stage||p.task==='在家听雨')
     p.targetLevel=enter&&p.phase==='home'?p.bedroom:0
-    p.berth=enter&&(p.activity==='sleep'||p.activity==='night')&&dest.id===p.home?bedFor(rooms[dest.i],p):null
+    // Use one draw per person and night, unchanged at midnight or on reload.
+    const night=Math.floor((this.s.minutes+720)/1440)
+    p.berth=enter&&(p.activity==='sleep'||p.activity==='night')&&dest.id===p.home?
+      bedFor(rooms[dest.i],p,hash(night,p.i+1)):null
     if(p.berth){
       p.destination=p.berth.approach
     }else if(p.activity==='barista'){

@@ -1,6 +1,7 @@
 import * as E from './vendor/engine.js'
 import {color,skateboard} from './court.js'
 import {look} from './wardrobe.js'
+import {faceExpression} from './portraits.js'
 import {tailor,drawQuilt,taperedStroke} from './tailor.js'
 import {modelFace,travelCap,travelPack,walkingShoe,garmentDetails} from './traveller-detail.js'
 import {bedLeg} from './bedtime.js'
@@ -12,33 +13,59 @@ const {sin,cos,abs,max}=Math
 
 const stationProps={pick:'basket',pay:'purse',prep:'produce',cook:'spoon'}
 
-// Once the straps are off, keep the actual customised pack in world space
-// while the body turns, reclines and changes scale to fit the mattress.
-function bedsidePack(style,shirt,pack,x,y,z,k){
-  const {height,build}=style,fx=cos(pack.yaw),fy=sin(pack.yaw)
+// Bedside objects stay in world space after release. Use the character's
+// own pack, shoulder bag or hand prop, even when their body turns away.
+function bedsideGear(style,shirt,pack,x,y,z,k){
+  const {build,trim}=style,{item,handle}=pack
+  const height=item==='pack'?style.height:1,fx=cos(pack.yaw),fy=sin(pack.yaw)
   x+=pack.x*k;y+=pack.y*k;z+=pack.z*k;k*=pack.size
-  const shape=tailor(x,y,z,k,height,fx,fy,false,null,true)
+  const fine=k>=1.1
+  const shape=tailor(x,y,z,k,height,fx,fy,false,null,fine)
   const at=([f,s,h])=>[x+(fx*f-fy*s)*k,y+(fy*f+fx*s)*k,z+h*height*k]
-  const line=(a,b,r,c,end=r)=>taperedStroke(at(a),at(b),r*k,end*k,color(c),0,true)
+  const line=(a,b,r,c,end=r)=>taperedStroke(at(a),at(b),r*k,end*k,color(c),0,fine)
   const dot=(f,s,h,r,c)=>{
     const point=at([f,s,h])
-    taperedStroke(point,point,r*k,r*k,color(c),0,true)
+    taperedStroke(point,point,r*k,r*k,color(c),0,fine)
   }
-  const back=.322*build,hip=-.091*.94
-  travelPack(style,shirt,{back,chest:back,hip,sh:hip+.94,shift:0,sway:0,roll:0,loose:true},
-    {shape,line,dot,k,fine:true})
-  const middle=at([0,0,.42])
-  E.pendingShadows.push(middle,.24*k,middle,.24*k)
+  if(item==='pack'){
+    const back=.322*build,hip=-.091*.94
+    travelPack(style,shirt,{back,chest:back,hip,sh:hip+.94,shift:0,sway:0,roll:0,loose:true},
+      {shape,line,dot,k,fine})
+  }else if(item==='satchel'){
+    shape(0,0,0,[[0,.12,.19],[.07,.18,.26,leather],[.28,.18,.25,leather],
+      [.354,.17,.27,trim],[.39,0,0,trim]],.32)
+    for(const side of [-1,1])line([0,side*.2,.33],[.04,0,.46],.028,leather)
+    dot(.177,0,.25,.048,gold)
+    if(style.prop==='letter')line([.07,-.12,.36],[.07,.12,.36],.055,cream)
+  }else if(item==='board'){
+    const pitch=(1-pack.lower)*Math.PI/2,yaw=.57+pack.lower*(Math.PI/2-.57)
+    skateboard((u,v,w)=>{
+      const along=u*cos(yaw)-v*sin(yaw),across=u*sin(yaw)+v*cos(yaw)
+      return [1.57*along,1.57*(cos(pitch)*across-sin(pitch)*w),
+        handle+1.57*(sin(pitch)*across+cos(pitch)*w)]
+    },line)
+  }else{
+    carry(item,[0,0,handle],[0,.36,handle],{dot,line,trim,fine,shape:fine?shape:null,
+      idle:0,step:0,beat:0,t:0,pause:0,chat:0})
+  }
+  const middle=at([0,0,Math.min(.42,handle+.12)])
+  E.pendingShadows.push(middle,.18*k,middle,.18*k)
 }
 
 // Coordinates are forward, sideways, up, in the walker's frame. Only the
 // skeleton casts shadows. Small seams and props use the same depth buffer.
 export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=null,peer=null,pair=null){
-  const covered=bed?.cover===1
+  const covered=bed?.cover===1&&!bed.pull
   const outfit=look(p)
-  const style=bed&&(!bed.home||bed.unhat)?{...outfit,hat:null,specs:false,prop:null}:outfit
-  if(bed?.pack?.slip)bedsidePack(outfit,p.color,bed.pack,x,y,z,k)
+  let style=outfit
+  if(bed?.unhat){
+    const [eyes,slant,smile,mark]=faceExpression(outfit)
+    style={...outfit,hat:null,specs:false,prop:null,
+      expression:[eyes==='happy'?'round':eyes,slant,bed.closed?'calm':smile,mark]}
+  }
   const wearingPack=!bed||bed.pack?.slip===0
+  if(bed?.pack&&(!wearingPack||!['pack','satchel'].includes(bed.pack.item)))
+    bedsideGear(outfit,p.color,bed.pack,x,y,z,k)
   const pose=sport||bed||rain?null:activityPose(p,time,talking,peer,pair)
   const m=sport?.motion??motion(p,dt,talking,E.STILL,pose?.yaw)
   const yaw=peer?Math.atan2(peer.y-p.y,peer.x-p.x):bed?.yaw??m.yaw
@@ -46,11 +73,11 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const shirt=p.color,fx=cos(yaw),fy=sin(yaw),fine=k>=1.1
   // k is the projected scale. At 0.5× a resident stays below 1.1 even
   // on dense displays. At 1× use the continuous limbs, at 2× add fine trim.
-  const resident=p.type==='person',refined=style.traveller||resident&&fine
+  const resident=p.type==='person',refined=style.traveller||(resident||bed)&&fine
   const close=resident&&!bed&&k>=2.1
   const act=sport?null:p.rest?.act,lying=act==='nap',seated=act&&!lying
   const tilt=bed?bed.tilt:sport?.turn?{c:cos(sport.turn),s:sin(sport.turn),pivot:1.28}:null
-  const rounded=!!style.traveller
+  const rounded=!!style.traveller||!!bed&&fine
   const shape=tailor(x,y,z,k,height,fx,fy,lying,tilt,rounded)
   const P=(f,s,h)=>{
     const up=h*height
@@ -94,7 +121,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const t=time*(.9+stride*.12)+p.i*2.37
   const beat=sin(t*4),idle=(1-walk)*(1-chat)*(1-play)
   const pause=idle*max(0,cos(t*1.36))**3
-  const skate=!sport&&!pose&&prop==='board',breath=sin((bed?1.6:2.2)*t)*(1-walk)
+  const skate=!sport&&!pose&&!bed&&prop==='board',breath=sin((bed?1.6:2.2)*t)*(1-walk)
   // The pelvis settles over one leg. The shoulders counterbalance it,
   // independently of the hand targets on instruments and sports gear.
   const relaxed=bed||sport||act?0:idle
@@ -111,7 +138,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const lean=bed ? .027*breath*bed.recline : pose||sport ? style.lean*.5+(pose||sport).lean :
     style.lean+(refined?.009:.041)*relaxed+.048*walk+.113*run+.029*chat*beat+((prop==='book'||prop==='paint')?.115*pause:0)
   const chest=back+sin(lean)*.94,sh=hip+cos(lean)*.94+.021*breath+dip*.18
-  const nod=pose?.nod||0
+  const nod=bed?.nod||pose?.nod||0
   const jaw=chest+.045+sin(lean)*.33+nod,head=sh+(refined?.42:.46)+.038*chat*beat-.77*nod+(prop==='scope'?.06*pause:0)
   const shoulder=.316*w,twist=step*(.062+.046*run)+weight*.025+(pose?.twist||0)
   // Once tucked in, the quilt replaces the covered limbs and clothing.
@@ -134,8 +161,8 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     if(bed){
       const [knee,ankle,toe]=bedLeg(bed,side,stance,height)
       bone([0,stance*side,hip],knee,.153,.126,pants)
-      if(!bed.home||bed.cover<.43)bone(knee,ankle,.124,.097,pants)
-      if(!bed.home||bed.cover<.17)bone(ankle,toe,.109,.096,cream)
+      if(bed.cover<.43)bone(knee,ankle,.124,.097,pants)
+      if(bed.cover<.17)bone(ankle,toe,.109,.096,cream)
       const pt=P(...ankle)
       if(!feet)feet=pt
       else feet=E.project(...pt.map((v,i)=>(feet[i]+v)/2))
@@ -268,7 +295,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     if(hood&&fine&&!close)for(const i of [-1,1])line([chest+.16,i*.098,sh+.07],[chest+.252,i*.11,sh-.32],.022,cream)
   }else if(refined&&wearingPack&&coat==='pack'){
     travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine})
-  }else if(!bed&&(coat==='strap'||coat==='pack')){
+  }else if(wearingPack&&(coat==='strap'||coat==='pack')){
     const pack=coat==='pack',u=back+(pack?-.32:-.04),v=pack?0:-.355
     shape(u,v,hip,[[.046,.106,.189],[.122,.181,.258,leather],
       [pack?.633:.39,.176,.255,pack?trim:leather,chest*.5],
@@ -364,14 +391,27 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
     for(const side of [-1,1]){
       const hand=side<0?right:left
       gesture(hand,chest,sway+side*(shoulder+.036),sh-.967,1)
-      if(bed?.home){
-        const {handle,sit,recline,pull,cover,footEnd}=bed
-        if(handle?.side===side)gesture(hand,handle.f,handle.l,handle.h,handle.grip)
-        gesture(hand,.36,side*.275,hip+.22,sit*(1-recline))
-        // As the quilt reaches the waist both hands catch the turned hem
-        // and pull it over the chest. The sleeves settle beneath the edge.
-        const edge=footEnd-(footEnd+.84*height)*cover
-        gesture(hand,.465,side*.304,hip+Math.max(-.15,-edge/height),pull)
+      if(!bed)continue
+      const {handle,sit,recline,pull,cover,footEnd,lead,habit,waking,brace,seated}=bed
+      if(handle?.side===side)gesture(hand,handle.f,handle.l,handle.h,handle.grip)
+      gesture(hand,.36,side*.275,hip+.22,sit*(1-recline))
+      // Take weight on the mattress with the free hand. On the way up,
+      // the other hand can rub an eye, stretch, or smooth the bedding.
+      if(side!==lead||habit==='brace')gesture(hand,-.09,side*.43,hip+.024,brace)
+      if(waking&&habit==='stretch')gesture(hand,.13,side*(.68+.06*lead*side),sh+.56,seated)
+      if(side===lead){
+        if(waking&&habit==='rub')gesture(hand,chest+.36,side*.15,sh+.365,seated)
+        else if(habit==='smooth')gesture(hand,.5,side*.26,hip+.015,seated)
+        else if(!waking&&habit!=='brace')gesture(hand,.14,side*.29,hip+.42,seated)
+      }
+      // The leading hand folds the top edge away from the chin on waking.
+      const edge=footEnd-(footEnd+.84*height)*cover
+      const lift=waking&&side===lead ? .105 : .015
+      gesture(hand,.43+lift,side*.304,hip+Math.max(-.15,-edge/height),pull)
+      if(waking&&bed.adjust){
+        if(bed.pack?.item==='pack')gesture(hand,chest+.24,side*.195,sh-.21,bed.adjust)
+        else if(side!==handle?.side&&(style.hat||style.specs))
+          gesture(hand,chest+.28,side*.217,sh+(style.hat ? .62 : .42),bed.adjust)
       }
     }
   }else if(pose)activityHands(pose,{right,left,chest,sh,reach,dot,line,height})
@@ -401,7 +441,7 @@ export function drawActor(p,x,y,z,k,time,talking,rain,dt,scale,sport=null,bed=nu
   const sleeve=coat==='sport'||coat==='belt'||coat==='bib'||coat==='sailor'
   function arm(side,hand){
     const base=[chest-side*twist,sway+side*shoulder,sh-.079+side*roll]
-    if((bed&&!bed.home)||lying){
+    if(lying){
       // Keep the elbow on the shoulder-to-wrist line, including sit-up.
       const mid=[chest,sway+side*(shoulder+.018),sh-.523]
       bone(base,mid,.13*w,.104,shirt)

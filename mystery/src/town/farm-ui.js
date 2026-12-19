@@ -130,12 +130,19 @@ export class FarmUI {
       if(!homeSpot(life,'bed',bed))return this.goHome('bed')
       ui.close()
       const berth=homeBed(life.room,bed,life.hero)
-      ui.app.perform({key:'sleep',berth},()=>{
-        const r=this.game.sleep(bed,nap)
-        if(!r.ok)return ui.app.toast(r.msg)
-        ui.app.save();ui.app.refresh();ui.app.beep(590)
+      let result
+      // Advance the calendar once, in the dark between the two poses. The
+      // morning report waits until the character has left the mattress.
+      const rest=()=>{
+        result=this.game.sleep(bed,nap)
+        if(!result.ok){ui.app.toast(result.msg);return false}
+        ui.app.save();ui.app.refresh()
+        return true
+      }
+      ui.app.perform({key:'sleep',berth,rest},()=>{
+        ui.app.beep(590)
         if(nap)return ui.app.toast('醒来时是 '+clock(this.s.minutes))
-        ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
+        ui.push(()=>this.screen('早上好','sun',para(result.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
       },bed)
     }
     ui.push(()=>this.screen('在农舍过夜','bed',para('一觉睡到明早七点。体力会回满，老麦会把寄卖款送到钱包里。')+
