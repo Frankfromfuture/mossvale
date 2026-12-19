@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.22** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.23** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -92,7 +92,7 @@
 
 在「布置小屋」里换木桌、地毯和窗帘。点「摆件」，从背包里挑一件放上去，拖动预览图里的编号可以换位置。下雨时，橘猫阿团会来地毯上睡觉。打开「玩法 → 发呆模式」，听一阵雨，轻点画面回来。
 
-街坊头顶的圆气泡里有个立体小图标，告诉你他们正在做什么。赶路时，图标左边会多一个红色小箭头。看到箭头和书本，就知道有人正赶去读书。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
+街坊头顶有个圆角矩形气泡，里面的立体图标显示他们正在做什么。赶路时，图标左边会多一个红色小箭头。看到箭头和书本，就知道有人正赶去读书。两人聊天时，点任一人头顶的三个点，就能看到他们在聊什么。点「加入聊天」，主角会走到他们身边。选一句话接上，街坊会回应你。
 
 在「玩法 → 街坊闲聊」里可以开关自动闲聊，或点「随机聊聊」让碰面的两个人聊几句。打开人物资料里的「闲聊」，可以翻看最近 12 次的时间、地点、对象、话题和原话。街坊间的对话从本地话题里抽取，记录保存在当前浏览器。
 
@@ -154,7 +154,7 @@
 
 ## English
 
-Current version **0.24.22** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.23** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -242,7 +242,7 @@ Press C for the camera. Hang a photo in your cottage or send it as a postcard. O
 
 Choose 布置小屋 to change the table, rug and curtains. Under 摆件, pick something from your bag and drag the numbered spots in the preview to swap objects. On rainy days, the orange cat naps on the rug. Select 玩法 → 发呆模式 to hide the controls and listen to the rain. Tap the scene to return.
 
-The little icons in the rounded bubbles show what your neighbors are doing. A red arrow to the left of an icon means they’re on their way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
+The icons in the rectangular bubbles with rounded corners show what your neighbors are doing. A red arrow to the left of an icon means they’re on their way to that activity. Tap the three dots above either neighbor to listen in. Choose 加入聊天 to walk over, pick a line and hear a reply.
 Open 玩法 → 街坊闲聊 to turn automatic chats on or off, or choose 随机聊聊 to start a chat between two nearby neighbors. The 闲聊 tab in each profile shows the last 12 exchanges, including the topic, time, place and participants. These conversations use local dialogue and stay in your browser.
 
 A four-pointed gold star spins above your head. A gold outline traces your character when a tree or building blocks the view. It disappears as soon as you step clear. Tap a resident’s activity icon to chat. Help six neighbors to light the river lanterns at dusk.

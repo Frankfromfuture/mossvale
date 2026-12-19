@@ -30,17 +30,17 @@ const ball=(x,y,r,c)=>bead(x,y,r,paint(c),'#'+colors[c][3],.7)+bead(x-r*.34,y-r*
 const shape=(d,c,w=.95)=>path(d,paint(c),'#'+colors[c][3],w)
 const tile=(x,y,w,h,r,c)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" fill="'+paint(c)+'" stroke="#'+colors[c][3]+'" stroke-width=".95"/>'
 
-// A continuous curved tail grows out of the lower rim, directly over the head.
+// Keep the same corner radius and centered tail when the travel marker widens the frame.
 function shell(moving,visitor){
   const w=bubbleWidth(moving),m=w/2,c=visitor?'sky':'cream'
   const edge=visitor?'#374c76':'#613c2c'
-  const contour='M13 1.3H'+(w-13)+'C'+(w+2.6)+' 1.3 '+(w+2.6)+' 24.9 '+(w-12)+' 25.1'+
+  const contour='M5.7 1.3H'+(w-5.7)+'a4.5 4.5 0 0 1 4.5 4.5V20.6a4.5 4.5 0 0 1-4.5 4.5H'+(m+4.4)+
     'Q'+(m+3.35)+' 25.1 '+(m+2.6)+' 26.5L'+(m+1)+' 29.25Q'+m+' 31.2 '+(m-1)+' 29.25L'+
-    (m-2.6)+' 26.5Q'+(m-3.35)+' 25.1 12 25.1C-2.6 24.9 -2.6 1.3 13 1.3Z'
-  const face='M13 2.3H'+(w-13)+'C'+(w+.5)+' 2.3 '+(w+.5)+' 22.7 '+(w-13)+' 22.7H13C-.5 22.7 -.5 2.3 13 2.3Z'
-  return group(c+w,path(contour,paint(c+'Edge'),edge,1.48)+path(face,paint(c+'Face'))+
-    line('M4.8 9.2Q6.5 4.6 12 3.9',light,1.7)+bead(4.2,12,.85,light)+
-    line('M'+(w-5.5)+' 17.8q-1.4 2.4-4.4 3.35',visitor?'#d6faff':'#fff7dc',1.12))
+    (m-2.6)+' 26.5Q'+(m-3.35)+' 25.1 '+(m-4.4)+' 25.1H5.7a4.5 4.5 0 0 1-4.5-4.5V5.8a4.5 4.5 0 0 1 4.5-4.5Z'
+  const face='<rect x="2.2" y="2.3" width="'+(w-4.4)+'" height="20.4" rx="3.5" fill="'+paint(c+'Face')+'"/>'
+  return group(c+w,path(contour,paint(c+'Edge'),edge,1.48)+face+
+    line('M3.9 7.2V6.3Q3.9 4 6.2 4H11',light,1.5)+bead(3.9,10,.75,light)+
+    line('M'+(w-3.8)+' 18.5q0 2.5-2.5 2.5h-2.2',visitor?'#d6faff':'#fff7dc',1.12))
 }
 const porcelain=gradient('creamEdge',[[0,'fffcf4'],[.42,'ffedc5'],[.82,'e6ab62'],[1,'ffe6a4']])+
   gradient('creamFace',[[0,'ffffff'],[.45,'fffcf0'],[.78,'fff2d8'],[1,'ffdf9e']])+
