@@ -1,5 +1,6 @@
 import {YardUI} from './yard-ui.js'
 import {arrivalAction} from './action-patterns.js'
+import {mapAction} from './map-action.js'
 import {HeroActions} from './hero-actions.js'
 import {guestHouses} from '../../shared/town-visitors.mjs'
 import {HouseUI} from './house-ui.js'
@@ -274,11 +275,28 @@ function travel(b){
   life.locate();address()
   ui.close();focus();toast('到达'+b.name)
 }
-function arrive(o){
+function arrive(o,inspect=true){
   toast('')
   const invitation=requestOnArrival?.person===o?requestOnArrival.invitation:null
   requestOnArrival=null
   if(slow.arrive(o))return
+  const action=mapAction(ui.app.farm.game,o)
+  if(action){
+    if(action.msg)return toast(action.msg)
+    return ui.app.perform(action.motion,()=>{
+      const result=action.finish()
+      if(result.ok){
+        life.record(result.msg)
+        save();refresh();beep(816)
+      }
+      toast(result.msg)
+    },o)
+  }
+  const kind=inspect&&arrivalAction(o)
+  if(kind&&!o.steps)ui.app.perform(kind,()=>openPlace(o,invitation),o)
+  else openPlace(o,invitation)
+}
+function openPlace(o,invitation){
   switch(o.type){
     case 'junction':toast('到达'+o.name);save();break
     case 'discussion':ui.app.residents.listen(o.conversation,true);break
@@ -298,7 +316,7 @@ function arrive(o){
         view.park(o)
         toast(o===windPark?'风铃公园 · 听合奏，下盘棋，去锦鲤湾喂鱼':'榉树公园 · 过桥赏花，池边喂鸭，草坪上放风筝')
       }else if(o.event)ui.gathering(o)
-      else if(['duck','picnic','kite','koi'].includes(o.kind))ui.garden(o)
+      else if(o.kind==='picnic')ui.picnic(o)
       else ui.object(o)
       break
     case 'game':ui.challenge(o);break
@@ -370,7 +388,7 @@ function play(g,direct=false,participants){
   canvas.style.cursor='crosshair'
   matchUI();save();canvas.focus({preventScroll:true})
 }
-const ui=new TownUI(life,{get atTitle(){return !title.hidden},get mapZoom(){return view.mapZoom},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
+const ui=new TownUI(life,{get atTitle(){return !title.hidden},get mapZoom(){return view.mapZoom},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,arrive,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
@@ -779,11 +797,7 @@ function animate(now){
   }else{
     const o=life.update(dt,dx+dy,dy-dx)
     address()
-    if(o){
-      const kind=arrivalAction(o)
-      if(kind&&!o.steps)ui.app.perform(kind,()=>arrive(o),o)
-      else arrive(o)
-    }
+    if(o)arrive(o)
     if(ui.anchor?.event&&ui.groupState!==ui.outingLabel(ui.anchor))ui.show()
   }
   if(ui.open){heads.clear();return}

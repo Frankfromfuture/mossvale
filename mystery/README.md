@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.5** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.6** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -108,7 +108,9 @@
 
 三桥河在灯塔和照相馆附近各拐了一个大弯。沿河走，五座桥的石铺桥头都能接上岸边小径。想带街坊回农庄，和对方交谈，点「更多 → 农庄 → 一起去农庄」。散步结束，客人就会离开。选「设为常客」，对方以后可以自己来。随时可以在同一处取消。
 
-山脚田向东多了 400 格地，北边长着 12 棵松树。点顶栏的木材图标可以查看松林，也可以直接点树，走到树旁再砍。每棵花 4 点体力和 25 分钟，能得 3～4 份木材。采集升到 2 级后，每棵多得 1 份。留下的树桩第 2 天发芽，第 4 天长成幼松，第 7 天又能砍。
+点成熟作物，主角走到田边就收。点幼苗会显示离收获还有几天，缺水时会提醒。点空地默认播小麦，之后沿用上次播的种子。想换种、浇水、施肥或移除旧苗，打开农事簿选田。
+
+山脚田向东多了 400 格地，北边长着 12 棵松树。点顶栏的木材图标可以查看松林，也可以直接点成松，主角走到树旁就砍。点树桩或幼松能看还要长几天。每棵花 4 点体力和 25 分钟，能得 3～4 份木材。采集升到 2 级后，每棵多得 1 份。留下的树桩第 2 天发芽，第 4 天长成幼松，第 7 天又能砍。
 
 新建农场设施、加盖和添置家具要花金币和木材。比如，蛋鸡栏要 16 金币和 3 份木材，藤椅要 8 金币和 1 份木材。旧存档的木料直接计入木材。已经买过的物品可以免费挪动、旋转、收起和重新摆放。
 
@@ -146,7 +148,7 @@
 
 ## English
 
-Current version **0.24.5** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.6** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
@@ -248,6 +250,8 @@ Look north from the tennis court to see two ridges rising behind the pines. To t
 Riverside Avenue follows the north bank. Stone bridges lead out of town through the west and east gates. At Clock Tower Square, turn north onto North Slope Road to reach the farm gate, or go south across the old stone bridge. Press M to open the map. Small white rings mark buildings, and the yellow arrow marks your position. Each of the 54 buildings has a distinct illustration in the directory and beside the building name indoors. Select 农场 to walk to the fields at Dewdrop Farm. The buttons at the top show all buildings (全部建筑), minigames (游乐场) or one of seven categories covering dining, shops, homes and lodging, workshops, farming, arts and leisure, and public services. Each filter has its own icon. Matching buildings light up on the map. Select 全部 to restore the full list. Tap a white ring to walk to a building, or find a destination by name or category in the list.
 
 The river makes wide bends near the lighthouse and the photo studio. Stone landings connect all five bridges to the waterfront paths. To bring a neighbour to the farm, choose 更多 → 农庄 → 一起去农庄 in conversation. Access ends when the walk ends. Choose 设为常客 to let them return on their own, or 取消常客 to remove that permission.
+
+Tap a ripe crop to walk over and harvest it. Tap a growing crop to check the days left and whether it needs water. An empty bed uses wheat at first and then the last seed you planted. Open the farm book to choose another seed, water, fertilize or clear a bed.
 
 The eastern hillside adds 400 farm tiles, with 12 pines along the upper edge. Tap the wood icon to check the grove, or tap a tree and walk over to saw it. A tree costs 4 energy and 25 game minutes to cut and yields 3–4 wood, plus one from gathering level 2. Stumps sprout after two days, become saplings after four and reach maturity after seven.
 

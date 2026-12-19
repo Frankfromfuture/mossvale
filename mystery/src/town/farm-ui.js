@@ -47,7 +47,7 @@ export class FarmUI {
     const local=dist(o,this.life.hero)<5
     if(!local)this.life.time(this.f.gifts[0]&&['lode','grove','glen'].includes(o.id)?0:15)
     this.ui.app.travel(o)
-    if(open&&o.type==='acre')this.visit(o)
+    if(open&&o.type==='acre')this.ui.app.arrive(o,false)
   }
   ride(o,label,open=true){return this.btn(icon(newStock[o.kind]?.product||o.id)+label,()=>this.jump(o,open))}
   trips(){
@@ -55,7 +55,7 @@ export class FarmUI {
       actions(this.ride(farmEntry,'回农庄',false)+this.ride(upperEntry,'到山脚',false)+
         this.btn(icon('snowball')+'杉林雪场',()=>this.jump(fields[7],false))+
         this.ride(site.seedbar,'买种子')+this.ride(site.trade,'逛集市')+
-        this.ride(site.grove,'林场倒木')+this.btn(icon('wood')+'后山松林',()=>this.forest())+this.ride(site.glen,'采菌')+this.ride(site.lode,'进矿洞')+
+        this.ride(site.grove,'锯倒木')+this.btn(icon('wood')+'后山松林',()=>this.forest())+this.ride(site.glen,'采菌')+this.ride(site.lode,'进矿洞')+
         this.ride(objects[0],'去广场',false)+this.ride(byId.home,'河畔民宿',false))
   }
   book(tab=0){
@@ -72,7 +72,7 @@ export class FarmUI {
     const {game,f}=this
     const n=unlocked(f),ready=f.soil.filter(harvestable).length
     const dry=f.soil.filter(b=>b.key&&!harvestable(b)&&!b.wet).length
-    const hint=f.xp.farm===0?'先收金黄的小麦，再给幼苗浇水。空地选种后就能播，下过雨的田会自己喝饱。':
+    const hint=f.xp.farm===0?'点金黄的小麦直接收割。点空地沿用上次的种子，想换种就在下方选一块空地。':
       ready+' 块可收，'+dry+' 块缺水。'+(game.today.date===10?'今天花车巡游，带上展品去赶集。':'再过 '+(13-game.today.date)+' 天换季。')
     const soil=f.soil.map((b,i)=>{
       const active=activeField(f,i)
@@ -87,18 +87,18 @@ export class FarmUI {
     const switcher=actions(this.btn('屋后田',()=>select(false),north?'':'strong')+
       this.btn('山脚田',()=>select(true),north?'strong':'')+this.ride(north?upperEntry:farmEntry,'去田边',false))
     return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong')+this.btn(icon('wood')+'后山伐木',()=>this.forest()))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.snack())+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
-      this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。点击场景中的田地，也能就地劳作。')
+      this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。地图上点空地会播'+(crops[f.choice]||crops.wheat).name+'。在这里选种、浇水或施肥。')
   }
-  bed(i,walked=false){
+  bed(i){
     const {f,s,game,ui}=this
     if(!activeField(f,i))return this.project(fieldProject(i))
     ui.push(()=>{
       const b=f.soil[i],c=crops[b.key],ripe=harvestable(b)
-      const act=(label,a,yes=false)=>this.act(f.energy&&(a!=='feed'||s.bag.compost)?a:null,label,()=>game.tend(i,a),yes,false,walked&&a==='harvest')
+      const act=(label,a,yes=false)=>this.act(f.energy&&(a!=='feed'||s.bag.compost)?a:null,label,()=>game.tend(i,a),yes)
       let html=''
       if(c){
         const tip=ripe?'收成 '+(2+(b.rich?1:0)+(i>=fieldCount?tierOf(f,'glass')-1:0))+' 份。'+(c.again?'摘完留根，'+c.again+' 天后再熟。':'收完就能再种。'):
-          '还需 '+(c.days-b.growth)+' 个浇足水的晚上。'+(b.rich?'已经施过肥。':'')
+          '还有 '+(c.days-b.growth)+' 天可收获。'+(b.rich?'已经施过肥。':'')
         html='<div class="farmspec">'+icon(c.key)+'<span><b>'+c.name+' · '+state(b)+'</b><small>'+tip+'</small></span></div>'+
           actions(ripe?act('收获','harvest',true):(!b.wet?act('浇水','water',true):'')+(!b.rich?act('施肥','feed'):'')+this.btn('移除旧苗',()=>ui.push(()=>this.screen('把苗做成肥料？','compost',para('这株'+c.name+'会变成一份腐叶肥。')+actions(this.act('clear','确认移除',()=>game.tend(i,'clear'),true,false,true))))))
       }else{
@@ -108,8 +108,7 @@ export class FarmUI {
         html+=actions(this.ride(site.seedbar,'去种子摊')+(!b.rich?act('施肥','feed'):''))
       }
       if(f.energy<4)html+=actions(this.btn('吃点东西',()=>this.snack()))
-      if(walked)html+=actions(this.btn('打开农事簿',()=>this.book()))
-      return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html,walked&&beds[i])
+      return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html,beds[i])
     })
   }
   sleep(){
@@ -130,7 +129,7 @@ export class FarmUI {
       yardGoods(f).map(p=>this.row(newStock[p.kind].product,stockName(p),f.care[p.id]?f.care[p.id].fed?'喂过了':'等喂食':stockNote(p),
         f.stock[p.id]?'可收 '+f.stock[p.id]:'查看',()=>this.animal(p.id))).join('')+
       Object.keys(products).map(id=>this.row(products[id],projects[id][0],f.built[id]?(f.care[id]?f.care[id].fed?'喂过了':'等喂食':projects[id][3]):projects[id][3],f.built[id]?f.stock[id]?'可收 '+f.stock[id]:'照看':'建造',()=>this.animal(id))).join('')+
-      actions(this.ride(site.hayloft,'去草棚')+this.ride(site.seedbar,'去买干草')+this.ride(site.grove,'去林场'))
+      actions(this.ride(site.hayloft,'捆干草')+this.ride(site.seedbar,'去买干草')+this.ride(site.grove,'锯倒木'))
   }
   animal(id){
     if(!this.f.built[id])return this.project(id)
@@ -184,20 +183,8 @@ export class FarmUI {
         head('可砍 '+ready.length+' / '+trees.length+' 棵')+
         meta('每棵耗 '+logging.energy+' 点体力、'+logging.minutes+' 分钟，得 3～4 份木材。采集 2 级起多得 1 份。砍后第 2 天发芽，第 4 天长成幼松，第 '+logging.regrow+' 天又能砍。')+
         actions((closest?this.btn('去最近的成松',()=>visit(closest),'strong'):'')+
-          this.ride(site.grove,'去捡倒木')+this.ride(site.seedbar,'去买木材'))+
-        meta('远处可搭车，车程 15 分钟。到了林子里，点树就能走过去。')+list)
-    })
-  }
-  pine(o){
-    const {ui,f,s,game}=this
-    ui.push(()=>{
-      const {left,label,wood}=treeState(s,o),tired=f.energy<logging.energy
-      const details=left?'再过 '+left+' 天就能砍，留着树根就会慢慢长大。':
-        '可得木材 × '+wood+'，消耗 '+logging.energy+' 点体力和 '+logging.minutes+' 分钟。砍过的松树 '+logging.regrow+' 天后长成。'
-      const cut=left?'':this.act('saw',tired?'体力不足':'砍伐 · 木材 +'+wood,()=>game.fell(o.id),true,tired,true)
-      return this.screen(o.name+' · '+label,'wood',para(details)+actions(cut+
-        (tired?this.btn('吃点东西',()=>this.snack()):'')+
-        this.btn('查看松林',()=>this.forest())+this.btn('布置农场',()=>ui.app.yard.open())),o)
+          this.ride(site.grove,'锯倒木')+this.ride(site.seedbar,'去买木材'))+
+        meta('远处可搭车，车程 15 分钟。点成松，走到树旁就会砍。')+list)
     })
   }
   build(){
@@ -346,25 +333,14 @@ export class FarmUI {
     return msg
   }
   visit(o){
-    const {ui,game,f}=this,id=o.id
-    if(o.kind==='timber')return this.pine(o)
-    if(o.kind==='soil')return this.bed(o.i,true)
+    const {ui,f}=this,id=o.id
     if(products[id]||newStock[o.kind]?.product)return this.animal(id)
     if(o.extra)return this.ui.app.yard.open(id)
     if(id==='lode')return this.mine()
     if(id==='parade')return this.hall()
-    if(id==='grove'||id==='glen'){
-      const wood=id==='grove'
-      return ui.push(()=>this.screen(o.name,wood?'wood':'morel',para(wood?'整理松林倒木，带回木材和干草。':'翻开落叶，能找到菌子、薄荷和时令野味。')+
-        actions(this.act(wood?'saw':'gather',this.life.today('gather-'+id)?'明天再来':wood?'锯木 · 4 体力':'采菌 · 2 体力',()=>game.forage(id),true,this.life.today('gather-'+id))+
-          (wood?this.btn('后山伐木',()=>this.forest()):'')+this.ride(wood?site.glen:site.grove,wood?'去采菌':'去伐木')+this.ride(site.lode,'去矿洞')+this.ride(farmEntry,'回农庄',false)),o))
-    }
-    if(id==='hayloft')return ui.push(()=>this.screen(o.name,'hay',para('每天可捆两束干草，带回去喂鸡和羊。')+
-      actions(this.act('bundle',this.life.today('gather-hayloft')?'明天再来':'捆干草 · 2 体力',()=>game.forage(id),true,this.life.today('gather-hayloft'))+this.btn('照料牧场',()=>this.book(1))),o))
     if(id==='trade')return ui.push(()=>this.screen(o.name,'coin',this.orders(true),o))
     if(id==='seedbar'||id==='bistro')return this.market(id==='bistro')
     if(id==='glass'||id==='press')return f.built[id]?this.book(id==='glass'?0:2):this.project(id)
-    if(id==='well'&&f.built.can)return ui.push(()=>this.screen(o.name,'water',actions(this.act('all','浇遍全田',()=>game.tend(0,'all'),true)+this.btn('引泉水车',()=>this.project('sprinkler'))),o))
     this.book()
   }
 }

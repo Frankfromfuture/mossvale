@@ -146,9 +146,10 @@ export class TownUI extends Panels{
       return
     }
     if(spot.kind==='kitchen'||spot.kind==='table'){
+      const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')
+      const note=spot.kind==='kitchen'?'水槽旁是备菜的木案，铜锅搁在黑石灶上。':'菜做好了，就端到这张小桌上。'
+      if(!cooks.length)return this.app.toast(note)
       this.at(spot,()=>{
-        const cooks=this.life.townsfolk.filter(p=>p.home===id&&p.stage&&p.stage!=='empty')
-        const note=spot.kind==='kitchen'?'水槽旁是备菜的木案，铜锅搁在黑石灶上。':'菜做好了，就端到这张小桌上。'
         return {title:spot.name,detail:b.name+' · 一楼',html:para(note)+cooks.map(p=>
           this.personRow(p,p.path.length?'正在赶往'+p.to.name:p.task,'查看',()=>this.profile(p))).join('')}
       })
@@ -219,41 +220,16 @@ export class TownUI extends Panels{
       return {title:o.name,detail:e.activity,html:para(e.story)+meta(note)+actions(a+this.btn('看其他聚会',()=>this.parks()))}
     })
   }
-  garden(o){
-    const {life,s}=this
-    const finish=msg=>{life.record(msg);this.close();this.app.toast(msg)}
-    this.at(o,()=>{
-      let description,choice
-      if(o.kind==='koi'){
-        description='把鱼食撒在浅水边，找找看，哪条锦鲤背上有一道金线？'
-        choice=this.btn(life.today(o.id)?'今天喂过啦':'撒一把鱼食',()=>{
-          if(!life.once(o.id))return
-          s.koiUntil=s.minutes+50
-          finish('鱼群游向岸边，水面漾起一圈圈细纹。')
-        },'strong',life.today(o.id),'feedFish')
-      }else if(o.kind==='duck'){
-        description='木盒里有一小勺燕麦。水草动了，瞧见那只绿脑袋了吗？'
-        choice=this.btn(life.today(o.id)?'今天喂过啦':'撒一勺燕麦',()=>{
-          if(!life.once(o.id))return
-          s.ducksUntil=s.minutes+55
-          finish('绿头鸭带着两只小鸭游过来了。')
-        },'strong',life.today(o.id),'feedFish')
-      }else if(o.kind==='kite'){
-        const storm=shelter(climate(s)),flying=s.kiteUntil>s.minutes&&!storm
-        description=storm?'风筝收在架子里，等天放晴再来吧。':'风筝线系在木架上。放出去，红尾巴能飘过树梢。'
-        choice=this.btn(flying?'收线':'放风筝',()=>{
-          s.kiteUntil=flying?0:s.minutes+120
-          finish(flying?'风筝收好了。':'风筝升起来了，往树梢上看！')
-        },'strong',storm,'kite')
-      }else{
-        description='格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。'
-        choice=this.btn('野餐半小时',()=>{life.time(30);finish('喝完一杯茶，半小时就过去了。')},'strong',false,'eat')+
-          this.go(games[0],'去掷球')
-      }
-      return {title:o.name,badge:placeArt(o),html:para(description)+actions(choice)}
-    })
+  picnic(o){
+    this.at(o,()=>({title:o.name,badge:placeArt(o),html:para('格子布上摆着苹果和一壶热茶。坐坐吧，看看谁会路过。')+
+      actions(this.btn('野餐半小时',()=>{
+        this.life.time(30)
+        const msg='喝完一杯茶，半小时就过去了。'
+        this.life.record(msg);this.close();this.app.toast(msg)
+      },'strong',false,'eat')+this.go(games[0],'去掷球'))}))
   }
   object(o){
+    if(o.kind==='bell')return this.challenge(playSites.get(o))
     const {life,s}=this
     this.push(()=>{
       let description='',a=''
@@ -262,36 +238,14 @@ export class TownUI extends Panels{
         description=g.help
         a+=this.btn('玩'+g.name,()=>this.challenge(g),'strong')
       }
-      const harvest=(key,label,n=1)=>{
-        description='每天可以来取一次。'
-        a+=this.once(o.id,label,()=>{life.add(key,n);return '收下'+title(key)+' × '+n+'。'},{key:'gather',motion:o.kind==='apple'?'pluck':o.kind==='rack'?'boards':'pick'})
-      }
       switch(o.kind){
-        case 'shells':
-          harvest('shell','拾贝壳',2)
-          description='潮水退去，碎珊瑚旁边露出两枚白贝壳。'
-          a+=this.go(byId.boat,'去船坞');break
-        case 'castle':
-          description='有人留下半桶湿沙，城堡还缺一个塔尖。'
-          a+=this.once(o.id,'堆一座塔楼',()=>{life.time(12);life.add('shell');return '你在塔尖插了小旗，还从沙里翻出一枚贝壳。'},{key:'make',motion:'sand'})
-          break
         case 'parasol':
           description='遮阳伞下有两把空椅子，正好能看清海上的浮标。'
           a+=this.btn('躺着看云',()=>this.app.slow.start('nap'),'',false,'rest')+this.btn('听一会儿浪声',()=>{life.time(25);this.close();this.app.toast('海风吹过来，伞布轻轻响了两声。')},'',false,'rest')+this.go(games[5],'去打沙滩板球')
           break
-        case 'apple':harvest('apple','摘苹果',2);nearGame();break
-        case 'rack':harvest('wood','拾边角料',2);break
-        case 'wild':harvest('flower','采花');break
-        case 'herb':harvest('herb','采薄荷');break
-        case 'bin':
-          description='看看有没有能再用的木板。'
-          a+=this.once(o.id,'分拣回收物',()=>{life.add('wood');s.wallet+=2;return '挑出一份木材，领了 2 枚铜币。'},'sort');break
-        case 'well':case 'pump':
-          description='井水清凉，可以浇地，也能泡茶。'
-          a+=this.deal('装两壶水',{},{water:2},0,'fill');break
-        case 'hydrant':
-          description='检查消防栓的水压，顺便给菜地接上水管。'
-          a+=this.once(o.id,'检查水压',()=>{for(const crop of Object.values(s.plots))crop.watered??=s.minutes;s.wallet+=3;return '水压正常，三块菜圃都浇过了。巡检收入 3 枚铜币。'},'all');break
+        case 'apple':
+          a+=this.once(o.id,'摘苹果',()=>{life.add('apple',2);return '收下苹果 × 2。'},{key:'gather',motion:'pluck'})
+          nearGame();break
         case 'box':
           description='挑一位街坊寄张明信片。每个邮筒每天收一次信。'
           a+=this.btn('寄照片',()=>this.app.slow.album())+this.btn('选收件人',()=>this.send(o),'strong',life.today(o.id))+this.go(byId.post,'去买明信片');break
@@ -306,34 +260,12 @@ export class TownUI extends Panels{
         case 'lamp':
           description='天黑后会自动亮起。也可以单独控制这盏灯。'
           a+=this.btn('点亮',()=>{s.lamps[o.id]=true;this.close()},'',false,'lamp')+this.btn('熄灯',()=>{s.lamps[o.id]=false;this.close()},'',false,'lamp')+this.btn('自动',()=>{delete s.lamps[o.id];this.close()},'',false,'lamp');break
-        case 'plot':{
-          const crop=s.plots[o.id]
-          if(!crop){
-            description='播下一份麦种，浇水后等 90 分钟就能收麦子。'
-            a+=this.btn('播种 · 麦种 × 1',()=>{
-              if(!life.change({seed:1},{})){this.item('seed');return}
-              life.time(5);s.plots[o.id]={watered:null};this.done('麦种已经埋进土里。')
-            },'',false,'plant')+this.go(byId.shop,'买种子')
-          }else if(crop.watered==null){
-            description='刚播的种子得喝点水，下雨也管用。'
-            a+=this.btn('浇水 · 清水 × 1',()=>{
-              if(!life.change({water:1},{})){this.item('water');return}
-              life.time(5);crop.watered=s.minutes;this.done('水渗进了泥土。')
-            },'',false,'water')+this.go(objects.find(b=>b.kind==='well'))
-          }else{
-            const remain=Math.ceil(crop.watered+90-s.minutes)
-            description=remain>0?'再等 '+remain+' 分钟，麦子就熟了。':'麦穗都垂下来了。'
-            a+=remain>0?this.btn('等到成熟',()=>{life.time(remain);this.show()}):this.btn('收割',()=>{delete s.plots[o.id];life.time(5);life.add('wheat',3);this.done('收下了 3 份小麦。')},'strong',false,'harvest')
-          }
-          break
-        }
         case 'cat':
           description=o.nap?o.name+'把鼻尖藏进尾巴里，睡得正香。':o.calico?
             '元宝翻了个身，露出圆滚滚的白肚皮。':'福宝轻巧地绕了你一圈，用银灰色的尾巴尖扫过你的脚踝。'
           a+=this.once(o.id,'挠挠下巴',()=>{life.add('flower');return o.name+'钻进花丛，叼着一枝花跑回来。'},'pet')
           a+=this.deal('喂一条鱼',{fish:1},{shell:2},0,'feedFish');break
         case 'pier':a+=this.btn('坐下垂钓',()=>this.app.slow.start('fish'),'',false,'fish')+this.btn('打水漂',()=>this.app.slow.start('skip'),'',false,'skip');nearGame();break
-        case 'bell':nearGame();break
         case 'ferry':nearGame();a+=this.travel(o,ferry);break
         case 'stop':description='小巴免费搭乘，路上大约 20 分钟。';a+=this.travel(o,stops);break
         case 'stall':description='早市还在，挑点今天用得上的。';a+=this.shop(o.fruit?['apple','turnip','tomato','seed','wheat']:['fish','shell']);break
