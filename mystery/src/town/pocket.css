@@ -64,9 +64,9 @@
 #town-hud button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:7px}
 .town-bar{
   position:fixed;inset:0 0 auto;z-index:2;display:grid;align-items:start;
-  grid-template-columns:158px 124px minmax(0,1fr) 188px;
+  grid-template-columns:158px clamp(236px,21vw,320px) minmax(0,1fr) 188px;
   padding:var(--rail-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
-  height:calc(var(--rail-top) + 32px);
+  height:calc(var(--rail-top) + 41px);
   background:repeating-linear-gradient(178deg,#fbdb8f0a 0 1px,transparent 1px 5px),
     linear-gradient(#674329,#795333 80%,#624128);
   box-shadow:inset 0 -2px #41281999,0 2px 6px #30211552
@@ -87,26 +87,31 @@
 #vista{width:14px;height:14px}
 .calendar-leaf strong{font-size:22px;letter-spacing:.5px;line-height:1}
 #date{font-size:23px}
-/* Two counters share the height of the paper calendar. */
+/* Draw the dark strip inside the hit area so the two resources stay easy to tap. */
 .town-stats{
-  display:grid;align-content:start;gap:4px;padding:2px 0 0 13px;
-  font:700 15px/1 var(--ui);font-variant-numeric:tabular-nums
+  --mark-size:36px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px;padding:0 3px 0 20px;min-width:0;
+  font:700 17px/1 var(--ui);font-variant-numeric:tabular-nums
 }
-#town-hud .coin-count,#town-hud #farm-toggle{
-  display:flex;align-items:center;justify-content:flex-start;
-  gap:7px;padding-right:6px;min-height:0;height:23px;border-radius:4px;
-  background:linear-gradient(97deg,#28201aee,#1f1915e0);
-  box-shadow:0 1px 1px #2e1c1642,inset 0 1px #17131488;text-shadow:0 1px #140e10
+#town-hud .town-stats button{
+  display:flex;justify-content:flex-start;isolation:isolate;
+  min-width:0;gap:6px;padding:0 5px 2px 0;text-shadow:0 1px #140e10
 }
-.town-stats svg{width:27px;height:27px;flex:none;margin-left:-5px;filter:drop-shadow(0 1px 1px #24181277)}
+.town-stats button:before{
+  content:"";position:absolute;inset:7px 0 9px;z-index:-1;border-radius:4px;
+  background:linear-gradient(97deg,#28201af2,#211810dc);
+  box-shadow:0 1px 1px #2e1c1642,inset 0 1px #17131488
+}
+.town-stats [data-icon]{margin-left:-6px}
+.town-stats .px{width:var(--mark-size);height:var(--mark-size);filter:drop-shadow(0 1px 1px #24181277)}
 #farm-toggle{color:#5cfcff}
 .coin-count{color:#ffe66d}
 #wallet,#energy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #town-hud #day-track{
-  min-width:0;display:flex;padding:0 clamp(12px,1.7vw,32px) 14px
+  min-width:0;display:flex;padding:0 clamp(12px,2vw,42px) 3px
 }
 .hours{
-  position:relative;width:100%;height:9px;border-radius:3px;
+  position:relative;width:100%;max-width:46vw;height:9px;border-radius:3px;
   background:linear-gradient(#241810,#4a301f);box-shadow:inset 0 2px #23150c8a,0 1px #d4a76191
 }
 .hours:before,.hours:after{content:"";position:absolute;left:0;border-radius:inherit}
@@ -134,35 +139,41 @@
 .camera-scales{display:flex;gap:5px;margin:12px 0;padding-top:12px;border-top:1px solid var(--rule)}
 .camera-scales button{min-height:44px;flex:1;font-size:15px}
 @media(max-width:760px){
-  .town-bar{grid-template-columns:120px 100px minmax(0,1fr) 176px}
+  .town-bar{grid-template-columns:120px 191px minmax(0,1fr) 176px}
   .controls{padding:0}
   #town-hud #sky{gap:3px;padding-left:1px;padding-bottom:3px}
   .calendar-leaf{grid-template-rows:19px 26px}
   .calendar-leaf strong,#date{font-size:18px}
   .calendar-leaf>span{font-size:12px;gap:2px}
   #vista{width:13px;height:13px}
-  .town-stats{padding:2px 6px 0 10px;font-size:14px;gap:3px}
-  #town-hud .coin-count,#town-hud #farm-toggle{height:21px;gap:4px}
-  .town-stats svg{width:24px;height:24px}
+  .town-stats{--mark-size:30px;padding:0 2px 0 12px;font-size:14px;gap:10px}
+  #town-hud .town-stats button{gap:4px;padding-right:3px}
 }
 @media(max-width:580px){
   .town-bar{
-    grid-template-columns:min(30vw,126px) minmax(0,1fr) min(45vw,176px);
+    grid-template-columns:min(26vw,126px) minmax(0,1fr) min(36vw,176px);
     grid-template-rows:49px 16px;height:calc(var(--rail-top) + 65px)
   }
-  #town-hud #day-track{grid-area:2/1/3/-1;min-height:20px;padding:0 11px 5px}
-  .hours{height:6px}
+  #town-hud #day-track{grid-area:2/1/3/-1;min-height:20px;padding:0 10vw 5px}
+  .hours{max-width:none;height:6px}
   .hours:after{width:10px;height:7px}
   .controls{height:48px;align-items:center;box-shadow:none;background:none}
   #town-hud .controls>button{min-width:0;flex:1;height:46px}
   .controls>button:before{inset:9px max(3px,(100% - 28px)/2)}
-  .town-stats{padding-inline:10px 4px;width:min(100%,115px)}
+  .calendar-leaf strong,#date{font-size:clamp(14px,4vw,18px)}
+  .calendar-leaf>span{font-size:clamp(10px,2.8vw,12px)}
+  .town-stats{
+    --mark-size:clamp(21px,6.7vw,30px);font-size:clamp(11px,3.26vw,14px);
+    align-items:center;padding-inline:7px 1px;gap:6px
+  }
+  .town-stats [data-icon]{margin-left:-4px}
+  #town-hud .town-stats button{height:46px;gap:2px;padding-right:2px}
+  .town-stats button:before{inset:10px 0 12px}
 }
 @media(max-width:365px){
-  .calendar-leaf strong,#date{font-size:16px}
-  .calendar-leaf>span{gap:1px;font-size:11px}
-  .town-stats{font-size:12px}
-  .town-stats svg{width:21px;height:21px}
+  .calendar-leaf>span{gap:1px}
+  #town-hud .controls>button:before{inset-inline:2px}
+  #rate{font-size:13px}
 }
 
 /* Eight equal hit areas. A short screen leaves room for the version link below. */

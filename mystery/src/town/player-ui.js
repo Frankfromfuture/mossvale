@@ -11,7 +11,7 @@ export function purseStrip(s){
   const max=capacity(s.farm),energy=s.farm.energy
   return '<div class="my-summary purse-strip">'+
     '<span>'+icon('coin')+s.wallet+' 铜币</span>'+
-    '<span>'+icon('leaf')+'体力 '+energy+' / '+max+'<i aria-hidden="true" style="--level:'+100*energy/max+'%"></i></span></div>'
+    '<span>'+icon('stamina')+'体力 '+energy+' / '+max+'<i aria-hidden="true" style="--level:'+100*energy/max+'%"></i></span></div>'
 }
 
 const count=lines=>lines.reduce((sum,n)=>sum+n,0)
@@ -51,7 +51,7 @@ export function farmLedger(ui){
     const {year,season,date}=dateOf(farmDay(s))
     return {title:'农场账本',badge:'farm',kind:'my-profile farm-ledger',
       html:'<div class="my-summary"><span>露珠农庄 · 第 '+year+' 年 · '+season+' '+date+' 日</span>'+
-        '<span>'+icon('leaf')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
+        '<span>'+icon('stamina')+'体力 '+s.farm.energy+' / '+capacity(s.farm)+'</span></div>'+
         '<div class="yard-entries">'+ui.btn(icon('farm')+'布置农场',()=>app.yard.open(),'strong')+
         ui.btn(icon('house')+'布置农舍',()=>app.house.open())+'</div>'+statement(s)+'<div class="my-buttons">'+ui.btn('去麦浪寄卖行',()=>app.farm.toCounter())+ui.btn('寄卖与订单',()=>app.farm.book(4))+
         ui.btn('查看农事簿',()=>app.farm.book(),'primary',false,'book')+'</div>'}

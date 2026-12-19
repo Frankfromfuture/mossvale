@@ -53,24 +53,11 @@
       <span class="calendar-leaf"><span><i id="vista" aria-hidden="true"></i><span id="forecast"></span></span><strong id="clock"></strong></span>
     </button>
     <div class="town-stats">
-      <button data-act="farm" id="farm-toggle" title="体力 · 农事簿 F">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <path fill="#0989a8" stroke="#123947" stroke-width="1.5" d="M16 30C1 30 1 14 10 8L8 2q5 0 8 5 3-5 9-5l-2 7c9 8 5 21-7 21Z"/>
-          <path fill="#29e4ee" d="M16 26C5 26 3 14 11 9L10 4q4 2 6 6 3-5 7-6l-2 6c8 5 5 16-5 16Z"/>
-          <path fill="#b5ffff" d="M8 15q1-5 6-4-3 1-4 5z"/>
-          <path fill="none" stroke="#145969" stroke-width="2" stroke-linecap="round" d="M12 17v1m8-1v1m-6 3q2 2 4 0"/>
-        </svg>
-        <span id="energy"></span>
-      </button>
       <button class="coin-count" data-act="farmLedger" title="铜币与农场账本">
-        <svg viewBox="0 0 32 32" aria-hidden="true">
-          <circle cx="16" cy="17" r="14" fill="#ad581e" stroke="#643615" stroke-width="1.5"/>
-          <circle cx="16" cy="14.5" r="13" fill="#ffdd3d" stroke="#e5931e" stroke-width="1.5"/>
-          <circle cx="16" cy="15" r="9.6" fill="#ffca24" stroke="#ffb51d" stroke-width="1.5"/>
-          <path d="M8.5 12 13 15l3-6 3 6 4.5-3-2 8h-11Z" fill="#b66c17"/>
-          <path d="M6 11q2-6 10-7" fill="none" stroke="#fff594" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <span id="wallet"></span>
+        <span data-icon="coin"></span><span id="wallet"></span>
+      </button>
+      <button data-act="farm" id="farm-toggle" title="体力 · 农事簿 F">
+        <span data-icon="stamina"></span><span id="energy"></span>
       </button>
     </div>
     <button data-act="weather" id="day-track" aria-label="查看今日时刻与天气" title="天气与时间">

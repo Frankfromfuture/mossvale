@@ -21,7 +21,7 @@ export class FarmUI {
   }
   screen(name,badge,html,actionTarget){
     const {s,f,game}=this
-    return {title:name,badge,actionTarget,kind:'farmbook',html:'<div class="farmstrip"><span>'+calendarName(game.d)+'　'+clock(s.minutes)+'</span><span>'+icon('leaf')+f.energy+' / '+capacity(f)+'</span><span>'+icon('coin')+s.wallet+'</span></div>'+html}
+    return {title:name,badge,actionTarget,kind:'farmbook',html:'<div class="farmstrip"><span>'+calendarName(game.d)+'　'+clock(s.minutes)+'</span><span>'+icon('stamina')+f.energy+' / '+capacity(f)+'</span><span>'+icon('coin')+s.wallet+'</span></div>'+html}
   }
   run(fn,exit=false){
     if(!this.s.speed)return this.ui.show('恢复播放后再干活。')

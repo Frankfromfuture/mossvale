@@ -168,6 +168,36 @@ art.shell=rotated(14,path('M15 36L5 24Q0 15 9 15Q7 7 15 10Q21 0 28 9Q37 6 36 15Q
 art.prize=path('M14 18L6 40L15 36L20 41L24 26L29 41L33 36L40 39L31 17Z',red)+
   oval(22,18,15,15,gold)+oval(22,18,12,12,cream,wood)+group('translate(12 8) scale(.46)',art.wheat)+shine(32,5)
 
+// Small wax strokes break up the highlights. Keep the M and the bent arm
+// as solid silhouettes so they also read on the smaller ledger lines.
+const coinFace='M21 2C32 1 41 9 41 20C42 31 33 39 22 39C10 40 3 31 3 21C2 11 10 3 21 2Z'
+const mintMark='M12.8 28.6L14.4 12.7 21.6 23.6 29.6 12 31.2 28'
+art.coin=
+  path('M3 20C2 8 13 4 22 4C35 4 42 12 41 24C41 34 33 42 22 42C11 43 2 35 3 20Z','#cf711b','#693512',2.2)+
+  line('#ffb22d','M10 34L11 37M15 36L16 39M22 37L22 40M28 36L28 39M34 33L34 36',1.6)+
+  path(coinFace,'#ffdc37','#8d4b13',2.2)+
+  fill('#ffbe1c','M6 24Q14 31 29 24Q37 20 40 15Q44 34 23 38Q9 38 6 24Z')+
+  path('M21 6C30 5 37 12 37 20C37.7 28 30 35 21 35C12 35 7 28 7 20C7 13 13 7 21 6Z','#ffce24','#e59216',1.7)+
+  line('#fff59c','M5.7 16Q9.6 5.3 20 4.5M24 4.2L28 5.2M8 26L9.3 29M31 32Q35 29 36 25',2.1)+
+  line('#ffeb69','M10 16L18 9M10 21L24 9M11 23L29 10M16 25L32 11M16 30L33 16M23 30L34 21',1.4)+
+  group('translate(.2 1.4)',line('#fff395',mintMark,5.1))+
+  line('#8e4312',mintMark,4.7)+
+  line('#b85c0c','M12 27L14 13 21 24M22 23L29 12 30.7 24M31.8 19L32 28',1.45)+
+  line('#82380b','M11 27L13 13M15 13L21 22M23 20L30 11M29 16L30 27',.9)+
+  line('#ffc557','M13 25L13.6 22M17 16L18.4 18M26 17L27.8 14.5M31 22L31 24',.85)+
+  shine(8,9)+dot(33.5,8.5,1.5)
+art.trade=art.coin
+const muscle='M7 16L6 10 10 4 17 3 23 7 22 12 18 14 14 13 16 25C19 18 25 16 31 20Q35 16 40 19L41 33Q38 36 33 36C26 41 12 41 5 36Q2 34 3 30Z'
+art.stamina=
+  line('#e0ffff',muscle,4.2)+path(muscle,'#36e2ef','#123e4c',2.4)+
+  fill('#00a6c6','M5 30Q11 35 18 32Q24 35 31 30Q35 27 34 20L39 19 40 32 33 35Q21 43 5 35Z')+
+  fill('#0ebcd6','M8 16L13 13 15 25 11 29Q13 22 8 16M8 11L15 11 21 9 22 12 17 14 14 13 8 16Z')+
+  line('#8ffafe','M6 29L9 23M7 31L11 24M18 28L26 20M21 29L30 21M27 26L30 23M10 9L13 6M14 9L16 6',1.6)+
+  line('#108da6','M9 35L13 34M14 37L19 35M23 37L29 34M32 33L38 28M36 33L39 31',1.35)+
+  line('#164553','M7 16L13 13M14 13L15 9 19 9M16 25L14 28M31 20Q33 21 34 24M20 32Q25 34 30 30',1.8)+
+  line('#e3fffd','M9 10L11 7 15 6M6 26L8 19M20 24Q24 20 28 22M35 21L37 20',2.2)+
+  line('#176774','M9 30L11 29M25 25L29 24M7 14L10 13',.9)+dot(6,29,1.1)
+
 export const itemArt=Object.fromEntries(Object.entries(art).map(([key,body])=>[key,
   '<svg class="px item-art" viewBox="0 0 44 44" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+body+'</svg>']))
 
