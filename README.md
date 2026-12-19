@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.22.5** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.22.6** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-左上角能看到时间和铜币，点铜币就能翻开背包。上方的细线上，每个圆点代表一小时，点它可以查天气。底部的快捷图标直接浮在街景上。背包里，苔绿色边线和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
+左上角的两张纸签分别显示日期和天气时刻。木条上每格一小时，金色亮格指向当前时段。点纸签或时间轴看天气，点纸签下的铜币翻开背包。背包、地图、主角和居民资料共用一套固定窗口，切页时关闭键留在原处，内容长了可以上下滚动。背包里，苔绿色边线和小箭头标出选中的物品。点一件物品，可以看单价、来源和用途。
 
 在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
 
@@ -53,9 +53,9 @@
 
 鼠标悬停或用手指按住建筑、物件时，名称会浮在目标上方。树后面的屋檐也能看清，金边沿着整栋房屋亮起。物件脚下的圆圈和头顶的菱形已收起，可以直接点家具。进屋后，挡在前面的建筑、上层外墙和屋顶变为半透明。人物从家具后面走过时，家具只在挡住人的地方变淡。轻点目标，人物会自己走过去。想看看远处，用一根手指滑动画面，或按住鼠标左键拖动。
 
-左上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。手机上，设置在右上角，点右下角的倍率选择远近。电脑上，缩放在顶部，底部依次是我、地图、居民、生活、委托、农场和设置。点准星回到角色身边。左下角显示版本号和 GitHub 链接。
+右上角的播放图标表示小镇正按一倍速运行。点一下，主角、街坊、飞鸟和整个街景一起停住。暂停时也能拖动、缩放地图和打开菜单。点双竖线恢复播放。从主菜单点「继续游戏」，镜头回到主角身边就会自动播放。点时钟调整天气和时间。点右上角中间的叠页图标，选择远景、漫游、近看，或点「回到身边」。底部依次是我、地图、居民、生活、委托、农场和玩法。左下角显示版本号和 GitHub 链接。
 
-第一次点击或按键后，背景音乐响起。点戴耳机的小青蛙，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
+第一次点击或按键后，背景音乐响起。点右上角的齿轮，在「游戏设置 → 声音」里切换静音，或分别调节总音量、音乐、环境音和游戏音效。
 
 街坊和来客打招呼、接话时，会响起一串短短的“嘟嘟”声。孩子的声音清脆，长者的节奏舒缓。编辑人物的年龄和性别，音色也会跟着变。点台词可直接读完，短音随即停下。声音大小跟着「音效」滑杆走。
 
@@ -235,11 +235,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.22.5** · [Full changelog](CHANGELOG.md)
+Current version **0.22.6** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-The clock and your coins sit in the top left. Tap the coins to open your bag. Each dot along the line at the top marks an hour. Tap the line to check the weather. Shortcut icons float over the street at the bottom of the screen. In your bag, a moss-green outline and an arrow mark the selected item. Tap it to see its price, source and uses.
+Two paper slips in the top left show the date, weather and time. Each mark on the wooden rail represents one hour. The current hour glows gold. Tap the slips or rail to check the weather, or tap the coins below to open your bag. Your bag, profile, map and resident records share a fixed frame. The close button stays put as you switch pages or scroll. In your bag, a moss-green outline and an arrow mark the selected item. Tap it to see its price, source and uses.
 
 The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
@@ -279,9 +279,9 @@ Mist hangs under the bridge at dawn. Your shadow follows the curve of the bridge
 
 Hover or press and hold to see the name above the object. A gold outline traces the full shape through trees and passing residents. You can tap furniture directly. Once inside, you can see through foreground buildings, the upper floors and the roof. A desk or shelf fades only where it blocks someone walking behind it. Tap or click to interact. Your character walks over and opens the available actions. Swipe with one finger or drag with the left mouse button to look around.
 
-The play icon beside the clock means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. On phones, settings sit at the top right and zoom at the bottom right. On desktop, zoom stays at the top. The bottom row has seven shortcuts for your profile, the map, residents, daily life, errands, the farm ledger and settings. Tap the crosshair to return to your character. The version and GitHub link stay in the lower left.
+The play icon in the upper right means time is moving at normal speed. Tap it to freeze the whole scene, including your character, the neighbors and the birds. You can still pan, zoom and open menus while paused. Tap the pause icon to resume. When you choose Continue from the main menu, time starts moving as soon as the camera reaches your character. Tap the clock to change the weather or time. Tap the stacked pages in the upper right to change the zoom level or return to your character. The bottom row has seven shortcuts for your profile, the map, residents, daily life, errands, the farm ledger and the guide. The version and GitHub link stay in the lower left.
 
-The soundtrack starts on your first tap or keypress. Tap the frog wearing headphones and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
+The soundtrack starts on your first tap or keypress. Tap the gear in the upper right and open 游戏设置 → 声音 to mute the game or adjust the master volume, music, ambience and sound effects.
 
 Residents and visitors greet you with short, retro game tones. Younger voices chirp quickly and older voices take their time. Editing a character’s age or gender changes the sound. Tapping the line reveals the full reply and stops the tones. Use the sound effects slider to adjust their volume.
 

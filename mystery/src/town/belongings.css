@@ -10,7 +10,6 @@
   #town-hud .shortcuts button{min-height:0}
   #town-hud:has(#activity:not([hidden])) .shortcuts{--cell:min(9vw,32px)}
 }
-.dialog.my-profile{width:min(100%,630px)}
 .dialog:is(.my-profile,.inventory) .body{padding:4px 18px 18px}
 .dialog:is(.my-profile,.inventory) h3{font-size:16px;margin:12px 0 5px;letter-spacing:0}
 .dialog:is(.my-profile,.inventory) h3:before,.dialog:is(.my-profile,.inventory) h3:after{display:none}
@@ -55,7 +54,7 @@
   cursor:grab;touch-action:none;border:1px solid #997341;border-radius:8px;
   box-shadow:0 0 0 200vmax var(--cream),inset 0 0 0 3px #ffefa899,inset 0 3px 14px #24161b40
 }
-.beside .hero-turns{margin:15px 0 15px 15px;padding-inline:13px}
+.beside .hero-turns{margin:5px 0 15px 15px;padding-inline:13px}
 .turn-dial{
   position:absolute;left:50%;bottom:6px;display:flex;gap:7px;padding:5px 11px;
   translate:-50% 0;background:#45291eb8;border:1px solid #ffe7a15c;border-radius:6px;pointer-events:none
@@ -123,9 +122,7 @@
   .dialog.my-profile h3{margin:7px 0 1px}
 }
 
-.dialog.inventory{width:min(100%,798px);container-type:inline-size}
-#layer.by-hero.trail-open{padding-top:clamp(150px,22dvh,238px)}
-#layer.by-hero.trail-open.beside{padding-top:var(--top);padding-left:clamp(216px,28vw,430px)}
+.dialog.inventory{container-type:inline-size}
 .pack-tools,.pack-tabs,.pack-links,.pack-count,.pack-item,.pack-use,.pack-quantity{display:flex;gap:7px;align-items:center}
 .pack-tools input{flex:1}
 .dialog.inventory .pack-tools input{padding-left:12px}
@@ -137,7 +134,7 @@
 .pack-tabs button,.pack-links button{flex:1;min-height:40px;font-size:15px;border-radius:6px;color:var(--pen)}
 .pack-layout{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:start;gap:12px}
 .pack-list{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-content:start;align-items:start;max-height:min(40dvh,391px);
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:max-content;gap:6px;align-content:start;align-items:start;height:min(40dvh,391px);
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b89357 transparent;
   background:#d9bc7a40;padding:6px;border-radius:6px;box-shadow:inset 0 1px 3px #70471621
 }
@@ -196,7 +193,7 @@
 @media(hover:hover){.pack-slot:hover{background:#fff2ba}}
 @container(max-width:630px){
   .pack-layout{grid-template-columns:1fr;gap:8px}
-  .pack-list{max-height:min(26dvh,247px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pack-list{height:min(26dvh,247px);gap:4px;grid-template-columns:repeat(4,minmax(0,1fr))}
   .pack-slot span{font-size:12px}
   .pack-slot{padding-bottom:4px}
   .pack-slot .px{width:min(68%,45px)}
@@ -228,7 +225,6 @@
 }
 
 /* Fitting room and the dye works' shop share one preview and inventory. */
-.dialog.boutique{width:min(100%,536px)}
 .dialog.boutique .body{padding:2px 18px 0}
 .boutique-head,.boutique-mirror,.rack-tools,.rack-tools>div,.shop-checkout,.shop-cash,.fitting-label label{
   display:flex;align-items:center;gap:8px

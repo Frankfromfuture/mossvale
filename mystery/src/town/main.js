@@ -6,7 +6,7 @@ import {HouseUI} from './house-ui.js'
 import {farmLedger,playerScreen} from './player-ui.js'
 import {playerBadge} from './hero-view.js'
 import {FarmUI} from './farm-ui.js'
-import {calendarName,capacity} from './farm.js'
+import {dateOf,capacity} from './farm.js'
 import {sites} from './highland.js'
 import {ResidentUI} from './resident-ui.js'
 import {LayoutEditor} from './layout-editor.js'
@@ -80,6 +80,16 @@ function listen(){
   audio.apply()
   audio.ambience?.update(life,climate(s))
 }
+// Six hour marks per pennant. Only the state of the marks changes as time passes.
+const hourMarks=[]
+for(const symbol of ['moon','sun','sun','moon']){
+  const watch=document.createElement('span')
+  watch.className='watch'
+  watch.setAttribute('aria-hidden','true')
+  watch.innerHTML='<span class="pennon"><i data-symbol="'+symbol+'"></i></span>'
+  for(let i=0;i<6;i++)hourMarks.push(watch.appendChild(document.createElement('i')))
+  $('day-track').append(watch)
+}
 function refresh(){
   const sky=climate(s),h=mod(s.minutes,1440)/60,night=h<6||h>=19
   const key=[day(s),clock(s.minutes),sky,night,s.speed,s.wallet,s.farm.energy,capacity(s.farm),!!s.note,Object.values(s.favours).join()].join('|')
@@ -91,11 +101,19 @@ function refresh(){
     $('vista').dataset.symbol=weatherIcon(sky,night)
     document.body.classList.toggle('night',night)
   }
-  $('clock').textContent=clock(s.minutes)
-  $('day-hand').style.left=h/24*100+'%'
-  $('day-hand').dataset.symbol=night?'moon':'sun'
-  $('day-track').setAttribute('aria-label',clock(s.minutes)+'，查看天气与时间')
-  $('forecast').textContent=calendarName(day(s))+' · '+weather[sky]
+  const {season,date}=dateOf(day(s)),time=clock(s.minutes)
+  $('season').textContent=season+'季'
+  $('date').textContent=date+'日'
+  $('clock').textContent=time
+  $('forecast').textContent=weather[sky]
+  const description=season+'季'+date+'日，'+time+'，'+weather[sky]+'，查看天气与时间'
+  $('sky').setAttribute('aria-label',description)
+  $('day-track').setAttribute('aria-label',description)
+  const hour=Math.floor(h)
+  for(const [i,mark] of hourMarks.entries()){
+    mark.classList.toggle('elapsed',i<hour)
+    mark.classList.toggle('now',i===hour)
+  }
   $('energy').textContent=s.farm.energy+' / '+capacity(s.farm)
   $('farm-toggle').style.setProperty('--charge',s.farm.energy/capacity(s.farm)*100+'%')
   $('wallet').textContent=Number(s.wallet)
@@ -111,8 +129,8 @@ function closeZoomMenu(){
   zoomToggle.setAttribute('aria-expanded','false')
 }
 function syncZoom(){
-  zoomToggle.textContent=view.mapZoom+'×'
-  zoomToggle.setAttribute('aria-label','地图缩放，当前 '+zoomToggle.textContent)
+  zoomToggle.title='地图缩放与定位，当前 '+view.mapZoom+'×'
+  zoomToggle.setAttribute('aria-label',zoomToggle.title)
   for(const [id,k] of Object.entries(zoomStops))$(id).setAttribute('aria-pressed',String(k===view.mapZoom))
 }
 function clearHover(){
@@ -173,6 +191,7 @@ function stepZoom(direction){
 }
 let cameraMoved=false
 function focus(){
+  closeZoomMenu()
   clearHover();view.focus(life.hero)
   cameraMoved=!s.speed
 }

@@ -35,8 +35,7 @@ export class HeroActions{
       window.addEventListener(type,guard,{capture:true,passive:false})
     document.addEventListener('visibilitychange',()=>{this.previous=null})
   }
-  // Reserve a strip of the existing map. Camera and layout share the same
-  // anchor on every screen, even when the new page has a different width.
+  // The camera reads the fixed paper frame after the shared layout is in place.
   layout(){
     const {ui}=this,v=this.view()
     if(!v)return
@@ -55,7 +54,6 @@ export class HeroActions{
     ui.layer.classList.toggle('close-up',sheet)
     document.body.classList.toggle('map-panel',open)
     if(open){
-      if(bag)panel.style.transform=''
       v.fitting=turns?.preview
       if(bag)unfold(this,panel,side,newBag)
       else if(sheet&&turns){

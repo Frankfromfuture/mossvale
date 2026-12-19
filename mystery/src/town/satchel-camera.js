@@ -1,11 +1,6 @@
 import {canvas,H} from './vendor/engine.js'
 
-const curve=(t,a,b)=>{
-  const u=Math.min(1,Math.max(0,(t-a)/(b-a)))
-  return u*u*(3-2*u)
-}
-
-// Animate the pose and panel from the same clock, at a fixed map zoom.
+// Only the traveller unpacks. The paper is ready for input from the first frame.
 export function unfold(controller,panel,side,entering){
   const {ui}=controller,v=controller.view(),hero=ui.life.hero
   const rect=panel.getBoundingClientRect(),r=canvas.getBoundingClientRect()
@@ -18,15 +13,10 @@ export function unfold(controller,panel,side,entering){
   v.fitting={model}
   controller.frame(x,y,zoom)
   const opening=entering&&!matchMedia('(prefers-reduced-motion: reduce)').matches
-  const dx=x+unit*zoom*6-(rect.x+rect.width/2),dy=y-(rect.y+rect.height/2)
   let last=opening?0:1
   const animate=t=>{
     v.workFrame.pose=handwork.u=t
     model.style=t>.09?plain:hero.style
-    const progress=curve(t,.53,1),offset=1-progress
-    panel.style.transform=progress===1?'':'translate('+dx*offset+'px,'+dy*offset+'px) scale('+(.042+.958*progress)+')'
-    panel.style.opacity=curve(t,.54,.68)
-    panel.inert=t<.985
     if(t>=.46&&last<.46||t<.46&&last>=.46)ui.app.packSound('buckle')
     if(t>=.57&&last<.57||t<.85&&last>=.85)ui.app.packSound('zip')
     last=t

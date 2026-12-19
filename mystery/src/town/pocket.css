@@ -33,7 +33,7 @@
 [data-sticker=farm]{background:url("data:image/webp;base64,TOWN_FARM_STICKER") center/contain no-repeat;image-rendering:auto}
 
 /* Scale the panels, not the canvas or the screen coordinates of a speech tail. */
-.hud-clock,.hud-tools,.controls,.dialog.wood,#speech>.caption,#speech>.words,
+.dialog.wood,#speech>.caption,#speech>.words,
 #indoors.wood,#camera-bar.wood{zoom:var(--ui-scale)}
 #heads .overhead :is(svg,.px){scale:var(--ui-scale)}
 #hover,#toast{font-size:14px}
@@ -47,94 +47,133 @@
 #hover.resident-hud small{display:flex;align-items:center;gap:4px;color:#973b3e;font-size:15px}
 #hover.resident-hud .px{width:17px;height:17px}
 
-/* Each clock slot, camera control and map token has its own hit area. */
+/* The rail runs to the edge of the screen. Its three hit areas respect the safe inset. */
 #town-hud{
   --cell:clamp(47px,5.6vw,70px);--gap:clamp(4px,.9vw,15px);
+  --rail-top:env(safe-area-inset-top,0px);
+  --walnut:repeating-linear-gradient(177deg,#ffe8aa08 0 1px,transparent 1px 6px),
+    linear-gradient(96deg,#815232,#895736 49%,#724628);
   position:fixed;inset:var(--top) var(--right) var(--base) var(--left);z-index:2;
-  display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-content:start;align-items:start;gap:10px;
   pointer-events:none;color:var(--deep);font:700 16px/1.1 var(--ui);font-variant-numeric:tabular-nums
 }
-/* Edge light is shared by the scene. The controls keep their full hit boxes. */
-#town-hud::before,#town-hud::after{
-  content:"";position:fixed;left:0;right:0;z-index:-1;pointer-events:none
-}
-#town-hud::before{
-  top:0;height:calc(var(--top) + clamp(106px,17dvh,166px));
-  background:linear-gradient(#fffbedb5,#fff9e764 43%,transparent)
-}
 #town-hud::after{
-  bottom:0;height:calc(var(--base) + clamp(100px,16dvh,160px));
+  content:"";position:fixed;inset:auto 0 0;z-index:-1;pointer-events:none;
+  height:calc(var(--base) + clamp(100px,16dvh,160px));
   background:linear-gradient(transparent,#27395650 55%,#1e2e4a98)
 }
-.night #town-hud::before{background:linear-gradient(#2329416e,transparent)}
 #town-hud button{pointer-events:auto;min-width:44px;min-height:44px;border-radius:7px}
-#town-hud>div button:before{content:"";position:absolute;inset:-3px 0}
-.hud-clock,.controls,.hud-tools{display:flex;align-items:center;padding:3px;gap:3px}
-#sky,.controls button,.hud-tools button{background:none;box-shadow:none}
-#town-hud :is(#clock,#forecast,#wallet,#farm-toggle>span:last-child,.controls button){
-  paint-order:stroke fill;-webkit-text-stroke:2.5px #fff9df;
-  text-shadow:0 1px 2px #fff9df,0 2px 3px #432a1d6b
+.town-bar{
+  position:fixed;inset:0 0 auto;z-index:2;display:grid;align-items:start;
+  grid-template-columns:158px minmax(0,1fr) 148px;
+  padding:var(--rail-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  height:calc(var(--rail-top) + 32px);
+  background:repeating-linear-gradient(178deg,#fbdb8f0a 0 1px,transparent 1px 5px),
+    linear-gradient(#674329,#795333 80%,#624128);
+  box-shadow:inset 0 -2px #41281999,0 2px 6px #30211552
 }
-#town-hud :is(#vista,#pace .px,.controls [data-symbol],.hud-tools [data-symbol]){
-  filter:drop-shadow(0 0 1px #fffbe4) drop-shadow(0 1px 1px #fffbe4)
+#town-hud #sky{
+  display:grid;grid-template-columns: .87fr 1.13fr;gap:4px;
+  background:var(--walnut);padding:0 4px 4px 2px;border-radius:0 0 5px 1px;
+  box-shadow:0 2px 1px #482b1b95,0 4px 6px #40211236
 }
-#sky{gap:7px;padding-inline:4px 8px}
-#clock,#forecast{display:block;text-align:left;white-space:nowrap}
-#clock{font-size:23px;font-weight:800;line-height:1.05;letter-spacing:.4px}
-#forecast{font-size:14px;color:#5c3e25}
-#vista{width:34px;height:34px;color:var(--accent)}
-#vista[data-symbol=sun]{color:#c95a12}
-#vista[data-symbol=moon]{color:#534582}
-#pace{color:#53361e}
-#pace .px{width:22px;height:22px}
-.hud-tools{justify-self:end}
-#town-hud .purse{min-width:0;padding-inline:4px 8px;gap:5px;color:#69390b}
-.purse [data-sticker]{width:48px;margin-block:-2px}
-.purse [data-icon] .px{width:23px;height:23px}
-#wallet{font-size:20px;white-space:nowrap;max-width:7ch;overflow:hidden;text-overflow:ellipsis;padding:2px}
-/* Reverse the lettering over the dark street, keeping the paper zoom menu in daylight ink. */
-.night #town-hud :is(#clock,#forecast,#wallet,#farm-toggle>span:last-child,.controls>button){
+.calendar-leaf{
+  color:#37251b;display:grid;grid-template-rows:19px 30px;width:100%;align-items:center;
+  background:linear-gradient(157deg,#fff8c300 50%,#ffc7531c 50% 69%,transparent 70%),
+    linear-gradient(#f5d892,#fae7af 37%,#fffae1 39%,#fff4c8);
+  box-shadow:inset 0 -2px #dcbd7a,inset 0 0 0 1px #f8e5ab;
+  clip-path:polygon(0 0,100% 0,100% 96%,93% 100%,49% 98%,4% 100%,0 95%)
+}
+.calendar-leaf>span{display:flex;align-items:center;justify-content:center;gap:4px;font-size:13px;white-space:nowrap}
+#vista{width:14px;height:14px}
+.calendar-leaf strong{font-size:22px;letter-spacing:.5px;line-height:1}
+#date{font-size:23px}
+#town-hud #day-track{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:start;
+  padding:0 clamp(6px,1.4vw,26px);gap:clamp(6px,1vw,18px);min-width:0
+}
+.watch{
+  display:grid;align-items:center;
+  grid-template-columns:20px repeat(6,minmax(0,1fr));gap:clamp(2px,.34vw,6px)
+}
+.pennon{
+  position:relative;align-self:start;display:flex;justify-content:center;height:27px;padding-top:4px;
+  color:#795332;background:linear-gradient(98deg,#372318,#4c311f 54%,#2e1d14);
+  clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%)
+}
+.pennon [data-symbol]{width:15px;height:15px}
+.watch:has(.elapsed,.now) .pennon{color:#5e3c1e;background:linear-gradient(105deg,#f8edbf,#e4c782 58%,#ffedbd)}
+.watch:nth-child(2) .pennon i{clip-path:inset(0 0 27%)}
+.watch:nth-child(2) .pennon:after{content:"";position:absolute;top:15px;background:currentColor;width:13px;height:2px}
+.watch>i{
+  height:7px;background:linear-gradient(#241810,#4a301f);border-radius:2px;
+  box-shadow:inset 0 2px #23150c8a,0 1px #d4a76170
+}
+.watch .elapsed{background:linear-gradient(#c29b61,#d9b77c);box-shadow:inset 0 1px #8d693b,0 1px #ecc98b42}
+.watch .now{
+  height:10px;background:#fff339;box-shadow:inset 0 0 3px #ffb400,0 0 3px 2px #ffb006,0 0 10px 3px #ef8d04
+}
+.controls{
+  position:relative;display:flex;justify-content:center;padding-inline:6px;
+  background:var(--walnut);border-radius:0 0 0 4px;box-shadow:0 2px 2px #40261899,inset 1px 0 #57301f
+}
+.controls>button{height:44px;width:44px;color:#39291e;isolation:isolate}
+.controls>button:before{
+  content:"";position:absolute;inset:9px 8px;z-index:-1;border-radius:5px;
+  background:#fff9dc;box-shadow:inset 0 0 0 2px #fffef0,inset 0 0 0 3px #e2cc9f,0 2px #57311e7a
+}
+.controls>button svg{width:17px;height:17px}
+#pace .px{width:19px;height:19px}
+#zoom-toggle[aria-expanded=false]+#scales{display:none}
+#zoom-toggle[aria-expanded=true]:before{background:#ffdc80}
+.controls #scales{
+  position:absolute;top:calc(100% + 5px);right:4px;display:flex;flex-direction:row;gap:3px;
+  padding:4px;width:max-content;background:var(--cream);border-radius:6px;box-shadow:var(--lift);
+  color:var(--deep);font:700 14px/1.1 var(--ui);pointer-events:auto
+}
+#scales button{min-width:54px;padding:2px 6px;gap:2px;clip-path:none;white-space:nowrap}
+#scales [aria-pressed=true]{background:#e2ebbf;color:#245849;box-shadow:inset 0 -2px #568051;text-shadow:none}
+#scales [data-symbol]{width:19px;height:19px}
+.town-stats{
+  position:fixed;top:calc(var(--rail-top) + 57px);left:var(--left);
+  display:flex;align-items:center;gap:11px
+}
+.town-stats button{gap:4px;font-size:15px}
+.town-stats [data-sticker]{width:38px}
+.purse [data-icon] .px{width:19px;height:19px}
+#wallet{font-size:17px;color:#69390b;max-width:7ch;overflow:hidden;text-overflow:ellipsis;padding:2px}
+#town-hud :is(#wallet,#farm-toggle>span:last-child){
+  paint-order:stroke fill;-webkit-text-stroke:2.5px #fff9df;text-shadow:0 1px 2px #fff9df,0 2px 3px #432a1d6b
+}
+.night #town-hud :is(#wallet,#farm-toggle>span:last-child){
   color:#fff4d1;-webkit-text-stroke-color:#292033;text-shadow:0 1px 2px #171329
 }
-.night #town-hud :is(#wallet,#energy,#vista){color:#ffdf87}
-.night #town-hud :is(#pace,.hud-tools button){color:#fff2bd}
+.night #town-hud #energy{color:#ffdf87}
+.side-help [data-symbol]{
+  width:var(--cell);height:var(--cell);background-color:#215e48;scale:.74;
+  filter:drop-shadow(0 0 1px #fff8d7) drop-shadow(0 1px 2px #fff8d7)
+}
 .night #town-hud .side-help [data-symbol]{background-color:#ffefb8}
-.night #town-hud :is(#vista,#pace .px,.controls [data-symbol],.hud-tools [data-symbol]){
-  filter:drop-shadow(0 1px 1px #171329)
+@media(max-width:720px){
+  .town-bar{grid-template-columns:126px minmax(0,1fr) 132px;height:calc(var(--rail-top) + 38px)}
+  .controls{padding:0}
+  #town-hud #sky{gap:3px;padding-left:1px;padding-bottom:3px}
+  .calendar-leaf{grid-template-rows:19px 26px}
+  .calendar-leaf strong,#date{font-size:18px}
+  .calendar-leaf>span{font-size:12px;gap:2px}
+  #town-hud #day-track{padding:0 5px;gap:4px}
+  .watch{grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;grid-template-rows:21px 10px}
+  .pennon{grid-column:1/-1;justify-self:center;width:15px;height:19px;padding-top:2px}
+  .pennon [data-symbol]{width:12px;height:12px}
+  .watch:nth-child(2) .pennon:after{top:12px;width:10px;height:1px}
+  .watch>i{height:5px}
+  .watch .now{height:7px;box-shadow:0 0 3px 1px #ffac03}
+  .town-stats{top:calc(var(--rail-top) + 50px)}
 }
-#zoom-toggle,.side-help{display:none}
-#scales{flex:1;gap:3px;justify-content:space-evenly;background:transparent;box-shadow:none;padding:0;color:var(--deep);font:700 14px/1.1 var(--ui)}
-#scales button{min-width:54px;padding:3px 6px;height:44px;flex:1;clip-path:none;gap:2px;white-space:nowrap}
-#scales [aria-pressed=true]{
-  color:#185137;background:none;box-shadow:none;text-decoration:underline 2px;text-underline-offset:4px
+@media(max-width:360px){
+  .town-bar{grid-template-columns:106px minmax(0,1fr) 132px}
+  .calendar-leaf strong,#date{font-size:16px}
+  .watch{gap:0}
 }
-
-/* The same solar day and weather target, drawn as 24 beads on a fine thread. */
-#town-hud #day-track{
-  justify-self:center;align-self:center;width:min(100%,454px);padding:0 16px
-}
-.hours{
-  --day-colors:linear-gradient(90deg,#68648c 25%,#bf602e 25% 33.333%,#da8a17 33.333% 70.833%,#bf602e 70.833% 79.167%,#68648c 79.167%);
-  position:relative;width:100%;height:10px;
-  background:var(--day-colors) center/100% 2px no-repeat;
-  filter:drop-shadow(0 0 1px #fff8d5) drop-shadow(0 1px 1px #fff8d5)
-}
-.hours:before{
-  content:"";position:absolute;inset:0;background:var(--day-colors);
-  --marks:radial-gradient(circle,#000 2.8px,transparent 3.5px) 0 center/calc(100% / 24) 100% repeat-x;
-  -webkit-mask:var(--marks);mask:var(--marks)
-}
-#day-hand{
-  position:absolute;top:50%;translate:-50% -50%;width:30px;height:30px;
-  -webkit-mask:none;mask:none;color:#d15311;
-  background:radial-gradient(circle,#ffe383 27%,#fff3be 33%,#fff4d8ab 51%,transparent 70%)
-}
-#day-hand::after{
-  content:"";position:absolute;inset:0;background:radial-gradient(circle,#ffcb35 17%,currentColor 31%);
-  -webkit-mask:var(--symbol) center/contain no-repeat;mask:var(--symbol) center/contain no-repeat
-}
-#day-hand[data-symbol=moon]{color:#464479;background:radial-gradient(circle,#fff6ce 35%,transparent 70%)}
-#day-hand[data-symbol=moon]::after{background:currentColor}
 
 /* Keep the version link clear on smaller desktop windows. */
 .shortcuts,.shortcuts>div{display:flex;gap:var(--gap);align-items:center}
@@ -155,10 +194,15 @@
 }
 #dot,#maildot{position:absolute;top:2px;right:0;width:14px;height:14px;border-radius:50%;background:#ed5931;border:2px solid var(--cream);box-shadow:0 0 0 1px #7c321b}
 #indoors{top:calc(var(--top) + 60px)}
+@media(max-width:960px){
+  #indoors:not([hidden]){top:calc(var(--top) + 99px)}
+  #indoors:not([hidden])+#hover.resident-hud{top:calc(var(--top) + 146px)}
+}
 #town-hud button:focus-visible,.dialog button:focus-visible{outline:3px solid var(--aqua);outline-offset:-2px}
 #town-hud .shortcuts button:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
 @media(hover:hover){
-  #town-hud>div button:enabled:hover,#town-hud #day-track:hover{filter:brightness(1.12)}
+  .town-stats button:hover,.town-bar button:hover{filter:brightness(1.1)}
+  .controls>button:hover:before{background:#ffeb99}
   .shortcuts button:hover :is([data-sticker],.my-sticker,[data-symbol]){
     filter:drop-shadow(0 0 4px #ffed9a) drop-shadow(0 2px 2px #39211699)
   }
@@ -171,63 +215,29 @@
 }
 @media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
   #town-hud{display:block;--cell:clamp(44px,min(14vw,7.6dvh),59px);--gap:clamp(5px,1.15dvh,11px)}
-  #town-hud>div button{min-width:calc(44px / var(--ui-scale))}
-  .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:calc(var(--cell) * .85 + 19px + var(--gap))}
+  .shortcuts{inset:0 0 auto;width:auto;align-items:flex-start;justify-content:space-between;padding-top:94px}
   .shortcuts>div{flex-direction:column}
   .shortcuts b{font-size:clamp(12px,3.7vw,14px);line-height:clamp(13px,4.2vw,16px);padding:1px 4px 2px}
-  #settings{position:absolute;top:0;right:0}
-  .hud-tools{display:none}
-  .side-help{display:inline-flex}
-  .side-help [data-symbol]{
-    width:var(--cell);height:var(--cell);background-color:var(--accent);scale:.74;
-    filter:drop-shadow(0 0 1px #fff8d7) drop-shadow(0 1px 2px #fff8d7)
-  }
-  #town-hud #day-track{display:none}
-  .hud-clock{width:max-content;max-width:calc(100% - var(--cell) - 8px);padding:2px;gap:2px}
-  #sky,#pace{flex:none}
-  #sky{gap:5px;padding-inline:6px 5px}
-  #clock{font-size:19px}
-  #vista{width:27px;height:27px}
-  #town-hud .purse{padding-inline:6px 12px;gap:3px;font-size:14px}
-  .purse [data-sticker]{width:45px;margin-block:-1px}
-  .purse [data-icon] .px{width:20px;height:20px}
-  #wallet{font-size:17px}
-  .controls{position:absolute;bottom:0;right:0;padding:0;z-index:1}
-  #town-hud #zoom-toggle{display:inline-flex;order:1;width:56px;gap:4px;color:var(--deep);font-size:15px;outline-color:var(--accent)}
-  #zoom-toggle:after{content:"";width:6px;height:6px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(2px) rotate(-45deg)}
-  #zoom-toggle[aria-expanded=true]:after{transform:translateY(-2px) rotate(135deg)}
-  #zoom-toggle[aria-expanded=false]+#scales{display:none}
-  .controls #scales{
-    position:absolute;right:-2px;bottom:calc(100% + 10px);flex-direction:row;width:max-content;
-    padding:3px;border:1px solid var(--rule);background:var(--cream);border-radius:7px;box-shadow:var(--lift)
-  }
-  #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - var(--left) - var(--right) - 142px)}
+  #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 120px);top:calc(var(--top) + 99px)}
 }
 @media(max-width:580px){
   #indoors [data-icon]{display:none}
   #indoors button{padding-inline:5px}
 }
-@media(max-width:374px){
-  #town-hud .purse{padding-inline:3px 7px;gap:2px}
-  .purse [data-icon] .px{width:17px;height:17px}
-  #wallet{font-size:15px}
-  .purse [data-sticker]{width:38px}
-  #sky{gap:3px;padding-inline:4px 2px}
-  #vista{width:23px;height:23px}
-  #forecast{font-size:12px}
-  #town-hud #zoom-toggle{width:46px;font-size:13px;gap:2px}
-  #indoors,#indoors:has(#storey:not([hidden])){max-width:calc(100vw - 132px)}
-}
 @media(max-height:540px) and (max-width:960px){
   #town-hud{--cell:clamp(32px,9.6dvh,43px);--gap:3px}
-  .shortcuts{padding-top:max(53px,calc(var(--cell) + 13px))}
+  .shortcuts{padding-top:42px}
+  .town-stats{left:calc(var(--left) + 53px);top:calc(var(--rail-top) + 54px)}
+  .town-stats [data-sticker]{width:32px}
   .shortcuts b{font-size:11px;line-height:12px;margin-top:-8px;padding:1px 5px 2px}
-  .controls #scales{right:54px}
   #indoors{max-width:calc(100vw - 140px)}
 }
 
 /* The heading shares the paper surface with the content. */
-#layer{background:#241a1261;padding-inline:max(var(--left),5vw) max(var(--right),5vw)}
+#layer{
+  grid-template:minmax(0,1fr) / minmax(0,1fr);background:#241a1261;
+  padding-inline:max(var(--left),4vw) max(var(--right),4vw)
+}
 .dialog.wood{
   overflow:hidden;padding:0;background:var(--linen),var(--page);border:1px solid #a7834a;
   color:var(--deep);border-radius:9px;box-shadow:inset 0 0 0 3px #fffae7,
@@ -286,9 +296,7 @@
 }
 
 /* Native vertical ranges keep keyboard, touch and assistive input in sync. */
-.dialog.game-settings{width:min(100%,374px)}
-@media(min-height:620px){.dialog.game-settings{margin-bottom:7dvh}}
-.game-settings .body{padding:2px 17px 9px}
+.game-settings .body{padding:2px 17px 9px;width:min(100%,512px);align-self:center}
 .setting-tabs,.pack-tabs{display:flex;gap:4px;padding:2px;margin:5px 0 12px}
 .setting-tabs button{flex:1;min-height:40px;font-size:16px;font-weight:600}
 #game-api{font-size:16px}
@@ -465,7 +473,6 @@
 .stops .target em{background:#cce1bd;box-shadow:none;color:#275344}
 .dialog.cartography .stops .venue{border:none;background:#ffefc4}
 @media(max-width:635px){
-  #layer.by-hero:has(>.cartography){--clearance:clamp(134px,16dvh,150px)}
   .dialog.cartography .body{padding:4px 10px 13px}
   .dialog.cartography .actions.map-filters{padding:3px;gap:4px 3px;margin-bottom:12px}
   .dialog.cartography .map-filters button{font-size:clamp(11px,3.3vw,14px)}
@@ -622,18 +629,11 @@
   #camera-bar{bottom:calc(var(--base) + 44px)}
 }
 
-/* The farm book is a town panel. Leave walking space between the street controls. */
-#town-hud #farm-toggle{
-  position:absolute;left:0;top:61px;gap:6px;padding:4px 13px 5px 7px;
-  color:var(--deep);font:700 15px/1.12 var(--ui);zoom:var(--ui-scale)
-}
-#farm-toggle [data-sticker]{width:36px}
 #farm-toggle small{display:block;color:#1c503a;font:700 12px/1.3 var(--ui);padding-top:2px}
 #farm-toggle small:after{
   content:"";display:block;height:4px;margin-top:2px;border-radius:2px;
   background:linear-gradient(to right,#348358 var(--charge),#cfaa69 var(--charge));box-shadow:0 0 0 1px #fff6d5ab
 }
-.dialog.farmbook{width:min(100%,550px);max-height:min(90dvh,810px)}
 .farmbook .body{padding:5px 17px 19px}
 .farmbook .body>p,.farmbook .meta{line-height:1.55;margin:9px 0}
 .farmstrip,.farmstrip span,.farmlot,.farmspec{display:flex;align-items:center}
@@ -674,27 +674,16 @@
 @media(hover:hover){
  .farmbook :is(.field,.near,.farmlot button):hover{box-shadow:inset 0 0 0 2px #41977d}
 }
-@media(max-width:767px),(pointer:coarse) and (max-width:960px),(max-width:960px) and (max-height:500px){
-  #town-hud #farm-toggle{top:auto;bottom:49px;min-height:49px}
-}
 @media(min-width:370px) and (max-width:767px) and (min-height:610px) and (orientation:portrait){
   #town-hud{--cell:clamp(44px,11.5vw,58px);--gap:clamp(4px,1.6vw,10px)}
-  #town-hud::before{height:calc(var(--top) + 182px)}
   #town-hud::after{height:calc(var(--base) + 200px)}
   #town-hud:has(#activity[hidden]) .shortcuts{
     inset:auto 0 54px;justify-content:center;padding:0;width:max-content;margin:auto
   }
   #town-hud:has(#activity[hidden]) .shortcuts>div{flex-direction:row}
-  #town-hud:has(#activity[hidden]) #settings{position:fixed;top:var(--top);right:var(--right)}
-  #town-hud:has(#activity[hidden]) #farm-toggle{top:74px;bottom:auto}
-  #town-hud:has(#activity[hidden]) .controls #scales{bottom:calc(100% + 100px)}
-  #hover.resident-hud{top:calc(var(--top) + 120px)}
-  #indoors[hidden]~#town-hud:has(#activity[hidden]) #day-track{
-    display:flex;position:absolute;right:0;top:66px;width:calc(100% - 108px)
-  }
+  #hover.resident-hud{top:calc(var(--top) + 100px)}
   #town-hud:has(#activity[hidden])~#toast{bottom:calc(var(--base) + 130px)}
-  #indoors:not([hidden])~#town-hud:has(#activity[hidden]) #farm-toggle{top:auto;bottom:146px}
-  #indoors:not([hidden]){max-width:calc(100vw - 20px);top:calc(var(--top) + 82px)}
+  #indoors:not([hidden]){max-width:calc(100vw - 20px);top:calc(var(--top) + 99px)}
 }
 @media(max-width:510px){
  .farmbook .body{padding:5px 10px 14px}
@@ -739,7 +728,7 @@
   #activity:has(#again:not([hidden])) #sport{display:none}
   /* Pull the two shortcut columns above the players on portrait courts. */
   #town-hud:has(#activity:not([hidden])) .shortcuts{
-    --cell:clamp(33px,10vw,44px);--gap:1px;padding-top:61px;justify-content:center
+    --cell:clamp(33px,10vw,44px);--gap:1px;padding-top:92px;justify-content:center
   }
   #town-hud:has(#activity:not([hidden])) .shortcuts>div{flex-direction:row}
   #town-hud:has(#activity:not([hidden])) .shortcuts button{min-width:0}
@@ -750,7 +739,6 @@
   #activity #sport,#activity #gameName{display:none}
   #town-hud:has(#activity:not([hidden])) .shortcuts{padding-top:46px;--cell:32px}
   #town-hud:has(#activity:not([hidden])) .shortcuts b{display:none}
-  #town-hud:has(#activity:not([hidden])) #farm-toggle{bottom:34px}
 }
 
 /* The layout tools leave the middle of the map free for placement and panning. */
@@ -771,7 +759,6 @@ body:has(#layout-tools:not([hidden])) :is(.shortcuts,#town-version,#farm-toggle)
   #layout-tools{flex-direction:column;gap:6px;padding:8px;bottom:calc(var(--base) + 59px)}
   body:has(#layout-tools:not([hidden])) #toast{bottom:calc(var(--base) + 158px)}
   body:has(#layout-tools:not([hidden])) .controls{z-index:5}
-  body:has(#layout-tools:not([hidden])) .controls #scales{bottom:165px}
   #layout-tools button{padding:0 clamp(6px,2.25vw,11px)}
   .setting-tabs button{font-size:14px;padding-inline:2px;white-space:nowrap}
 }
@@ -921,32 +908,46 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
 .river-desk .meta .px{width:18px;height:18px}
 .river-desk .actions button{min-height:38px}
 
-/* Leave a clear lane for the player and their tools on the live street. */
+/* Page changes replace content, never the viewport reservation or the title row. */
 #layer.by-hero{
-  --clearance:clamp(166px,28dvh,252px);
-  grid-template:minmax(0,1fr) / minmax(0,1fr);align-items:start;
-  padding-top:var(--clearance);background:transparent
+  padding-block:max(var(--top),clamp(98px,16dvh,152px)) var(--base);
+  background:transparent
 }
-#layer.by-hero.beside{padding:var(--top) max(var(--right),3vw) var(--base) clamp(216px,24vw,348px);align-items:center}
-#layer.by-hero.close-up{
-  padding:var(--top) var(--right) var(--base) var(--left);place-items:center
+#layer.by-hero.beside{padding:var(--top) max(var(--right),3vw) var(--base) max(var(--left),clamp(180px,21vw,300px))}
+#layer>.dialog{
+  width:min(100%,866px);height:min(100%,756px);
+  min-height:0;max-height:100%;max-width:100%;margin:0
 }
-/* The cream mat is cast outwards from the window. Its centre stays clear
-   all the way through to the street canvas beneath the dialog. */
+#layer>.dialog>.heading{
+  height:56px;flex:none;min-width:0;padding:3px 7px;
+  display:grid;grid-template-columns:50px minmax(0,1fr) 50px;gap:3px
+}
+#layer .heading>:is(.back,.cross,[data-sticker],.px){justify-self:center}
+#layer .heading .back+:is([data-sticker],.px){display:none}
+#layer .heading h2{min-width:0;max-height:100%;overflow:auto;scrollbar-width:none}
+#layer>.dialog>.body{flex:1;min-height:0;min-width:0;overscroll-behavior:contain}
+#layer .cartography .gazette{flex:1}
+#layer .cartography .directory{flex:1}
+#layer .cartography .stops{flex:1}
+@media(max-width:635px){
+  #layer .cartography .gazette{min-height:min-content}
+  #layer .cartography .directory{flex:1 0 154px}
+}
+@media(max-height:510px) and (max-width:739px){
+  #layer.by-hero{padding-top:max(var(--top),58px)}
+}
+/* The transparent portrait stays inside the same frame as the other pages. */
 #layer.close-up>.hero-sheet{
-  display:grid;grid-template:"title" auto "actor" 33% "details" minmax(0,1fr) / minmax(0,1fr);
-  width:min(100%,514px);height:min(100%,820px);background:transparent;
-  isolation:isolate;box-shadow:var(--lift),0 0 0 300vmax #101d3754
+  display:grid;grid-template:"title" auto "actor" 31% "details" minmax(0,1fr) / minmax(0,1fr);
+  background:transparent;isolation:isolate;box-shadow:var(--lift),0 0 0 300vmax #101d3754
 }
 #layer.close-up.beside>.hero-sheet{
-  grid-template:"actor title" auto "actor details" minmax(0,1fr) / 43% minmax(0,1fr);
-  width:min(100%,866px);height:min(100%,560px)
+  grid-template:"title title" auto "actor details" minmax(0,1fr) / 40% minmax(0,1fr)
 }
 .hero-sheet>.heading{grid-area:title}
-.hero-sheet>.body{grid-area:details;min-width:0}
+.hero-sheet>.body{grid-area:details}
 .hero-sheet>:is(.heading,.body){position:relative;z-index:1}
-#layer.by-hero>.dialog{max-height:100%;min-height:0;margin:0;max-width:100%}
-#layer.by-hero>.dialog>.body{min-height:0}
+#layer.trail-open[inert]{visibility:hidden}
 body.map-panel :is(#town-hud,#indoors,#town-version,#heads),body.acting :is(#heads,#hover){visibility:hidden}
 body.acting :is(#layer,#speech,#furnishings){touch-action:none}
 #hero-action{

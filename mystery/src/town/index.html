@@ -47,29 +47,31 @@
 <div id="indoors" class="wood" hidden><span data-icon="house"></span><b id="address"></b><span id="storey" hidden></span><button id="house-plan" data-act="housePlan" hidden>布置</button><button id="room-lamp" data-act="roomLamp" hidden>关灯</button><button id="upstairs" data-act="upstairs" hidden>上楼</button><button id="downstairs" data-act="downstairs" hidden>下楼</button><button data-act="outside">出门</button></div>
 <div id="hover" hidden></div>
 <div class="town" id="town-hud" hidden>
-  <div class="hud-clock">
+  <header class="town-bar">
     <button id="sky" data-act="weather" aria-label="天气与时间">
-      <span id="vista" aria-hidden="true"></span>
-      <span><strong id="clock"></strong><span id="forecast"></span></span>
+      <span class="calendar-leaf"><span id="season"></span><strong id="date"></strong></span>
+      <span class="calendar-leaf"><span><i id="vista" aria-hidden="true"></i><span id="forecast"></span></span><strong id="clock"></strong></span>
     </button>
-    <button id="pace" data-act="speed"></button>
-    <button class="purse" data-act="bag" title="背包"><span data-sticker="bag"></span><span data-icon="coin" aria-hidden="true"></span><span id="wallet"></span></button>
-  </div>
-  <button data-act="farm" id="farm-toggle" aria-label="农庄与体力" title="农事簿 F"><span data-sticker="farm"></span><span>农庄<small id="energy"></small></span></button>
-  <button data-act="weather" id="day-track" aria-label="查看今日时刻与天气" title="天气与时间">
-    <span class="hours" aria-hidden="true"><span id="day-hand"></span></span>
-  </button>
-  <div class="controls">
-    <button id="zoom-toggle" data-act="zoomMenu" aria-label="地图缩放，当前 1×" aria-expanded="false" aria-controls="scales">1×</button>
-    <div role="group" aria-label="地图缩放" class="scales" id="scales">
-      <button id="wide" data-act="wide" aria-pressed="false" aria-label="远景 0.5×"><span>远景</span> 0.5×</button>
-      <button id="normal" data-act="normal" aria-pressed="true" aria-label="漫游 1×"><span>漫游</span> 1×</button>
-      <button id="detail" data-act="detail" aria-pressed="false" aria-label="近看 2×"><span>近看</span> 2×</button>
+    <button data-act="weather" id="day-track" aria-label="查看今日时刻与天气" title="天气与时间"></button>
+    <div class="controls">
+      <button id="pace" data-act="speed"></button>
+      <button id="zoom-toggle" data-act="zoomMenu" aria-label="镜头" aria-expanded="false" aria-controls="scales">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 4h10v14H3a1 1 0 0 1-1-1V5q0-1 1-1m12 0 6 1q2 .4 1.5 2l-3 12q-.4 1-1.6.7L15 19z"/></svg>
+      </button>
+      <div role="group" aria-label="地图缩放与定位" class="scales" id="scales">
+        <button id="wide" data-act="wide" aria-pressed="false" aria-label="远景 0.5×"><span>远景</span> 0.5×</button>
+        <button id="normal" data-act="normal" aria-pressed="true" aria-label="漫游 1×"><span>漫游</span> 1×</button>
+        <button id="detail" data-act="detail" aria-pressed="false" aria-label="近看 2×"><span>近看</span> 2×</button>
+        <button data-act="focus" title="回到身边"><span data-symbol="focus"></span>回到身边</button>
+      </div>
+      <button id="settings" data-act="settings" aria-label="游戏设置" title="游戏设置">
+        <svg viewBox="0 0 24 24" fill="currentColor" fill-rule="evenodd" aria-hidden="true"><path d="M10 1h4l.7 3 2 .85 2.6-1.6 2.5 3-1.6 2.4.7 1.7 2.6.65v3.5l-3 .6-.75 1.8 1.55 2.35-2.8 2.6-2.4-1.5-1.6.65-.8 2.6H10l-.8-2.8-1.8-.8-2.6 1.4-2.6-2.8L4 16.2l-.8-1.9L.6 14v-4l2.8-.6.8-1.8-1.6-2.5L5.5 2.5 8 4l1.5-.6ZM12 8.3a3.9 3.9 0 1 0 0 7.8 3.9 3.9 0 1 0 0-7.8"/></svg>
+      </button>
     </div>
-    <button data-act="focus" aria-label="回到身边" title="回到身边"><span data-symbol="focus"></span></button>
-  </div>
-  <div class="hud-tools">
-    <button data-act="help" aria-label="玩法" title="玩法"><span data-symbol="help"></span></button>
+  </header>
+  <div class="town-stats">
+    <button class="purse" data-act="bag" title="背包"><span data-sticker="bag"></span><span data-icon="coin" aria-hidden="true"></span><span id="wallet"></span></button>
+    <button data-act="farm" id="farm-toggle" aria-label="农庄与体力" title="农事簿 F"><span data-sticker="farm"></span><span>农庄<small id="energy"></small></span></button>
   </div>
   <nav class="shortcuts" aria-label="小镇快捷入口">
     <div>
@@ -82,7 +84,6 @@
     <div>
       <button data-act="farmLedger" title="农场资产与经营统计"><span data-sticker="farm"></span><b>农场</b></button>
       <button class="side-help" data-act="help"><span data-symbol="help"></span><b>玩法</b></button>
-      <button id="settings" data-act="settings" aria-label="游戏设置"><span data-sticker="settings"></span><b>设置</b></button>
     </div>
   </nav>
   <section id="activity" aria-labelledby="gameName" hidden>
