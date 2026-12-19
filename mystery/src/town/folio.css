@@ -276,6 +276,10 @@
   border-image:url("data:image/webp;base64,TOWN_APRICOT") 260 fill / 16px;
   color:#502a13
 }
+#speech:not(.town-talk) .actions:not(.wares) button::before{
+  display:block;inset:6px 5px;border:0;border-radius:11px 12px 10px 11px;
+  background:none;box-shadow:inset 0 0 0 1.6px white
+}
 #speech:not(.town-talk) .actions button:disabled{filter:grayscale(.5);opacity:.59}
 /* A single hit area per product keeps the name and price aligned. */
 #speech:not(.town-talk) .words .wares,#layer .shop-sale .actions{
@@ -283,18 +287,18 @@
 }
 #speech:not(.town-talk) .wares :is(h3,.meta){margin:3px 4px}
 #speech:not(.town-talk) .wares button,#layer .shop-sale .actions button{
-  min-height:44px;padding:6px 9px;gap:8px;border:0;border-radius:9px;background:none;
+  min-height:44px;padding:6px 9px;gap:6px;border:0;border-radius:9px;background:none;
   box-shadow:none;color:#b64019;font:800 19px/1.25 var(--headline);
   justify-content:flex-start;text-align:left
 }
 #speech .wares button:after,#layer .shop-sale .actions button:after{display:none}
 :is(#speech .wares,#layer .shop-sale) button small{color:#774830;white-space:nowrap;font-size:14px}
 :is(#speech .wares,#layer .shop-sale) .price{
-  display:inline-grid;grid-template-columns:26px auto minmax(2ch,auto);align-items:center;
-  margin-left:auto;gap:3px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums
+  display:inline-grid;grid-template-columns:26px auto minmax(.64em,auto);align-items:center;gap:1.5px;margin-left:auto;
+  white-space:nowrap;font-variant-numeric:tabular-nums
 }
-:is(#speech .wares,#layer .shop-sale) .price .px{width:26px;height:26px}
-:is(#speech .wares,#layer .shop-sale) .price span{color:#754325;font-size:16px}
+:is(#speech .wares,#layer .shop-sale .actions) button .px{width:26px;height:26px}
+:is(#speech .wares,#layer .shop-sale) .price span{color:#754325;font:700 22px/1 Arial,sans-serif}
 @media(hover:hover){
   #speech:not(.town-talk) .actions:not(.wares) button:enabled:hover{filter:saturate(1.25) brightness(.96)}
   #speech:not(.town-talk) .wares button:enabled:hover,#layer .shop-sale .actions button:enabled:hover{background:#ffdfac94}

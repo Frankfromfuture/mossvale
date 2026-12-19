@@ -16,20 +16,20 @@ function choices(interactions,goods){
   return (interactions?actions(interactions):'')+
     (goods?'<div class="actions wares" role="group" aria-label="购买">'+goods+'</div>':'')
 }
-function pricedItem(label,price,detail=''){
-  return '<span>'+label+'</span>'+(detail?'<small>'+detail+'</small>':'')+
+function pricedItem(key,label,price,detail=''){
+  return icon(key)+'<span>'+label+'</span>'+(detail?'<small>'+detail+'</small>':'')+
     '<b class="price" role="img" aria-label="单价 '+price+' 枚金币">'+icon('coin')+'<span>×</span>'+price+'</b>'
 }
 export class TownUI extends Panels{
   purchase(key,name=title(key),price=items[key][1],energy){
-    const label=pricedItem('买'+name,price,energy?'体力 +'+energy:'')
+    const label=pricedItem(key,'买'+name,price,energy?'体力 +'+energy:'')
     return this.deal(label,{},{[key]:1},-price)
   }
   shop(list){return list.map(k=>this.purchase(k)).join('')}
   market(){
     this.push(()=>({title:'卖给杂货店',kind:'shop-sale',html:meta('每次卖一件。')+actions(Object.entries(this.s.bag).filter(([k])=>items[k]).map(([k,n])=>{
       const price=Math.max(1,items[k][1]-1)
-      return this.deal(pricedItem('卖'+title(k),price,'持有 '+Number(n)),{[k]:1},{},price)
+      return this.deal(pricedItem(k,'卖'+title(k),price,'持有 '+Number(n)),{[k]:1},{},price)
     }).join('')||'背包已经空了。')}))
   }
   travel(from,sites){
