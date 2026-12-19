@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="96" height="48" viewBox="0 0 96 48">
   <!-- Keep the worn corners intact while the middle of each stroke stretches. -->
   <g fill="none" stroke-linejoin="round" stroke-linecap="round">
-    <path stroke="#fffef4" stroke-opacity=".68" stroke-width="1.5" d="M1 11V4Q1 1 5 1H90Q95 1 95 4V39"/>
+    <path id="paper-highlight" stroke="#fffef4" stroke-opacity=".68" stroke-width="1.5" d="M1 11V4Q1 1 5 1H90Q95 1 95 4V39"/>
     <path stroke="#95662b" stroke-opacity=".38" stroke-width="1.2" d="M4 10.5 4.5 4.4 11 4l19 .4L72 4l19.5.5.5 7.5-.4 16 .2 10-.6 5.7-19 .3-33-.3-28 .4-6.8-.6L4 37l.3-20-.3-4.6"/>
     <path stroke="#94632e" stroke-opacity=".22" d="M6 5.7h4M89 5.8h1.1v2M5.8 39v2.9l3 .3M85 42.6l5-.5V41"/>
     <path stroke="#96682b" stroke-opacity=".11" d="m1.5 42 .7 3q.5 1.5 5 1.5h82q5 0 5-3"/>

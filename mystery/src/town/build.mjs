@@ -83,8 +83,9 @@ export async function buildTown(dist){
     readFile(path.join(dir,'town-farm-sticker.webp')),
     readFile(path.join(dir,'town-logo.webp')),readFile(path.join(dir,'town-opening.webp')),
     readFile(path.join(dir,'town-icon.png')),readFile(path.join(dir,'town-sign.svg')),readFile(path.join(dir,'town-ridge.svg')),
-    readFile(path.join(dir,'town-button.svg'))
+    read('town-button.svg')
   ])
+  const matteButton=buttonInk.replace(/<path id="paper-highlight"[^>]*\/>/,'')
   const {version}=JSON.parse(await read('../../package.json'))
   const belongings=await read('belongings.css')
   let folio=await read('folio.css')
@@ -98,7 +99,8 @@ export async function buildTown(dist){
     .replace('TOWN_OPENING',()=>opening.toString('base64'))
     .replace('TOWN_LOGO',()=>logo.toString('base64')).replace('/*TOWN_STYLE*/',()=>[css.replace('TOWN_SIGN',()=>sign.toString('base64')),symbols,
     controls.replace('TOWN_RIDGE',()=>ridge.toString('base64'))
-      .replace('TOWN_BUTTON',()=>buttonInk.toString('base64'))
+      .replace('TOWN_BUTTON',()=>Buffer.from(buttonInk).toString('base64'))
+      .replace('TOWN_MATTE_BUTTON',()=>Buffer.from(matteButton).toString('base64'))
       .replace('TOWN_STICKERS',()=>stickers.toString('base64'))
       .replace('TOWN_FARM_STICKER',()=>farmSticker.toString('base64')),belongings,folio].join('\n'))
   const result=await build({
