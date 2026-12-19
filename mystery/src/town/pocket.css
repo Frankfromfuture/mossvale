@@ -416,6 +416,12 @@
   --paper-fill:#eee6d0;--paper-shadow:none;filter:none;opacity:.62
 }
 
+#town-title #title-play{--paper-fill:#402b22;color:#fffdf6}
+@media(hover:hover){
+  #town-title #title-play:enabled:hover{--paper-fill:#593c29}
+}
+#town-title #title-play:enabled:active{--paper-fill:#302019}
+
 /* Categories share a single line of illustrations. */
 .dialog :is(.setting-tabs,.pack-tabs,.guest-tabs,.map-filters,.farmnav,.my-gender,.rack-tools,.camera-scales) button{
   border:0;border-radius:4px;background:none;box-shadow:none;clip-path:none;color:var(--pen);text-shadow:none

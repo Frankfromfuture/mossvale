@@ -67,7 +67,17 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
 }
 #title-android:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:5px}
 #title-play:disabled{filter:none;opacity:1}
-#loading{font-size:.72em;letter-spacing:.06em}
+#loading::after{
+  content:"...";display:inline-block;text-indent:0;letter-spacing:.08em
+}
+@media(prefers-reduced-motion:no-preference){
+  #loading::after{animation:loading-dots 1.05s step-end infinite}
+}
+@keyframes loading-dots{
+  0%{clip-path:inset(0 66.667% 0 0)}
+  33.333%{clip-path:inset(0 33.333% 0 0)}
+  66.667%,100%{clip-path:inset(0)}
+}
 @media(max-width:600px),(max-height:640px){
   #town-title nav{width:min(100%,306px)}
   #town-title nav button{width:min(75%,193px);min-height:45px;font-size:17px}
