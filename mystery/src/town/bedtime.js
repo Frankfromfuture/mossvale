@@ -3,6 +3,10 @@ import {attached,rotate} from './placement.js'
 import {look} from './wardrobe.js'
 import {smooth} from './motion.js'
 
+// Shared playback rate for getting into and out of bed. The calendar
+// and the time spent asleep are controlled separately by the simulation.
+export const bedMotionSpeed=2
+
 const mix=(a,b,t)=>a+(b-a)*t
 const ramp=(t,a,b)=>smooth(Math.max(0,Math.min(1,(t-a)/(b-a))))
 const turn=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t
@@ -30,7 +34,7 @@ export function bedFor(room,p,variation=.5){
   const style=look(p),item=style.coat==='strap'?'satchel':style.prop
   const senior=item==='cane'||p.profile?.age>=60
   const lively=item==='board'||item==='ball'||style.stride>1.1
-  const pace=(senior?1.15:lively ? .91:1)*(1.17-.17*style.stride)
+  const pace=(senior?1.15:lively ? .91:1)*(1.17-.17*style.stride)/bedMotionSpeed
   const habit=senior?'brace':lively?'stretch':style.specs?'rub':
     ['book','stack','linen','case','watch'].includes(item)?'smooth':variation<.48?'rub':'stretch'
   const lead=(p.i+Math.floor(variation*4))%2?1:-1

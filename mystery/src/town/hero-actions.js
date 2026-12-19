@@ -1,4 +1,5 @@
 import {canvas,W,H} from './vendor/engine.js'
+import {bedMotionSpeed} from './bedtime.js'
 import {homeMeal,sampleMeal} from './mealtime.js'
 import {ACTOR_SCALE} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
@@ -181,7 +182,7 @@ export class HeroActions{
     }
     const dt=this.previous==null?0:clamp(now-this.previous,0,100)
     this.previous=now
-    const duration=bed?.home?(bed.waking?5400:ms)*(bed.bag?1:.84):ms
+    const duration=bed?.home?(bed.waking?5400:ms)*(bed.bag?1:.84)/bedMotionSpeed:ms
     task.u=Math.min(1,task.u+dt/duration)
     if(hero.actionModel.meal){
       const meal=hero.actionModel.meal
