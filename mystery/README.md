@@ -1,6 +1,6 @@
 # 青苔镇 Mossvale · AI 剧本杀
 
-当前版本 **0.24.17** · [完整版本记录](../CHANGELOG.md)
+当前版本 **0.24.18** · [完整版本记录](../CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -154,7 +154,7 @@
 
 ## English
 
-Current version **0.24.17** · [Full changelog](../CHANGELOG.md)
+Current version **0.24.18** · [Full changelog](../CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 

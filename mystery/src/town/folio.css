@@ -194,11 +194,7 @@
   #layer .heading h2{font-size:18px}
 }
 
-/* The address book keeps the portrait arches and gold stars on open paper. */
-#layer>.dialog:is(.town-roster:not(.match-picker),.guest-card)::after{content:none}
-#layer>.dialog:is(.town-roster:not(.match-picker),.guest-card){
-  box-shadow:0 3px #b08b53,0 9px 24px #15212b50
-}
+/* Only the window is framed. Keep the individual portrait arches on open paper. */
 #layer .town-roster:not(.match-picker) .resident-list .resident-entry{
   background:none;border:0;box-shadow:none
 }
