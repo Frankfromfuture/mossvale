@@ -7,7 +7,7 @@ import {faceExpression} from './portraits.js'
 const ivory=0xffefc9,brass=0xffbd49,ink=0x342337,hide=0x74412c,saddle=0xb86a36
 const sides=[-1,1]
 
-export function modelFace(style,r,{dot,line,fine,closed,mouth,k}){
+export function modelFace(style,r,{dot,line,fine,closed,lids=0,mouth,k}){
   const {skin,locks,beard,specs,cut,hat}=style
   const [eyes,slant,smile,mark]=faceExpression(style)
   const blush=mix(skin,0xde5b46,mark==='blush'?.55:.35)
@@ -43,7 +43,11 @@ export function modelFace(style,r,{dot,line,fine,closed,mouth,k}){
       }
       line([.277,s+side*.094,.021],[.034,ear,.018],.016,rim)
     }
-    if(closed||eyes==='happy'){
+    if(lids>0&&!closed){
+      const openness=1-lids
+      line([front+.016,s,-.009+.04*openness],[front+.016,s,-.009],.012+.015*openness,ink)
+      for(const d of sides)line([front+.017,s,-.01],[front+.012,s+d*.042*lids,.003],.012,ink)
+    }else if(closed||eyes==='happy'){
       const top=closed?-.014:.027
       for(const d of sides)line([front+.019,s,top],[front+.017,s+d*.042,.003],.014,ink)
     }else{
@@ -147,7 +151,7 @@ export function walkingShoe(style,f,s,heel,toe,side,{shape,line,k}){
   }
 }
 
-export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso},{shape,line,dot,k,fine}){
+export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,torso,loose=false},{shape,line,dot,k,fine}){
   const {kit,build:w}=style,span=sh-hip
   const trim=kit?tint(kit):style.trim,fabric=kit?mix(trim,hide,[.16,.33,.53][kit.fabric]):style.fabric
   const welt=mix(shirt,hide,.52),canvas=mix(trim,ivory,.24)
@@ -191,6 +195,8 @@ export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,
       const loop=s=>[chest-.31*w,sway+s,hip+span*.972]
       line(loop(-.067),loop(.067),.025,hide)
       for(const side of sides)line(loop(side*.067),[chest-.31*w,sway+side*.088,hip+span*.875],.025,hide)
+    }
+    if(k>=2.1&&!loose){
       // Use the actual centre front of the jacket, including the waist pinch.
       const front=([h,depth,,,f,s])=>[f+depth,s,h]
       const waistline=front(torso[3]),bust=front(torso[4]),neck=front(torso[5])
@@ -201,6 +207,14 @@ export function travelPack(style,shirt,{back,chest,hip,sh,shift,sway,roll,waist,
         dot(button[0]+.018,button[1],button[2],.024,brass)
       }
     }
+  }
+  if(loose){
+    for(const side of sides){
+      const y=side*.16*w
+      line([.12,y,hip+.765],[.24,y,hip+.46],.036,hide)
+      line([.24,y,hip+.46],[.12,y,hip+.18],.036,hide)
+    }
+    return
   }
   for(const side of sides){
     const shoulder=sh+side*roll*.73

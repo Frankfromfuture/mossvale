@@ -58,7 +58,7 @@ export function openInn(ui){
       actions((guest?ui.btn('查看住客',()=>ui.profile(guest)):'')+
         (life.room===room&&life.hero.level===1?'':ui.btn('去客房',()=>app.go(room.floors[1].fixtures[0])))+
         ui.btn('翻日记',()=>ui.log()))+
-      (bar?actions(ui.deal('熬果酱 · 苹果 × 2',{apple:2},{jam:1})):'')
+      (bar?actions(ui.btn('回家做果酱',()=>app.farm.goHome('meal'))):'')
     }
   })
 }

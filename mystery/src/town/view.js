@@ -253,7 +253,7 @@ export class View{
     }
     this.track(life,dt)
     if(this.workFrame&&!session&&!this.arrangement){
-      const p=life.hero,at=this.workFrame
+      const at=this.workFrame,p=at.focus||life.hero
       const anchor=this.unproject(W*at.x,H*at.y+this.height(p)*COS*S*this.scale)
       this.cx+=p.x-anchor.x;this.cy+=p.y-anchor.y
     }
@@ -649,7 +649,8 @@ export class View{
       const seat=p.rest?.seat,pool=p.rest?.act==='bath'&&this.room?.house.id==='bath'
       const side=p.rest?.guest?1:-1
       const atTable=['home','tea','coffee'].includes(p.rest?.act)&&['home','cafe'].includes(this.room?.house.id)
-      const bed=p.bed?bedPose(p,ACTOR_SCALE):null
+      const sleeper=p.actionModel?.bed?p.actionModel:p
+      const bed=sleeper.bed?bedPose(sleeper,ACTOR_SCALE):null
       const workSite=this.arrangement&&p.actionModel?this.arrangement.workSite():null
       const origin=workSite??bed??(atTable?attached(this.room.fixtures[0],side*1.22,1.58):skiff&&p.rest?.act==='boat'?{...skiff,x:skiff.x+side*.61}:seat?relative(seat,side*.43,.035):pool?this.room.world({x:side*.95,y:-.5}):p)
       const x=(origin.x-this.cx)*k,y=(origin.y-this.cy)*k,z=(bed?bed.rise:pool?.07:this.height(origin))*k

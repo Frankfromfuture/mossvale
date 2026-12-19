@@ -23,9 +23,9 @@ const head=t=>'<h3>'+t+'</h3>'
 const grid=t=>'<div class="grid">'+t+'</div>'
 const actions=t=>'<div class="actions">'+t+'</div>'
 const goodsAt={...menus,mill:['wheat','flour'],bread:['bread'],post:['paper'],flower:['flower','seed'],cafe:['tea'],shop:['seed','wheat','apple','turnip','tomato','water'],clinic:['herb'],bee:['honey'],fish:['fish'],wood:['wood'],boat:['shell'],books:['book'],stars:['star']}
-const recipes={home:[{apple:2},'jam','熬果酱'],mill:[{wheat:1},'flour','磨面粉'],bread:[{flour:1},'bread','烤面包'],clinic:[{herb:1,water:1},'teaLeaf','泡薄荷茶'],wood:[{wood:2},'toy','做小木船'],fish:[{fish:1},'soup','熬鱼汤']}
+const recipes={mill:[{wheat:1},'flour','磨面粉'],wood:[{wood:2},'toy','做小木船']}
 const venues={inn:'laundry',school:'cricket',station:'tie-break',bath:'frescobol',boat:'slalom',beacon:'stari-most',bee:'orchard',fish:'angle',hall:'chime',wood:'mini-ramp',flower:'balote',stars:'snowball-fight'}
-const source={apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}
+const source={jam:'farmstead',teaLeaf:'farmstead',soup:'farmstead',apple:'apple',herb:'herb',water:'well',wood:'rack',flower:'wild',shell:'boat',fish:'fish',seed:'shop'}
 const provider=k=>objects.find(o=>o.kind===source[k])||byId[source[k]]||byId[Object.keys(goodsAt).find(a=>goodsAt[a].includes(k))]||byId[Object.keys(recipes).find(a=>recipes[a][1]===k)]
 const farmStop={...farmEntry,type:'junction',street:'农场 · 田边入口'}
 const buildingGroups={
@@ -482,7 +482,7 @@ export class Panels{
       inTown(this.go(this.life.people[7],'找'+this.life.people[7].name)+this.btn('去玩游戏',()=>this.games()))+
       head('怎么操作')+para('用一根手指滑动画面，或按住鼠标左键拖动，就能看周围的街景。「远景 0.5×」看街区，「漫游 1×」逛街，「近看 2×」看人物和家具。用滚轮、双指或加减键逐档切换。鼠标停在村民身上或头顶气泡上，村民会停下来，画面上方显示姓名和好感度。游客的气泡是淡蓝色的。方向键或 WASD 走路，E 和身边的人或物互动。空格回到身边，0 看远景。按 M 打开地图，点「农场」去露珠农庄。白色小圆圈标出建筑，点上方的分类按钮找建筑或小游戏。按 G 直接看地图里的游乐场，Esc 返回。')+
       head('后山伐木')+para('从山脚田向东走，或在农场账本点「后山松林」。点成松，走到树旁就会砍。点树桩能看还要长几天。树桩两天后发芽，四天长成幼松，七天后又能砍。新建设施、加盖楼层、买家具都要花金币和木材。挪动、旋转和收纳免费。')+
-      head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。点床可以小睡，点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
+      head('楼上卧室')+para('多层房屋的木梯在右边。点木梯或上方的楼层按钮，人物会沿台阶上下楼。睡觉和做饭都在露珠农舍。点自家的床可以小睡或过夜，点松木餐桌可以做饭。点书桌可以翻看札记。在楼上点「出门」会先下楼。')+
       head('东门风铃公园')+para('在地图里搜「风铃公园」，去听街坊合奏、接一手棋或喂锦鲤。点聚会地点就能参加。天气好时还可以约街坊过来。')+
       head('沿河与上山')+para('滨河大道的东西两端是小镇出入口，门外各有一座石桥。这条路在钟楼广场和北坡路交会。沿北坡路往北走到农庄南门，往南过老石桥。按 M 打开地图，橙线是滨河大道，绿线是北坡路。点图上的路口就能出发，也可以搜地点或类别。')+
       head('西街榉树公园')+para('沿红桥散步。睡莲池旁有喂鸭的燕麦，草地上能野餐、放风筝。入夜后，到花廊旁找萤火虫。')+

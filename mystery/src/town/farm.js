@@ -55,6 +55,18 @@ export const recipes={
   bar:[{ore:2,rock:1},60,1],mayo:[{egg:1},100,1,'press'],juice:[{berry:2},120,1,'press'],
   jam:[{apple:2},90,1,'press'],cloth:[{fleece:2},180,1,'press']
 }
+// The original counter recipes remain available alongside the farm recipes.
+export const homeRecipes={soup:[{fish:1},'清鱼汤'],jam:[{apple:2},'手熬果酱'],teaLeaf:[{herb:1,water:1},'薄荷茶']}
+export const kitchenFood=k=>Object.hasOwn(homeRecipes,k)||['bread','pie','omelet','stew','juice','mayo'].includes(k)
+
+// Use the current floor's actual furniture, including after a house edit.
+// The landing can be offset from the advertised door by the walking grid.
+export function homeSpot(life,kind,selected){
+  const {room,hero}=life
+  if(room?.house.id!=='farmstead'||hero.flight||hero.path?.length)return
+  return room.floors[hero.level]?.fixtures.find(o=>o.piece&&o.kind===kind&&!o.removed&&
+    (!selected||o===selected)&&Math.hypot(o.door.x-hero.x,o.door.y-hero.y)<.72)
+}
 export const bundles=[
   ['修林间驿道',{wood:5,rock:5,ore:2},'矿洞和林场往返免费，林场多出一块木材'],
   ['摆满长桌',{bread:2,fish:1,egg:2,honey:1},'全镇街坊好感各加 1，每天多 8 点体力'],
@@ -310,13 +322,15 @@ export class Homestead{
     }
     return fail('今天的活儿都做完啦。')
   }
-  cook(k){
-    const [cost,time,n,need]=recipes[k],{f,life,s}=this
+  cook(k,quick=k==='teaLeaf'){
+    const {f,life,s}=this
+    if(kitchenFood(k)&&!homeSpot(life,'meal'))return fail('先回露珠农舍，在餐桌旁做饭。')
+    const [cost,time,n,need]=quick?[homeRecipes[k][0],0,1]:recipes[k]
     if(need&&!f.built[need])return fail('先建好'+projects[need][0]+'。')
     if(time&&f.crates.length>=batchSlots(f))return fail('等这一批做好，取出来再开工。')
     if(!life.change(cost,time?{}:{[k]:n}))return fail('食材或原料还没备齐。')
     if(time)f.crates.push({k,n,until:s.minutes+time})
-    this.work(0,10)
+    if(!quick)this.work(0,10)
     return ok(title(k)+(time?'已开工，'+time+' 分钟后取货。':'做好了。'))
   }
   collect(i){
@@ -378,8 +392,10 @@ export class Homestead{
     for(const p of life.people)life.bond(p,1)
     return ok('花车为你停了下来！拿到金穗章、20 币和全镇街坊的好感。')
   }
-  sleep(){
-    this.life.time(1440-this.s.minutes%1440+420)
+  sleep(bed,nap=false){
+    if(!homeSpot(this.life,'bed',bed))return fail('先回露珠农舍，走到床边。')
+    this.life.time(nap?30:1440-this.s.minutes%1440+420)
+    if(nap)return ok('小睡了半小时。')
     return ok(this.f.report)
   }
 }

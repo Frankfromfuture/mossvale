@@ -1,8 +1,9 @@
 import {yardGoods,newStock,stockName,stockNote,tierOf,batchSlots} from './yard-kit.js'
 import {craftMotion} from './hero-gestures.js'
-import {treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
+import {homeSpot,homeRecipes,kitchenFood,treeState,logging,shopPrice,marketable,consignable,pending,proceeds,Homestead,title,crops,harvestable,calendarName,capacity,unlocked,activeField,level,projects,products,recipes,offers,price,bundles,seasons,fairs,chamber,neighbours,seam,dig} from './farm.js'
 import {farmEntry,upperEntry,timberTrees,fieldCount,halfBeds,site,beds} from './highland.js'
-import {byId,objects,dist,fields} from './world.js'
+import {homeBed} from './bedtime.js'
+import {byId,objects,dist,fields,rooms} from './world.js'
 import {icon} from './sprites.js'
 import {purchaseFromPlayer} from './livelihood.js'
 import {clock,climate,raining} from './life.js'
@@ -65,7 +66,7 @@ export class FarmUI {
     ui.push(()=>{
       const pages=[()=>this.fields(north,select),()=>this.animals(),()=>this.kitchen(),()=>this.build(),()=>this.orders(),()=>this.diary()]
       const nav=groups.map(([label,pic],i)=>this.btn(icon(pic)+label,()=>{tab=i;ui.show()},i===tab?'strong':'')).join('')
-      return this.screen('露珠农庄','farm','<nav class="farmnav">'+nav+'</nav>'+pages[tab]())
+      return this.screen('露珠农庄','farm','<nav class="farmnav">'+nav+'</nav>'+pages[tab](),tab===2?homeSpot(this.life,'meal'):null)
     })
   }
   fields(north,select){
@@ -86,7 +87,7 @@ export class FarmUI {
     const all=f.built.can?this.act('all','浇遍全田',()=>game.tend(0,'all'),true,!dry):''
     const switcher=actions(this.btn('屋后田',()=>select(false),north?'':'strong')+
       this.btn('山脚田',()=>select(true),north?'strong':'')+this.ride(north?upperEntry:farmEntry,'去田边',false))
-    return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong')+this.btn(icon('wood')+'后山伐木',()=>this.forest()))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.ui.bag('餐饮'))+this.btn(icon('bed')+'睡到明早',()=>this.sleep(),'strong'))+
+    return actions(this.btn(icon('house')+'布置农场',()=>this.ui.app.yard.open(),'strong')+this.btn(icon('wood')+'后山伐木',()=>this.forest()))+para(hint)+switcher+'<div class="furrows">'+soil+'</div>'+actions(all+this.btn('吃点东西',()=>this.ui.bag('餐饮'))+this.btn(icon('bed')+(homeSpot(this.life,'bed')?'睡到明早':'回家睡觉'),()=>this.sleep(),'strong'))+
       this.trips()+meta('已开垦 '+n+' / '+fieldCount+' 块。地图上点空地会播'+(crops[f.choice]||crops.wheat).name+'。在这里选种、浇水或施肥。')
   }
   bed(i){
@@ -111,16 +112,35 @@ export class FarmUI {
       return this.screen(i>=fieldCount?'暖房 '+(i-fieldCount+1):'菜畦 '+(i+1),b.key||'soil',html,beds[i])
     })
   }
-  sleep(){
-    const {ui,f}=this
+  goHome(kind){
+    const {ui}=this
+    if(!this.s.speed)return ui.show('恢复播放后再出发。')
+    const home=rooms[byId.farmstead.i],here=this.life.room===home&&home.floors[this.life.hero.level]
+    const pick=floor=>floor.fixtures.find(o=>o.kind===kind&&o.piece&&!o.removed)
+    const target=here&&pick(here)||pick(home.floors[0])
+    if(!target||home.house.removed)return ui.app.toast('请先在农舍摆好'+(kind==='bed'?'床':'餐桌')+'。')
+    // Keep the intent on this one walk. A different destination cancels it.
+    ui.app.go(kind==='meal'?{...target,openKitchen:true}:target)
+  }
+  sleep(bed=homeSpot(this.life,'bed')){
+    const {ui,f,life}=this
+    if(!bed||!homeSpot(life,'bed',bed))return this.goHome('bed')
+    const settle=nap=>{
+      if(!this.s.speed)return ui.show('恢复播放后再睡觉。')
+      if(!homeSpot(life,'bed',bed))return this.goHome('bed')
+      ui.close()
+      const berth=homeBed(life.room,bed,life.hero)
+      ui.app.perform({key:'sleep',berth},()=>{
+        const r=this.game.sleep(bed,nap)
+        if(!r.ok)return ui.app.toast(r.msg)
+        ui.app.save();ui.app.refresh();ui.app.beep(590)
+        if(nap)return ui.app.toast('醒来时是 '+clock(this.s.minutes))
+        ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
+      },bed)
+    }
     ui.push(()=>this.screen('在农舍过夜','bed',para('一觉睡到明早七点。体力会回满，老麦会把寄卖款送到钱包里。')+
       meta('还有 '+f.soil.filter(b=>b.key&&!harvestable(b)&&!b.wet).length+' 块田缺水，'+Object.entries(f.care).filter(([id,a])=>!a.fed&&!f.yard?.[id]?.stored).length+' 处食槽空着。')+
-      actions(this.btn('熄灯睡觉',()=>{
-        if(!this.s.speed)return ui.show('恢复播放后再睡觉。')
-        const r=this.game.sleep()
-        ui.app.travel(site.porch);ui.app.beep(590)
-        ui.push(()=>this.screen('早上好','sun',para(r.msg)+actions(this.btn('去田里',()=>this.jump(farmEntry,false),'strong')+this.btn('查看农事',()=>{ui.close();this.book()}))))
-      },'strong',false,'rest'))))
+      actions(this.btn('小睡半小时',()=>settle(true))+this.btn('熄灯睡觉',()=>settle(false),'strong')),bed))
   }
   animals(){
     const {f}=this
@@ -154,12 +174,18 @@ export class FarmUI {
     const wait=f.crates.length&&f.crates.every(q=>q.until>s.minutes)?this.act('wait','等到出炉',()=>{
       this.life.time(Math.min(...f.crates.map(q=>q.until))-s.minutes);return {ok:true,msg:'这批做好了。'}
     }):''
-    const list=Object.entries(recipes).map(([k,[cost,time,n,need]])=>{
+    const home=homeSpot(this.life,'meal')
+    const row=(k,name,cost,time=0,need,quick=false)=>{
+      if(!home&&kitchenFood(k))return this.row(k,name,this.needs(cost),'回家做',()=>this.goHome('meal'))
       const locked=need&&!f.built[need]
       const ready=this.stocked(cost)&&(!time||f.crates.length<batchSlots(f))
-      return this.row(k,title(k)+(n>1?' × '+n:'')+(time?' · '+time+' 分':''),this.needs(cost),locked?'建酿造台':time?'开工':'制作',()=>locked?this.project(need):this.run(()=>game.cook(k)),locked?'read':ready?craftMotion(k):null)
-    }).join('')
-    return actions(this.btn('吃点东西',()=>this.ui.bag('餐饮'),'strong')+queue+wait)+head('厨房与工坊')+meta('材料栏显示背包数量和所需数量。')+list
+      return this.row(k,name,this.needs(cost),locked?'建酿造台':time?'开工':'制作',()=>locked?this.project(need):this.run(()=>game.cook(k,quick)),locked?'read':ready?craftMotion(k):null)
+    }
+    const list=Object.entries(recipes).map(([k,[cost,time,n,need]])=>
+      row(k,title(k)+(n>1?' × '+n:'')+(time?' · '+time+' 分':''),cost,time,need)).join('')
+    const simple=Object.entries(homeRecipes).map(([k,[cost,name]])=>row(k,name,cost,0,null,true)).join('')
+    return actions(this.btn('吃点东西',()=>this.ui.bag('餐饮'),'strong')+queue+wait)+head('厨房与工坊')+
+      (home?meta('在自家餐桌旁备菜。'):actions(this.btn('回家做饭',()=>this.goHome('meal'),'strong')))+list+simple
   }
   forest(){
     const {s,ui,life}=this

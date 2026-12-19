@@ -53,7 +53,7 @@ export class TownUI extends Panels{
       const farm=this.app.farm
       if(id==='cloth')a+=this.btn('试衣服',()=>openBoutique(this))
       if(id==='inn')a+=this.btn('查看入住簿',()=>this.hotelRegister(),'strong')
-      if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('布置农场',()=>this.app.yard.open())+this.btn('吃饭',()=>this.bag('餐饮'))+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('睡到明早',()=>farm.sleep(),'strong')
+      if(id==='farmstead')a+=this.btn('看电视',()=>this.app.go(rooms[b.i].fixtures[2]))+this.btn('布置与扩建',()=>this.app.house.open())+this.btn('布置农场',()=>this.app.yard.open())+this.btn('吃饭',()=>this.bag('餐饮'))+this.btn('翻开农事簿',()=>farm.book(),'',false,'book')+this.btn('做饭',()=>farm.book(2))+this.btn('去床边',()=>farm.sleep(),'strong')
       if(id==='nursery'||id==='dairy')a+=this.btn('买种子和草料',()=>farm.market())
       if(id==='fairhall')a+=this.btn('节庆与共建',()=>farm.hall())
       if(id==='forge'||id==='sawyer')a+=this.btn('扩建与工具',()=>farm.book(3))
@@ -70,7 +70,7 @@ export class TownUI extends Panels{
           life.add(b.reward);life.time(20)
           return b.result+'　'+title(b.reward)+' +1'
         },shopAction(b))
-        if(id==='lodge')a+=this.btn('睡到天亮',()=>{life.time(mod(420-s.minutes,1440)||1440);this.close()},'',false,'rest')
+        if(id==='lodge')a+=this.btn('回家睡觉',()=>farm.sleep())
         if(['go','luthier','studio','tea','ice','sails'].includes(id)){
           const kind={go:'chess',luthier:'band',studio:'sketch',tea:'teaTable',ice:'bonfire',sails:'dance'}[id]
           a+=this.go(objects.find(o=>o.kind===kind))
@@ -84,6 +84,7 @@ export class TownUI extends Panels{
         html+=meta('点单后放进背包，随时可以享用。体力 '+s.farm.energy+' / '+capacity(s.farm))
         a+=this.btn('吃点东西',()=>this.bag('餐饮'))
       }else if(goodsAt[id])a+=this.shop(goodsAt[id])
+      if(['bread','fish','clinic'].includes(id))a+=this.btn('回家做饭',()=>farm.goHome('meal'))
       if(recipe){
         const [cost,k,label]=recipe
         a+=this.deal(icon(k)+label+' · 用'+costText(cost),cost,{[k]:1},0,craftMotion(k))
@@ -91,7 +92,7 @@ export class TownUI extends Panels{
       switch(id){
         case 'shop':a+=this.btn('卖东西',()=>this.market(),'strong',false,'bag');break
         case 'inn':
-          a+=this.btn('睡到明早',()=>{life.time(1440-mod(s.minutes,1440)+420);this.close();this.app.toast('早上好。今天又有新鲜的果子可摘了。')},'',false,'rest')
+          a+=this.btn('回家睡觉',()=>farm.sleep())
           break
         case 'mill':a+=this.once('mill','帮忙装袋',()=>{life.add('wheat');life.time(35);return '装完最后一袋，'+life.people[0].name+'分了你一把小麦。'},'pack');break
         case 'school':a+=this.once('school','给孩子们读故事',()=>{life.time(40);life.add('paper');life.bond(life.people[1],1);return '孩子们画了一张杉树明信片送给你。'},'read');break
@@ -158,22 +159,22 @@ export class TownUI extends Panels{
     if(id==='farmstead'&&spot.piece){
       const {index}=spot.piece
       if(spot.kind==='tv')return television(this,index)
-      if(spot.kind==='bed')return this.app.farm.sleep()
+      if(spot.kind==='bed')return this.app.farm.sleep(spot)
+      if(spot.kind==='meal'&&spot.openKitchen)return this.app.farm.book(2)
       if(spot.kind==='meal')return this.service(b,spot)
       this.app.house.open(index)
       return
     }
+    if(spot.kind==='bed'){
+      this.at(spot,()=>({title:spot.name,detail:b.name+' · '+(spot.level+1)+' 层',
+        html:para('这张床留给住在这里的人。')+actions(this.btn('回家睡觉',()=>this.app.farm.sleep(),'strong'))}))
+      return
+    }
     if(spot.level){
       const label=b.name+' · '+(spot.level+1)+' 层'
-      if(spot.kind==='bed'){
-        const rest=n=>{this.life.time(n);this.close();this.app.toast('醒来时是 '+clock(this.s.minutes))}
-        this.at(spot,()=>({title:Math.abs(room.local(spot).x)>4?'窗边的床':'卧床',detail:label,html:para('枕边留着一盏小灯。想睡多久？')+
-          actions(this.btn('小睡半小时',()=>rest(30),'',false,'rest')+this.btn('睡到早上七点',()=>rest(mod(420-this.s.minutes,1440)||1440),'strong',false,'rest'))}))
-      }else{
-        const game=games.find(g=>g.id===venues[id])
-        this.at(spot,()=>({title:'窗边札记',detail:label,html:para(room.story)+
-          actions(this.btn('翻日记',()=>this.log())+(game?this.btn(id==='inn'?'上屋顶':'去'+game.name,()=>this.challenge(game),'strong'):this.btn('看看街坊的心愿',()=>this.jobs())))}))
-      }
+      const game=games.find(g=>g.id===venues[id])
+      this.at(spot,()=>({title:'窗边札记',detail:label,html:para(room.story)+
+        actions(this.btn('翻日记',()=>this.log())+(game?this.btn(id==='inn'?'上屋顶':'去'+game.name,()=>this.challenge(game),'strong'):this.btn('看看街坊的心愿',()=>this.jobs())))}))
       return
     }
     if(id==='cloth'&&!room.occupied){

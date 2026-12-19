@@ -38,6 +38,8 @@ export class HeroActions{
   layout(){
     const {ui}=this,v=this.view()
     if(!v)return
+    const bed=this.current?.hero.actionModel?.bed
+    if(bed?.home){this.bedFrame(bed);this.draw();return}
     const open=ui.open&&!ui.app.atTitle
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
     const panel=ui.layer.firstElementChild
@@ -75,6 +77,12 @@ export class HeroActions{
     }
     v.workFrame={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
   }
+  bedFrame(bed){
+    const v=this.view(),unit=v.actorUnit*canvas.getBoundingClientRect().height/H
+    const height=Math.min(285,innerWidth*.58,innerHeight*.49)
+    this.frame(innerWidth*.5,innerHeight*.58,height/(29*unit))
+    v.workFrame.focus=bed.focus
+  }
   resetFrame(){
     const v=this.view()
     if(!v.workFrame)return
@@ -96,6 +104,7 @@ export class HeroActions{
     const model={...hero,...v.fitting?.model,walking:false,rest:null,lantern:false,handwork:task}
     if(ui.life.speaker&&encounter)model.yaw=encounter.yaw
     if(task.motion==='pack'&&hero.style.coat==='pack')model.style={...hero.style,coat:'plain',prop:null,kit:null}
+    if(input.berth)model.bed=input.berth
     hero.actionModel=model
     this.current={task,ms,done,hero,yaw:model.yaw,encounter}
     ui.app.release()
@@ -106,7 +115,8 @@ export class HeroActions{
       this.label.textContent=name
     }
     this.previous=null
-    if(!ui.open&&!v.arrangement){
+    if(model.bed?.home)this.bedFrame(model.bed)
+    else if(!ui.open&&!v.arrangement){
       const x=head?.sx/W,y=head?.sy/H
       if(!head||x<.2||x>.8||y<.23||y>.76)
         this.frame(innerWidth/2,innerHeight*.56)
@@ -145,7 +155,13 @@ export class HeroActions{
     if(task.u>=1)return this.finish(true)
     const dt=this.previous==null?0:clamp(now-this.previous,0,100)
     this.previous=now
-    task.u=Math.min(1,task.u+dt/ms)
+    const bed=hero.actionModel.bed
+    const skip=bed?.home&&!bed.bag ? .165 : 0
+    task.u=Math.min(1,task.u+dt/(ms*(1-skip)))
+    if(bed?.home){
+      bed.t=skip+(1-skip)*task.u
+      if(bed.t>.95)canvas.style.filter='brightness('+clamp((1-bed.t)*20,0,1)+')'
+    }
     // Keep the hands visible when the command came from a menu.
     const facing=encounter?.yaw??(this.view().fitting?yaw:.04+task.side*.09)
     hero.actionModel.yaw=turnTo(yaw,facing,task.motion==='greet'?Math.min(.8,task.u):task.u)
@@ -165,6 +181,7 @@ export class HeroActions{
     const active=this.current
     if(!active)return
     this.current=null
+    const sleeping=active.hero.actionModel.bed?.home
     delete active.hero.actionModel
     const pair=active.encounter
     if(pair?.pose&&pair.partner.actionModel===pair.pose)delete pair.partner.actionModel
@@ -172,6 +189,10 @@ export class HeroActions{
     this.bar.hidden=true
     if(!this.ui.open)this.resetFrame()
     if(commit)active.done()
+    if(sleeping){
+      canvas.style.removeProperty('filter')
+      if(commit)canvas.animate?.([{filter:'brightness(0)'},{filter:'brightness(1)'}],{duration:320})
+    }
     this.ui.app.render()
   }
 }

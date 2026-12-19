@@ -8,7 +8,7 @@ export const gestures={
   sort:['整理背包','sort',520],dress:['整理衣装','dress',730],eat:['吃东西','eat',950],
   sell:['交货收款','trade',1020],buy:['付款取货','pay',910],give:['递交物品','give',820],
   consign:['交给老麦','give',930],take:['收好物品','receive',750],
-  rest:['休息','rest',790],lamp:['拨动开关','lamp',420],place:['摆放物品','place',820],
+  sleep:['睡觉','sleep',6000],rest:['休息','rest',790],lamp:['拨动开关','lamp',420],place:['摆放物品','place',820],
   reach:['伸手','reach',560],photo:['举起相机','camera',530],note:['写明信片','write',740],feedFish:['撒下饲料','scatter',850]
 }
 export const jobs={
@@ -32,7 +32,7 @@ export const workshop={
   jamhouse:['cook','bottle'],ranger:['help','logs'],tea:['help','pour'],luthier:['help','music'],
   studio:['help','paint'],go:['help','write'],seedhouse:['pack','seeds'],lens:['help','develop'],
   ice:['help','shave'],shellshop:['help','polish'],almanac:['help','bind'],farmstead:['help','logs'],
-  forge:['forge','sift'],sawyer:['saw','boards'],fieldlab:['harvest','mushrooms'],canteen:['help','mix'],
+  forge:['forge','sift'],sawyer:['saw','boards'],fieldlab:['harvest','mushrooms'],canteen:['help','serve'],
   nursery:['plant','seeds'],dairy:['collect','bundle'],loom:['sew','thread'],fairhall:['help','print']
 }
 export function shopAction(b){
@@ -45,6 +45,7 @@ const inspect={bench:'reach',cat:'crouch',shells:'crouch',wild:'crouch',herb:'cr
   plot:'crouch',lamp:'switch',hydrant:'reach',box:'reach',pump:'reach',board:'inspect',apple:'overhead',
   rack:'reach',well:'crouch',castle:'crouch',bin:'reach',kite:'reach',koi:'crouch',duck:'crouch'}
 export function arrivalAction(o){
+  if(o.kind==='bed'&&o.house?.id==='farmstead')return null
   const key=arrival[o.type]
   if(key!=='look')return key
   return {key,motion:inspect[o.kind]||(o.type==='furniture'?'reach':'inspect')}

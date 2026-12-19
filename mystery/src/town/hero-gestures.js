@@ -252,6 +252,14 @@ function perform(a,{right:r,left:l,chest,sh,dot,line,height=1}){
       if(press>.78&&b<0)for(let i=0;i<4;i++)bead(bench,-.09+.08*i,-.26+.15*sin(i),.19-.38*b,.042,saw?cream:gold)
       break
     }
+    case 'serve':{
+      const reach=.48+.31*d
+      put(l,reach,.26,-.62);put(r,reach,-.26,-.62)
+      const bowl=l.map((v,i)=>(v+r[i])/2)
+      bead(bowl,0,0,.02,.235,pine)
+      bar(bowl,0,-.11,.16,0,.11,.16,.128,gold)
+      break
+    }
     case 'mix':case 'knead':case 'sew':{
       const bowl=[chest+.64,0,sh-.72]
       put(l,.56,.28,-.59+.08*b)
