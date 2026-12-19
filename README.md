@@ -9,7 +9,7 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.24.8** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.24.9** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
@@ -241,7 +241,7 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.24.8** · [Full changelog](CHANGELOG.md)
+Current version **0.24.9** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 

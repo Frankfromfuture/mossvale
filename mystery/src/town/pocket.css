@@ -189,7 +189,7 @@
 .shortcuts [data-sticker]{scale:.96}
 .guide-art{scale:.89}
 .shortcuts b{
-  z-index:1;white-space:nowrap;font-size:15px;line-height:17px;
+  z-index:1;white-space:nowrap;font:800 15px/17px var(--headline);
   margin-top:calc(var(--cell) * -.08);padding:2px 0 3px;
   color:#fff9df;paint-order:stroke fill;-webkit-text-stroke:3px #38271e;
   text-shadow:0 2px 2px #241710,0 0 3px #241710
@@ -605,6 +605,7 @@
 }
 #town-version{z-index:9;left:var(--left);pointer-events:none}
 #title-api{
+  font-family:var(--headline);font-weight:800;
   right:var(--right);min-height:44px;flex-direction:column;align-items:flex-end;
   justify-content:flex-end;gap:0;text-align:right
 }

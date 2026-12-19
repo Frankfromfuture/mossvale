@@ -169,7 +169,7 @@ Base URL 使用公网 HTTPS 地址，保留服务商给出的路径前缀。例�
 
 `sprites.js` 绘制道具、天气和比赛的像素图标。街景和地图的快捷入口使用 `town-stickers.webp` 的九枚剪纸图标、红顶农舍贴纸 `town-farm-sticker.webp` 和 `vendor/phosphor.css` 中的 Phosphor 图标，后者按 MIT 许可分发。地图打开时，`atlas.js` 用场景的地形、建筑与光照生成缩略图。地图上保留建筑白圈、农场标志和主角箭头。顶部 10 个分类按钮和 54 栋建筑共用 `landmark-art.js` 的插画。点白圈或列表里的名称都能出发。背包显示物品数量，委托页用六盏河灯记录进度。天气、时钟、时间流速、背包和铜币共用左上角的状态栏。手机上，设置和玩法在右侧。电脑底部依次是我、地图、居民、生活、委托、农场和设置。左下角分两行显示当前版本和可点击的 GitHub 地址。
 
-二级菜单的页头使用[未来荧黑](https://github.com/welai/glow-sans/releases/tag/v0.93)的窄体特粗字重（Glow Sans SC Condensed ExtraBold）。游戏内命名为 Mossvale Headline，打包时使用收录小镇用字的 WOFF2 子集。菜单正文、对白、地图、小游戏和小屋编号沿用[秋叶圆体 16](https://github.com/yzdnn/QiuYeYuanTi-16)（1.0.1），游戏内命名为 Mossvale Autumn。网页版和离线版都内嵌了这两款字体，可在「玩法」中查看[字体许可](vendor/font-license.txt)。
+主菜单选项、底部图标文字和二级菜单的页头使用[未来荧黑](https://github.com/welai/glow-sans/releases/tag/v0.93)的窄体特粗字重（Glow Sans SC Condensed ExtraBold）。游戏内命名为 Mossvale Headline，打包时使用收录小镇用字的 WOFF2 子集。菜单正文、对白、地图、小游戏和小屋编号沿用[秋叶圆体 16](https://github.com/yzdnn/QiuYeYuanTi-16)（1.0.1），游戏内命名为 Mossvale Autumn。网页版和离线版都内嵌了这两款字体，可在「玩法」中查看[字体许可](vendor/font-license.txt)。
 
 ## 画面
 

@@ -6,6 +6,7 @@
   /* Nine-sliced cedar frame. The brass pin heads and mitres stay on their pixel grid. */
   --frame:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='24' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%2331202b' d='M2 0H22V1H23V2H24V22H23V23H22V24H2V23H1V22H0V2H1V1H2Z'/%3E%3Cpath fill='%2383412e' d='M2 1H22V2H23V22H22V23H2V22H1V2H2Z'/%3E%3Cpath fill='%23dc8d49' d='M2 1H22V2H23V20H22V22H2V21H1V2H2Z'/%3E%3Cpath fill='%23ffcf77' d='M2 1H22V2H2ZM1 2H2V20H1ZM4 20H20V21H4Z'/%3E%3Cpath fill='%23ad552e' d='M3 3H21V21H20V20H3V21H2V4H3Z'/%3E%3Cpath fill='%23753c31' d='M4 3H20V21H4Z'/%3E%3Cpath fill='%2343282b' d='M4 4H20V20H4Z'/%3E%3Cpath fill='%23ffdb73' d='M2 2H4V4H2ZM20 2H22V4H20ZM2 20H4V22H2ZM20 20H22V22H20Z'/%3E%3Cpath fill='%23fff4a4' d='M2 2H3V3H2ZM20 2H21V3H20ZM2 20H3V21H2ZM20 20H21V21H20Z'/%3E%3C/svg%3E");
   --ui:"Mossvale Autumn","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --headline:"Mossvale Headline","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
   color:var(--ink);background:var(--sea);font:700 16px/1.5 var(--ui);font-synthesis:weight style;-webkit-text-size-adjust:100%;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -51,7 +52,7 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
 }
 #town-title nav button{
   display:flex;width:min(76%,215px);min-height:47px;margin:0 auto 10px;
-  font:600 18px/1.25 var(--ui);letter-spacing:.06em;text-indent:.06em;
+  font:800 18px/1.25 var(--headline);letter-spacing:.06em;text-indent:.06em;
   --paper-shadow:0 2px 5px #35221535
 }
 #title-play:enabled::before{
@@ -61,7 +62,7 @@ body.preparing :is(#town-title,#town-version){visibility:hidden}
 #title-android{
   width:fit-content;min-height:44px;margin:15px auto 0;padding:0 15px;
   display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;
-  font:600 15px/1.3 var(--ui);letter-spacing:.04em;text-shadow:0 1px 2px #301d16;
+  font:800 15px/1.3 var(--headline);letter-spacing:.04em;text-shadow:0 1px 2px #301d16;
   background:linear-gradient(90deg,transparent,#362419a1 20% 80%,transparent) center/100% 74% no-repeat
 }
 #title-android:is(:hover,:focus-visible,:active){text-decoration:underline;text-underline-offset:5px}

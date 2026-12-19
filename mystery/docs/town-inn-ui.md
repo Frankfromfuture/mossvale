@@ -14,7 +14,7 @@
 
 底部依次是我、背包、农场、居民、生活、委托、地图、玩法。头像跟随换装，人物边缘有深色轮廓，外框沿用其他图标的白边。最右边是一本带红书签的小册子，左页画着嫩芽。
 
-<img src="images/town-inn-ui/mobile-street.png" alt="手机夜景里的时钟、铜币和八个快捷入口" width="300">
+<img src="images/town-inn-ui/mobile-street.png" alt="手机上的时钟、金币和八个快捷入口" width="300">
 
 ## 按钮和标题
 
@@ -45,7 +45,7 @@
 
 ## 固定的二级窗口
 
-二级菜单顶部的标题使用[未来荧黑窄体特粗](https://github.com/welai/glow-sans/releases/tag/v0.93)。菜单正文和按钮沿用秋叶圆体。
+主菜单选项、底部八个快捷入口的文字和二级菜单标题都使用[未来荧黑窄体特粗](https://github.com/welai/glow-sans/releases/tag/v0.93)。二级菜单里的正文和操作按钮沿用秋叶圆体。
 
 ![人物名册的标题与麦穗](images/town-inn-ui/desktop-people-heading.png)
 
