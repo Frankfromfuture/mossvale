@@ -18,7 +18,7 @@ function choices(interactions,goods){
 }
 function pricedItem(key,label,price,detail=''){
   return icon(key)+'<span>'+label+'</span>'+(detail?'<small>'+detail+'</small>':'')+
-    '<b class="price" role="img" aria-label="单价 '+price+' 枚金币">'+icon('coin')+'<span>×</span>'+price+'</b>'
+    '<b class="price'+(price>=10?' multi-digit':'')+'" role="img" aria-label="单价 '+price+' 枚金币">'+icon('coin')+'<span>×</span>'+price+'</b>'
 }
 export class TownUI extends Panels{
   purchase(key,name=title(key),price=items[key][1],energy){
