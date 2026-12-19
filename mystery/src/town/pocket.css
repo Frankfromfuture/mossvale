@@ -92,7 +92,7 @@
   display:grid;align-content:start;gap:4px;padding:2px 0 0 13px;
   font:700 15px/1 var(--ui);font-variant-numeric:tabular-nums
 }
-.town-stats .coin-count,#town-hud #farm-toggle{
+#town-hud .coin-count,#town-hud #farm-toggle{
   display:flex;align-items:center;justify-content:flex-start;
   gap:7px;padding-right:6px;min-height:0;height:23px;border-radius:4px;
   background:linear-gradient(97deg,#28201aee,#1f1915e0);
@@ -142,7 +142,7 @@
   .calendar-leaf>span{font-size:12px;gap:2px}
   #vista{width:13px;height:13px}
   .town-stats{padding:2px 6px 0 10px;font-size:14px;gap:3px}
-  .town-stats .coin-count,#town-hud #farm-toggle{height:21px;gap:4px}
+  #town-hud .coin-count,#town-hud #farm-toggle{height:21px;gap:4px}
   .town-stats svg{width:24px;height:24px}
 }
 @media(max-width:580px){
@@ -231,7 +231,7 @@
 /* The heading shares the paper surface with the content. */
 #layer{
   grid-template:minmax(0,1fr) / minmax(0,1fr);background:#241a1261;
-  --dock-room:126px;--page-margin:max(var(--left),var(--right),4vw);
+  --dock-room:144px;--page-margin:max(var(--left),var(--right),4vw);
   padding:var(--top) var(--page-margin) calc(var(--base) + var(--dock-room))
 }
 .dialog.wood{
@@ -868,9 +868,15 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
 .river-desk .actions button{min-height:38px}
 
 /* Page changes replace content, never the viewport reservation or the title row. */
-#layer.by-hero{background:transparent}
+#layer.by-hero{
+  padding-top:calc(env(safe-area-inset-top,0px) + 66px);
+  background:transparent
+}
 #layer.by-hero.beside{--page-margin:max(var(--left),var(--right),8vw)}
-#layer.by-hero:not(.beside){padding-top:max(var(--top),clamp(54px,9dvh,90px))}
+#layer.by-hero:not(.beside){
+  --page-margin:max(var(--left),var(--right),6vw);
+  padding-top:calc(env(safe-area-inset-top,0px) + 80px)
+}
 @media(max-width:960px){
   /* Below the icons the town reserves a line for its version link. */
   #layer{--dock-room:154px}
@@ -879,6 +885,7 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
   #layer{--dock-room:100px}
 }
 #layer>.dialog{
+  --ui-scale:.85;
   width:min(100%,866px);height:min(100%,612px,84dvh);
   min-height:0;max-height:100%;max-width:100%;margin:0
 }
@@ -907,11 +914,10 @@ body.arranging #toast{top:calc(var(--top) + 66px);bottom:auto}
 .hero-sheet>.heading{grid-area:title}
 .hero-sheet>.body{grid-area:details}
 .hero-sheet>:is(.heading,.body){position:relative;z-index:1}
-#layer.trail-open[inert]{visibility:hidden}
 body.map-panel :is(#town-hud,#indoors,#town-version,#heads),body.acting :is(#heads,#hover){visibility:hidden}
-/* Only the dock can receive input above the open page. Its hit areas stay in place. */
+/* Keep the two control bars above the page. The world and activity prompts stay covered. */
 body.map-panel #town-hud{z-index:6}
-body.map-panel #town-hud .shortcuts{display:grid;visibility:visible}
+body.map-panel #town-hud :is(.shortcuts,.town-bar,.town-stats){display:grid;visibility:visible}
 body.map-panel .shortcuts button{transform:none;transition:none}
 .shortcuts button[aria-current=page] b{color:#ffdf86}
 .shortcuts button[aria-current=page]::before{

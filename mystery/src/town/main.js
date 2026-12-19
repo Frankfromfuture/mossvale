@@ -104,7 +104,15 @@ function refresh(){
   $('energy').textContent=stamina
   $('farm-toggle').setAttribute('aria-label','体力 '+stamina+'，查看农事簿')
   $('wallet').textContent=Number(s.wallet)
-  $('wallet').parentElement.title='铜币 '+s.wallet
+  const coins=$('wallet').parentElement
+  coins.title='铜币 '+s.wallet+'，查看农场账本'
+  coins.setAttribute('aria-label',coins.title)
+  if(ui.open){
+    const forecast=ui.layer.querySelector('.almanac b')
+    if(forecast)forecast.textContent=time
+    const farmClock=ui.layer.querySelector('.farmstrip span')
+    if(farmClock)farmClock.textContent=season+' '+date+' 日　'+time
+  }
   $('maildot').hidden=!s.note
   $('dot').hidden=!Object.values(s.favours).includes(1)
 }
@@ -359,7 +367,6 @@ function play(g,direct=false,participants){
 }
 const ui=new TownUI(life,{get atTitle(){return !title.hidden},get mapZoom(){return view.mapZoom},get elapsed(){return elapsed},setSpeed,returnToTitle,go,travel,zoom,focus,listen,render:()=>view.draw(life,elapsed,0,mini),play,toast,refresh,beep,voice:(...lines)=>audio.voice(...lines),save,release,license,fontNotice,exitRoom,art:()=>view.art})
 const heroActions=new HeroActions(ui,()=>view)
-ui.app.packSound=kind=>audio.packSound(kind)
 ui.app.panelLayout=()=>heroActions.layout()
 ui.app.advanceMotion=dt=>{elapsed+=dt}
 ui.app.perform=(kind,done,target)=>heroActions.start(kind,done,target)
@@ -484,19 +491,30 @@ document.addEventListener('click',e=>{
   const button=e.target.closest('[data-act]:enabled'),action=button?.dataset.act
   if(slow.mode&&(!action||!['minus','plus','shutter','cancelPhoto'].includes(action)))return
   if((view||!title.hidden)&&action&&acts[action]&&!editor.busy){
-    if(ui.open&&(!ui.shortcuts.includes(button)||!ui.switchShortcut(button)))return
     const clockControl=action==='speed'||action==='rate'
+    if(ui.open){
+      if(!ui.controls.includes(button))return
+      if(action==='focus')ui.close()
+      else if(!clockControl&&!ui.switchShortcut(button))return
+    }
     if(editor.selected&&!clockControl)editor.clear()
     if(s.speed&&mini&&!clockControl&&!['again','exit'].includes(action))leaveGame(true)
     if(ui.anchor&&!clockControl)ui.close()
     beep(587,.064)
     activate(action)
+    // Weather also has its own pause, speed and time-skip buttons.
+    if(clockControl&&ui.open&&ui.layer.querySelector('.weather')){
+      const top=ui.layer.querySelector('.body').scrollTop
+      ui.show()
+      ui.layer.querySelector('.body').scrollTop=top
+      button.focus({preventScroll:true})
+    }
   }
 })
 function keydir(neg,pos){return Number(pos.some(k=>keys.has(k)))-Number(neg.some(k=>keys.has(k)))}
 const left=['ArrowLeft','KeyA'],right=['ArrowRight','KeyD'],up=['ArrowUp','KeyW'],down=['ArrowDown','KeyS']
 window.addEventListener('keydown',e=>{
-  if(heroActions.current||heroActions.slide?.closing)return
+  if(heroActions.current)return
   if(e.ctrlKey||e.metaKey||e.altKey)return
   if(view?.arrangement)return view.arrangement.key(e)
   if(editor.busy)return
@@ -514,7 +532,7 @@ window.addEventListener('keydown',e=>{
     if(c==='Escape')ui.back()
     if(c==='Tab'){
       const els=[...ui.layer.querySelectorAll('button:enabled,a,input:enabled,select:enabled,textarea:enabled'),
-        ...ui.shortcuts,version.querySelector('a')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible')
+        ...ui.controls,version.querySelector('a')].filter(el=>el.getClientRects().length&&getComputedStyle(el).visibility==='visible')
       if(els.length){
         e.preventDefault()
         const current=els.indexOf(document.activeElement)
@@ -707,14 +725,14 @@ canvas.addEventListener('lostpointercapture',cancelPress)
 let nextFrame=0,activeUntil=0,period=0
 function animate(now){
   requestAnimationFrame(animate)
-  if(!document.hidden&&heroActions.slide)heroActions.glide(now)
-  if(heroActions.slide?.closing){lastFrame=nextFrame=0;return}
   if(heroActions.current){
     if(!document.hidden)heroActions.tick(now)
     lastFrame=nextFrame=0
     return
   }
-  if(document.hidden||ui.open||editor.busy||view?.arrangement){heads.clear();lastFrame=nextFrame=0;return}
+  if(document.hidden||editor.busy||view?.arrangement||ui.open&&(!title.hidden||!s.speed)){
+    heads.clear();lastFrame=nextFrame=0;return
+  }
   if(opening){
     if(opening.draw(lastFrame?Math.min(.1,(now-lastFrame)/1000):0))return finishEntry()
     lastFrame=now
@@ -741,6 +759,14 @@ function animate(now){
   lastFrame=now
   const dx=keydir(left,right),dy=keydir(up,down)
   elapsed+=dt
+  // The town clock runs behind a page. Keep the player's route and inputs on hold.
+  if(ui.open){
+    life.stepTown(dt)
+    view.draw(life,elapsed,dt,mini)
+    refresh()
+    if(now-lastSave>6000){lastSave=now;save()}
+    return
+  }
   if(mini){
     life.stepTown(dt)
     mini.advance(dt,keys)

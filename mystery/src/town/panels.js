@@ -66,6 +66,7 @@ export class Panels{
     this.stack=[];this.seq=0;this.handlers=new Map()
     this.speech=$('speech')
     this.shortcuts=[...document.querySelectorAll('.shortcuts button[data-act]')]
+    this.controls=[...document.querySelectorAll('.town-bar button[data-act]'),...this.shortcuts]
     const select=e=>{
       if(e.target===this.layer){this.dismiss();return}
       const key=e.target.closest('[data-ui]')?.dataset.ui
@@ -87,10 +88,9 @@ export class Panels{
     return true
   }
   disposeScreen(){this.cleanScreen?.();this.cleanScreen=null}
-  get open(){return !this.layer.hidden&&!this.layer.inert}
+  get open(){return !this.layer.hidden}
   hideLayer(){
     this.layer.hidden=true
-    this.layer.inert=false
     this.layer.replaceChildren()
   }
   bind(fn,motion='look'){
@@ -141,9 +141,7 @@ export class Panels{
     this.speech.hidden=true;this.speech.replaceChildren()
     this.speech.classList.remove('town-talk','writing','tucked')
     this.anchor=null;this.life.speaker=null;this.savedLines=null
-    // Leave the frame in place for the reverse camera move, without input.
-    if(this.layer.matches('.close-up,.trail-open'))this.layer.inert=true
-    else this.hideLayer()
+    this.hideLayer()
     this.stack=[];this.handlers.clear()
     this.app.panelLayout()
     if(wasTalking){this.app.focus();this.app.zoom('normal')}
@@ -196,7 +194,7 @@ export class Panels{
       '<div class="heading">'+back+'<h2 id="panelTitle">'+title+'</h2><button class="cross" aria-label="关闭"'+this.bind(()=>this.dismiss(),null)+'><span data-symbol="close"></span></button></div>'+
       '<div class="body">'+(note?'<div class="note" role="status">'+esc(note)+'</div>':'')+html+'</div></section>'
     this.cleanScreen=screen.ready?.(this.layer)
-    this.layer.inert=false;this.layer.hidden=false;$('hover').hidden=true
+    this.layer.hidden=false;$('hover').hidden=true
     this.app.panelLayout()
     this.layer.querySelector('[aria-label="关闭"]').focus({preventScroll:true})
     this.app.refresh()
@@ -466,7 +464,7 @@ export class Panels{
         para('雨会浇透菜圃，街坊会进屋避雨。想看潮水和风浪，去南边的椰湾沙滩。')+
         meta(s.mode<0?'下一段预报　'+clock(h)+' '+weather[climate(s,h)]+'　'+clock(h+180)+' '+weather[climate(s,h+180)]:'天气已固定，选“自然变化”恢复预报。')+
         actions(['自然变化',...weather].map((n,i)=>this.btn(icon(i?weatherIcon(i-1):'leaf')+n,()=>{if(raining(climate(s)))s.lastRain=s.minutes;s.mode=i-1;life.time(0);life.routeNPCs(true);this.app.save();this.close()},s.mode===i-1?'strong':'',!s.speed)).join(''))+
-        head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(icon(h===21?'moon':h===18.5?'lantern':h===12?'sun':'leaf')+'<span>'+n+'<small>'+clock(h*60)+'</small></span>',()=>{life.time(mod(h*60-t,1440)||1440);this.close()},'',!s.speed)).join(''))+
+        head('等到')+actions([['清晨',6.5],['正午',12],['黄昏',18.5],['夜里',21]].map(([n,h])=>this.btn(icon(h===21?'moon':h===18.5?'lantern':h===12?'sun':'leaf')+'<span>'+n+'<small>'+clock(h*60)+'</small></span>',()=>{life.time(mod(h*60-s.minutes,1440)||1440);this.close()},'',!s.speed)).join(''))+
         head('时间流速')+actions([s.clockRate,0].map(n=>this.btn(n?icon('play')+'播放 '+n+'×':icon('pause')+'暂停',()=>{
           this.app.setSpeed(n);this.close()
         },s.speed===n?'strong':'')).join(''))}

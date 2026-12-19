@@ -1,4 +1,3 @@
-import {unfold} from './satchel-camera.js'
 import {canvas,W,H} from './vendor/engine.js'
 import {ACTOR_SCALE} from './motion.js'
 import {makeTask,interactWith,turnTo} from './action-patterns.js'
@@ -39,15 +38,10 @@ export class HeroActions{
   layout(){
     const {ui}=this,v=this.view()
     if(!v)return
-    if(ui.layer.inert)return this.resetFrame()
     const open=ui.open&&!ui.app.atTitle
     const side=innerWidth>=740&&innerWidth>innerHeight*.92
     const panel=ui.layer.firstElementChild
     const sheet=open&&panel.classList.contains('hero-sheet')
-    const bag=open&&panel.classList.contains('inventory')
-    const newBag=bag&&!this.satchel
-    ui.layer.classList.toggle('trail-open',bag)
-    this.satchel=null
     const turns=ui.layer.querySelector('.hero-turns')
     ui.layer.classList.toggle('by-hero',open)
     ui.layer.classList.toggle('beside',open&&side)
@@ -55,8 +49,7 @@ export class HeroActions{
     document.body.classList.toggle('map-panel',open)
     if(open){
       v.fitting=turns?.preview
-      if(bag)unfold(this,panel,side,newBag)
-      else if(sheet&&turns){
+      if(sheet&&turns){
         const box=turns.getBoundingClientRect()
         const height=Math.min(316,box.height*.73,(box.width-94)*1.36)
         const x=box.left+box.width/2,y=box.top+box.height/2+height*.45
@@ -66,7 +59,7 @@ export class HeroActions{
         this.frame(x,y,zoom)
       }else{
         const rect=panel.getBoundingClientRect()
-        this.frame(side?rect.left-Math.min(144,rect.left*.48):innerWidth/2,side?innerHeight*.54:rect.top-47)
+        this.frame(side?rect.left-Math.min(144,rect.left*.48):innerWidth/2,side?innerHeight*.54:rect.top-9)
       }
     }else if(!this.current)this.resetFrame()
     if(open||this.current)this.draw()
@@ -80,36 +73,11 @@ export class HeroActions{
       this.camera={cx,cy,lookingAtRoof}
       v.lookingAtRoof=false
     }
-    this.slide=null
     v.workFrame={x:(x-r.left)/r.width,y:(y-r.top)/r.height,zoom}
   }
-  glide(now){
-    const {start,duration,from,closing}=this.slide
-    const u=clamp((now-start)/duration,0,1),ease=u*u*(3-2*u)
-    const t=closing?from*(1-ease):ease
-    this.satchel.animate(t)
-    if(u===1){
-      this.slide=null
-      if(closing)return this.resetFrame(true)
-    }
-    if(!this.current)this.ui.app.render()
-  }
-  resetFrame(immediate=false){
+  resetFrame(){
     const v=this.view()
     if(!v.workFrame)return
-    if(!immediate&&this.satchel&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-      const from=v.workFrame.pose??1
-      if(from>0){
-        this.slide={start:performance.now(),duration:910*from,from,closing:true}
-        document.body.classList.add('map-panel')
-        return
-      }
-    }
-    this.slide=this.satchel=null
-    if(this.ui.layer.inert){
-      this.ui.hideLayer()
-      this.ui.layer.classList.remove('by-hero','beside','close-up','trail-open')
-    }
     v.workFrame=v.fitting=null
     Object.assign(v,this.camera)
     this.camera=null

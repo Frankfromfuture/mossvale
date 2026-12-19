@@ -661,11 +661,7 @@ export class View{
           E.sphere(x+(j*.27-i*.27)*sz,y+(j*.27+i*.27)*sz,z-.23*sz,.34*sz,color((i+j)%2?0xffde9b:0xc3694d),'solid')
       }
       const rain=wet&&p.walking&&!roomAt(p)&&!p.lantern
-      let preview=p===life.hero&&this.fitting?.model
-      if(preview&&this.workFrame?.pose<1){
-        const turn=preview.yaw-p.yaw
-        preview={...preview,yaw:p.yaw+Math.atan2(Math.sin(turn),Math.cos(turn))*this.workFrame.pose}
-      }
+      const preview=p===life.hero&&this.fitting?.model
       const foreground=!!preview||!!p.actionModel||!!life.speaker&&(p===life.speaker||p===life.hero)
       const furniture=!bed&&this.cover&&this.room&&!foreground&&!p.rest&&!p.flight&&life.hovered!==p
       if(foreground||life.hovered===p)this.outline.begin(foot,sz,foreground)

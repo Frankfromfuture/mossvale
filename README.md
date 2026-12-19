@@ -9,11 +9,11 @@
 <!-- mossvale:zh -->
 ## 中文
 
-当前版本 **0.22.10** · [完整更新记录](CHANGELOG.md)
+当前版本 **0.22.11** · [完整更新记录](CHANGELOG.md)
 
 [下载安卓版 APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 及以上。安装后可以离线玩，应用和浏览器分别保存进度。
 
-左上角的两张纸签分别显示日期和天气时刻。时间右边的两条深色读数显示体力和铜币。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。菜单居中偏上，底部八个入口始终可点。金色上箭头标出当前页面。点另一个图标直接切页，再点当前图标就能收起菜单。标题和关闭键保持原位。苔绿色标出当前分类，橙色角标圈出选中的物品。点一件物品，可以看单价、来源和用途。
+左上角的两张纸签分别显示日期和天气时刻。时间右边的两条深色读数显示体力和铜币。金色进度条从午夜开始，随一天的进度向右移动。点纸签或时间条看天气。菜单居中偏上，顶栏和底部八个入口都能直接点。点体力打开农事簿，点铜币打开农场账本。菜单打开时，小镇时钟按所选流速走，主角停在原地。点准星收起菜单，镜头回到主角身边。金色上箭头标出当前页面。点另一个图标直接切页，再点当前图标就能收起菜单。标题和关闭键保持原位。苔绿色标出当前分类，橙色角标圈出选中的物品。点一件物品，可以看单价、来源和用途。
 
 在地图上选类别或搜索地点，图下会显示匹配数量。指向一处建筑，图下会显示名称和距离。居民名册里，标星的街坊排在前面，卡片是金色的。点开头像，可以看到好感和今天的行程。
 
@@ -31,7 +31,7 @@
 
 街坊聊天时会轮流开口，听的人偶尔点头。棋桌上，一人落子，另一人托腮琢磨。小满在邮局分信，轮到她去山色版画社帮忙，就换成了拓印和整理明信片。乔木冲咖啡的间隙，会磨豆子、洗杯子。
 
-点底部的「背包」或按 B，主角会在原地卸下背包，蹲下解开搭扣。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
+点底部的「背包」或按 B，直接打开物品格。背包里每种物品占一格，所有物品都能直接查看。点方格查看用途和价格，点星号加入「常用」，也可搜索或按数量、货值和名称排序。装车前可以选件数，按钮上会显示明早的收入。
 
 切到 0.5× 远景，人物和街景一起缩小到一半。
 
@@ -235,11 +235,11 @@ npm start
 <!-- mossvale:en -->
 ## English
 
-Current version **0.22.10** · [Full changelog](CHANGELOG.md)
+Current version **0.22.11** · [Full changelog](CHANGELOG.md)
 
 [Download the Android APK](https://www.iambrizo.com/mossvale/Mossvale.apk) · Android 8.0 or later. Play offline with a local save separate from your browser.
 
-Two paper slips in the top left show the date, weather and time. Energy and coins appear beside the clock. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Town menus sit just above the center of the screen, leaving all eight shortcuts within reach. A gold arrow points up from the active icon. Tap another icon to switch pages or tap the active one to close the menu. The title and close button stay put. Moss green marks the current category. Orange corners mark the selected item. Tap it to see its price, source and uses.
+Two paper slips in the top left show the date, weather and time. Energy and coins appear beside the clock. A single gold line tracks the day from midnight. Tap the line or the paper slips to check the weather. Menus sit between the clock and the eight shortcuts. Both bars stay active. Tap energy for farm chores or coins for the farm ledger. The town clock keeps running at the selected speed while your character stays put. Tap the crosshair to close the menu and return to your character. A gold arrow points up from the active icon. Tap another icon to switch pages or tap the active one to close the menu. The title and close button stay put. Moss green marks the current category. Orange corners mark the selected item. Tap it to see its price, source and uses.
 
 The map shows how many places match a search or category. Point to a building to see its name and distance. Starred villagers appear first on gold cards. Open a portrait to see friendship and today’s plans. The eight diamonds in the profile and fitting room track your character’s direction.
 
@@ -257,7 +257,7 @@ Your character turns toward a neighbor to greet them. You might see a wave or a 
 
 Neighbors take turns speaking and nodding. At the chess table, one player places a piece while the other pauses to think. Xiaoman sorts mail at the post office and prints postcards at the print shop. Between pours, Qiaomu grinds beans or washes a cup.
 
-Tap 背包 in the bottom row or press B to watch your character kneel and unbuckle the backpack. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
+Tap 背包 in the bottom row or press B to open your inventory immediately. Each square holds one type of item. Tap it to check uses and prices or star a favourite. Search by name or sort by quantity, shipping value or name. Choose how many to ship to see what you’ll earn the next morning.
 
 At 0.5×, characters and streets both appear half as large.
 
